@@ -689,7 +689,8 @@
     const wxMatches=wx&&Number.isFinite(wx.lat)&&Number.isFinite(wx.lon)&&Math.abs(wx.lat-loc.lat)<0.05&&Math.abs(wx.lon-loc.lon)<0.05;
     const wind=wxMatches&&Number.isFinite(wx.wind)?"हावा "+nepaliNumber(Math.round(wx.wind))+" km/h"+(windDirectionName(wx.windDirection)?" · "+windDirectionName(wx.windDirection):""):"";
     setText("locationCoordinates",coords);
-    setText("locationAccuracy",[accuracy,speed,wind,"समय क्षेत्र Asia/Kathmandu"].filter(Boolean).join(" · "));
+    setText("locationAccuracy",[accuracy,speed,"समय क्षेत्र Asia/Kathmandu"].filter(Boolean).join(" · "));
+    setText("locationWind",wind || "हावाको गति मौसम डेटा पर्खँदै…");
     const badge=$("#locationMode");if(badge)badge.dataset.mode=loc.mode;
   }
   function recordLocationAttempt(){
