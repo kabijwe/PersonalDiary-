@@ -684,7 +684,7 @@
     const alt=$("#locationAltitude");if(alt){alt.textContent=Number.isFinite(loc.elevation)?"▲ उचाइ: "+nepaliNumber(Math.round(loc.elevation))+" मिटर":Number.isFinite(loc.altitude)?"▲ GPS उचाइ: "+nepaliNumber(Math.round(loc.altitude))+" मिटर":"▲ उचाइ: उपलब्ध छैन";alt.classList.toggle("altitude-known",Number.isFinite(altitude));}
     const coords=Number.isFinite(loc.lat)&&Number.isFinite(loc.lon)?"निर्देशाङ्क "+nepaliNumber(loc.lat.toFixed(6))+", "+nepaliNumber(loc.lon.toFixed(6)):"निर्देशाङ्क: उपलब्ध छैन";
     const accuracy=Number.isFinite(loc.accuracy)?"सटीकता ±"+nepaliNumber(Math.round(loc.accuracy))+" मिटर":"";
-    const speed=Number.isFinite(loc.speed)?"गति "+nepaliNumber((loc.speed*3.6).toFixed(1))+" km/h":"";
+    const speed="गति "+nepaliNumber((Number.isFinite(loc.speed)?loc.speed*3.6:0).toFixed(1))+" km/h";
     const wx=lsGet(LS_WX);
     const wxMatches=wx&&Number.isFinite(wx.lat)&&Number.isFinite(wx.lon)&&Math.abs(wx.lat-loc.lat)<0.05&&Math.abs(wx.lon-loc.lon)<0.05;
     const wind=wxMatches&&Number.isFinite(wx.wind)?"हावा "+nepaliNumber(Math.round(wx.wind))+" km/h"+(windDirectionName(wx.windDirection)?" · "+windDirectionName(wx.windDirection):""):"";
