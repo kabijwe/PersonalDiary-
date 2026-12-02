@@ -4533,3 +4533,25 @@ body .book-page.page-turn-prev{animation:pageTurnPrev .28s cubic-bezier(.35,.7,.
   #page-calendar .calendar-detail-grid .weather-label{font-size:9px!important}
   #page-calendar .calendar-detail-grid .weather-value{font-size:10px!important}
 }
+
+/* Nepali Patro — compact four-column detail dashboard */
+.calendar-live-details{margin-top:18px;background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:20px;box-shadow:var(--shadow)}
+.calendar-live-heading{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:14px}
+.calendar-live-heading h2{font-size:22px;margin:4px 0}
+.calendar-live-heading .eyebrow{margin:0}
+.calendar-detail-section{margin-top:16px}
+.calendar-detail-section h3{font-family:"Noto Serif Devanagari";font-size:16px;font-weight:600;margin:0 0 10px}
+.calendar-detail-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
+.calendar-detail-grid .weather-metric{min-width:0}
+.calendar-detail-grid .weather-metric .weather-value{overflow-wrap:anywhere}
+.calendar-fact-card{min-width:0;min-height:78px;padding:11px 12px;border:1px solid var(--line);border-radius:11px;background:var(--paper);display:flex;flex-direction:column;justify-content:space-between;gap:5px}
+.calendar-fact-card>span{font-size:10px;color:var(--muted);font-weight:600}
+.calendar-fact-card>b{font-size:13px;font-weight:700;line-height:1.5;overflow-wrap:anywhere}
+.calendar-fact-card>small{font-size:10px;color:var(--muted);line-height:1.5;overflow-wrap:anywhere}
+.calendar-extra-section{margin-top:14px}
+.calendar-four-grid .empty-state{padding:16px;grid-column:1/-1}
+.calendar-panel{max-width:none}
+.calendar-panel .calendar-days button{min-height:42px}
+.season-strip{margin-top:18px}
+@media(max-width:900px){.calendar-detail-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:650px){.calendar-live-details{padding:15px;margin-top:13px}.calendar-live-heading{align-items:flex-start}.calendar-live-heading h2{font-size:19px}.calendar-detail-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.calendar-fact-card{min-height:72px;padding:9px}.calendar-fact-card>b{font-size:12px}.calendar-fact-card>small{font-size:9px}}
