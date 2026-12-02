@@ -884,19 +884,42 @@
       });
       target.replaceChildren(...cards);
     };
+    const card=(label,value,sub="")=>'<article class="calendar-fact-card"><span>'+esc(label)+'</span><b>'+esc(value||"उपलब्ध छैन")+'</b>'+(sub?'<small>'+esc(sub)+'</small>':"")+'</article>';
+    const fill=(id,items)=>{const el=$("#"+id);if(el)el.innerHTML=items.length?items.join(""):'<div class="empty-state">यस विवरणका लागि अभिलेख उपलब्ध छैन।</div>';};
     copyGrid("panchangPanel","calendarPanchangGrid");
     copyGrid("weatherExtra","calendarWeatherGrid");
+    const ctx=getContextSnapshot();
     const meta=$("#calendarDetailsMeta");
     if(meta){
-      const date=$("#timeBsDate")?.textContent?.trim()||"आज";
-      const place=$("#placeName")?.textContent?.trim()||"स्थान उपलब्ध छैन";
-      const updated=$("#weatherUpdated")?.textContent?.trim()||"मौसम विवरण पर्खँदै";
-      meta.textContent=date+" · "+place+" · "+updated;
+      const date=ctx.bsDate||$("#timeBsDate")?.textContent?.trim()||"आज";
+      const place=ctx.place||$("#placeName")?.textContent?.trim()||"स्थान उपलब्ध छैन";
+      const updated=ctx.weatherUpdated||$("#weatherUpdated")?.textContent?.trim()||"मौसम विवरण पर्खँदै";
+      meta.textContent=[date,place,updated].filter(Boolean).join(" · ");
     }
+    const grahas=(ctx.planets||[]).map(g=>card(g.name,g.rashi+" · "+(g.degreeText||""),g.retrograde?"वक्री गति":"मार्गी गति"));
+    fill("calendarGrahaGrid",grahas);
+    const locationItems=[
+      card("स्थान",ctx.place,ctx.locationMode),
+      card("अक्षांश / देशान्तर",ctx.latitude!=null&&ctx.longitude!=null?Number(ctx.latitude).toFixed(5)+"°, "+Number(ctx.longitude).toFixed(5)+"°":"",ctx.altitudeM!=null?"उचाइ "+nepaliNumber(Math.round(ctx.altitudeM))+" मिटर":""),
+      card("सूर्योदय / सूर्यास्त",[ctx.sunrise,ctx.sunset].filter(Boolean).join(" / ")),
+      card("घडी · पला",ctx.ghadiPala),
+      card("चन्द्र राशि",ctx.moonRashi),
+      card("सूर्य राशि",ctx.sunRashi),
+      card("अयन",ctx.ayana),
+      card("ऋतु",ctx.season,ctx.seasonDescription)
+    ];
+    fill("calendarLocationGrid",locationItems);
+    const locMeta=$("#calendarLocationMeta");
+    if(locMeta)locMeta.textContent=[ctx.place,ctx.timezone,ctx.locationMode].filter(Boolean).join(" · ");
+    const events=(state.events||[]).slice().sort((a,b)=>a.date.localeCompare(b.date)).map(e=>card(dateText(e.date),e.title,e.note||"व्यक्तिगत कार्यक्रम"));
+    fill("calendarFestivalGrid",events);
+    const entries=(state.entries||[]).slice().sort((a,b)=>(b.createdAt||b.date||"").localeCompare(a.createdAt||a.date||"")).slice(0,8);
+    fill("calendarArchiveGrid",entries.map(e=>card(e.date?dateText(e.date):"डायरी पाना",e.title||"शीर्षकविहीन",formatContextLine(e.context)||String(e.content||"").slice(0,90))));
   }
   function renderCalendar(){const y=selectedCalendar.getFullYear(),m=selectedCalendar.getMonth(),first=new Date(y,m,1).getDay(),days=new Date(y,m+1,0).getDate();$("#calendarMonth").textContent=selectedCalendar.toLocaleDateString("ne-NP",{month:"long",year:"numeric"});$("#calendarAd").textContent=selectedCalendar.toLocaleDateString("en-US",{month:"long",year:"numeric"});let html="";for(let i=0;i<first;i++)html+="<button disabled></button>";for(let d=1;d<=days;d++){const iso=`${y}-${String(m+1).padStart(2,"0")}-${String(d).padStart(2,"0")}`,isToday=iso===nptISO(),has=state.events.some(e=>e.date===iso);html+=`<button class="${isToday?"today":""} ${has?"has-event":""}" data-date="${iso}">${d}</button>`}$("#calendarDays").innerHTML=html;$$("[data-date]").forEach(b=>b.onclick=()=>{const date=b.dataset.date;const events=state.events.filter(e=>e.date===date);toast(events.length?events.map(e=>e.title).join(" · "):dateText(date))});$("#eventList").innerHTML=state.events.length?state.events.slice().sort((a,b)=>a.date.localeCompare(b.date)).map(e=>`<div class="entry-row"><div><div class="entry-meta">${dateText(e.date)}</div><h3>${esc(e.title)}</h3><p>${esc(e.note||"")}</p></div><button class="small-btn" data-remove-event="${e.id}">हटाउनुहोस्</button></div>`).join(""):`<div class="empty-state">आफ्ना विशेष दिनहरू यहाँ थप्नुहोस्।</div>`;$$("[data-remove-event]").forEach(b=>b.onclick=()=>{state.events=state.events.filter(e=>e.id!==b.dataset.removeEvent);persist();renderCalendar()})}
   $("#prevMonth").onclick=()=>{selectedCalendar.setMonth(selectedCalendar.getMonth()-1);renderCalendar()};$("#nextMonth").onclick=()=>{selectedCalendar.setMonth(selectedCalendar.getMonth()+1);renderCalendar()};
-  $("#addEvent").onclick=()=>{$("#eventForm").reset();$("#eventDialog").showModal()};$("#eventForm").onsubmit=e=>{e.preventDefault();state.events.push({id:uid(),title:$("#eventTitle").value,date:$("#eventDate").value,note:$("#eventNote").value});persist();$("#eventDialog").close();renderCalendar();toast("विशेष दिन सुरक्षित भयो।")};
+  $("#addEvent").onclick=()=>{$("#eventForm").reset();$("#eventDialog").showModal()};
+  $("#calendarAddEvent")?.addEventListener("click",()=>{$("#eventForm").reset();$("#eventDialog").showModal()});$("#eventForm").onsubmit=e=>{e.preventDefault();state.events.push({id:uid(),title:$("#eventTitle").value,date:$("#eventDate").value,note:$("#eventNote").value});persist();$("#eventDialog").close();renderCalendar();toast("विशेष दिन सुरक्षित भयो।")};
   function renderMemories(){$("#memoryList").innerHTML=state.memories.length?state.memories.slice().reverse().map(m=>`<article class="memory-card">${m.image?`<img src="${m.image}" alt="">`:""}<div class="entry-meta">${dateText(m.date)} ${m.place?"· "+esc(m.place):""}</div><h3>${esc(m.title)}</h3><p>${esc(m.text||"")}</p></article>`).join(""):`<div class="empty-state">तपाईंका तस्वीर र यात्राका सम्झनाहरू यहाँ बस्नेछन्।</div>`}
   $("#addMemory").onclick=()=>{$("#memoryForm").reset();memoryImage=null;selectedLocation=null;$("#locationStatus").textContent="";$("#memoryDialog").showModal()};
   $("#memoryPhoto").onchange=e=>{const f=e.target.files[0];if(!f)return;if(f.size>2*1024*1024){toast("कृपया २ MB भन्दा सानो तस्वीर छान्नुहोस्।");e.target.value="";return}const r=new FileReader();r.onload=()=>memoryImage=r.result;r.readAsDataURL(f)};
