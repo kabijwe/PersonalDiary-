@@ -845,7 +845,6 @@
       (p.showMeta!==false?topMeta:"")+
       '<div class="book-rule"></div>'+
       '<h1 class="book-title">'+title+'</h1><div class="book-content">'+body+'</div><div class="book-media">'+media+'</div>'+
-      (p.showMeta!==false?darkFooter:'')+
       '<div class="book-page-number">'+(activeBookIndex+1)+' / '+activeBookEntries.length+'</div></article>'+
       '<details class="book-detail-toggle" id="bookDiaryDetails"><summary>डायरीका विवरण</summary>'+contextDetailsHTML(e.context)+'</details></div>'+
       '<div class="book-navigation"><button class="btn secondary" id="bookPrev" '+(activeBookIndex===0?"disabled":"")+ '>‹ अघिल्लो पाना</button><span>'+(activeBookIndex+1)+' / '+activeBookEntries.length+'</span><button class="btn secondary" id="bookNext" '+(activeBookIndex===activeBookEntries.length-1?"disabled":"")+ '>अर्को पाना ›</button></div>'+
