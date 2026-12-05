@@ -4808,3 +4808,11 @@ body:not(.dark) .context-simple span{background:#f3f3f3;border-color:#e2e2e2;col
 #editorDialog .cmp-step{gap:6px!important}
 #editorDialog .cmp-step-btn{width:28px!important;height:28px!important;font-size:16px!important}
 #editorDialog #cmpSleepOut{min-width:64px!important;font-size:12.5px!important}
+/* मेरो गति + हावाको गति */
+.location-motion{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.location-motion[hidden]{display:none}
+.motion-chip{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);font-size:12.5px;color:#eee;line-height:1.3}
+.motion-chip b{font-weight:700;color:#fff}
+.motion-chip small{opacity:.75;font-size:11.5px}
+.motion-chip i{font-style:normal;font-size:12px;display:inline-block}
+.motion-chip.wind i{transform:rotate(calc(var(--wd,0deg) - 90deg));color:#8fd3ff}

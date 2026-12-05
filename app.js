@@ -97,7 +97,7 @@ const stripEnd=v=>v==null?"":String(v).replace(/^\s*समाप्ति\s*[:·
   function contextLocationHTML(ctx){
     if(!ctx)return "";
     const coords=ctx.latitude!=null&&ctx.longitude!=null?nepaliNumber(Number(ctx.latitude).toFixed(6))+", "+nepaliNumber(Number(ctx.longitude).toFixed(6)):"";
-    const details=[ctx.place,ctx.locationMode,coords,ctx.altitudeM!=null?"उचाइ "+nepaliNumber(Math.round(ctx.altitudeM))+" मिटर":"",ctx.accuracyM!=null?"GPS शुद्धता ±"+nepaliNumber(Math.round(ctx.accuracyM))+" मिटर":"",ctx.speedKmh!=null?"गति "+nepaliNumber(Number(ctx.speedKmh).toFixed(1))+" km/h":"",ctx.timezone&&"समय क्षेत्र "+ctx.timezone].filter(Boolean).join(" · ");
+    const details=[ctx.place,ctx.locationMode,coords,ctx.altitudeM!=null?"उचाइ "+nepaliNumber(Math.round(ctx.altitudeM))+" मिटर":"",ctx.accuracyM!=null?"GPS शुद्धता ±"+nepaliNumber(Math.round(ctx.accuracyM))+" मिटर":"",ctx.speedKmh!=null?"मेरो गति "+nepaliNumber(Number(ctx.speedKmh).toFixed(1))+" km/h":"",ctx.windKmh!=null?"हावा "+nepaliNumber(ctx.windKmh)+" km/h":"",ctx.timezone&&"समय क्षेत्र "+ctx.timezone].filter(Boolean).join(" · ");
     return '<p class="context-disclaimer-line"><b>⌖ स्थान तथा GPS</b> '+esc(details)+'</p>';
   }
   function contextDetailsHTMLFull(ctx){
@@ -112,7 +112,7 @@ const stripEnd=v=>v==null?"":String(v).replace(/^\s*समाप्ति\s*[:·
       ...((ctx.planets||[]).map(g=>["ग्रह · "+g.name,[g.rashi,g.degreeText,g.retrograde?"वक्री":"मार्गी"].filter(Boolean).join(" · ")])),
       ["घडी / पला",ctx.ghadiPala],["सूर्योदय / सूर्यास्त",[clock(ctx.sunrise),clock(ctx.sunset)].filter(Boolean).join(" / ")],["ऋतु",[ctx.season,ctx.seasonDescription].filter(Boolean).join(" · ")],
       ["स्थान",ctx.place],["स्थानको स्रोत",ctx.locationMode],["अक्षांश / देशान्तर",ctx.latitude!=null&&ctx.longitude!=null?n(Number(ctx.latitude).toFixed(6))+", "+n(Number(ctx.longitude).toFixed(6)):""],
-      ["उचाइ",ctx.altitudeM!=null?n(Math.round(ctx.altitudeM))+" मिटर":""],["GPS शुद्धता",ctx.accuracyM!=null?"±"+n(Math.round(ctx.accuracyM))+" मिटर":""],["गति",ctx.speedKmh!=null?n(Number(ctx.speedKmh).toFixed(1))+" km/h":""],["समय क्षेत्र",ctx.timezone],
+      ["उचाइ",ctx.altitudeM!=null?n(Math.round(ctx.altitudeM))+" मिटर":""],["GPS शुद्धता",ctx.accuracyM!=null?"±"+n(Math.round(ctx.accuracyM))+" मिटर":""],["मेरो गति (GPS)",ctx.speedKmh!=null?n(Number(ctx.speedKmh).toFixed(1))+" km/h":""],["समय क्षेत्र",ctx.timezone],
       ["तापक्रम",ctx.weatherTemp],["महसुस हुने तापक्रम",ctx.apparentTemperature!=null?n(ctx.apparentTemperature)+"°C":""],["मौसम",ctx.weatherCondition],
       ["न्यूनतम / अधिकतम",[ctx.tempMin,ctx.tempMax].every(Number.isFinite)?n(Math.round(ctx.tempMin))+"° / "+n(Math.round(ctx.tempMax))+"°":""],["आर्द्रता",ctx.humidity!=null?n(ctx.humidity)+"%":""],
       ["हावाको गति / दिशा",ctx.windKmh!=null?n(ctx.windKmh)+" km/h"+(ctx.windDirection!=null?" · "+n(Math.round(ctx.windDirection))+"°":""):""],["हावाको झोक्का",ctx.windGustKmh!=null?n(ctx.windGustKmh)+" km/h":""],
@@ -752,6 +752,21 @@ const stripEnd=v=>v==null?"":String(v).replace(/^\s*समाप्ति\s*[:·
 
   /* ---------- Applying a location ---------- */
   let locSeq=0;
+  const WIND_DIR=["उत्तर","उत्तर-पूर्व","पूर्व","दक्षिण-पूर्व","दक्षिण","दक्षिण-पश्चिम","पश्चिम","उत्तर-पश्चिम"];
+  function windWord(k){return k<2?"शान्त":k<6?"हल्का":k<12?"मन्द":k<20?"मध्यम":k<29?"चल्तापुर्जा":k<39?"बलियो":k<50?"तेज":"हुरी"}
+  function walkWord(k){return k<0.5?"स्थिर":k<6?"हिँड्दै":k<12?"छिटो हिँड्दै / दौडँदै":k<25?"साइकल / बिस्तारै गाडी":"गाडीमा"}
+  function renderMotion(){
+    const el=$("#locationMotion");if(!el)return;
+    const n1=v=>nepaliNumber(Number(v).toFixed(1)).replace(/\.०$/,"");
+    const parts=[];
+    if(Number.isFinite(loc.speed)){const k=loc.speed*3.6;parts.push('<span class="motion-chip"><i aria-hidden="true">🚶</i><b>मेरो गति</b> '+n1(k)+' km/h <small>'+walkWord(k)+' · GPS</small></span>')}
+    const w=lsGet(LS_WX);
+    if(w&&Number.isFinite(w.wind)&&(!w.fetched||Date.now()-w.fetched<6*3600e3)){
+      const dir=Number.isFinite(w.windDirection)?WIND_DIR[Math.round(w.windDirection/45)%8]+"बाट":"";
+      const gust=Number.isFinite(w.gust)&&w.gust>w.wind+3?"झोक्का "+n1(w.gust):"";
+      parts.push('<span class="motion-chip wind"><i aria-hidden="true" style="--wd:'+((Number(w.windDirection)||0)+180)+'deg">➤</i><b>हावा</b> '+n1(w.wind)+' km/h <small>'+[windWord(w.wind),dir,gust].filter(Boolean).join(" · ")+'</small></span>')}
+    el.innerHTML=parts.join("");el.hidden=!parts.length;
+  }
   function renderLocation(){
     setText("placeName",loc.name||"स्थान उपलब्ध छैन");
     setText("locationMode",modeLabel());
@@ -759,9 +774,9 @@ const stripEnd=v=>v==null?"":String(v).replace(/^\s*समाप्ति\s*[:·
     const alt=$("#locationAltitude");if(alt){alt.textContent=Number.isFinite(loc.elevation)?"▲ उचाइ: "+nepaliNumber(Math.round(loc.elevation))+" मिटर":Number.isFinite(loc.altitude)?"▲ GPS उचाइ: "+nepaliNumber(Math.round(loc.altitude))+" मिटर":"▲ उचाइ: उपलब्ध छैन";alt.classList.toggle("altitude-known",Number.isFinite(altitude));}
     const coords=Number.isFinite(loc.lat)&&Number.isFinite(loc.lon)?"निर्देशाङ्क "+nepaliNumber(loc.lat.toFixed(6))+", "+nepaliNumber(loc.lon.toFixed(6)):"निर्देशाङ्क: उपलब्ध छैन";
     const accuracy=Number.isFinite(loc.accuracy)?"सटीकता ±"+nepaliNumber(Math.round(loc.accuracy))+" मिटर":"";
-    const speed=Number.isFinite(loc.speed)?"गति "+nepaliNumber((loc.speed*3.6).toFixed(1))+" km/h":"";
     setText("locationCoordinates",coords);
-    setText("locationAccuracy",[accuracy,speed,"समय क्षेत्र Asia/Kathmandu"].filter(Boolean).join(" · "));
+    setText("locationAccuracy",[accuracy,"समय क्षेत्र Asia/Kathmandu"].filter(Boolean).join(" · "));
+    renderMotion();
     const badge=$("#locationMode");if(badge)badge.dataset.mode=loc.mode;
   }
   function recordLocationAttempt(){
@@ -1051,7 +1066,7 @@ const stripEnd=v=>v==null?"":String(v).replace(/^\s*समाप्ति\s*[:·
     const bear=(a1,o1,a2,o2)=>{const rad=Math.PI/180,y=Math.sin((o2-o1)*rad)*Math.cos(a2*rad),x=Math.cos(a1*rad)*Math.sin(a2*rad)-Math.sin(a1*rad)*Math.cos(a2*rad)*Math.cos((o2-o1)*rad);return (Math.atan2(y,x)/rad+360)%360};
     const hasLL=Number.isFinite(ctx.latitude)&&Number.isFinite(ctx.longitude);
     const t6=[row("स्थान",ctx.place),row("स्रोत",ctx.locationMode),row("अक्षांश",hasLL?N(Number(ctx.latitude).toFixed(6))+"° · "+dms(ctx.latitude,"उत्तर","दक्षिण"):""),row("देशान्तर",hasLL?N(Number(ctx.longitude).toFixed(6))+"° · "+dms(ctx.longitude,"पूर्व","पश्चिम"):""),
-      row("उचाइ",Number.isFinite(ctx.altitudeM)?r0(ctx.altitudeM)+" मिटर · "+r0(ctx.altitudeM*3.28084)+" फिट":""),row("GPS शुद्धता",Number.isFinite(ctx.accuracyM)?"±"+r0(ctx.accuracyM)+" मिटर":""),row("गति",Number.isFinite(ctx.speedKmh)?n1(ctx.speedKmh)+" km/h":"")];
+      row("उचाइ",Number.isFinite(ctx.altitudeM)?r0(ctx.altitudeM)+" मिटर · "+r0(ctx.altitudeM*3.28084)+" फिट":""),row("GPS शुद्धता",Number.isFinite(ctx.accuracyM)?"±"+r0(ctx.accuracyM)+" मिटर":""),row("मेरो गति (GPS)",Number.isFinite(ctx.speedKmh)?n1(ctx.speedKmh)+" km/h":""),row("हावाको गति",Number.isFinite(Number(ctx.windKmh))&&ctx.windKmh!==""?n1(Number(ctx.windKmh))+" km/h"+(Number.isFinite(Number(ctx.windDirection))&&ctx.windDirection!==""?" · "+DIR8[Math.round(Number(ctx.windDirection)/45)%8]+"बाट":""):"")];
     if(hasLL){const d=hav(27.7172,85.3240,ctx.latitude,ctx.longitude);if(d>1)t6.push(row("काठमाडौँबाट",N(Math.round(d))+" km · "+DIR8[Math.round(bear(27.7172,85.3240,ctx.latitude,ctx.longitude)/45)%8]+" दिशा"));
       const off=(ctx.longitude-86.25)*4;t6.push(row("स्थानीय सौर समय",Math.abs(off)<1?"नेपाल समयसँगै":"नेपाल समयभन्दा "+N(Math.round(Math.abs(off)))+" मिनेट "+(off<0?"पछि":"अगाडि")))}
     if(hasLL){const A="23456789CFGHJMPQRVWX";let la=Math.min(179.999999,ctx.latitude+90),lo=((ctx.longitude+180)%360+360)%360,res=20,code="";for(let k=0;k<5;k++){const a=Math.floor(la/res),o=Math.floor(lo/res);la-=a*res;lo-=o*res;code+=A[a]+A[o];if(k===3)code+="+";res/=20}t6.push(row("Plus Code (Google Maps मा खोज्न मिल्ने)",code))}
