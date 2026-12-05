@@ -132,16 +132,44 @@ const stripEnd=v=>v==null?"":String(v).replace(/^\s*समाप्ति\s*[:·
   function contextStampHTML(ctx){const p=simpleContextParts(ctx);return p.length?'<div class="context-simple">'+p.map(x=>'<span class="ctx-'+x.k+'">'+esc(x.t)+'</span>').join("")+'</div>':""}
   function formatContextLine(ctx){return simpleContextParts(ctx).map(x=>x.t).join(" · ")}
   function contextDetailsHTML(){return ""}
-  // Opening line for a new post, from season, time of day and weather.
-  function autoIntroText(ctx){ctx=ctx||{};const h=Number(new Intl.DateTimeFormat("en-GB",{hour:"numeric",hourCycle:"h23",timeZone:"Asia/Kathmandu"}).format(new Date()));
-    const when=h>=4&&h<6?"बिहानीपख":h<11&&h>=6?"बिहान":h>=11&&h<16?"दिउँसो":h>=16&&h<19?"साँझ":"राति";
+  // Opening paragraph for a new post: season, time of day, panchang, place, weather and a short reading of the day.
+  function autoIntroText(ctx){ctx=ctx||{};const N=v=>nepaliNumber(v);const now=new Date();
+    const hm=new Intl.DateTimeFormat("en-GB",{hour:"numeric",minute:"numeric",hourCycle:"h23",timeZone:"Asia/Kathmandu"}).format(now).split(":").map(Number);const h=hm[0],nowMin=h*60+hm[1];
+    const when=h>=4&&h<6?"बिहानीपख":h>=6&&h<11?"बिहान":h>=11&&h<16?"दिउँसो":h>=16&&h<19?"साँझ":"राति";
+    const bad=v=>v==null||v===""||/--|लोड|उपलब्ध|सेवा|गणना|अनुमति|पर्खँदै|—/.test(String(v));
     const season=String(ctx.season||"").replace(/^ऋतु\s*[·:：]?\s*/,"").trim();
     const feel={"वसन्त":"फूल फुल्ने न्यानो","ग्रीष्म":"गर्मी","वर्षा":"झरी पर्ने","शरद":"सफा आकाशको","हेमन्त":"चिसो","शिशिर":"कठ्याङ्ग्रिने जाडोको"}[season]||"";
-    const lines=[];if(season)lines.push(season+" ऋतुको "+(feel?feel+" ":"")+when+"।");else lines.push("आजको "+when+"।");
-    const ok=v=>v&&!/--|लोड|उपलब्ध|सेवा|स्थान/.test(String(v));const temp=ok(ctx.weatherTemp)?ctx.weatherTemp:"",cond=ok(ctx.weatherCondition)?ctx.weatherCondition:"";
-    const place=ok(ctx.place)&&!/अनुमति/.test(ctx.place)?String(ctx.place).split(",")[0].trim():"";const at=place?(/[A-Za-z]$/.test(place)?place+" मा":place+"मा")+" ":"";
-    if(cond&&temp)lines.push(at+"आज "+cond+", तापक्रम "+temp+"।");else if(cond)lines.push(at+"आज "+cond+"।");else if(temp)lines.push(at+"तापक्रम "+temp+"।");
-    return lines.join(" ")+"\n\n"}
+    const out=[];out.push(season?season+" ऋतुको "+(feel?feel+" ":"")+when+"।":"आजको "+when+"।");
+    // Panchang
+    const tithi=bad(ctx.tithi)?"":ctx.tithi,paksha=bad(ctx.paksha)?"":ctx.paksha,month=bad(ctx.lunarMonth)?"":ctx.lunarMonth,nak=bad(ctx.nakshatra)?"":ctx.nakshatra;
+    if(tithi||nak){const day=[month,paksha,tithi].filter(Boolean).join(" ");out.push("आज "+[day,nak?nak+" नक्षत्र":""].filter(Boolean).join(", ")+"।")}
+    if(/पूर्णिमा/.test(tithi))out.push(h>=17||h<5?"पूर्णिमाको जून आकाशमा उज्यालो छरिरहेको छ।":"आज पूर्णिमा, साँझ पूर्ण जून उदाउनेछ।");
+    else if(/औँसी|औंसी|अमावस्या/.test(tithi))out.push("औँसीको अँध्यारो रात, आकाशमा जून देखिँदैन।");
+    else if(/एकादशी/.test(tithi))out.push("एकादशीको दिन।");
+    // Place and weather
+    const place=bad(ctx.place)?"":String(ctx.place).split(",")[0].trim();const at=place?(/[A-Za-z]$/.test(place)?place+" मा":place+"मा"):"";
+    const alt=Number.isFinite(ctx.altitudeM)&&ctx.altitudeM>0?" ("+N(Math.round(ctx.altitudeM))+" मिटर उचाइ)":"";
+    const cond=bad(ctx.weatherCondition)?"":ctx.weatherCondition,temp=bad(ctx.weatherTemp)?"":ctx.weatherTemp;
+    if(cond||temp){let w=(at?at+alt+" ":"")+(tithi||nak?"":"आज ")+[cond,temp?"तापक्रम "+temp:""].filter(Boolean).join(", ");
+      const tNum=parseFloat(String(ctx.weatherTemp||"").replace(/[०-९]/g,d=>"०१२३४५६७८९".indexOf(d)));
+      if(Number.isFinite(ctx.apparentTemperature)&&Number.isFinite(tNum)&&Math.abs(ctx.apparentTemperature-tNum)>=2)w+=" (महसुस "+N(Math.round(ctx.apparentTemperature))+"°C)";
+      if(Number.isFinite(ctx.tempMin)&&Number.isFinite(ctx.tempMax))w+="; आजको न्यूनतम "+N(Math.round(ctx.tempMin))+"° र अधिकतम "+N(Math.round(ctx.tempMax))+"°";
+      out.push(w+"।");
+      const air=[];if(Number.isFinite(ctx.humidity))air.push(ctx.humidity>=85?"हावामा ओस धेरै छ (आर्द्रता "+N(ctx.humidity)+"%)":ctx.humidity<=35?"हावा सुक्खा छ (आर्द्रता "+N(ctx.humidity)+"%)":"आर्द्रता "+N(ctx.humidity)+"%");
+      if(Number.isFinite(ctx.windKmh))air.push(ctx.windKmh<5?"हावा शान्त छ":ctx.windKmh<20?"हल्का हावा चलिरहेको छ":"हावा बेस्सरी चलिरहेको छ ("+N(Math.round(ctx.windKmh))+" km/h)");
+      if(Number.isFinite(ctx.rainProbability)&&ctx.rainProbability>=40)air.push("पानी पर्ने सम्भावना "+N(Math.round(ctx.rainProbability))+"% छ");
+      if(air.length)out.push(air.join(", ")+"।")}
+    else if(at)out.push(at+alt+" छु।");
+    // Sun
+    const toMin=v=>{const m=String(v||"").match(/(?:T|^)(\d{1,2}):(\d{2})/);return m?Number(m[1])*60+Number(m[2]):null};const clock=v=>{const m=toMin(v);if(m==null)return "";const hh=Math.floor(m/60),mm=m%60;return periodWord(hh)+" "+N(hh%12||12)+":"+N(String(mm).padStart(2,"0"))};
+    const sr=toMin(ctx.sunrise),ss=toMin(ctx.sunset);
+    if(sr!=null&&ss!=null){if(nowMin<sr)out.push("सूर्योदय "+clock(ctx.sunrise)+" मा हुनेछ।");else if(nowMin<ss){const left=ss-nowMin;out.push("सूर्यास्त हुन "+(left>=60?N(Math.floor(left/60))+" घण्टा ":"")+N(left%60)+" मिनेट बाँकी छ।")}else out.push("घाम "+clock(ctx.sunset)+" मै अस्ताइसक्यो।")}
+    // Advice
+    if(Number.isFinite(ctx.usAqi)&&ctx.usAqi>150)out.push("हावाको गुणस्तर अस्वस्थ छ (AQI "+N(Math.round(ctx.usAqi))+"), बाहिर जाँदा मास्क लगाउनु राम्रो।");
+    else if(Number.isFinite(ctx.usAqi)&&ctx.usAqi>100)out.push("हावाको गुणस्तर संवेदनशील व्यक्तिका लागि अलि अस्वस्थ छ (AQI "+N(Math.round(ctx.usAqi))+")।");
+    if(Number.isFinite(ctx.uvIndex)&&ctx.uvIndex>=6&&h>=9&&h<16)out.push("घाम कडा छ, टोपी वा छाता बोक्नु राम्रो।");
+    const tNow=parseFloat(String(ctx.weatherTemp||"").replace(/[०-९]/g,d=>"०१२३४५६७८९".indexOf(d)));if(Number.isFinite(tNow)&&tNow<=8)out.push("निकै चिसो छ, न्यानो लुगा लगाउनुहोस्।");
+    return out.join(" ")+"\n\n"}
   function contextSummaryHTML(ctx){
     if(!ctx)return "";
     return contextStampHTML(ctx);
@@ -894,7 +922,7 @@ const stripEnd=v=>v==null?"":String(v).replace(/^\s*समाप्ति\s*[:·
     $("#bookCustomize").onclick=()=>{const d=$("#bookCustomizePanel");d.open=!d.open};
     const save=()=>{state.settings.bookStyle={paper:$("#bookPaper").value,font:$("#bookFont").value,design:$("#bookDesign").value,showMeta:$("#bookShowMeta").checked,showIcons:$("#bookShowIcons").checked};persist();renderBookPage()};
     ["bookPaper","bookFont","bookDesign","bookShowMeta","bookShowIcons"].forEach(id=>$("#"+id).addEventListener("change",save));
-    const page=$("#activeBookPage");$("#postViewDialog .post-view-shell").scrollTop=0;attachBookGesture(page);hydrateMedia(page);page.querySelectorAll(".book-photos img").forEach((img,i)=>img.addEventListener("click",()=>openBookPhoto(page,i)));
+    const page=$("#activeBookPage");$("#postViewDialog .post-view-shell").scrollTop=0;attachBookGesture(page);hydrateMedia(page);const viewItems=[...page.querySelectorAll(".book-photos img,.book-video-wrap video")];viewItems.forEach((el,i)=>{const target=el.closest(".book-video-wrap")||el;target.addEventListener("click",ev=>{if(Date.now()-Number(page.dataset.dragAt||0)<450)return;ev.preventDefault();openBookMedia(page,i)});if(el.tagName==="VIDEO")el.addEventListener("loadedmetadata",()=>{try{el.currentTime=0.1}catch{}},{once:true})});
   }
   let bookTurnBusy=false;
   // Turn the page with a curl-like animation. fromDrag = the page is already partly lifted by the finger.
@@ -903,10 +931,10 @@ const stripEnd=v=>v==null?"":String(v).replace(/^\s*समाप्ति\s*[:·
   // Deliberate slide only: a mostly-horizontal drag with one finger, not starting on media controls or links.
   // The page follows the finger; it turns only past 38% of its width or on a quick flick, otherwise it springs back.
   function attachBookGesture(page){
-    let st=null;const NO_DRAG="audio,video,input,textarea,select,button,a,summary,label,[contenteditable],.book-photos img";
+    let st=null;const NO_DRAG="audio,input,textarea,select,button,a,summary,label,[contenteditable]";
     page.addEventListener("touchstart",ev=>{if(bookTurnBusy||ev.touches.length!==1||ev.target.closest(NO_DRAG)){st=null;return}const t=ev.touches[0];st={x:t.clientX,y:t.clientY,t:Date.now(),mode:"wait",dx:0,w:page.getBoundingClientRect().width||320}},{passive:true});
     page.addEventListener("touchmove",ev=>{if(!st)return;if(ev.touches.length!==1){if(st.mode==="drag")bookSpringBack(page);st=null;return}const t=ev.touches[0],dx=t.clientX-st.x,dy=t.clientY-st.y;
-      if(st.mode==="wait"){if(Math.abs(dy)>10&&Math.abs(dy)>=Math.abs(dx)){st=null;return}if(Math.abs(dx)>14&&Math.abs(dx)>Math.abs(dy)*1.6){st.mode="drag";st.dir=dx<0?1:-1;page.classList.add("book-dragging");page.style.transition="none";page.style.transformOrigin=st.dir>0?"left center":"right center"}else return}
+      if(st.mode==="wait"){if(Math.abs(dy)>10&&Math.abs(dy)>=Math.abs(dx)){st=null;return}if(Math.abs(dx)>14&&Math.abs(dx)>Math.abs(dy)*1.6){st.mode="drag";st.dir=dx<0?1:-1;page.classList.add("book-dragging");page.dataset.dragAt=String(Date.now());page.style.transition="none";page.style.transformOrigin=st.dir>0?"left center":"right center"}else return}
       ev.preventDefault();const canTurn=activeBookIndex+st.dir>=0&&activeBookIndex+st.dir<activeBookEntries.length;let p=Math.min(1,Math.abs(dx)/st.w);if(!canTurn)p=Math.min(.08,p*.25);if((st.dir>0&&dx>0)||(st.dir<0&&dx<0))p=0;st.dx=dx;st.p=p;
       page.style.transform="rotateY("+(st.dir>0?-1:1)*p*92+"deg)";page.style.setProperty("--curl",p.toFixed(3))},{passive:false});
     const end=()=>{if(!st)return;const s=st;st=null;if(s.mode!=="drag")return;const v=Math.abs(s.dx)/Math.max(1,Date.now()-s.t);const canTurn=activeBookIndex+s.dir>=0&&activeBookIndex+s.dir<activeBookEntries.length;if(canTurn&&((s.p||0)>.38||(v>.45&&Math.abs(s.dx)>90)))changeBookPage(s.dir,true);else bookSpringBack(page)};
@@ -914,9 +942,17 @@ const stripEnd=v=>v==null?"":String(v).replace(/^\s*समाप्ति\s*[:·
   }
   function bookMediaMarkup(media=[]){const imgs=media.filter(m=>m.type?.startsWith("image/")),vids=media.filter(m=>m.type?.startsWith("video/")),auds=media.filter(m=>m.type?.startsWith("audio/"));let h="";
     if(imgs.length)h+='<div class="book-photos n'+Math.min(imgs.length,4)+'">'+imgs.map((m,i)=>'<img '+mediaSrcAttr(m)+' alt="'+esc(m.name||"डायरी तस्बिर")+'" loading="lazy"'+(i>3?' hidden':'')+'>').join("")+(imgs.length>4?'<span class="book-photos-more">+'+nepaliNumber(imgs.length-4)+'</span>':'')+'</div>';
-    h+=vids.map(m=>'<video class="book-video" controls playsinline preload="metadata" '+mediaSrcAttr(m)+'></video>').join("");
+    h+=vids.map(m=>'<div class="book-video-wrap"><video class="book-video" muted playsinline preload="metadata" '+mediaSrcAttr(m)+'></video><span class="book-play" aria-hidden="true"></span></div>').join("");
     h+=auds.map(m=>'<div class="book-audio"><span class="book-audio-icon" aria-hidden="true">♫</span><audio controls preload="metadata" '+mediaSrcAttr(m)+'></audio></div>').join("");return h}
-  function openBookPhoto(page,start){const srcs=[...page.querySelectorAll(".book-photos img")].map(i=>i.src);if(!srcs.length)return;let i=start;const box=document.createElement("div");box.className="book-lightbox";box.setAttribute("role","dialog");box.setAttribute("aria-label","तस्बिर");box.innerHTML='<img alt=""><button type="button" class="book-lightbox-close" aria-label="बन्द">×</button><span class="book-lightbox-count"></span>';const img=box.querySelector("img"),cnt=box.querySelector(".book-lightbox-count");const show=()=>{img.src=srcs[i];cnt.textContent=srcs.length>1?nepaliNumber(i+1)+" / "+nepaliNumber(srcs.length):""};show();let sx=0;box.addEventListener("touchstart",e=>{sx=e.touches[0].clientX},{passive:true});box.addEventListener("touchend",e=>{const dx=e.changedTouches[0].clientX-sx;if(Math.abs(dx)>60&&srcs.length>1){i=(i+(dx<0?1:-1)+srcs.length)%srcs.length;show()}},{passive:true});box.querySelector(".book-lightbox-close").onclick=()=>box.remove();box.addEventListener("click",e=>{if(e.target===box)box.remove()});($("#postViewDialog")||document.body).appendChild(box)}
+  function openBookMedia(page,start){const items=[...page.querySelectorAll(".book-photos img,.book-video-wrap video")].map(el=>({video:el.tagName==="VIDEO",src:el.currentSrc||el.src})).filter(x=>x.src);if(!items.length)return;let i=Math.min(start,items.length-1);
+    const box=document.createElement("div");box.className="book-lightbox";box.setAttribute("role","dialog");box.setAttribute("aria-label","मिडिया");box.innerHTML='<div class="book-lightbox-stage"></div><button type="button" class="book-lightbox-close" aria-label="बन्द">×</button><button type="button" class="book-lightbox-nav prev" aria-label="अघिल्लो">‹</button><button type="button" class="book-lightbox-nav next" aria-label="अर्को">›</button><span class="book-lightbox-count"></span>';
+    const stage=box.querySelector(".book-lightbox-stage"),cnt=box.querySelector(".book-lightbox-count");
+    const show=()=>{stage.querySelectorAll("video").forEach(v=>v.pause());const it=items[i];stage.innerHTML=it.video?'<video controls autoplay playsinline src="'+it.src+'"></video>':'<img alt="" src="'+it.src+'">';cnt.textContent=items.length>1?nepaliNumber(i+1)+" / "+nepaliNumber(items.length):"";box.querySelectorAll(".book-lightbox-nav").forEach(b=>b.hidden=items.length<2)};
+    const go=d=>{i=(i+d+items.length)%items.length;show()};show();
+    let sx=0,sy=0;stage.addEventListener("touchstart",e=>{sx=e.touches[0].clientX;sy=e.touches[0].clientY},{passive:true});stage.addEventListener("touchend",e=>{const t=e.changedTouches[0],dx=t.clientX-sx,dy=t.clientY-sy;if(Math.abs(dx)>70&&Math.abs(dx)>Math.abs(dy)*1.5&&items.length>1)go(dx<0?1:-1)},{passive:true});
+    box.querySelector(".prev").onclick=()=>go(-1);box.querySelector(".next").onclick=()=>go(1);
+    const close=()=>{stage.querySelectorAll("video").forEach(v=>v.pause());box.remove()};box.querySelector(".book-lightbox-close").onclick=close;box.addEventListener("click",e=>{if(e.target===box||e.target===stage)close()});
+    ($("#postViewDialog")||document.body).appendChild(box)}
   function openPostView(entry){if(!entry)return;activeBookEntries=state.entries.slice().sort((a,b)=>a.date.localeCompare(b.date)||a.created-b.created);activeBookIndex=Math.max(0,activeBookEntries.findIndex(x=>x.id===entry.id));renderBookPage();$("#postViewDialog").showModal()}
   $("#bookClose").onclick=()=>$("#postViewDialog").close();
   function privacyHelpText(value){return ({private:"निजी: तपाईं मात्र। यो उपकरणको स्थानीय डाटामा सुरक्षित हुन्छ।",selected:"छानिएका साथी: रोजिएका व्यक्तिका लागि। साथी छनोट/सेयर सुविधा जोडिएपछि मात्र वास्तविक पहुँच खुल्नेछ।",friends:"साथीहरू: तपाईंका साथीहरूका लागि। हाल यो स्थानीय गोपनीयता लेबल मात्र हो।",public:"सार्वजनिक: सबैका लागि। अनलाइन प्रकाशन वा सेयर गर्न छुट्टै सुविधा आवश्यक हुन्छ।"})[value]||"ड्राफ्ट पोस्ट हाल स्थानीय रूपमा सुरक्षित हुन्छ।"}
