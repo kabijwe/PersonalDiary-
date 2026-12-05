@@ -129,3 +129,39 @@ The helper detects the current LAN IPv4 address, creates a local certificate for
 For phone GPS, the phone must trust the local mkcert root certificate. Find it with `mkcert -CAROOT` (file `rootCA.pem`), transfer that public root certificate to the phone over USB, then install it as a CA certificate (Firefox desktop: Settings → Privacy & Security → Certificates → View Certificates → Authorities → Import; Android: Settings → Security → Encryption & credentials → Install a certificate → CA certificate; iOS: install the downloaded profile and enable full trust under Certificate Trust Settings). Browser menus differ by device. If the LAN IP changes, stop the server and rerun the helper to regenerate the certificate. Keep the server on a trusted private Wi-Fi network.
 
 This HTTPS helper is for local LAN use; it does not publish the diary or expose a cloud backend. A self-signed certificate that the phone does not trust will still cause browser warnings and may block geolocation.
+
+## साथीहरू र PostgreSQL (server.py)
+
+साथी खोज्ने/थप्ने, साथी कोड र इमेलबाट पासवर्ड रिसेट `server.py` ले चलाउँछ। यसले PostgreSQL मा डाटा राख्छ। कुनै pip प्याकेज चाहिँदैन।
+
+### Termux मा पहिलो पटक (एक पटक मात्र)
+```bash
+pkg install postgresql
+mkdir -p $PREFIX/var/lib/postgresql
+initdb $PREFIX/var/lib/postgresql
+pg_ctl -D $PREFIX/var/lib/postgresql start
+createdb merodiary
+```
+
+### हरेक पटक चलाउँदा
+```bash
+pg_ctl -D $PREFIX/var/lib/postgresql start   # PostgreSQL बन्द भए
+cd ~/kabijwe
+python server.py                             # http://localhost:8080
+```
+`python -m http.server` होइन, `python server.py` चलाउनुहोस्। नत्र साथी पेजले "सर्भर चलेको छैन" भन्छ।
+
+### इमेलबाट पासवर्ड रिसेट (Gmail)
+1. Google खातामा 2-Step Verification खोल्नुहोस्, अनि https://myaccount.google.com/apppasswords मा App Password बनाउनुहोस्।
+2. `server_config.example.json` लाई `server_config.json` नाममा कपी गरी आफ्नो Gmail र App Password राख्नुहोस्। यो फाइल git मा जाँदैन।
+3. सेट नगरेसम्म रिसेट कोड `server.py` चलेको Termux स्क्रिनमै देखिन्छ।
+
+### DBeaver बाट डाटा हेर्ने (laptop)
+फोनको `$PREFIX/var/lib/postgresql/postgresql.conf` मा `listen_addresses = '*'` र `pg_hba.conf` मा
+`host all all 192.168.0.0/16 scram-sha-256` थप्नुहोस्, पासवर्ड राख्नुहोस्:
+`psql merodiary -c "ALTER USER $(whoami) PASSWORD 'राम्रो-पासवर्ड'"`, PostgreSQL restart गर्नुहोस्।
+DBeaver → New Connection → PostgreSQL → Host: फोनको WiFi IP, Port 5432, Database `merodiary`।
+त्यसपछि `server_config.json` मा `MERO_DB_PASSWORD` पनि राख्नुहोस्।
+
+### टेबलहरू
+`users` (नाम, इमेल, साथी कोड KBJ-XXXXXX, पासवर्ड hash) · `sessions` · `password_resets` · `friendships` (pending/accepted) · `shared_posts` (“साथीहरू”/“सार्वजनिक” पानाको शब्द मात्र — तस्बिर/भिडियो र निजी पाना फोनमै रहन्छन्)।

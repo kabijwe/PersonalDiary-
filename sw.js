@@ -3,8 +3,8 @@
 //   online visit; the cache is only an offline fallback.
 // - Cross-origin requests (Trisambat, Open-Meteo, BigDataCloud) are never cached here, so weather and
 //   dates can never be served stale from this cache. Pages cache their own data with timestamps.
-const CACHE = "kabijwe-shell-v150";
-const CORE = ["./", "./index.html", "./styles.css", "./panchang.js", "./auth.js", "./extras.js", "./app.js", "./composer.js", "./manifest.webmanifest", "./icons/icon.svg"];
+const CACHE = "kabijwe-shell-v161";
+const CORE = ["./", "./index.html", "./styles.css", "./panchang.js", "./auth.js", "./extras.js", "./patro.js", "./app.js", "./composer.js", "./friends.js", "./manifest.webmanifest", "./icons/icon.svg"];
 
 self.addEventListener("install", e => {
   self.skipWaiting();
@@ -18,7 +18,7 @@ self.addEventListener("activate", e => {
 });
 self.addEventListener("fetch", e => {
   const req = e.request, url = new URL(req.url);
-  if (req.method !== "GET" || url.origin !== self.location.origin) return;
+  if (req.method !== "GET" || url.origin !== self.location.origin || url.pathname.includes("/api/")) return;
   e.respondWith(
     fetch(req, { cache: "no-cache" }).then(res => {
       if (res && res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(req, copy)); }

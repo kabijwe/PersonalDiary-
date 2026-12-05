@@ -1,0 +1,13 @@
+{
+  "MERO_PORT": 8080,
+  "MERO_DB_HOST": "127.0.0.1",
+  "MERO_DB_PORT": 5432,
+  "MERO_DB_USER": "",
+  "MERO_DB_PASSWORD": "",
+  "MERO_DB_NAME": "merodiary",
+  "MERO_SMTP_HOST": "smtp.gmail.com",
+  "MERO_SMTP_PORT": 587,
+  "MERO_SMTP_USER": "tapai@gmail.com",
+  "MERO_SMTP_PASS": "Gmail App Password (16 अक्षर)",
+  "MERO_MAIL_FROM": "Mero Diary <tapai@gmail.com>"
+}
