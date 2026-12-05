@@ -613,11 +613,15 @@ def main():
         print(f"\nPostgreSQL सँग जोडिन सकिएन ({CFG['db_host']}:{CFG['db_port']}): {e}")
         print("Termux मा सुरु गर्न:  pg_ctl -D $PREFIX/var/lib/postgresql start\n"); sys.exit(1)
     httpd = ThreadingHTTPServer(("0.0.0.0", CFG["port"]), Handler)
-    try:
-        probe = socket.socket(socket.AF_INET, socket.SOCK_DGRAM); probe.connect(("10.255.255.255", 1))
-        lan = probe.getsockname()[0]; probe.close()
-    except OSError:
-        lan = "?"
+    lan = "?"
+    for target in ("8.8.8.8", "192.168.1.1", "10.255.255.255"):
+        try:
+            probe = socket.socket(socket.AF_INET, socket.SOCK_DGRAM); probe.connect((target, 80))
+            ip = probe.getsockname()[0]; probe.close()
+            if ip and not ip.startswith("127.") and ip != "0.0.0.0":
+                lan = ip; break
+        except OSError:
+            pass
     print(f"Mero Diary चल्यो → http://localhost:{CFG['port']}  (WiFi: http://{lan}:{CFG['port']})")
     print(f"PostgreSQL: {CFG['db_user']}@{CFG['db_host']}:{CFG['db_port']}/{CFG['db_name']}")
     print("SMTP: " + ("सेट छ — रिसेट कोड इमेलमा जान्छ" if CFG["smtp_user"] else "सेट छैन — रिसेट कोड यहीँ देखिन्छ"))
