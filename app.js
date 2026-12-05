@@ -1,4 +1,5 @@
 (() => {
+const stripEnd=v=>v==null?"":String(v).replace(/^\s*समाप्ति\s*[:·]?\s*/,"");const endLabel=v=>{const t=stripEnd(v);return t?"समाप्ति "+t:""};const weekLabel=v=>{const t=String(v==null?"":v).replace(/^\s*हप्ता\s*/,"");return t?"हप्ता "+t:""};
   const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
   const KEY = "kabijwe.v1";
   const today = new Date();
@@ -44,12 +45,12 @@
     if(!ctx)return '<div class="context-stamp-row">समय, पञ्चाङ्ग, स्थान र मौसम विवरण उपलब्ध छैन।</div>';
     const clean=x=>x===null||x===undefined||x===""||x==="—"?"":String(x);
     const time=x=>{const s=clean(x);return s.includes("T")?nepaliNumber(s.slice(11,16)):s};
-    const date=[ctx.adDate,ctx.bsDate,ctx.weekday,ctx.weekNumber?"हप्ता "+ctx.weekNumber:""].filter(Boolean).join(" · ");
+    const date=[ctx.adDate,ctx.bsDate,ctx.weekday,ctx.weekNumber?weekLabel(ctx.weekNumber):""].filter(Boolean).join(" · ");
     const panchang=[
-      ctx.tithi&&"तिथि "+[ctx.tithi,ctx.paksha,ctx.tithiEnd&&"समाप्ति "+ctx.tithiEnd].filter(Boolean).join(" "),
-      ctx.nakshatra&&"नक्षत्र "+[ctx.nakshatra,ctx.nakshatraPada,ctx.nakshatraEnd&&"समाप्ति "+ctx.nakshatraEnd].filter(Boolean).join(" "),
-      ctx.yoga&&"योग "+ctx.yoga+(ctx.yogaEnd?" · समाप्ति "+ctx.yogaEnd:""),
-      ctx.karana&&"करण "+ctx.karana+(ctx.karanaEnd?" · समाप्ति "+ctx.karanaEnd:""),
+      ctx.tithi&&"तिथि "+[ctx.tithi,ctx.paksha,ctx.tithiEnd&&endLabel(ctx.tithiEnd)].filter(Boolean).join(" "),
+      ctx.nakshatra&&"नक्षत्र "+[ctx.nakshatra,ctx.nakshatraPada,ctx.nakshatraEnd&&endLabel(ctx.nakshatraEnd)].filter(Boolean).join(" "),
+      ctx.yoga&&"योग "+ctx.yoga+(ctx.yogaEnd?" · "+endLabel(ctx.yogaEnd):""),
+      ctx.karana&&"करण "+ctx.karana+(ctx.karanaEnd?" · "+endLabel(ctx.karanaEnd):""),
       ctx.moonRashi&&"चन्द्र राशि "+ctx.moonRashi,ctx.sunRashi&&"सूर्य राशि "+ctx.sunRashi,
       ctx.lunarMonth&&"चन्द्रमास "+ctx.lunarMonth,ctx.ayana&&"अयन "+ctx.ayana,
       ctx.ghadiPala&&"घडी/पला "+ctx.ghadiPala,
@@ -99,8 +100,8 @@
     const clock=x=>{if(!x)return "";const s=String(x);return s.includes("T")?n(s.slice(11,16)):s};
     const rows=[
       ["नेपाल समय",ctx.nepalTime],["ग्रेगोरियन मिति",ctx.adDate],["विक्रम संवत्",ctx.bsDate],["बार / हप्ता",[ctx.weekday,ctx.weekNumber].filter(Boolean).join(" · ").replace(/हप्ता हप्ता/g,"हप्ता")],
-      ["तिथि / पक्ष / समाप्ति",[ctx.tithi,ctx.paksha,ctx.tithiEnd].filter(Boolean).join(" · ")],["नक्षत्र / पाद / समाप्ति",[ctx.nakshatra,ctx.nakshatraPada,ctx.nakshatraEnd].filter(Boolean).join(" · ")],
-      ["योग / समाप्ति",[ctx.yoga,ctx.yogaEnd].filter(Boolean).join(" · ")],["करण / समाप्ति",[ctx.karana,ctx.karanaEnd].filter(Boolean).join(" · ")],
+      ["तिथि / पक्ष / समाप्ति",[ctx.tithi,ctx.paksha,stripEnd(ctx.tithiEnd)].filter(Boolean).join(" · ")],["नक्षत्र / पाद / समाप्ति",[ctx.nakshatra,ctx.nakshatraPada,stripEnd(ctx.nakshatraEnd)].filter(Boolean).join(" · ")],
+      ["योग / समाप्ति",[ctx.yoga,stripEnd(ctx.yogaEnd)].filter(Boolean).join(" · ")],["करण / समाप्ति",[ctx.karana,stripEnd(ctx.karanaEnd)].filter(Boolean).join(" · ")],
       ["चन्द्र राशि",ctx.moonRashi],["सूर्य राशि",ctx.sunRashi],["चन्द्रमास",ctx.lunarMonth],["अयन",ctx.ayana],
       ...((ctx.planets||[]).map(g=>["ग्रह · "+g.name,[g.rashi,g.degreeText,g.retrograde?"वक्री":"मार्गी"].filter(Boolean).join(" · ")])),
       ["घडी / पला",ctx.ghadiPala],["सूर्योदय / सूर्यास्त",[clock(ctx.sunrise),clock(ctx.sunset)].filter(Boolean).join(" / ")],["ऋतु",[ctx.season,ctx.seasonDescription].filter(Boolean).join(" · ")],
@@ -188,7 +189,7 @@
   const nepaliNumber=n=>String(n).replace(/\d/g,d=>"०१२३४५६७८९"[Number(d)]);
   const WEEKDAYS=["आइतबार","सोमबार","मङ्गलबार","बुधबार","बिहीबार","शुक्रबार","शनिबार"];
   const AD_MONTHS=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
-  const BS_MONTHS=["बैशाख","जेठ","असार","साउन","भदौ","असोज","कात्तिक","मंसिर","पुष","माघ","फागुन","चैत"];
+  const BS_MONTHS=["वैशाख","जेठ","असार","साउन","भदौ","असोज","कात्तिक","मंसिर","पुस","माघ","फागुन","चैत"];
   const LOCATIONS=[
     {id:"ktm",name:"काठमाडौँ",lat:27.7172,lon:85.3240},{id:"pkr",name:"पोखरा",lat:28.2096,lon:83.9856},
     {id:"brt",name:"विराटनगर",lat:26.4525,lon:87.2718},{id:"brj",name:"वीरगञ्ज",lat:27.0104,lon:84.8770},
@@ -741,10 +742,10 @@
       if(completed)return;completed=true;finishButton();
       const code=err?.code,denied=code===1,timeout=code===3;
       const unavailable=code===2;
-      const message=denied?"स्थान अनुमति अस्वीकृत":timeout?"GPS संकेत आउन समय लाग्यो":unavailable?"फोन/Browser ले स्थान पत्ता लगाउन सकेन":"फोनको स्थान उपलब्ध भएन";
+      const message=denied?"स्थान अनुमति अस्वीकृत":timeout?"GPS सङ्केत आउन समय लाग्यो":unavailable?"फोन/Browser ले स्थान पत्ता लगाउन सकेन":"फोनको स्थान उपलब्ध भएन";
       try{if(attemptId)finishLocationAttempt(attemptId,{status:denied?"denied":"failed",note:message,code:code||null});}catch(e){console.warn("GPS history update:",e);}
       status(denied?"अनुमति अस्वीकृत · Browser Site settings मा Location Allow गर्नुहोस्":timeout?"समय सकियो · Location खोल्नुहोस् र खुला ठाउँमा पुनः प्रयास गर्नुहोस्":unavailable?"स्थान उपलब्ध भएन · GPS/Location सेवा र नेटवर्क जाँच्नुहोस्":"GPS उपलब्ध भएन · Location setting जाँच्नुहोस्","error");
-      toast(denied?"Browser Site settings र Android App permissions मा Location Allow गर्नुहोस्।":timeout?"GPS संकेत कमजोर छ। फोनको Location खोल्नुहोस् र खुला ठाउँमा प्रयास गर्नुहोस्।":unavailable?"फोनको Location/GPS खोल्नुहोस्, इन्टरनेट जडान जाँच्नुहोस् र फेरि प्रयास गर्नुहोस्।":"फोनको Location सेवा जाँचेर फेरि प्रयास गर्नुहोस्।");
+      toast(denied?"Browser Site settings र Android App permissions मा Location Allow गर्नुहोस्।":timeout?"GPS सङ्केत कमजोर छ। फोनको Location खोल्नुहोस् र खुला ठाउँमा प्रयास गर्नुहोस्।":unavailable?"फोनको Location/GPS खोल्नुहोस्, इन्टरनेट जडान जाँच्नुहोस् र फेरि प्रयास गर्नुहोस्।":"फोनको Location सेवा जाँचेर फेरि प्रयास गर्नुहोस्।");
     };
     const success=(position)=>{
       if(completed)return;
@@ -760,7 +761,7 @@
     };
     const fallback=(err)=>{
       if(err?.code===1){fail(err);return;}
-      status("GPS संकेत कमजोर · नेटवर्क-सहायित स्थान खोजिँदैछ","loading");
+      status("GPS सङ्केत कमजोर · नेटवर्कको सहायताले स्थान खोजिँदैछ","loading");
       try{navigator.geolocation.getCurrentPosition(success,fail,{enableHighAccuracy:false,timeout:20000,maximumAge:60000});}
       catch(e){fail(e);}
     };
@@ -786,7 +787,7 @@
 
   let pendingEntryMedia=[];
   function readMediaFile(file){return new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve({name:file.name,type:file.type,data:r.result,size:file.size});r.onerror=()=>reject(new Error("फाइल पढ्न सकिएन"));r.readAsDataURL(file)})}
-  function mediaMarkup(media=[]){return media.map(m=>m.type?.startsWith("image/")?'<img src="'+m.data+'" alt="'+esc(m.name||"डायरी तस्वीर")+'">':m.type?.startsWith("audio/")?'<audio controls preload="metadata" src="'+m.data+'"></audio>':m.type?.startsWith("video/")?'<video controls playsinline preload="metadata" src="'+m.data+'"></video>':'').join("")}
+  function mediaMarkup(media=[]){return media.map(m=>m.type?.startsWith("image/")?'<img src="'+m.data+'" alt="'+esc(m.name||"डायरी तस्बिर")+'">':m.type?.startsWith("audio/")?'<audio controls preload="metadata" src="'+m.data+'"></audio>':m.type?.startsWith("video/")?'<video controls playsinline preload="metadata" src="'+m.data+'"></video>':'').join("")}
   function updateMediaPreview(){const el=$("#entryMediaPreview");if(el)el.innerHTML=mediaMarkup(pendingEntryMedia)}
   function openEditor(entry=null){$("#entryForm").reset();pendingEntryMedia=(entry?.media||[]).slice();$("#entryId").value=entry?.id||"";$("#entryTitle").value=entry?.title||"";$("#entryDate").value=entry?.date||nptISO();$("#entryMood").value=entry?.mood||"शान्त";$("#entryContent").value=entry?.content||"";$("#entryType").value=entry?.type||"diary";$("#entryVisibility").value=entry?.visibility||"private";$("#privacyHelp").textContent=privacyHelpText($("#entryVisibility").value);$("#entryTags").value=entry?.tags||"";$("#editorEyebrow").textContent=entry?"LETTERHEAD · सम्पादन":"LETTERHEAD · नयाँ पोस्ट";$("#editorHeading").textContent=entry?(entry.title||"डायरीको पोस्ट"):"नयाँ पोस्ट";const editorContext=entry?.context||getContextSnapshot();const stamp=$("#editorContextStamp");if(stamp)stamp.innerHTML=contextStampHTML(editorContext);const detail=$("#entryContextDetailsContent");if(detail)detail.innerHTML=contextDetailsHTML(editorContext);const detailPanel=$("#entryContextDetails");if(detailPanel)detailPanel.open=false;$("#deleteEntry").style.visibility=entry?"visible":"hidden";updateMediaPreview();$("#editorDialog").showModal()}
   $("#homeDiaryFab").addEventListener("click",()=>{
@@ -817,7 +818,7 @@
     const paper=p.paper||"cream",font=p.font||"normal",design=p.design||"classic",media=bookMediaMarkup(e.media||[]),ctx=e.context||{};
     const title=esc(e.title||"आजको डायरी"),body=esc(e.content||"").replace(/\n/g,"<br>");
     const n=x=>x==null||x===""?"":nepaliNumber(x), val=(label,value)=>value!=null&&value!==""?label+" "+value:"";
-    const top1=[val("समय",ctx.nepalTime),ctx.bsDate,ctx.adDate,ctx.weekday,ctx.weekNumber!=null?"हप्ता "+n(ctx.weekNumber):""].filter(Boolean).join(" · ");
+    const top1=[val("समय",ctx.nepalTime),ctx.bsDate,ctx.adDate,ctx.weekday,ctx.weekNumber!=null?weekLabel(n(ctx.weekNumber)):""].filter(Boolean).join(" · ");
     const top2=[val("तिथि",ctx.tithi),ctx.paksha,val("नक्षत्र",ctx.nakshatra),ctx.nakshatraPada,val("योग",ctx.yoga),val("करण",ctx.karana),val("चन्द्र राशि",ctx.moonRashi),val("सूर्य राशि",ctx.sunRashi),ctx.lunarMonth,val("अयन",ctx.ayana)].filter(Boolean).join(" · ");
     const top3=[val("घडी/पला",ctx.ghadiPala)].filter(Boolean).join(" · ");
     const planets=(ctx.planets||[]).map(g=>[g.name,g.rashi,g.degreeText,g.retrograde?"वक्री":"मार्गी"].filter(Boolean).join(" · ")).filter(Boolean).join(" / ");
@@ -872,10 +873,10 @@
     page.addEventListener("touchend",end,{passive:true});page.addEventListener("touchcancel",()=>{if(st&&st.mode==="drag")bookSpringBack(page);st=null},{passive:true});
   }
   function bookMediaMarkup(media=[]){const imgs=media.filter(m=>m.type?.startsWith("image/")),vids=media.filter(m=>m.type?.startsWith("video/")),auds=media.filter(m=>m.type?.startsWith("audio/"));let h="";
-    if(imgs.length)h+='<div class="book-photos n'+Math.min(imgs.length,4)+'">'+imgs.map((m,i)=>'<img src="'+m.data+'" alt="'+esc(m.name||"डायरी तस्वीर")+'" loading="lazy"'+(i>3?' hidden':'')+'>').join("")+(imgs.length>4?'<span class="book-photos-more">+'+nepaliNumber(imgs.length-4)+'</span>':'')+'</div>';
+    if(imgs.length)h+='<div class="book-photos n'+Math.min(imgs.length,4)+'">'+imgs.map((m,i)=>'<img src="'+m.data+'" alt="'+esc(m.name||"डायरी तस्बिर")+'" loading="lazy"'+(i>3?' hidden':'')+'>').join("")+(imgs.length>4?'<span class="book-photos-more">+'+nepaliNumber(imgs.length-4)+'</span>':'')+'</div>';
     h+=vids.map(m=>'<video class="book-video" controls playsinline preload="metadata" src="'+m.data+'"></video>').join("");
     h+=auds.map(m=>'<div class="book-audio"><span class="book-audio-icon" aria-hidden="true">♫</span><audio controls preload="metadata" src="'+m.data+'"></audio></div>').join("");return h}
-  function openBookPhoto(page,start){const srcs=[...page.querySelectorAll(".book-photos img")].map(i=>i.src);if(!srcs.length)return;let i=start;const box=document.createElement("div");box.className="book-lightbox";box.setAttribute("role","dialog");box.setAttribute("aria-label","तस्वीर");box.innerHTML='<img alt=""><button type="button" class="book-lightbox-close" aria-label="बन्द">×</button><span class="book-lightbox-count"></span>';const img=box.querySelector("img"),cnt=box.querySelector(".book-lightbox-count");const show=()=>{img.src=srcs[i];cnt.textContent=srcs.length>1?nepaliNumber(i+1)+" / "+nepaliNumber(srcs.length):""};show();let sx=0;box.addEventListener("touchstart",e=>{sx=e.touches[0].clientX},{passive:true});box.addEventListener("touchend",e=>{const dx=e.changedTouches[0].clientX-sx;if(Math.abs(dx)>60&&srcs.length>1){i=(i+(dx<0?1:-1)+srcs.length)%srcs.length;show()}},{passive:true});box.querySelector(".book-lightbox-close").onclick=()=>box.remove();box.addEventListener("click",e=>{if(e.target===box)box.remove()});($("#postViewDialog")||document.body).appendChild(box)}
+  function openBookPhoto(page,start){const srcs=[...page.querySelectorAll(".book-photos img")].map(i=>i.src);if(!srcs.length)return;let i=start;const box=document.createElement("div");box.className="book-lightbox";box.setAttribute("role","dialog");box.setAttribute("aria-label","तस्बिर");box.innerHTML='<img alt=""><button type="button" class="book-lightbox-close" aria-label="बन्द">×</button><span class="book-lightbox-count"></span>';const img=box.querySelector("img"),cnt=box.querySelector(".book-lightbox-count");const show=()=>{img.src=srcs[i];cnt.textContent=srcs.length>1?nepaliNumber(i+1)+" / "+nepaliNumber(srcs.length):""};show();let sx=0;box.addEventListener("touchstart",e=>{sx=e.touches[0].clientX},{passive:true});box.addEventListener("touchend",e=>{const dx=e.changedTouches[0].clientX-sx;if(Math.abs(dx)>60&&srcs.length>1){i=(i+(dx<0?1:-1)+srcs.length)%srcs.length;show()}},{passive:true});box.querySelector(".book-lightbox-close").onclick=()=>box.remove();box.addEventListener("click",e=>{if(e.target===box)box.remove()});($("#postViewDialog")||document.body).appendChild(box)}
   function openPostView(entry){if(!entry)return;activeBookEntries=state.entries.slice().sort((a,b)=>a.date.localeCompare(b.date)||a.created-b.created);activeBookIndex=Math.max(0,activeBookEntries.findIndex(x=>x.id===entry.id));renderBookPage();$("#postViewDialog").showModal()}
   $("#bookClose").onclick=()=>$("#postViewDialog").close();
   function privacyHelpText(value){return ({private:"निजी: तपाईं मात्र। यो उपकरणको स्थानीय डाटामा सुरक्षित हुन्छ।",selected:"छानिएका साथी: रोजिएका व्यक्तिका लागि। साथी छनोट/सेयर सुविधा जोडिएपछि मात्र वास्तविक पहुँच खुल्नेछ।",friends:"साथीहरू: तपाईंका साथीहरूका लागि। हाल यो स्थानीय गोपनीयता लेबल मात्र हो।",public:"सार्वजनिक: सबैका लागि। अनलाइन प्रकाशन वा सेयर गर्न छुट्टै सुविधा आवश्यक हुन्छ।"})[value]||"ड्राफ्ट पोस्ट हाल स्थानीय रूपमा सुरक्षित हुन्छ।"}
@@ -912,14 +913,14 @@
   function renderCalendar(){const y=selectedCalendar.getFullYear(),m=selectedCalendar.getMonth(),first=new Date(y,m,1).getDay(),days=new Date(y,m+1,0).getDate();$("#calendarMonth").textContent=selectedCalendar.toLocaleDateString("ne-NP",{month:"long",year:"numeric"});$("#calendarAd").textContent=selectedCalendar.toLocaleDateString("en-US",{month:"long",year:"numeric"});let html="";for(let i=0;i<first;i++)html+="<button disabled></button>";for(let d=1;d<=days;d++){const iso=`${y}-${String(m+1).padStart(2,"0")}-${String(d).padStart(2,"0")}`,isToday=iso===nptISO(),has=state.events.some(e=>e.date===iso);html+=`<button class="${isToday?"today":""} ${has?"has-event":""}" data-date="${iso}">${d}</button>`}$("#calendarDays").innerHTML=html;$$("[data-date]").forEach(b=>b.onclick=()=>{const date=b.dataset.date;const events=state.events.filter(e=>e.date===date);toast(events.length?events.map(e=>e.title).join(" · "):dateText(date))});$("#eventList").innerHTML=state.events.length?state.events.slice().sort((a,b)=>a.date.localeCompare(b.date)).map(e=>`<div class="entry-row"><div><div class="entry-meta">${dateText(e.date)}</div><h3>${esc(e.title)}</h3><p>${esc(e.note||"")}</p></div><button class="small-btn" data-remove-event="${e.id}">हटाउनुहोस्</button></div>`).join(""):`<div class="empty-state">आफ्ना विशेष दिनहरू यहाँ थप्नुहोस्।</div>`;$$("[data-remove-event]").forEach(b=>b.onclick=()=>{state.events=state.events.filter(e=>e.id!==b.dataset.removeEvent);persist();renderCalendar()})}
   $("#prevMonth").onclick=()=>{selectedCalendar.setMonth(selectedCalendar.getMonth()-1);renderCalendar()};$("#nextMonth").onclick=()=>{selectedCalendar.setMonth(selectedCalendar.getMonth()+1);renderCalendar()};
   $("#addEvent").onclick=()=>{$("#eventForm").reset();$("#eventDialog").showModal()};$("#eventForm").onsubmit=e=>{e.preventDefault();state.events.push({id:uid(),title:$("#eventTitle").value,date:$("#eventDate").value,note:$("#eventNote").value});persist();$("#eventDialog").close();renderCalendar();toast("विशेष दिन सुरक्षित भयो।")};
-  function renderMemories(){$("#memoryList").innerHTML=state.memories.length?state.memories.slice().reverse().map(m=>`<article class="memory-card">${m.image?`<img src="${m.image}" alt="">`:""}<div class="entry-meta">${dateText(m.date)} ${m.place?"· "+esc(m.place):""}</div><h3>${esc(m.title)}</h3><p>${esc(m.text||"")}</p></article>`).join(""):`<div class="empty-state">तपाईंका तस्वीर र यात्राका सम्झनाहरू यहाँ बस्नेछन्।</div>`}
+  function renderMemories(){$("#memoryList").innerHTML=state.memories.length?state.memories.slice().reverse().map(m=>`<article class="memory-card">${m.image?`<img src="${m.image}" alt="">`:""}<div class="entry-meta">${dateText(m.date)} ${m.place?"· "+esc(m.place):""}</div><h3>${esc(m.title)}</h3><p>${esc(m.text||"")}</p></article>`).join(""):`<div class="empty-state">तपाईंका तस्बिर र यात्राका सम्झनाहरू यहाँ बस्नेछन्।</div>`}
   $("#addMemory").onclick=()=>{$("#memoryForm").reset();memoryImage=null;selectedLocation=null;$("#locationStatus").textContent="";$("#memoryDialog").showModal()};
-  $("#memoryPhoto").onchange=e=>{const f=e.target.files[0];if(!f)return;if(f.size>2*1024*1024){toast("कृपया २ MB भन्दा सानो तस्वीर छान्नुहोस्।");e.target.value="";return}const r=new FileReader();r.onload=()=>memoryImage=r.result;r.readAsDataURL(f)};
+  $("#memoryPhoto").onchange=e=>{const f=e.target.files[0];if(!f)return;if(f.size>2*1024*1024){toast("कृपया २ MB भन्दा सानो तस्बिर छान्नुहोस्।");e.target.value="";return}const r=new FileReader();r.onload=()=>memoryImage=r.result;r.readAsDataURL(f)};
   $("#captureLocation").onclick=()=>{if(!navigator.geolocation){toast("यो उपकरणमा स्थान सेवा उपलब्ध छैन।");return}$("#locationStatus").textContent="अनुमति पर्खँदै...";navigator.geolocation.getCurrentPosition(p=>{selectedLocation={lat:p.coords.latitude,lon:p.coords.longitude};$("#locationStatus").textContent="स्थान सुरक्षित: "+p.coords.latitude.toFixed(3)+", "+p.coords.longitude.toFixed(3)},()=>{$("#locationStatus").textContent="स्थान अनुमति प्राप्त भएन।"},{enableHighAccuracy:true,timeout:10000})};
   $("#memoryForm").onsubmit=e=>{e.preventDefault();state.memories.push({id:uid(),title:$("#memoryTitle").value,text:$("#memoryText").value,date:nptISO(),image:memoryImage,place:selectedLocation?`${selectedLocation.lat.toFixed(5)}, ${selectedLocation.lon.toFixed(5)}`:""});persist();$("#memoryDialog").close();renderMemories();toast("सम्झना सुरक्षित भयो।")};
   function updateLetter(){const title=$("#lpTitle").value||"कविताको शीर्षक";$("#previewTitle").textContent=title;$("#previewBody").textContent=$("#lpBody").value||"तपाईंका शब्दहरू यहाँ देखिनेछन्...";$("#previewSign").textContent=$("#lpSignature").value;$("#letterPreview").style.color=$("#lpColor").value;$("#letterPreview").style.background=$("#lpPaper").value;$("#letterPreview").className="letter-preview "+$("#lpSize").value;const ctxLine=formatContextLine(getContextSnapshot());let meta=$("#letterContextMeta");if(!meta){meta=document.createElement("div");meta.id="letterContextMeta";meta.className="letter-context-meta";const preview=$("#letterPreview");if(preview)preview.insertBefore(meta,preview.firstChild);}meta.innerHTML=contextStampHTML(getContextSnapshot());}
   ["lpTitle","lpBody","lpSignature","lpColor","lpPaper","lpSize"].forEach(id=>$("#"+id).addEventListener("input",updateLetter));
-  $("#lpImage").onchange=e=>{const f=e.target.files[0];if(!f)return;if(f.size>3*1024*1024){toast("तस्वीर ३ MB भन्दा सानो हुनुपर्छ।");return}const r=new FileReader();r.onload=()=>{letterImage=r.result;$("#lpArt").innerHTML=`<img src="${letterImage}" alt="Letterpad artwork">`};r.readAsDataURL(f)};
+  $("#lpImage").onchange=e=>{const f=e.target.files[0];if(!f)return;if(f.size>3*1024*1024){toast("तस्बिर ३ MB भन्दा सानो हुनुपर्छ।");return}const r=new FileReader();r.onload=()=>{letterImage=r.result;$("#lpArt").innerHTML=`<img src="${letterImage}" alt="Letterpad artwork">`};r.readAsDataURL(f)};
   $("#printLetter").onclick=()=>{updateLetter();document.body.classList.add("print-letter");window.print();setTimeout(()=>document.body.classList.remove("print-letter"),500)};
   $("#saveTemplate").onclick=()=>{const ctx=getContextSnapshot();state.templates.push({id:uid(),name:$("#lpTitle").value||"मेरो ढाँचा",title:$("#lpTitle").value,body:$("#lpBody").value,signature:$("#lpSignature").value,color:$("#lpColor").value,paper:$("#lpPaper").value,size:$("#lpSize").value,image:letterImage,context:ctx,created:Date.now()});persist();renderTemplates();toast("ढाँचा सुरक्षित भयो · मिति/तिथि समावेश।")};
   let historyMap=null,historyLayer=null;
@@ -960,7 +961,7 @@
   if(!state.settings.brand||state.settings.brand.toLowerCase()==="kabijwe")state.settings.brand="Mero diary";if(!state.settings.signature)state.settings.signature="~ बिक्रमादित्य";$("#settingBrand").value=state.settings.brand;$("#settingSignature").value=state.settings.signature;$("#settingAccent").value="#e21e1e";$("#settingLightBg").value="#ffffff";$("#settingLightCard").value="#ffffff";$("#settingDarkBg").value="#000000";$("#settingDarkCard").value="#000000";$("#settingTheme").value=state.settings.theme||"light";$("#settingFontScale").value=state.settings.fontScale||"normal";$("#settingDiaryBg").value=state.settings.diaryBg||"#000000";$("#settingDiaryText").value=state.settings.diaryText||"#ffffff";$("#settingDiaryBold").value=state.settings.diaryBold||"#e53935";document.documentElement.dataset.fontScale=state.settings.fontScale||"normal";
   function syncBrand(){ const brand=state.settings.brand||"Mero diary";const signature=state.settings.signature||"~ बिक्रमादित्य";$("#brandName").textContent=brand;$("#brandSignature").textContent=signature;const identity=signature.replace(/^[~\s]+/,"").trim()||brand.trim();const initial=/^[\u0915-\u0939][\u093c\u093e-\u094c\u094d]*/u.exec(identity)?.[0]||[...identity][0]||"ब";$("#brandMark").textContent=initial;const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"><rect width="128" height="128" rx="28" fill="#080b10"/><text x="64" y="91" font-size="82" font-weight="700" text-anchor="middle" fill="#ffffff" font-family="Noto Sans Devanagari, sans-serif">${initial}</text></svg>`;const favicon=document.querySelector("link[rel=icon]");if(favicon)favicon.href="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(svg); }
   function applyPalette(){const root=document.documentElement.style;root.setProperty("--user-light-bg",$("#settingLightBg").value);root.setProperty("--user-light-card",$("#settingLightCard").value);root.setProperty("--user-dark-bg",$("#settingDarkBg").value);root.setProperty("--user-dark-card",$("#settingDarkCard").value);root.setProperty("--accent",$("#settingAccent").value);state.settings.lightBg=$("#settingLightBg").value;state.settings.lightCard=$("#settingLightCard").value;state.settings.darkBg=$("#settingDarkBg").value;state.settings.darkCard=$("#settingDarkCard").value;state.settings.accent=$("#settingAccent").value;syncBrand();persist();}
-  $("#saveSettings").onclick=()=>{state.settings.brand=$("#settingBrand").value.trim()||"Mero diary";state.settings.signature=$("#settingSignature").value.trim()||"~ बिक्रमादित्य";syncBrand();persist();toast("पहिचानका सेटिङ्स सुरक्षित भए।")};
+  $("#saveSettings").onclick=()=>{state.settings.brand=$("#settingBrand").value.trim()||"Mero diary";state.settings.signature=$("#settingSignature").value.trim()||"~ बिक्रमादित्य";syncBrand();persist();toast("पहिचानका सेटिङ सुरक्षित भए।")};
   function applyTheme(){const t=$("#settingTheme").value;document.body.classList.toggle("dark",t==="dark"||(t==="system"&&matchMedia("(prefers-color-scheme: dark)").matches));state.settings.theme=t;applyPalette();persist();toast("रूप रङ लागू भए।")}
   applyPalette();syncBrand();
   $("#applyFontScale").onclick=()=>{const size=$("#settingFontScale").value;state.settings.fontScale=size;document.documentElement.dataset.fontScale=size;persist();toast("अक्षरको आकार सुरक्षित भयो।")};

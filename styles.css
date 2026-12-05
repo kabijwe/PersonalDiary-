@@ -4470,3 +4470,10 @@ body.dark #postViewDialog .book-stage::before{background:#141414}
 .book-lightbox img{max-width:100%;max-height:100%;object-fit:contain}
 .book-lightbox-close{position:absolute;top:14px;right:14px;width:44px;height:44px;border-radius:22px;border:0;background:#ffffff22;color:#fff;font-size:26px}
 .book-lightbox-count{position:absolute;bottom:18px;left:0;right:0;text-align:center;color:#ddd;font-size:14px}
+
+/* Coordinates line: plain text inside the time card, no box behind it */
+html body #page-home .location-coordinates,
+html body #page-home .time-card .location-coordinates,
+html body #page-home .time-card .time-weather .location-coordinates,
+html body #page-home .time-card .time-weather .weather-summary .location-coordinates{background:transparent!important;background-image:none!important;border:0!important;border-left:0!important;box-shadow:none!important;border-radius:0!important;padding:0!important}
+html body #page-home .location-coordinates::before,html body #page-home .location-coordinates::after{content:none!important;display:none!important}
