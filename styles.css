@@ -4816,3 +4816,6 @@ body:not(.dark) .context-simple span{background:#f3f3f3;border-color:#e2e2e2;col
 .motion-chip small{opacity:.75;font-size:11.5px}
 .motion-chip i{font-style:normal;font-size:12px;display:inline-block}
 .motion-chip.wind i{transform:rotate(calc(var(--wd,0deg) - 90deg));color:#8fd3ff}
+/* गति र हावा: एउटै अनुच्छेदमा */
+#locationMotion.location-motion{display:block!important;margin:2px 0 0!important;padding:0!important;background:none!important;border:0!important;font-size:13px!important;line-height:1.5!important;color:#ddd!important}
+#locationMotion[hidden]{display:none!important}
