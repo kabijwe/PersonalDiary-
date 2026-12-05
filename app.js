@@ -17,7 +17,12 @@ const stripEnd=v=>v==null?"":String(v).replace(/^\s*समाप्ति\s*[:·
     const exactClock=format24Clock(now);
     const exactDate=nepaliNumber(`${pad2(p.d)} ${AD_MONTHS[p.m-1]} ${p.y}`);
     const planets=PX?.planetaryPositions?PX.planetaryPositions(now):[];
+    const near=o=>o&&Number.isFinite(o.lat)&&Number.isFinite(loc.lat)&&Math.abs(o.lat-loc.lat)<0.02&&Math.abs(o.lon-loc.lon)<0.02;
+    const fix=lsGet("kabijwe.location.fix"),addr=lsGet("kabijwe.location.address");
     return {
+      wxExtra:wxMatches&&wx.extra?wx.extra:null,
+      gpsFix:loc.mode==="gps"&&near(fix)?{altitude:fix.altitude,altitudeAccuracy:fix.altitudeAccuracy,heading:fix.heading,speed:fix.speed,accuracy:fix.accuracy,time:fix.time}:null,
+      address:near(addr)?addr:null,terrainElevationM:wxMatches&&Number.isFinite(wx.elevation)?wx.elevation:null,
       capturedAt:now,capturedAtISO:new Date(now).toISOString(),nepalTime:exactClock,adDate:exactDate,
       bsDate:bsText()||read("timeBsDate"),weekday:WEEKDAYS[dayOfWeek(now)],weekNumber:`हप्ता ${nepaliNumber(isoWeekNumber(now))}`,
       tithi:read("pTithi")||livePanchangText.tithi||"",tithiEnd:read("pTithiEnd"),paksha:read("pPaksha")||livePanchangText.paksha||"",
@@ -650,6 +655,17 @@ const stripEnd=v=>v==null?"":String(v).replace(/^\s*समाप्ति\s*[:·
     hourly.time.forEach((t,i)=>{const d=Math.abs(Date.parse(t+"+05:45")-Date.parse(String(clock).slice(0,16)+":00+05:45"));if(Number.isFinite(d)&&d<delta){delta=d;best=i;}});
     return best>=0&&delta<=90*60e3&&Number.isFinite(hourly[field][best])?hourly[field][best]:null;
   }
+
+  // Collect every extra weather/air value we can get for the current hour, today, tomorrow and the next hours.
+  function buildWeatherExtra(dx,ax,clock){const out={};const H=dx?.hourly,D=dx?.daily;
+    if(H?.time?.length){const now=[];["precipitation_probability","rain","showers","snowfall","snow_depth","pressure_msl","cloud_cover_low","cloud_cover_mid","cloud_cover_high","evapotranspiration","et0_fao_evapotranspiration","vapour_pressure_deficit","wind_speed_80m","wind_direction_80m","temperature_80m","soil_temperature_0cm","soil_temperature_6cm","soil_moisture_0_to_1cm","soil_moisture_3_to_9cm","uv_index_clear_sky","is_day","sunshine_duration","cape","freezing_level_height","shortwave_radiation","direct_radiation","diffuse_radiation"].forEach(f=>{const v=nearestHourlyValue(H,f,clock);if(v!=null)out[f]=v});
+      const t0=Date.parse(String(clock||"").slice(0,16)+":00+05:45");const idx=H.time.findIndex(t=>Date.parse(t+"+05:45")>t0);
+      if(idx>=0)out.next=H.time.slice(idx,idx+6).map((t,k)=>({time:t,temp:H.temperature_2m?.[idx+k],pp:H.precipitation_probability?.[idx+k],precip:H.precipitation?.[idx+k],code:H.weather_code?.[idx+k]}));
+      // rain total for the rest of today
+      const today=String(clock||"").slice(0,10);let rest=0,any=false;H.time.forEach((t,k)=>{if(t.slice(0,10)===today&&Date.parse(t+"+05:45")>t0&&Number.isFinite(H.precipitation?.[k])){rest+=H.precipitation[k];any=true}});if(any)out.restOfDayPrecip=Math.round(rest*10)/10}
+    if(D?.time?.length){const pick=k=>{const o={};Object.keys(D).forEach(f=>{if(f!=="time"&&Array.isArray(D[f])&&D[f][k]!=null)o[f]=D[f][k]});o.date=D.time[k];return o};out.today=pick(0);if(D.time.length>1)out.tomorrow=pick(1)}
+    const a=ax?.current;if(a){out.air={};["pm10","pm2_5","carbon_monoxide","nitrogen_dioxide","sulphur_dioxide","ozone","dust","aerosol_optical_depth","european_aqi","us_aqi","uv_index_clear_sky"].forEach(f=>{if(Number.isFinite(a[f]))out.air[f]=a[f]})}
+    return out}
   async function loadWeather(){
     const seq=++wxSeq,{lat,lon}=loc;
     if(!Number.isFinite(lat)||!Number.isFinite(lon)||Math.abs(lat)>90||Math.abs(lon)>180){setText("weatherCondition","स्थानको निर्देशाङ्क मान्य छैन");return}
@@ -661,6 +677,10 @@ const stripEnd=v=>v==null?"":String(v).replace(/^\s*समाप्ति\s*[:·
         fetchJson("https://api.open-meteo.com/v1/forecast?"+base+"&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m,wind_direction_10m,wind_gusts_10m,cloud_cover,precipitation,surface_pressure,dew_point_2m,visibility&daily=temperature_2m_min,temperature_2m_max,precipitation_probability_max,sunrise,sunset,uv_index_max&forecast_days=1",{timeout:12000,retries:1}),
         fetchJson("https://air-quality-api.open-meteo.com/v1/air-quality?"+base+"&current=us_aqi,pm2_5,uv_index&hourly=uv_index&forecast_days=1",{timeout:12000,retries:0}).catch(e=>{console.warn("Air quality:",e);return null;})
       ]);
+      const [dx,ax]=await Promise.all([
+        fetchJson("https://api.open-meteo.com/v1/forecast?"+base+"&hourly=temperature_2m,precipitation_probability,precipitation,rain,showers,snowfall,snow_depth,weather_code,pressure_msl,cloud_cover_low,cloud_cover_mid,cloud_cover_high,evapotranspiration,et0_fao_evapotranspiration,vapour_pressure_deficit,wind_speed_80m,wind_direction_80m,temperature_80m,soil_temperature_0cm,soil_temperature_6cm,soil_moisture_0_to_1cm,soil_moisture_3_to_9cm,uv_index_clear_sky,is_day,sunshine_duration,cape,freezing_level_height,shortwave_radiation,direct_radiation,diffuse_radiation&daily=weather_code,temperature_2m_max,temperature_2m_min,apparent_temperature_max,apparent_temperature_min,daylight_duration,sunshine_duration,uv_index_max,precipitation_sum,rain_sum,snowfall_sum,precipitation_hours,precipitation_probability_max,wind_speed_10m_max,wind_gusts_10m_max,wind_direction_10m_dominant,shortwave_radiation_sum,et0_fao_evapotranspiration&forecast_days=2",{timeout:12000,retries:0}).catch(e=>{console.warn("Weather extra:",e);return null}),
+        fetchJson("https://air-quality-api.open-meteo.com/v1/air-quality?"+base+"&current=pm10,pm2_5,carbon_monoxide,nitrogen_dioxide,sulphur_dioxide,ozone,dust,aerosol_optical_depth,european_aqi,us_aqi,uv_index_clear_sky&forecast_days=1",{timeout:12000,retries:0}).catch(e=>{console.warn("Air extra:",e);return null})
+      ]);
       if(seq!==wxSeq)return;
       const c=d?.current,day=d?.daily,ac=air?.current;
       if(!c||!Number.isFinite(c.temperature_2m))throw Error("weather fields missing");
@@ -671,6 +691,7 @@ const stripEnd=v=>v==null?"":String(v).replace(/^\s*समाप्ति\s*[:·
         rainProbability:day?.precipitation_probability_max?.[0],sunrise:day?.sunrise?.[0],sunset:day?.sunset?.[0],
         aqi:ac?.us_aqi,pm25:ac?.pm2_5,uv:ac?.uv_index??nearestHourlyValue(air?.hourly,"uv_index",c.time)??day?.uv_index_max?.[0],
         elevation:d.elevation,timezone:d.timezone||"Asia/Kathmandu",time:c.time,fetched:Date.now(),lat,lon};
+      try{w.extra=buildWeatherExtra(dx,ax,c?.time)}catch(e){console.warn("Weather extra parse:",e)}
       w.suggestion=smartWeatherAdvice(w);
       if(Number.isFinite(w.elevation)){loc.elevation=w.elevation;if(loc.mode==="gps")lsSet(LS_LOC,{mode:"gps",lat:loc.lat,lon:loc.lon,name:loc.name,altitude:loc.altitude,accuracy:loc.accuracy,speed:loc.speed,elevation:loc.elevation,updatedAt:Date.now()});}
       lsSet(LS_WX,w);showWeather(w,false);renderLocation();
@@ -717,6 +738,8 @@ const stripEnd=v=>v==null?"":String(v).replace(/^\s*समाप्ति\s*[:·
       const province=provinceMap[provinceRaw]||provinceRaw.replace(/ Province$/,"");
       const parts=[ward?.name,locality,city,province].filter((x,i,a)=>x&&a.indexOf(x)===i);
       const name=parts.join(", ")||g.locality||g.city||"GPS स्थान";
+      try{const district=admin.find(x=>/district|जिल्ला/i.test((x.description||"")+" "+(x.name||"")));const muni=admin.find(x=>/municipal|गाउँपालिका|नगरपालिका|rural/i.test((x.description||"")+" "+(x.name||"")));
+        lsSet("kabijwe.location.address",{lat,lon,ward:ward?.name||"",locality:locality||"",municipality:muni?.name||g.city||"",district:district?.name||"",province:province||"",country:g.countryName||"",countryCode:g.countryCode||"",postcode:g.postcode||"",continent:g.continent||"",admin:admin.slice(0,8).map(x=>({name:x.name,level:x.adminLevel,desc:x.description})).filter(x=>x.name)})}catch{}
       if(seq===locSeq&&name){
         loc.name=name;lsSet(LS_LOC,{mode:"gps",lat:loc.lat,lon:loc.lon,name:loc.name,altitude:loc.altitude,accuracy:loc.accuracy,speed:loc.speed,elevation:loc.elevation,updatedAt:Date.now()});
         const h=state.locationHistory.find(x=>x.id===loc.historyId);if(h){h.place=name;h.context={...(h.context||{}),place:name,locationMode:"GPS बाट"};persist();renderLocationHistory();}
@@ -803,6 +826,7 @@ const stripEnd=v=>v==null?"":String(v).replace(/^\s*समाप्ति\s*[:·
       if(!Number.isFinite(lat)||!Number.isFinite(lon)||Math.abs(lat)>90||Math.abs(lon)>180){fail({code:2});return;}
       if(!attemptId){try{attemptId=recordLocationAttempt();}catch(err){console.warn("GPS record creation:",err);}}
       completed=true;finishButton();
+      lsSet("kabijwe.location.fix",{lat,lon,altitude:Number.isFinite(c.altitude)?c.altitude:null,altitudeAccuracy:Number.isFinite(c.altitudeAccuracy)?c.altitudeAccuracy:null,heading:Number.isFinite(c.heading)?c.heading:null,speed:Number.isFinite(c.speed)?c.speed:null,accuracy:Number.isFinite(c.accuracy)?c.accuracy:null,time:position.timestamp||Date.now()});
       const next={mode:"gps",id:"",name:"GPS स्थान",lat,lon,altitude:Number.isFinite(c.altitude)?c.altitude:null,accuracy:Number.isFinite(c.accuracy)?c.accuracy:null,speed:Number.isFinite(c.speed)?c.speed:(Number.isFinite(loc.speed)?loc.speed:null)};if(Number.isFinite(next.speed))lsSet(LS_SPEED,next.speed);
       try{applyLocation(next,{historyId:attemptId});}
       catch(err){console.error("GPS location apply:",err);loc=next;renderLocation();try{refreshPanchang();}catch{}try{loadWeather();}catch{}}
@@ -1012,6 +1036,35 @@ const stripEnd=v=>v==null?"":String(v).replace(/^\s*समाप्ति\s*[:·
       const off=(ctx.longitude-86.25)*4;t6.push(row("स्थानीय सौर समय",Math.abs(off)<1?"नेपाल समयसँगै":"नेपाल समयभन्दा "+N(Math.round(Math.abs(off)))+" मिनेट "+(off<0?"पछि":"अगाडि")))}
     if(hasLL){const A="23456789CFGHJMPQRVWX";let la=Math.min(179.999999,ctx.latitude+90),lo=((ctx.longitude+180)%360+360)%360,res=20,code="";for(let k=0;k<5;k++){const a=Math.floor(la/res),o=Math.floor(lo/res);la-=a*res;lo-=o*res;code+=A[a]+A[o];if(k===3)code+="+";res/=20}t6.push(row("Plus Code (Google Maps मा खोज्न मिल्ने)",code))}
     t6.push(row("समय क्षेत्र",(ctx.timezone||"Asia/Kathmandu")+" · UTC+०५:४५"));
+    // ---- extra weather & environment ----
+    {const X=ctx.wxExtra||{},T=X.today||{},M=X.tomorrow||{},Ai=X.air||{},F=v=>Number.isFinite(Number(v));
+      const hrs=sec2=>F(sec2)?N(Math.floor(sec2/3600))+" घण्टा "+N(Math.round(sec2%3600/60))+" मिनेट":"";
+      const wxName=c=>typeof WX_TEXT!=="undefined"&&WX_TEXT[c]?WX_TEXT[c]:"";
+      const temp=[row("आजको महसुस न्यूनतम / अधिकतम",F(T.apparent_temperature_min)&&F(T.apparent_temperature_max)?r0(T.apparent_temperature_min)+"° / "+r0(T.apparent_temperature_max)+"°":""),row("८० मिटर माथिको तापक्रम",F(X.temperature_80m)?n1(X.temperature_80m)+"°C":""),row("हिमरेखा (० डिग्रीको उचाइ)",F(X.freezing_level_height)?r0(X.freezing_level_height)+" मिटर":"")];
+      if(temp.join(""))t5.push(sub("तापक्रम थप"),...temp);
+      const wind=[row("८० मिटर उचाइमा हावा",F(X.wind_speed_80m)?n1(X.wind_speed_80m)+" km/h"+(F(X.wind_direction_80m)?" · "+DIR8[Math.round(X.wind_direction_80m/45)%8]+" बाट":""):""),row("आजको अधिकतम हावा / झोक्का",F(T.wind_speed_10m_max)?n1(T.wind_speed_10m_max)+" / "+n1(T.wind_gusts_10m_max)+" km/h":""),row("आजको मुख्य हावाको दिशा",F(T.wind_direction_10m_dominant)?DIR8[Math.round(T.wind_direction_10m_dominant/45)%8]+" बाट":""),row("समुद्र सतहमा मिलाइएको चाप",F(X.pressure_msl)?r0(X.pressure_msl)+" hPa":""),row("हावाको अस्थिरता (CAPE)",F(X.cape)?r0(X.cape)+" J/kg · "+(X.cape<300?"स्थिर, मेघगर्जन सम्भावना न्यून":X.cape<1000?"हल्का अस्थिर":X.cape<2500?"अस्थिर, मेघगर्जन सम्भव":"धेरै अस्थिर, कडा मेघगर्जन सम्भव"):"")];
+      if(wind.join(""))t5.push(sub("हावा र वायुमण्डल"),...wind);
+      const rain=[row("अहिलेको वर्षा सम्भावना",F(X.precipitation_probability)?r0(X.precipitation_probability)+"%":""),row("झरी / बौछार (यो घण्टा)",F(X.rain)||F(X.showers)?n1(X.rain||0)+" / "+n1(X.showers||0)+" mm":""),row("हिमपात (यो घण्टा)",F(X.snowfall)&&X.snowfall>0?n1(X.snowfall)+" cm":""),row("हिउँको गहिराइ",F(X.snow_depth)&&X.snow_depth>0?n1(X.snow_depth*100)+" cm":""),row("आज बाँकी समयमा वर्षा",F(X.restOfDayPrecip)?n1(X.restOfDayPrecip)+" mm":""),row("आजको जम्मा वर्षा",F(T.precipitation_sum)?n1(T.precipitation_sum)+" mm"+(F(T.precipitation_hours)?" · "+N(Math.round(T.precipitation_hours))+" घण्टा":""):""),row("आजको हिमपात",F(T.snowfall_sum)&&T.snowfall_sum>0?n1(T.snowfall_sum)+" cm":"")];
+      if(rain.join(""))t5.push(sub("वर्षा र हिउँ"),...rain);
+      const cloud=[row("तल्लो बादल (० – २ km)",F(X.cloud_cover_low)?r0(X.cloud_cover_low)+"%":""),row("बीचको बादल (२ – ६ km)",F(X.cloud_cover_mid)?r0(X.cloud_cover_mid)+"%":""),row("माथिल्लो बादल (६ km भन्दा माथि)",F(X.cloud_cover_high)?r0(X.cloud_cover_high)+"%":"")];
+      if(cloud.join(""))t5.push(sub("बादलका तह"),...cloud);
+      const sun=[row("दिन वा रात",X.is_day===1?"दिन":X.is_day===0?"रात":""),row("आजको घाम लागेको समय",hrs(T.sunshine_duration)),row("आजको उज्यालो समय (दिनमान)",hrs(T.daylight_duration)),row("सौर्य विकिरण (अहिले)",F(X.shortwave_radiation)?r0(X.shortwave_radiation)+" W/m²"+(F(X.direct_radiation)?" · सिधा "+r0(X.direct_radiation)+" · छरिएको "+r0(X.diffuse_radiation):""):""),row("आजको जम्मा सौर्य ऊर्जा",F(T.shortwave_radiation_sum)?n1(T.shortwave_radiation_sum)+" MJ/m² (करिब "+n1(T.shortwave_radiation_sum/3.6)+" kWh/m²)":""),row("सफा आकाशमा UV",F(X.uv_index_clear_sky)?n1(X.uv_index_clear_sky):""),row("आजको अधिकतम UV",F(T.uv_index_max)?n1(T.uv_index_max)+" · "+uvCat(T.uv_index_max):"")];
+      if(sun.join(""))t5.push(sub("घाम र सौर्य ऊर्जा"),...sun);
+      const soil=[row("माटोको सतहको तापक्रम",F(X.soil_temperature_0cm)?n1(X.soil_temperature_0cm)+"°C":""),row("माटो (६ cm गहिराइ) तापक्रम",F(X.soil_temperature_6cm)?n1(X.soil_temperature_6cm)+"°C":""),row("माटोको चिस्यान (सतह)",F(X.soil_moisture_0_to_1cm)?n1(X.soil_moisture_0_to_1cm*100)+"% · "+(X.soil_moisture_0_to_1cm<.15?"सुक्खा":X.soil_moisture_0_to_1cm<.3?"सामान्य":"भिजेको"):""),row("माटोको चिस्यान (३–९ cm)",F(X.soil_moisture_3_to_9cm)?n1(X.soil_moisture_3_to_9cm*100)+"%":""),row("वाष्पीकरण (यो घण्टा)",F(X.evapotranspiration)?n1(X.evapotranspiration)+" mm":""),row("आजको सन्दर्भ वाष्पीकरण (ET₀)",F(T.et0_fao_evapotranspiration)?n1(T.et0_fao_evapotranspiration)+" mm · बालीलाई चाहिने पानीको सूचक":""),row("वाष्प दबाब कमी (VPD)",F(X.vapour_pressure_deficit)?n1(X.vapour_pressure_deficit)+" kPa · "+(X.vapour_pressure_deficit<.4?"धेरै ओसिलो":X.vapour_pressure_deficit<1.6?"बिरुवाका लागि उपयुक्त":"सुक्खा, बिरुवामा पानी चाहिने"):"")];
+      if(soil.join(""))t5.push(sub("माटो र कृषि"),...soil);
+      const air=[row("PM10",F(Ai.pm10)?n1(Ai.pm10)+" µg/m³":""),row("कार्बन मोनोअक्साइड (CO)",F(Ai.carbon_monoxide)?r0(Ai.carbon_monoxide)+" µg/m³":""),row("नाइट्रोजन डाइअक्साइड (NO₂)",F(Ai.nitrogen_dioxide)?n1(Ai.nitrogen_dioxide)+" µg/m³":""),row("सल्फर डाइअक्साइड (SO₂)",F(Ai.sulphur_dioxide)?n1(Ai.sulphur_dioxide)+" µg/m³":""),row("ओजोन (O₃)",F(Ai.ozone)?r0(Ai.ozone)+" µg/m³":""),row("धुलो",F(Ai.dust)?r0(Ai.dust)+" µg/m³":""),row("एरोसोल (AOD)",F(Ai.aerosol_optical_depth)?N(Number(Ai.aerosol_optical_depth).toFixed(2))+" · "+(Ai.aerosol_optical_depth<.2?"सफा":Ai.aerosol_optical_depth<.5?"धुम्म":"धेरै धुम्म"):""),row("युरोपेली AQI",F(Ai.european_aqi)?r0(Ai.european_aqi):"")];
+      if(air.join(""))t5.push(sub("वायु प्रदूषणका तत्त्व"),...air);
+      if(Array.isArray(X.next)&&X.next.length){t5.push(sub("आगामी घण्टाहरू"));t5.push('<div class="ds-hours">'+X.next.map(h=>{const hm=toMin(h.time);return '<span><b>'+esc(clk(hm))+'</b>'+(F(h.temp)?N(Math.round(h.temp))+"°":"")+'<small>'+esc(wxName(h.code))+'</small>'+(F(h.pp)?'<small>वर्षा '+N(Math.round(h.pp))+'%</small>':"")+'</span>'}).join("")+'</div>')}
+      if(M.date){t5.push(sub("भोलिको पूर्वानुमान"),row("मौसम",wxName(M.weather_code)),row("न्यूनतम / अधिकतम",F(M.temperature_2m_min)?r0(M.temperature_2m_min)+"° / "+r0(M.temperature_2m_max)+"°":""),row("वर्षा सम्भावना",F(M.precipitation_probability_max)?r0(M.precipitation_probability_max)+"%"+(F(M.precipitation_sum)?" · "+n1(M.precipitation_sum)+" mm":""):""),row("अधिकतम हावा",F(M.wind_speed_10m_max)?n1(M.wind_speed_10m_max)+" km/h":""),row("UV अधिकतम",F(M.uv_index_max)?n1(M.uv_index_max)+" · "+uvCat(M.uv_index_max):""),row("घाम लाग्ने समय",hrs(M.sunshine_duration)))}}
+    // ---- extra GPS & address ----
+    {const A=ctx.address||{},G=ctx.gpsFix||{},F=v=>Number.isFinite(Number(v))&&v!==null;
+      const addr=[row("वडा",A.ward),row("टोल / बस्ती",A.locality),row("स्थानीय तह",A.municipality),row("जिल्ला",A.district),row("प्रदेश",A.province),row("देश",A.country?(A.country+(A.countryCode?" ("+A.countryCode+")":"")):""),row("हुलाक कोड",A.postcode),row("महादेश",A.continent)];
+      if(addr.join(""))t6.splice(1,0,sub("ठेगाना"),...addr,sub("निर्देशाङ्क"));
+      const fx=[row("GPS ले नापेको उचाइ",F(G.altitude)?r0(G.altitude)+" मिटर"+(F(G.altitudeAccuracy)?" (±"+r0(G.altitudeAccuracy)+" मिटर)":""):""),row("नक्साअनुसार जमिनको उचाइ",F(ctx.terrainElevationM)?r0(ctx.terrainElevationM)+" मिटर":""),row("GPS र नक्साको उचाइ फरक",F(G.altitude)&&F(ctx.terrainElevationM)?r0(Math.abs(G.altitude-ctx.terrainElevationM))+" मिटर":""),row("हिँडेको दिशा (heading)",F(G.heading)?r0(G.heading)+"° · "+DIR8[Math.round(G.heading/45)%8]+" तर्फ":""),row("GPS गति",F(G.speed)?n1(G.speed*3.6)+" km/h ("+n1(G.speed)+" m/s)":""),row("GPS ले स्थान लिएको समय",F(G.time)?when(G.time):"")];
+      if(fx.join(""))t6.push(sub("GPS मापन"),...fx);
+      if(hasLL){const az=(()=>{try{if(!ms)return null;const rad=Math.PI/180,d=ms/864e5+2440587.5-2451545,g=(357.529+.98560028*d)*rad,q=280.459+.98564736*d,L=(q+1.915*Math.sin(g)+.02*Math.sin(2*g))*rad,e=(23.439-.00000036*d)*rad,ra=Math.atan2(Math.cos(e)*Math.sin(L),Math.cos(L)),dec=Math.asin(Math.sin(e)*Math.sin(L)),gmst=(18.697374558+24.06570982441908*d)%24,ha=((gmst*15+ctx.longitude)*rad-ra),la=ctx.latitude*rad,alt=Math.asin(Math.sin(la)*Math.sin(dec)+Math.cos(la)*Math.cos(dec)*Math.cos(ha)),azi=Math.atan2(-Math.sin(ha),Math.tan(dec)*Math.cos(la)-Math.sin(la)*Math.cos(ha));return {alt:alt/rad,az:(azi/rad+360)%360}}catch{return null}})();
+        if(az)t6.push(sub("आकाशमा सूर्य (लेख्दाको क्षण)"),row("सूर्यको दिशा (azimuth)",N(Math.round(az.az))+"° · "+DIR8[Math.round(az.az/45)%8]),row("सूर्यको उचाइ",N(az.alt.toFixed(1))+"°"+(az.alt<0?" (क्षितिजमुनि)":"")));
+        const hemi=(ctx.latitude>=0?"उत्तरी":"दक्षिणी")+" र "+(ctx.longitude>=0?"पूर्वी":"पश्चिमी")+" गोलार्ध";t6.push(row("गोलार्ध",hemi),row("भूमध्यरेखाबाट दूरी",N(Math.round(Math.abs(ctx.latitude)*111.32))+" km "+(ctx.latitude>=0?"उत्तर":"दक्षिण")))}}
     const body=sec("मिति तथा समय",t1)+sec("पञ्चाङ्ग",t2)+sec("सूर्य तथा मुहूर्त",t3)+sec("नवग्रह",[],pextra)+sec("मौसम तथा वातावरण",t5)+sec("स्थान तथा GPS",t6);
     return body||'<p class="ds-note">यस पानासँग दिनको विवरण सुरक्षित छैन।</p>'}
 
