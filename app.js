@@ -759,12 +759,12 @@ const stripEnd=v=>v==null?"":String(v).replace(/^\s*समाप्ति\s*[:·
     const el=$("#locationMotion");if(!el)return;
     const n1=v=>nepaliNumber(Number(v).toFixed(1)).replace(/\.०$/,"");
     const parts=[];
-    if(Number.isFinite(loc.speed)){const k=loc.speed*3.6;parts.push('<span class="motion-chip"><i aria-hidden="true">🚶</i><b>मेरो गति</b> '+n1(k)+' km/h <small>'+walkWord(k)+' · GPS</small></span>')}
+    if(Number.isFinite(loc.speed)){const k=loc.speed*3.6;parts.push('<span class="motion-chip"><b>मेरो गति</b> '+n1(k)+' km/h <small>'+walkWord(k)+' · GPS</small></span>')}
     const w=lsGet(LS_WX);
     if(w&&Number.isFinite(w.wind)&&(!w.fetched||Date.now()-w.fetched<6*3600e3)){
       const dir=Number.isFinite(w.windDirection)?WIND_DIR[Math.round(w.windDirection/45)%8]+"बाट":"";
       const gust=Number.isFinite(w.gust)&&w.gust>w.wind+3?"झोक्का "+n1(w.gust):"";
-      parts.push('<span class="motion-chip wind"><i aria-hidden="true" style="--wd:'+((Number(w.windDirection)||0)+180)+'deg">➤</i><b>हावा</b> '+n1(w.wind)+' km/h <small>'+[windWord(w.wind),dir,gust].filter(Boolean).join(" · ")+'</small></span>')}
+      parts.push('<span class="motion-chip wind"><b>हावाको गति</b> '+n1(w.wind)+' km/h <small>'+[windWord(w.wind),dir,gust].filter(Boolean).join(" · ")+'</small></span>')}
     el.innerHTML=parts.join("");el.hidden=!parts.length;
   }
   function renderLocation(){
