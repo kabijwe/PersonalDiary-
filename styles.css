@@ -4489,3 +4489,8 @@ body:not(.dark) .context-simple span{background:#f3f3f3;border-color:#e2e2e2;col
 .book-simple-meta div{line-height:1.7}
 #editorDialog .context-simple span{background:#111!important;border:1px solid #222!important;color:#d0d0d0!important}
 #editorDialog .context-simple .ctx-place{color:#ff6a60!important;border-color:#3a1418!important}
+#editorDialog .cmp-media .media-item{position:relative!important;flex:0 0 auto!important}
+#editorDialog .cmp-media .media-item img{width:92px!important;height:92px!important;object-fit:cover!important;border-radius:14px!important;display:block!important}
+#editorDialog .cmp-media .media-item video{width:160px!important;height:92px!important;object-fit:cover!important;border-radius:14px!important;background:#000!important;display:block!important}
+#editorDialog .cmp-media .media-item audio{width:220px!important;height:40px!important;display:block!important}
+#editorDialog .cmp-media .media-remove{position:absolute!important;top:4px!important;right:4px!important;width:24px!important;height:24px!important;border-radius:12px!important;border:0!important;background:#000c!important;color:#fff!important;font-size:16px!important;line-height:24px!important;padding:0!important;z-index:2!important}
