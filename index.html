@@ -164,6 +164,7 @@
             <p class="time-privacy">GPS बटन थिचेपछि मात्र स्थान माग्छ; पृष्ठभूमिमा ट्र्याक गर्दैन।</p>
           </article>
         </div>
+        <section id="diaryInsights" class="diary-insights" aria-label="डायरीको सारांश"></section>
         <button type="button" class="paper-card diary-pages-card" id="diaryPagesCard" aria-label="मेरो डायरीका पानाहरू खोल्नुहोस्">
           <span class="diary-pages-icon" aria-hidden="true">▤</span>
           <span class="diary-pages-copy"><strong>मेरो डायरीका पानाहरू</strong><small>तपाईंले अहिलेसम्म लेखेका सबै पोस्टहरू एकै ठाउँमा</small></span>
@@ -265,6 +266,7 @@
       <section class="page" id="page-settings">
         <div class="page-heading"><div><p class="eyebrow">तपाईंको नियन्त्रण</p><h1>सेटिङ</h1><p class="muted">आफ्नो डायरीलाई आफ्नै शैलीमा मिलाउनुहोस्।</p></div></div>
         <div class="settings-grid">
+          <div class="settings-card" id="accountCard"><h3>मेरो खाता</h3><p class="muted small" id="accountInfo">—</p><div class="button-row"><button class="btn secondary" type="button" id="accLock">अहिले लक गर्नुहोस्</button><button class="btn secondary" type="button" id="accPass">पासवर्ड बदल्नुहोस्</button><button class="btn secondary" type="button" id="accOut">साइन आउट</button></div><form id="accPassForm" class="acc-pass" hidden><label>पुरानो पासवर्ड<input type="password" id="accOld" autocomplete="current-password"></label><label>नयाँ पासवर्ड<input type="password" id="accNew" autocomplete="new-password" minlength="8"></label><button class="btn primary" type="submit">बदल्नुहोस्</button></form><p class="tiny muted">खाता यही फोनमा मात्र छ। लकले एपको स्क्रिन बन्द गर्छ; डायरीको डाटा ब्राउजरमै रहन्छ, त्यसैले नियमित Export पनि गर्नुहोस्।</p></div>
           <div class="settings-card"><h3>पहिचान</h3><label>वेबसाइटको नाम<input id="settingBrand" value="kabijwe"></label><label>हस्ताक्षर<input id="settingSignature" value="~बिक्रमादित्य"></label><button class="btn secondary" id="saveSettings">परिवर्तन सुरक्षित</button></div>
           <div class="settings-card"><h3>रूप रङ</h3><label>मुख्य रङ<input type="color" id="settingAccent" value="#153b66"></label><label>उज्यालो मोड · पृष्ठभूमि<input type="color" id="settingLightBg" value="#f5f5f3"></label><label>उज्यालो मोड · कार्ड<input type="color" id="settingLightCard" value="#ffffff"></label><label>गाढा मोड · पृष्ठभूमि<input type="color" id="settingDarkBg" value="#080b10"></label><label>गाढा मोड · कार्ड<input type="color" id="settingDarkCard" value="#171b20"></label><label>देखावट<select id="settingTheme"><option value="light">उज्यालो</option><option value="dark">गाढा</option><option value="system">उपकरणअनुसार</option></select></label><button class="btn secondary" id="applyTheme">रूप लागू गर्नुहोस्</button></div>
           <div class="settings-card"><h3>डायरी पानाको रङ</h3><p class="muted small">डायरी खोल्दा पानाको पृष्ठभूमि, सामान्य अक्षर र बोल्ड अक्षरको रङ यहाँबाट बदल्न सक्नुहुन्छ।</p><label>पृष्ठभूमि<input type="color" id="settingDiaryBg" value="#000000"></label><label>सामान्य अक्षर<input type="color" id="settingDiaryText" value="#ffffff"></label><label>बोल्ड अक्षर<input type="color" id="settingDiaryBold" value="#e53935"></label><button class="btn secondary" id="applyDiaryColors">डायरीको रङ लागू गर्नुहोस्</button></div>
@@ -328,10 +330,19 @@
         </div>
         <div class="cmp-moods-wrap"><span class="cmp-label">आजको मूड</span><div class="cmp-moods" id="cmpMoods"></div>
           <select id="entryMood" class="cmp-sr" aria-label="मूड"><option>शान्त</option><option>खुसी</option><option>उत्साहित</option><option>सोचमग्न</option><option>उदास</option><option>कृतज्ञ</option></select></div>
+        <div class="cmp-state"><span class="cmp-label">आजको अवस्था</span>
+          <label class="cmp-range">ऊर्जा <input id="entryEnergy" type="range" min="1" max="5" step="1" value="3"><output id="entryEnergyOut">३</output></label>
+          <label class="cmp-range">तनाव <input id="entryStress" type="range" min="1" max="5" step="1" value="2"><output id="entryStressOut">२</output></label>
+          <label class="cmp-range">निद्रा (घण्टा) <input id="entrySleep" type="number" min="0" max="16" step="0.5" inputmode="decimal" placeholder="—"></label>
+        </div>
+        <details class="cmp-more cmp-grat"><summary>कृतज्ञताका ३ कुरा</summary>
+          <div class="cmp-more-body"><input id="grat1" placeholder="१. आज धन्यवाद दिन मन लागेको…" maxlength="120"><input id="grat2" placeholder="२." maxlength="120"><input id="grat3" placeholder="३." maxlength="120"></div>
+        </details>
         <details class="cmp-more"><summary>थप विकल्प · मिति, प्रकार, ट्याग</summary>
           <div class="cmp-more-body">
             <div class="two-fields"><label>मिति<input id="entryDate" type="date"></label><label>प्रकार<select id="entryType"><option value="diary">डायरी</option><option value="poem">कविता / लेख</option></select></label></div>
             <label>ट्याग<input id="entryTags" placeholder="यात्रा, सम्झना, जीवन..."></label>
+            <label>भविष्यमा खुल्ने पत्र: यो मितिसम्म बन्द राख्ने (ऐच्छिक)<input id="entryOpenOn" type="date"></label>
             <p id="privacyHelp" class="tiny muted privacy-help">निजी पोस्ट तपाईंको यस उपकरणमै रहन्छ।</p>
             <p class="tiny muted">फोटो, भिडियो र आवाज यही फोनमै सुरक्षित हुन्छन्; ठूला भिडियोले फोनको ठाउँ लिन्छन्। Backup का लागि सेटिङ → Export गर्नुहोस्। अरू व्यक्तिको आवाज रेकर्ड गर्नुअघि उहाँको अनुमति लिनुहोस्।</p>
             <button type="button" class="cmp-pill cmp-delete" id="deleteEntry">यो पाना मेटाउनुहोस्</button>
@@ -351,6 +362,8 @@
   <div id="toast" class="toast" role="status"></div>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
   <script src="panchang.js"></script>
+  <script src="auth.js"></script>
+  <script src="extras.js"></script>
   <script src="app.js"></script>
   <script src="composer.js"></script>
 </body>
