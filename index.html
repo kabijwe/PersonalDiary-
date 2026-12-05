@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="theme-color" content="#000000">
+  <meta name="theme-color" content="#153b66">
   <meta name="description" content="Kabijwe — a personal diary, poetry journal and memory garden.">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
@@ -73,9 +73,9 @@
               <svg id="sunPath" viewBox="0 0 320 72" role="img" aria-label="सूर्योदयदेखि सूर्यास्तसम्मको समयरेखा">
                 <defs>
                   <linearGradient id="sunArcGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-                    <stop offset="0%" stop-color="#c41a24"/>
-                    <stop offset="50%" stop-color="#ff3b46"/>
-                    <stop offset="100%" stop-color="#c41a24"/>
+                    <stop offset="0%" stop-color="#e8c07a"/>
+                    <stop offset="50%" stop-color="#f6dfb1"/>
+                    <stop offset="100%" stop-color="#e8c07a"/>
                   </linearGradient>
                 </defs>
                 <path d="M12 58 C 70 58, 90 14, 160 14 C 230 14, 250 58, 308 58" class="sun-curve"/>
@@ -204,7 +204,7 @@
         <div class="page-heading"><div><p class="eyebrow">तपाईंको नियन्त्रण</p><h1>सेटिङ्स</h1><p class="muted">आफ्नो डायरीलाई आफ्नै शैलीमा मिलाउनुहोस्।</p></div></div>
         <div class="settings-grid">
           <div class="settings-card"><h3>पहिचान</h3><label>वेबसाइटको नाम<input id="settingBrand" value="kabijwe"></label><label>हस्ताक्षर<input id="settingSignature" value="~बिक्रमादित्य"></label><button class="btn secondary" id="saveSettings">परिवर्तन सुरक्षित</button></div>
-          <div class="settings-card"><h3>रूप रङ</h3><label>मुख्य रङ<input type="color" id="settingAccent" value="#d81f2a"></label><label>देखावट<select id="settingTheme"><option value="light">उज्यालो</option><option value="dark">गाढा</option><option value="system">उपकरणअनुसार</option></select></label><button class="btn secondary" id="applyTheme">रूप लागू गर्नुहोस्</button></div>
+          <div class="settings-card"><h3>रूप रङ</h3><label>मुख्य रङ<input type="color" id="settingAccent" value="#153b66"></label><label>देखावट<select id="settingTheme"><option value="light">उज्यालो</option><option value="dark">गाढा</option><option value="system">उपकरणअनुसार</option></select></label><button class="btn secondary" id="applyTheme">रूप लागू गर्नुहोस्</button></div>
           <div class="settings-card"><h3>गोपनीयता</h3><p class="muted small">यो संस्करणमा सामग्री तपाईंको ब्राउजरको स्थानीय भण्डारणमा रहन्छ। यसमा अनलाइन खाता वा सर्भर-सिंक छैन।</p><div class="privacy-pill">🔒 निजी डायरी पूर्वनिर्धारित</div></div>
           <div class="settings-card"><h3>डाटा व्यवस्थापन</h3><p class="muted small">आफ्नो डायरीको प्रतिलिपि डाउनलोड वा पुनः आयात गर्नुहोस्।</p><div class="button-row"><button class="btn secondary" id="exportData">डाटा Export</button><label class="btn secondary import-btn">Import<input type="file" id="importData" accept="application/json"></label></div><button class="text-btn danger" id="clearData">सबै स्थानीय डाटा मेटाउनुहोस्</button></div>
         </div>

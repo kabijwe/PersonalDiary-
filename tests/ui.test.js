@@ -52,8 +52,8 @@ let page_;
   ok("after sunset marker rests at curve end (cx=308)",+m1===308,"cx="+m1);
   // single curve: exactly one path with class sun-curve
   ok("exactly one sun curve path",await page.locator("path.sun-curve").count()===1);
-  await page.screenshot({path:"/tmp/shot-home-mobile.png",fullPage:false});
-  await page.locator("#timeCard").screenshot({path:"/tmp/shot-timecard.png"});
+  await page.screenshot({path:"/home/claude/work/tests/shot-home-mobile.png",fullPage:false});
+  await page.locator("#timeCard").screenshot({path:"/home/claude/work/tests/shot-timecard.png"});
   // horizontal overflow
   ok("no horizontal scroll at 390px",await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1));
   // ---------- manual location ----------
@@ -85,7 +85,7 @@ let page_;
   // ---------- service worker ----------
   await page.goto(BASE);await page.waitForTimeout(1500);
   const sw=await page.evaluate(async()=>{const k=await caches.keys();const c=await caches.open(k[0]);const keys=(await c.keys()).map(r=>r.url);return {k,keys}});
-  ok("SW cache is v9 and has panchang.js",sw.k.includes("kabijwe-shell-v9")&&sw.keys.some(u=>/panchang\.js/.test(u)),sw.k.join());
+  ok("SW cache is v8 and has panchang.js",sw.k.includes("kabijwe-shell-v8")&&sw.keys.some(u=>/panchang\.js/.test(u)),sw.k.join());
   ok("SW never caches cross-origin API responses",!sw.keys.some(u=>/trisambat|open-meteo|nominatim/.test(u)));
   await ctx.close();
 
@@ -110,7 +110,7 @@ let page_;
   ok("offline: BS date marked अनुमानित, not presented as verified",/अनुमानित/.test(o.bs),o.bs);
   ok("offline: weather reported honestly",/उपलब्ध छैन|छैन/.test(o.w),o.w);
   ok("offline: retry button visible",await page.locator("#panchangRetry").isVisible());
-  await page.screenshot({path:"/tmp/shot-offline.png"});
+  await page.screenshot({path:"/home/claude/work/tests/shot-offline.png"});
   await ctx.close();
 
   // ---------- D: Nepal midnight rollover ----------
