@@ -4741,3 +4741,50 @@ body:not(.dark) .context-simple span{background:#f3f3f3;border-color:#e2e2e2;col
 .pt-grid2 small{opacity:.65;font-size:.75rem}
 @media(max-width:380px){.pt-day{min-height:60px}.pt-day b{font-size:1.15rem}.pt-tithi{font-size:.52rem}}
 .patro-jump[hidden]{display:none}
+
+/* ===== आजको मन: मूड · अवस्था · कृतज्ञता (v2) ===== */
+#editorDialog.composer-modal{height:var(--cmp-vh,100dvh)!important;max-height:var(--cmp-vh,100dvh)!important}
+@media(min-width:651px){#editorDialog.composer-modal{height:min(860px,92vh,var(--cmp-vh,100dvh))!important}}
+#editorDialog.kb-open .cmp-scroll{padding-bottom:24px!important;scroll-padding:80px 0!important}
+#editorDialog .cmp-mind{display:grid!important;gap:0!important;border:1px solid #1e1e1e!important;border-radius:18px!important;background:#0a0a0a!important;overflow:hidden!important}
+#editorDialog .cmp-mind-block{display:grid!important;gap:10px!important;padding:14px!important;border:0!important;border-radius:0!important;background:transparent!important;grid-template-columns:none!important}
+#editorDialog .cmp-mind-block+.cmp-mind-block{border-top:1px solid #1a1a1a!important}
+#editorDialog .cmp-mind .cmp-label{font-size:12px!important;font-weight:600!important;color:#8d8d8d!important;letter-spacing:.06em!important;grid-column:auto!important}
+/* मूड */
+#editorDialog .cmp-moods{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:8px!important}
+#editorDialog .cmp-mood{height:auto!important;min-height:62px!important;padding:8px 4px!important;border-radius:14px!important;border:1px solid #232323!important;background:#111!important;color:#cfcfcf!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:3px!important;font-size:13px!important;transition:transform .12s,background .15s,border-color .15s}
+#editorDialog .cmp-mood i{font-style:normal;font-size:24px;line-height:1;filter:grayscale(.35);transition:filter .15s,transform .15s}
+#editorDialog .cmp-mood:active{transform:scale(.95)}
+#editorDialog .cmp-mood.is-on{background:linear-gradient(160deg,#C40014,#8e000e)!important;border-color:#C40014!important;color:#fff!important;box-shadow:0 6px 18px rgba(196,0,20,.28)}
+#editorDialog .cmp-mood.is-on i{filter:none;transform:scale(1.12)}
+/* अवस्था */
+#editorDialog .cmp-scale,#editorDialog .cmp-sleep{display:grid!important;grid-template-columns:76px 1fr 64px!important;align-items:center!important;gap:10px!important}
+#editorDialog .cmp-sleep{grid-template-columns:76px 1fr!important}
+#editorDialog .cmp-scale-name{display:flex;align-items:center;gap:6px;font-size:14px;color:#e6e6e6}
+#editorDialog .cmp-scale-name i{font-style:normal;font-size:15px;width:20px;text-align:center}
+#editorDialog .cmp-seg{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}
+#editorDialog .cmp-seg button{height:30px;border-radius:9px;border:1px solid #262626;background:#151515;padding:0;cursor:pointer;transition:background .15s,border-color .15s,transform .1s}
+#editorDialog .cmp-seg button:active{transform:scaleY(.9)}
+#editorDialog .cmp-scale .cmp-seg button.is-fill{background:#C40014;border-color:#C40014}
+#editorDialog .cmp-scale .cmp-seg button.is-fill:not(.is-on){opacity:.55}
+#editorDialog .cmp-scale.is-stress .cmp-seg button.is-fill{background:#d9822b;border-color:#d9822b}
+#editorDialog .cmp-scale-word{font-size:12.5px;font-weight:600;color:#fff;text-align:right;white-space:nowrap}
+#editorDialog .cmp-step{display:flex;align-items:center;justify-content:flex-end;gap:10px}
+#editorDialog .cmp-step-btn{width:38px;height:38px;border-radius:50%;border:1px solid #2a2a2a;background:#151515;color:#fff;font-size:20px;line-height:1;cursor:pointer;display:grid;place-items:center;padding:0}
+#editorDialog .cmp-step-btn:active{background:#C40014;border-color:#C40014}
+#editorDialog #cmpSleepOut{min-width:84px;text-align:center;font-weight:700;color:#fff;font-size:15px}
+#editorDialog #cmpSleepOut.is-empty{color:#6d6d6d;font-weight:400}
+/* कृतज्ञता */
+#editorDialog .cmp-grat{gap:4px!important}
+#editorDialog .cmp-grat .cmp-label{margin-bottom:4px}
+#editorDialog .cmp-grat-row{display:flex!important;align-items:center!important;gap:10px!important;margin:0!important;padding:2px 0!important;border-bottom:1px solid #1c1c1c;color:inherit!important}
+#editorDialog .cmp-grat-row:last-child{border-bottom:0}
+#editorDialog .cmp-grat-row span{flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:#1a1a1a;color:#C40014;font-size:12px;font-weight:700;transition:background .15s,color .15s}
+#editorDialog .cmp-grat-row:focus-within span{background:#C40014;color:#fff}
+#editorDialog .cmp-grat-row input{flex:1!important;min-width:0!important;height:44px!important;border:0!important;background:transparent!important;color:#f2f2f2!important;padding:0 2px!important;font-size:15px!important;border-radius:0!important;outline:none!important;box-shadow:none!important}
+#editorDialog .cmp-grat-row input::placeholder{color:#5f5f5f}
+@media(max-width:360px){#editorDialog .cmp-scale{grid-template-columns:66px 1fr 56px!important}#editorDialog .cmp-scale-word{font-size:11.5px}}
+#editorDialog.composer-modal,#editorDialog .composer{overflow:clip!important}
+#editorDialog .cmp-grat-row{flex-direction:row!important;justify-content:flex-start!important}
+#editorDialog .cmp-step-btn:focus-visible,#editorDialog .cmp-seg button:focus-visible,#editorDialog .cmp-mood:focus-visible{outline:2px solid #C40014;outline-offset:2px}
+#editorDialog .cmp-step-btn:focus:not(:focus-visible){outline:none}

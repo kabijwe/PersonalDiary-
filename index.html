@@ -323,7 +323,7 @@
           <div id="entryMediaPreview" class="entry-media-preview cmp-media"></div>
           <section class="voice-recorder cmp-voice" id="cmpVoice" hidden>
             <div class="cmp-voice-row"><span class="cmp-rec-dot"></span><span id="voiceStatus">रेकर्ड गर्न तयार</span><span class="voice-timer" id="voiceTimer">00:00</span></div>
-            <div class="voice-equalizer" id="voiceEqualizer" aria-label="रेकर्ड भइरहेको आवाजको तरङ्ग"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="voice-progress"><span id="voiceProgress"></span></div><div class="voice-progress"><span id="voiceProgress"></span></div>
+            <div class="voice-equalizer" id="voiceEqualizer" aria-label="रेकर्ड भइरहेको आवाजको तरङ्ग"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="voice-progress"><span id="voiceProgress"></span></div>
             <div class="voice-controls"><button type="button" class="cmp-pill" id="voiceStart">सुरु</button><button type="button" class="cmp-pill" id="voicePause" disabled>पज</button><button type="button" class="cmp-pill" id="voiceStop" disabled>रोक्नुहोस्</button><button type="button" class="cmp-pill cmp-pill-red" id="voiceSave" disabled>पोस्टमा जोड्नुहोस्</button></div>
           </section>
           <div class="cmp-tools">
@@ -336,16 +336,45 @@
             <span class="cmp-count" id="cmpCount">० शब्द</span>
           </div>
         </div>
-        <div class="cmp-moods-wrap"><span class="cmp-label">आजको मूड</span><div class="cmp-moods" id="cmpMoods"></div>
-          <select id="entryMood" class="cmp-sr" aria-label="मूड"><option>शान्त</option><option>खुसी</option><option>उत्साहित</option><option>सोचमग्न</option><option>उदास</option><option>कृतज्ञ</option></select></div>
-        <div class="cmp-state"><span class="cmp-label">आजको अवस्था</span>
-          <label class="cmp-range">ऊर्जा <input id="entryEnergy" type="range" min="1" max="5" step="1" value="3"><output id="entryEnergyOut">३</output></label>
-          <label class="cmp-range">तनाव <input id="entryStress" type="range" min="1" max="5" step="1" value="2"><output id="entryStressOut">२</output></label>
-          <label class="cmp-range">निद्रा (घण्टा) <input id="entrySleep" type="number" min="0" max="16" step="0.5" inputmode="decimal" placeholder="—"></label>
-        </div>
-        <details class="cmp-more cmp-grat"><summary>कृतज्ञताका ३ कुरा</summary>
-          <div class="cmp-more-body"><input id="grat1" placeholder="१. आज धन्यवाद दिन मन लागेको…" maxlength="120"><input id="grat2" placeholder="२." maxlength="120"><input id="grat3" placeholder="३." maxlength="120"></div>
-        </details>
+        <section class="cmp-mind" aria-label="आजको मन">
+          <div class="cmp-mind-block">
+            <span class="cmp-label">आजको मूड</span>
+            <div class="cmp-moods" id="cmpMoods" role="radiogroup" aria-label="आजको मूड"></div>
+            <select id="entryMood" class="cmp-sr" aria-hidden="true" tabindex="-1"><option>शान्त</option><option>खुसी</option><option>उत्साहित</option><option>सोचमग्न</option><option>उदास</option><option>कृतज्ञ</option></select>
+          </div>
+          <div class="cmp-mind-block cmp-state">
+            <span class="cmp-label">आजको अवस्था</span>
+            <div class="cmp-scale" data-scale="entryEnergy" data-words="धेरै कम|कम|ठिकै|राम्रो|भरपूर">
+              <span class="cmp-scale-name"><i aria-hidden="true">⚡</i>ऊर्जा</span>
+              <div class="cmp-seg" role="radiogroup" aria-label="ऊर्जा"></div>
+              <b class="cmp-scale-word"></b>
+            </div>
+            <div class="cmp-scale is-stress" data-scale="entryStress" data-words="छैन|थोरै|मध्यम|धेरै|अत्यधिक">
+              <span class="cmp-scale-name"><i aria-hidden="true">🌧</i>तनाव</span>
+              <div class="cmp-seg" role="radiogroup" aria-label="तनाव"></div>
+              <b class="cmp-scale-word"></b>
+            </div>
+            <div class="cmp-sleep">
+              <span class="cmp-scale-name"><i aria-hidden="true">🌙</i>निद्रा</span>
+              <div class="cmp-step">
+                <button type="button" class="cmp-step-btn" data-sleep="-0.5" aria-label="आधा घण्टा घटाउनुहोस्">−</button>
+                <output id="cmpSleepOut" aria-live="polite">—</output>
+                <button type="button" class="cmp-step-btn" data-sleep="0.5" aria-label="आधा घण्टा बढाउनुहोस्">+</button>
+              </div>
+            </div>
+            <div class="cmp-sr" aria-hidden="true">
+              <input id="entryEnergy" type="range" min="1" max="5" step="1" value="3" tabindex="-1"><output id="entryEnergyOut">३</output>
+              <input id="entryStress" type="range" min="1" max="5" step="1" value="2" tabindex="-1"><output id="entryStressOut">२</output>
+              <input id="entrySleep" type="number" min="0" max="16" step="0.5" tabindex="-1">
+            </div>
+          </div>
+          <div class="cmp-mind-block cmp-grat">
+            <span class="cmp-label">कृतज्ञताका ३ कुरा</span>
+            <label class="cmp-grat-row"><span>१</span><input id="grat1" placeholder="आज धन्यवाद दिन मन लागेको…" maxlength="120" enterkeyhint="next" autocomplete="off"></label>
+            <label class="cmp-grat-row"><span>२</span><input id="grat2" placeholder="कुनै सानो खुसी…" maxlength="120" enterkeyhint="next" autocomplete="off"></label>
+            <label class="cmp-grat-row"><span>३</span><input id="grat3" placeholder="कुनै मान्छे वा क्षण…" maxlength="120" enterkeyhint="done" autocomplete="off"></label>
+          </div>
+        </section>
         <details class="cmp-more"><summary>थप विकल्प · मिति, प्रकार, ट्याग</summary>
           <div class="cmp-more-body">
             <div class="two-fields"><label>मिति<input id="entryDate" type="date"></label><label>प्रकार<select id="entryType"><option value="diary">डायरी</option><option value="poem">कविता / लेख</option></select></label></div>
