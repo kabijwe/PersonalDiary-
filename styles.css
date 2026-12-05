@@ -4630,3 +4630,14 @@ body:not(.dark) .context-simple span{background:#f3f3f3;border-color:#e2e2e2;col
 .day-sheet-head{position:relative!important;top:auto!important;z-index:3}
 .ds-index{display:flex!important;flex-wrap:wrap!important;justify-content:center!important;align-items:center!important;gap:8px!important;padding:14px 12px 12px!important;margin:0!important;min-height:auto!important;height:auto!important;overflow:visible!important;position:relative;z-index:2;flex:0 0 auto!important;border-bottom:1px solid #1f1f1f}
 .ds-index button{flex:0 0 auto!important;width:auto!important;min-width:64px;height:auto!important;min-height:40px!important;padding:6px 14px!important;line-height:1.35!important;font-size:14px!important;white-space:nowrap!important;overflow:visible!important;text-overflow:clip!important}
+/* year overview: fits the screen, no scrolling */
+.ins-heat-card{padding:12px;border-radius:12px;background:#0d0d0d;border:1px solid #1f1f1f;display:grid;gap:6px}
+.ins-heat-top{display:flex;justify-content:space-between;align-items:baseline;font-size:12.5px}
+.ins-heat-top b{color:#ff8a82;font-weight:600}.ins-heat-top span{color:#9a9a9a}
+.ins-heat-months{display:grid;font-size:9px;color:#8a8a8a;line-height:1}
+.ins-heat-months span{white-space:nowrap;overflow:visible}
+.ins-heat{display:grid!important;grid-auto-flow:column!important;grid-template-rows:repeat(7,auto)!important;gap:2px!important;overflow:visible!important;padding:0!important;border:0!important;background:none!important;justify-content:stretch!important}
+.ins-heat i{width:100%!important;height:auto!important;aspect-ratio:1;border-radius:1.5px}
+.ins-heat-legend{display:flex;align-items:center;justify-content:flex-end;gap:4px;font-size:10.5px;color:#8a8a8a}
+.ins-heat-legend i{width:10px;height:10px;border-radius:2px;display:inline-block;background:#1d1d1d}
+.ins-heat-legend i.h1{background:#6b0a12}.ins-heat-legend i.h2{background:#a3101d}.ins-heat-legend i.h3{background:#ff3b46}
