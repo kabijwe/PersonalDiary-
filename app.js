@@ -890,7 +890,7 @@ const stripEnd=v=>v==null?"":String(v).replace(/^\s*समाप्ति\s*[:·
     let live=null;try{if(ms&&PX?.panchang)live=PX.panchang(ms)}catch{}
     const row=(k,v)=>has(v)?'<div class="ds-row"><dt>'+esc(k)+'</dt><dd>'+esc(String(v))+'</dd></div>':"";
     const sub=t=>'<div class="ds-sub">'+esc(t)+'</div>';
-    const sec=(title,rows,extra="")=>{const r=rows.join("");return r||extra?'<section class="ds-sec"><h3>'+esc(title)+'</h3>'+(r?'<dl>'+r+'</dl>':"")+extra+'</section>':""};
+    let secN=0;const sec=(title,rows,extra="")=>{const r=rows.join("");secN++;return r||extra?'<section class="ds-sec" id="ds-sec-'+secN+'" data-title="'+esc(title)+'"><h3>'+esc(title)+'</h3>'+(r?'<dl>'+r+'</dl>':"")+extra+'</section>':""};
     const parts=t=>{const o={};new Intl.DateTimeFormat("en-GB",{year:"numeric",month:"2-digit",day:"2-digit",hour:"numeric",minute:"2-digit",weekday:"short",hourCycle:"h23",timeZone:"Asia/Kathmandu"}).formatToParts(t).forEach(q=>o[q.type]=q.value);return {y:+o.year,m:+o.month,d:+o.day,h:+o.hour,mi:+o.minute}};
     const clk=m=>m==null?"":periodWord(Math.floor(m/60)%24)+" "+N(Math.floor(m/60)%12||12)+":"+N(String(Math.round(m%60)%60).padStart(2,"0"));
     const minOf=t=>{const p=parts(t);return p.h*60+p.mi};
@@ -904,6 +904,15 @@ const stripEnd=v=>v==null?"":String(v).replace(/^\s*समाप्ति\s*[:·
     const NAK_DEITY=["अश्विनीकुमार","यम","अग्नि","ब्रह्मा","सोम (चन्द्र)","रुद्र","अदिति","बृहस्पति","सर्प","पितृ","भग","अर्यमा","सविता","विश्वकर्मा","वायु","इन्द्राग्नि","मित्र","इन्द्र","निरृति","अप् (जल)","विश्वेदेव","विष्णु","अष्टवसु","वरुण","अजैकपाद","अहिर्बुध्न्य","पूषा"];
     const NAK_GANA=["देव","मनुष्य","राक्षस","मनुष्य","देव","मनुष्य","देव","देव","राक्षस","राक्षस","मनुष्य","मनुष्य","देव","राक्षस","देव","राक्षस","देव","राक्षस","राक्षस","मनुष्य","मनुष्य","देव","राक्षस","राक्षस","मनुष्य","मनुष्य","देव"];
     const VAAR_LORD=["सूर्य","चन्द्र","मङ्गल","बुध","बृहस्पति","शुक्र","शनि"];
+    const NAK_YONI=["घोडा","हात्ती","भेडा","सर्प","सर्प","कुकुर","बिरालो","भेडा","बिरालो","मुसा","मुसा","गाई","भैँसी","बाघ","भैँसी","बाघ","मृग","मृग","कुकुर","बाँदर","न्याउरी","बाँदर","सिंह","घोडा","सिंह","गाई","हात्ती"];
+    const NADI=["आदि","मध्य","अन्त्य","अन्त्य","मध्य","आदि"];
+    const TITHI_DEITY=["अग्नि","ब्रह्मा","गौरी","गणेश","नाग","कार्तिकेय","सूर्य","शिव","दुर्गा","यम","विश्वेदेव","विष्णु","कामदेव","शिव","चन्द्र"];
+    const TITHI_TYPE=["नन्दा","भद्रा","जया","रिक्ता","पूर्णा"];
+    const YOGA_BAD=["विष्कम्भ","अतिगण्ड","शूल","गण्ड","व्याघात","वज्र","व्यतीपात","परिघ","वैधृति"];
+    const STHIRA_KARANA=["शकुनि","चतुष्पद","नाग","किंस्तुघ्न"];
+    const TATTVA={"मेष":"अग्नि","सिंह":"अग्नि","धनु":"अग्नि","वृष":"पृथ्वी","कन्या":"पृथ्वी","मकर":"पृथ्वी","मिथुन":"वायु","तुला":"वायु","कुम्भ":"वायु","कर्कट":"जल","वृश्चिक":"जल","मीन":"जल"};
+    const RNATURE={"मेष":"चर","कर्कट":"चर","तुला":"चर","मकर":"चर","वृष":"स्थिर","सिंह":"स्थिर","वृश्चिक":"स्थिर","कुम्भ":"स्थिर","मिथुन":"द्विस्वभाव","कन्या":"द्विस्वभाव","धनु":"द्विस्वभाव","मीन":"द्विस्वभाव"};
+    const DISHA_SHOOL=["पश्चिम","पूर्व","उत्तर","उत्तर","दक्षिण","पश्चिम","पूर्व"];
     const nakIdx=l=>Math.floor(((l%360)+360)%360/(360/27))%27,padaOf=l=>Math.floor((((l%360)+360)%360%(360/27))/(360/108))+1;
     // 1. date and time, eras
     const P1=ms?parts(ms):null,season=String(ctx.season||"").replace(/^ऋतु\s*[·:：]?\s*/,"");
@@ -911,7 +920,8 @@ const stripEnd=v=>v==null?"":String(v).replace(/^\s*समाप्ति\s*[:·
     if(P1){const doy=Math.round((Date.UTC(P1.y,P1.m-1,P1.d)-Date.UTC(P1.y,0,1))/864e5)+1,leap=(P1.y%4===0&&P1.y%100!==0)||P1.y%400===0;t1.push(row("वर्षको दिन",N(doy)+" औँ दिन · बाँकी "+N((leap?366:365)-doy)+" दिन"));
       const shaka=(P1.m>3||(P1.m===3&&P1.d>=22))?P1.y-78:P1.y-79;
       let ns="";try{const order=["चैत्र","वैशाख","ज्येष्ठ","आषाढ","श्रावण","भाद्रपद","आश्विन","कार्तिक","मार्गशीर्ष","पौष","माघ","फाल्गुन"],am=PX?.lunarMonth?PX.lunarMonth(ms).amanta:"",k=order.indexOf(am);if(k>=0)ns=N(k>=7&&P1.m>=9?P1.y-879:P1.y-880)}catch{}
-      t1.push(row("नेपाल संवत्",ns),row("शक संवत्",N(shaka)),row("कलि संवत्",N(shaka+3179)),row("जुलियन दिन",N((ms/864e5+2440587.5).toFixed(3))))}
+      t1.push(row("नेपाल संवत्",ns),row("शक संवत्",N(shaka)),row("कलि संवत्",N(shaka+3179)),row("जुलियन दिन",N((ms/864e5+2440587.5).toFixed(3))));
+      try{if(PX?.longitudes){const sunAt=t=>PX.longitudes(t).sun;let prev=sunAt(ms),hit=null;for(let k=1;k<=370;k++){const t=ms+k*864e5,v=sunAt(t);if(v<prev){hit=t;break}prev=v}if(hit){const days=Math.ceil((hit-ms)/864e5);t1.push(row("नयाँ वर्ष (वैशाख १) सम्म",N(days)+" दिन"))}}}catch{}}
     // 2. panchang
     const tithi=has(ctx.tithi)?ctx.tithi:live?.tithi?.name,paksha=has(ctx.paksha)?ctx.paksha:live?.tithi?.paksha,nak=has(ctx.nakshatra)?ctx.nakshatra:live?.nakshatra?.name;
     const moonR=has(ctx.moonRashi)?ctx.moonRashi:live?.moonRashi?.name,sunR=has(ctx.sunRashi)?ctx.sunRashi:live?.sunRashi?.name;
@@ -927,6 +937,15 @@ const stripEnd=v=>v==null?"":String(v).replace(/^\s*समाप्ति\s*[:·
     // next full and new moon, sankranti
     try{if(ms&&PX?.elongation){const find=(target)=>{const f=t=>((PX.elongation(t)-target+540)%360)-180;let a=ms,fa=f(a);for(let k=1;k<=24*31;k++){const b=ms+k*36e5,fb=f(b);if(fa<0&&fb>=0&&fb-fa<90){let lo=a,hi=b;for(let r=0;r<30;r++){const mid=(lo+hi)/2;if(f(mid)<0)lo=mid;else hi=mid}return hi}a=b;fa=fb}return null};
       t2.push(row("आगामी पूर्णिमा",when(find(180))),row("आगामी औँसी",when(find(0))))}}catch{}
+    {const tn=live?.tithi?.number;if(tn){const k=((tn-1)%15);t2.push(sub("तिथि, योग र करणको स्वभाव"),row("तिथि प्रकार",TITHI_TYPE[k%5]+" तिथि"),row("तिथिका देवता",tn===30?"पितृ":TITHI_DEITY[k]))}
+      const yg=has(ctx.yoga)?ctx.yoga:live?.yoga?.name;if(yg)t2.push(row("योगको स्वभाव",YOGA_BAD.includes(yg)?"अशुभ योग":"शुभ योग"));
+      const kr=has(ctx.karana)?ctx.karana:live?.karana?.name;if(kr)t2.push(row("करण प्रकार",STHIRA_KARANA.includes(kr)?"स्थिर करण":"चर करण"),row("भद्रा (विष्टि)",/विष्टि|भद्रा/.test(kr)?"लागेको छ":"छैन"));
+      if(ni>=0)t2.push(sub("नक्षत्रको स्वभाव"),row("योनि",NAK_YONI[ni]),row("नाडी",NADI[ni%6]+" नाडी"));
+      if(moonR)t2.push(row("चन्द्र राशिको तत्त्व · स्वभाव",(TATTVA[moonR]||"")+" तत्त्व · "+(RNATURE[moonR]||"")+" राशि"));
+      const ml=live&&Number.isFinite(live.moonLongitudeSidereal)?((live.moonLongitudeSidereal%360)+360)%360:null;
+      t2.push(sub("दिनका विचार"));
+      if(ml!=null){t2.push(row("पञ्चक",ml>=300?"लागेको छ (चन्द्रमा धनिष्ठा–रेवती)":"छैन"));t2.push(row("गण्डमूल नक्षत्र",[0,8,9,17,18,26].includes(nakIdx(ml))?"हो ("+NAK_LIST[nakIdx(ml)]+")":"होइन"))}
+      const wdi=WD.indexOf(ctx.weekday);if(wdi>=0)t2.push(row("दिशाशूल",DISHA_SHOOL[wdi]+" (आज यता यात्रा सुरु नगर्ने चलन)"))}
     try{if(ms&&PX?.longitudes){const sun=t=>PX.longitudes(t).sun;const cur=sun(ms),next=(Math.floor(cur/30)+1)*30;let a=ms;for(let k=1;k<=4*33;k++){const b=ms+k*6*36e5;let sb=sun(b);if(sb<cur)sb+=360;if(sb>=next){let lo=a,hi=b;for(let r=0;r<30;r++){const mid=(lo+hi)/2;let sm=sun(mid);if(sm<cur)sm+=360;if(sm<next)lo=mid;else hi=mid}const RS=["मेष","वृष","मिथुन","कर्कट","सिंह","कन्या","तुला","वृश्चिक","धनु","मकर","कुम्भ","मीन"];t2.push(row("आगामी संक्रान्ति",RS[(next/30)%12]+" संक्रान्ति · "+when(hi)));break}a=b}
       const prev=PX.sankrantiBefore?PX.sankrantiBefore(ms):null;if(Number.isFinite(prev))t2.push(row("पछिल्लो संक्रान्ति",when(prev)))}}catch{}
     // 3. sun and muhurta
@@ -940,16 +959,25 @@ const stripEnd=v=>v==null?"":String(v).replace(/^\s*समाप्ति\s*[:·
       if(P1){const now=P1.h*60+P1.mi;t3.push(row("लेख्दाको समय",now<sr?"सूर्योदय हुन "+dur(sr-now)+" बाँकी":now<ss?"सूर्योदयदेखि "+dur(now-sr)+" · सूर्यास्त हुन "+dur(ss-now)+" बाँकी":"सूर्यास्त भएको "+dur(now-ss)))}
       try{if(ms&&PX?._internals?.sunAltitude){const alt=PX._internals.sunAltitude(ms,lat,lon);if(Number.isFinite(alt))t3.push(row("सूर्यको उचाइ (लेख्दा)",N(alt.toFixed(1))+"°"+(alt<0?" (क्षितिजमुनि)":"")))}}catch{}
       t3.push(sub("मुहूर्त तथा काल"),row("ब्राह्म मुहूर्त",clk(sr-96)+" – "+clk(sr-48)),row("अभिजित मुहूर्त",clk(mid-mu/2)+" – "+clk(mid+mu/2)),row("गोधूलि बेला",clk(ss-12)+" – "+clk(ss+12)));
-      if(wd>=0){const rk=[8,2,7,5,6,4,3][wd],yg=[5,4,3,2,1,7,6][wd],gk=[7,6,5,4,3,2,1][wd],span=p=>clk(sr+seg*(p-1))+" – "+clk(sr+seg*p);t3.push(row("राहुकाल",span(rk)),row("यमगण्ड",span(yg)),row("गुलिक काल",span(gk)))}}
+      if(wd>=0){const DUR={0:[14],1:[9,12],2:[4],3:[8],4:[6,12],5:[4,9],6:[1,2]}[wd];{const rs=[];DUR.forEach(k=>{const last=rs[rs.length-1];if(last&&last[1]===k-1)last[1]=k;else rs.push([k,k])});t3.push(row("दुर्मुहूर्त",rs.map(([a,b])=>clk(sr+mu*(a-1))+" – "+clk(sr+mu*b)).join(", ")))}
+        const DAYC=["उद्वेग","चर","लाभ","अमृत","काल","शुभ","रोग"],NIGHTC=["शुभ","अमृत","चर","रोग","काल","लाभ","उद्वेग"],GOOD={"अमृत":1,"शुभ":1,"लाभ":1,"चर":1},ds=[0,3,6,2,5,1,4][wd],nsx=[0,2,4,6,1,3,5][wd],nlen=1440-len,nseg=nlen/8;
+        const dayList=Array.from({length:8},(_,k)=>DAYC[(ds+k)%7]),nightList=Array.from({length:8},(_,k)=>NIGHTC[(nsx+k)%7]);
+        const P2=ms?parts(ms):null,nowm=P2?P2.h*60+P2.mi:null;let curC="";if(nowm!=null){if(nowm>=sr&&nowm<ss)curC=dayList[Math.floor((nowm-sr)/seg)];else{const since=(nowm-ss+1440)%1440;curC=nightList[Math.min(7,Math.floor(since/nseg))]}}
+        const HORA=["सूर्य","शुक्र","बुध","चन्द्र","शनि","बृहस्पति","मङ्गल"],startH=HORA.indexOf(VAAR_LORD[wd]);let curH="";if(nowm!=null&&startH>=0){let idx;if(nowm>=sr&&nowm<ss)idx=Math.floor((nowm-sr)/(len/12));else{const since=(nowm-ss+1440)%1440;idx=12+Math.floor(since/(nlen/12))}if(nowm<sr)idx-=24;curH=HORA[((startH+idx)%7+7)%7]}
+        t3.push(sub("चौघडिया र होरा"),row("लेख्दाको चौघडिया",curC?curC+(GOOD[curC]?" (शुभ)":" (अशुभ)"):""),row("लेख्दाको होरा",curH?curH+" होरा":""));
+        t3.push('<div class="ds-chog"><div><b>दिनको चौघडिया</b>'+dayList.map((c,k)=>'<span class="'+(GOOD[c]?"g":"b")+'">'+clk(sr+seg*k)+" "+c+'</span>').join("")+'</div><div><b>रातको चौघडिया</b>'+nightList.map((c,k)=>'<span class="'+(GOOD[c]?"g":"b")+'">'+clk(ss+nseg*k)+" "+c+'</span>').join("")+'</div></div>');
+        const rk=[8,2,7,5,6,4,3][wd],yg=[5,4,3,2,1,7,6][wd],gk=[7,6,5,4,3,2,1][wd],span=p=>clk(sr+seg*(p-1))+" – "+clk(sr+seg*p);t3.push(row("राहुकाल",span(rk)),row("यमगण्ड",span(yg)),row("गुलिक काल",span(gk)))}}
     else t3.push(row("घडी / पला",ctx.ghadiPala));
     // 4. planets
     let planets=[];try{if(ms&&PX?.planetaryPositions)planets=PX.planetaryPositions(ms)}catch{}if(!planets.length)planets=ctx.planets||[];
     const EXALT={"सूर्य":"मेष","चन्द्र":"वृष","मङ्गल":"मकर","बुध":"कन्या","बृहस्पति":"कर्कट","शुक्र":"मीन","शनि":"तुला","राहु":"वृष","केतु":"वृश्चिक"},DEBIL={"सूर्य":"तुला","चन्द्र":"वृश्चिक","मङ्गल":"कर्कट","बुध":"मीन","बृहस्पति":"मकर","शुक्र":"कन्या","शनि":"मेष","राहु":"वृश्चिक","केतु":"वृष"},OWN={"सूर्य":["सिंह"],"चन्द्र":["कर्कट"],"मङ्गल":["मेष","वृश्चिक"],"बुध":["मिथुन","कन्या"],"बृहस्पति":["धनु","मीन"],"शुक्र":["वृष","तुला"],"शनि":["मकर","कुम्भ"]};
-    const state=g=>EXALT[g.name]===g.rashi?"उच्च":DEBIL[g.name]===g.rashi?"नीच":(OWN[g.name]||[]).includes(g.rashi)?"स्वराशि":"—";
+    const sunP=planets.find(g=>g.name==="सूर्य"),COMB={"चन्द्र":12,"मङ्गल":17,"बुध":14,"बृहस्पति":11,"शुक्र":10,"शनि":15};
+    const isComb=g=>{if(!sunP||!COMB[g.name])return false;let lim=COMB[g.name];if(g.retrograde&&g.name==="बुध")lim=12;if(g.retrograde&&g.name==="शुक्र")lim=8;const d=Math.abs(((Number(g.longitude)-Number(sunP.longitude)+540)%360)-180);return d<lim};
+    const state=g=>{const b=EXALT[g.name]===g.rashi?"उच्च":DEBIL[g.name]===g.rashi?"नीच":(OWN[g.name]||[]).includes(g.rashi)?"स्वराशि":"";const c=isComb(g)?"अस्त":"";return [b,c].filter(Boolean).join(" · ")||"—"};
     const ptable=planets.length?'<div class="ds-table" role="table" aria-label="नवग्रहको स्थिति"><div class="ds-tr ds-th" role="row"><span role="columnheader">ग्रह</span><span role="columnheader">राशि · अंश</span><span role="columnheader">नक्षत्र · पाद</span><span role="columnheader">अवस्था</span><span role="columnheader">गति</span></div>'+planets.map(g=>{const l=Number(g.longitude),nk=Number.isFinite(l)?NAK_LIST[nakIdx(l)]+" · "+N(padaOf(l)):"",deg=Number.isFinite(Number(g.degree))?N(Math.floor(g.degree))+"° "+N(Math.floor(g.degree%1*60))+"′":esc(g.degreeText||""),st=state(g);return '<div class="ds-tr" role="row"><span role="cell"><b>'+esc(g.name)+'</b></span><span role="cell">'+esc(g.rashi||"")+' '+deg+'</span><span role="cell">'+esc(nk)+'</span><span role="cell" class="'+(st==="उच्च"?"ds-good":st==="नीच"?"ds-retro":"")+'">'+st+'</span><span role="cell" class="'+(g.retrograde?"ds-retro":"")+'">'+(g.retrograde?"वक्री":"मार्गी")+'</span></div>'}).join("")+'</div>':"";
     const groups={};planets.forEach(g=>{(groups[g.rashi]=groups[g.rashi]||[]).push(g.name)});const conj=Object.entries(groups).filter(([,v])=>v.length>1).map(([r,v])=>r+": "+v.join(", ")).join(" · ");
     const dist=planets.filter(g=>Number.isFinite(g.distanceAU)).map(g=>row(g.name+" (पृथ्वीबाट दूरी)",N(g.distanceAU.toFixed(2))+" AU · "+N((g.distanceAU*14.96).toFixed(1))+" करोड km"));
-    const prow=[row("एउटै राशिमा ग्रह (युति)",conj),row("वक्री ग्रह",planets.filter(g=>g.retrograde&&!/राहु|केतु/.test(g.name)).map(g=>g.name).join(", ")||"छैन"),row("अयनांश (लाहिरी)",live&&Number.isFinite(live.ayanamsa)?N(Math.floor(live.ayanamsa))+"° "+N(Math.floor(live.ayanamsa%1*60))+"′":""),...dist];
+    const prow=[row("एउटै राशिमा ग्रह (युति)",conj),row("अस्त ग्रह (सूर्यको नजिक)",planets.filter(isComb).map(g=>g.name).join(", ")||"छैन"),row("राशिका स्वामी",planets.filter(g=>RASHI_LORD[g.rashi]).map(g=>g.name+" → "+RASHI_LORD[g.rashi]).join(" · ")),row("वक्री ग्रह",planets.filter(g=>g.retrograde&&!/राहु|केतु/.test(g.name)).map(g=>g.name).join(", ")||"छैन"),row("अयनांश (लाहिरी)",live&&Number.isFinite(live.ayanamsa)?N(Math.floor(live.ayanamsa))+"° "+N(Math.floor(live.ayanamsa%1*60))+"′":""),...dist];
     const pextra=ptable?ptable+'<dl class="ds-after">'+prow.join("")+'</dl><p class="ds-note">निरयन स्थिति · लेखेको क्षणको गणना</p>':"";
     // 5. weather
     const n1=v=>Number.isFinite(Number(v))?N(Number(v).toFixed(1)):"",r0=v=>Number.isFinite(Number(v))?N(Math.round(v)):"";
@@ -966,9 +994,15 @@ const stripEnd=v=>v==null?"":String(v).replace(/^\s*समाप्ति\s*[:·
       row("वर्षा",Number.isFinite(ctx.precipitation)?n1(ctx.precipitation)+" mm":""),row("वर्षा सम्भावना",Number.isFinite(ctx.rainProbability)?r0(ctx.rainProbability)+"%":""),row("बादल",Number.isFinite(ctx.cloudCover)?r0(ctx.cloudCover)+"% · "+cloudCat(ctx.cloudCover):""),
       row("वायुचाप",Number.isFinite(ctx.pressureHpa)?r0(ctx.pressureHpa)+" hPa":""),row("दृश्यता",Number.isFinite(ctx.visibilityM)?n1(ctx.visibilityM/1000)+" km · "+visCat(ctx.visibilityM):""),
       row("वायु गुणस्तर (AQI)",Number.isFinite(ctx.usAqi)?r0(ctx.usAqi)+(typeof aqiCategory==="function"?" · "+aqiCategory(ctx.usAqi):""):""),row("PM2.5",Number.isFinite(ctx.pm25)?n1(ctx.pm25)+" µg/m³"+(ctx.pm25>15?" · WHO दैनिक सीमा (१५) भन्दा "+N((ctx.pm25/15).toFixed(1))+" गुणा":""):""),
-      row("UV सूचकांक",Number.isFinite(ctx.uvIndex)?n1(ctx.uvIndex)+" · "+uvCat(ctx.uvIndex):""),row("सुझाव",ctx.suggestion),row("मौसम अद्यावधिक",String(ctx.weatherUpdated||"").replace(/^अद्यावधिक\s*/,""))];
+      row("UV सूचकांक",Number.isFinite(ctx.uvIndex)?n1(ctx.uvIndex)+" · "+uvCat(ctx.uvIndex):""),...(()=>{const out=[];const T=tNum,RH=Number(ctx.humidity),W=Number(ctx.windKmh),Td=Number(ctx.dewPointC),A=Number(ctx.altitudeM);
+        if(Number.isFinite(T)&&Number.isFinite(W)&&T<=10&&W>4.8){const wc=13.12+0.6215*T-11.37*W**0.16+0.3965*T*W**0.16;out.push(row("हावाले गर्दा चिसो (wind chill)",N(Math.round(wc))+"°C"))}
+        if(Number.isFinite(T)&&Number.isFinite(RH)&&T>=27){const F=T*9/5+32,hi=-42.379+2.04901523*F+10.14333127*RH-.22475541*F*RH-.00683783*F*F-.05481717*RH*RH+.00122874*F*F*RH+.00085282*F*RH*RH-.00000199*F*F*RH*RH;out.push(row("ताप सूचकांक (heat index)",N(Math.round((hi-32)*5/9))+"°C"))}
+        if(Number.isFinite(T)&&Number.isFinite(RH)){const ah=6.112*Math.exp(17.67*T/(T+243.5))*RH*2.1674/(273.15+T);out.push(row("निरपेक्ष आर्द्रता",N(ah.toFixed(1))+" ग्राम पानी प्रति घनमिटर"))}
+        if(Number.isFinite(T)&&Number.isFinite(Td)){const gap=T-Td;out.push(row("बादलको आधार उचाइ (अनुमान)",N(Math.round(gap*125/10)*10)+" मिटर जमिनबाट"),row("कुहिरो/हुस्सुको सम्भावना",gap<=2.5?"उच्च":gap<=5?"मध्यम":"न्यून"))}
+        if(Number.isFinite(A)&&A>0){const ratio=Math.exp(-A/8434);out.push(row("यो उचाइमा हावाको चाप",N(Math.round(1013.25*ratio))+" hPa (समुद्र सतहको "+N(Math.round(ratio*100))+"%)"),row("अक्सिजन उपलब्धता",N(Math.round(ratio*100))+"% (समुद्र सतहको तुलनामा)"),row("पानी उम्लिने तापक्रम",N((100-A/300).toFixed(1))+"°C"))}
+        return out})(),row("सुझाव",ctx.suggestion),row("मौसम अद्यावधिक",String(ctx.weatherUpdated||"").replace(/^अद्यावधिक\s*/,""))];
     // 6. location
-    const dms=(v,pos,neg)=>{const a=Math.abs(v),d=Math.floor(a),m=Math.floor((a-d)*60),s2=((a-d)*60-m)*60;return N(d)+"° "+N(m)+"′ "+N(s2.toFixed(1))+"″ "+(v>=0?pos:neg)};
+    const dms=(v,pos,neg)=>{let t=Math.round(Math.abs(v)*36000);const d=Math.floor(t/36000);t-=d*36000;const m=Math.floor(t/600);t-=m*600;return N(d)+"° "+N(m)+"′ "+N((t/10).toFixed(1))+"″ "+(v>=0?pos:neg)};
     const hav=(a1,o1,a2,o2)=>{const R=6371,rad=Math.PI/180,dl=(a2-a1)*rad,dn=(o2-o1)*rad,x=Math.sin(dl/2)**2+Math.cos(a1*rad)*Math.cos(a2*rad)*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(x))};
     const bear=(a1,o1,a2,o2)=>{const rad=Math.PI/180,y=Math.sin((o2-o1)*rad)*Math.cos(a2*rad),x=Math.cos(a1*rad)*Math.sin(a2*rad)-Math.sin(a1*rad)*Math.cos(a2*rad)*Math.cos((o2-o1)*rad);return (Math.atan2(y,x)/rad+360)%360};
     const hasLL=Number.isFinite(ctx.latitude)&&Number.isFinite(ctx.longitude);
@@ -976,6 +1010,7 @@ const stripEnd=v=>v==null?"":String(v).replace(/^\s*समाप्ति\s*[:·
       row("उचाइ",Number.isFinite(ctx.altitudeM)?r0(ctx.altitudeM)+" मिटर · "+r0(ctx.altitudeM*3.28084)+" फिट":""),row("GPS शुद्धता",Number.isFinite(ctx.accuracyM)?"±"+r0(ctx.accuracyM)+" मिटर":""),row("गति",Number.isFinite(ctx.speedKmh)?n1(ctx.speedKmh)+" km/h":"")];
     if(hasLL){const d=hav(27.7172,85.3240,ctx.latitude,ctx.longitude);if(d>1)t6.push(row("काठमाडौँबाट",N(Math.round(d))+" km · "+DIR8[Math.round(bear(27.7172,85.3240,ctx.latitude,ctx.longitude)/45)%8]+" दिशा"));
       const off=(ctx.longitude-86.25)*4;t6.push(row("स्थानीय सौर समय",Math.abs(off)<1?"नेपाल समयसँगै":"नेपाल समयभन्दा "+N(Math.round(Math.abs(off)))+" मिनेट "+(off<0?"पछि":"अगाडि")))}
+    if(hasLL){const A="23456789CFGHJMPQRVWX";let la=Math.min(179.999999,ctx.latitude+90),lo=((ctx.longitude+180)%360+360)%360,res=20,code="";for(let k=0;k<5;k++){const a=Math.floor(la/res),o=Math.floor(lo/res);la-=a*res;lo-=o*res;code+=A[a]+A[o];if(k===3)code+="+";res/=20}t6.push(row("Plus Code (Google Maps मा खोज्न मिल्ने)",code))}
     t6.push(row("समय क्षेत्र",(ctx.timezone||"Asia/Kathmandu")+" · UTC+०५:४५"));
     const body=sec("मिति तथा समय",t1)+sec("पञ्चाङ्ग",t2)+sec("सूर्य तथा मुहूर्त",t3)+sec("नवग्रह",[],pextra)+sec("मौसम तथा वातावरण",t5)+sec("स्थान तथा GPS",t6);
     return body||'<p class="ds-note">यस पानासँग दिनको विवरण सुरक्षित छैन।</p>'}
@@ -986,8 +1021,8 @@ const stripEnd=v=>v==null?"":String(v).replace(/^\s*समाप्ति\s*[:·
     try{history.pushState({mdOverlay:true},"")}catch{}window.addEventListener("popstate",pop);document.addEventListener("keydown",key,true);box._close=close;($("#postViewDialog")||document.body).appendChild(box);return close}
   document.addEventListener("cancel",e=>{const d=e.target;if(!(d instanceof HTMLDialogElement))return;const ov=[...d.querySelectorAll(".day-sheet,.book-lightbox")].pop();if(ov&&ov._close){e.preventDefault();ov._close()}},true);
   function openDaySheet(entry){if(!entry)return;const box=document.createElement("div");box.className="day-sheet";box.setAttribute("role","dialog");box.setAttribute("aria-modal","true");box.setAttribute("aria-label","दिनपत्र");
-    box.innerHTML='<div class="day-sheet-panel"><div class="day-sheet-head"><button type="button" class="day-sheet-back" aria-label="फर्कनुहोस्"><span aria-hidden="true">‹</span> फर्कनुहोस्</button><div class="day-sheet-title"><p>दिनपत्र</p><h2>'+esc(entry.title||"आजको डायरी")+'</h2></div><button type="button" class="day-sheet-close" aria-label="बन्द गर्नुहोस्">×</button></div><div class="day-sheet-body">'+daySheetHTML(entry.context)+'</div><div class="day-sheet-foot"><button type="button" class="day-sheet-done">बन्द गर्नुहोस्</button></div></div>';
-    const close=openOverlay(box);box.querySelectorAll(".day-sheet-back,.day-sheet-close,.day-sheet-done").forEach(b=>b.onclick=()=>close());box.addEventListener("click",e=>{if(e.target===box)close()});box.querySelector(".day-sheet-back").focus({preventScroll:true})}
+    box.innerHTML='<div class="day-sheet-panel"><div class="day-sheet-head"><button type="button" class="day-sheet-back" aria-label="फर्कनुहोस्"><span aria-hidden="true">‹</span> फर्कनुहोस्</button><div class="day-sheet-title"><p>दिनपत्र</p><h2>'+esc(entry.title||"आजको डायरी")+'</h2></div><button type="button" class="day-sheet-close" aria-label="बन्द गर्नुहोस्">×</button></div><nav class="ds-index" aria-label="खण्डहरू"></nav><div class="day-sheet-body">'+daySheetHTML(entry.context)+'</div><div class="day-sheet-foot"><button type="button" class="day-sheet-done">बन्द गर्नुहोस्</button></div></div>';
+    const close=openOverlay(box);box.querySelectorAll(".day-sheet-back,.day-sheet-close,.day-sheet-done").forEach(b=>b.onclick=()=>close());box.addEventListener("click",e=>{if(e.target===box)close()});const nav=box.querySelector(".ds-index"),bodyEl=box.querySelector(".day-sheet-body");box.querySelectorAll(".ds-sec").forEach(sc=>{const b=document.createElement("button");b.type="button";b.textContent=sc.dataset.title;b.onclick=()=>bodyEl.scrollTo({top:sc.offsetTop-bodyEl.offsetTop-4,behavior:"smooth"});nav.appendChild(b)});box.querySelector(".day-sheet-back").focus({preventScroll:true})}
   function renderBookPage(){
     const e=activeBookEntries[activeBookIndex];if(!e)return;state.settings=state.settings||{};const p=state.settings.bookStyle||{paper:"cream",font:"normal",showMeta:true,showIcons:true,design:"classic"};
     let meta=bookMetaLine(e.context);if(p.showIcons===false)meta=meta.replace(/[◷▦☾✧✺⌖☼↗]/g,"");
