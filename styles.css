@@ -4533,3 +4533,7 @@ body:not(.dark) .context-simple span{background:#f3f3f3;border-color:#e2e2e2;col
 .ds-tr b{color:#fff;font-weight:600}
 .ds-retro{color:#ff6a60}
 .ds-note{margin:8px 0 0;font-size:11.5px;color:#8a8a8a}
+.ds-sub{grid-column:1/-1;margin:12px 0 2px;font-size:12px;font-weight:700;color:#bbb;letter-spacing:.04em}
+.ds-after{margin-top:10px!important}
+.ds-good{color:#7fd1a0}
+.ds-tr{grid-template-columns:1fr 1.25fr 1.45fr .85fr .75fr}
