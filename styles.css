@@ -131,3 +131,37 @@ body.dark .letter-context-meta{
     margin-bottom: 8pt;
   }
 }
+
+/* ===== Dark & red theme (default) ===== */
+:root{--navy:#d81f2a;--red:#e0202d;--accent:#d81f2a;--soft:#fbe9ea}
+body.dark{--ink:#f2f2f2;--muted:#9a9a9a;--paper:#0e0e0e;--canvas:#000;--line:#262626;--soft:#2a0c0f;--navy:#e0202d;--red:#ff2d3a;--accent:#e0202d}
+body.dark .topbar,body.dark .mobile-nav,body.dark .sidebar{background:#000}
+body.dark .secondary{border-color:#3a1418;color:#ff5a63}
+body.dark .privacy-pill,body.dark .small-btn,body.dark .text-btn{color:#ff5a63}
+body.dark .nav-item{color:#9a9a9a}
+body.dark .nav-item.active,body.dark .nav-item:hover{color:#ff3b46}
+body.dark .mobile-nav button.active{color:#ff2d3a}
+body.dark .date-stamp b{color:#ff2d3a}
+body.dark .season-strip,body.dark .privacy-info{background:#141414;color:#ddd}
+body.dark .season-chips span{background:#0e0e0e}
+body.dark .empty-state{border-color:#333}
+body.dark .toast{background:#1a1a1a;border:1px solid #e0202d}
+.time-card,body.dark .time-card{background:linear-gradient(160deg,#121212 0%,#050505 100%);border-color:#2a2a2a}
+.live-dot{background:#ff2d3a;box-shadow:0 0 0 3px #ff2d3a33}
+.time-date-side b,.season-line #seasonName,.panchang-heading h3,.panchang-primary b,.place-pin{color:#ff3b46}
+.time-weekday,.time-date-side span,.weather-line span,.place-line{color:#d8d8d8}
+.time-date-side span#timeWeekNumber,.sun-labels small,.panchang-kicker,.panchang-item small,.panchang-foot,.weather-line .weather-updated,.time-privacy,.manual-place{color:#9a9a9a}
+.season-line #seasonDesc,.panchang-item span,.panchang-status,.weather-line #weatherExtra{color:#bdbdbd}
+.sun-endpoint{fill:#ff2d3a}
+.sun-marker{fill:#ff2d3a;stroke:#ff8a90;filter:drop-shadow(0 0 4px #ff2d3a99)}
+.panchang-primary{border-color:#e0202d55}
+.panchang-foot a{color:#ff5a63}
+.retry-btn{border-color:#e0202d;color:#ff5a63}
+.location-button{border-color:#e0202d66;background:linear-gradient(135deg,#e0202d22,#e0202d0d);color:#ffd6d8}
+.location-button .loc-icon{color:#ff2d3a}
+.location-button:hover,.location-button:focus-visible{background:#e0202d33}
+.manual-place select{background:#111}
+.mode-badge[data-mode="manual"]{border-color:#ff2d3a;color:#ff8a90}
+.season-chips span.current{box-shadow:0 0 0 2px #ff2d3a}
+.season-card{background:#111}
+main:focus,main:focus-visible{outline:none}
