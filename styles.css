@@ -4788,3 +4788,23 @@ body:not(.dark) .context-simple span{background:#f3f3f3;border-color:#e2e2e2;col
 #editorDialog .cmp-grat-row{flex-direction:row!important;justify-content:flex-start!important}
 #editorDialog .cmp-step-btn:focus-visible,#editorDialog .cmp-seg button:focus-visible,#editorDialog .cmp-mood:focus-visible{outline:2px solid #C40014;outline-offset:2px}
 #editorDialog .cmp-step-btn:focus:not(:focus-visible){outline:none}
+/* आजको मन — सानो, चिटिक्क (v3) */
+#editorDialog .cmp-mind-block{padding:10px 12px!important;gap:7px!important}
+#editorDialog .cmp-mind .cmp-label{font-size:11px!important}
+#editorDialog .cmp-moods{grid-template-columns:repeat(6,minmax(0,1fr))!important;gap:5px!important}
+#editorDialog .cmp-mood{min-height:46px!important;padding:5px 1px!important;border-radius:11px!important;gap:1px!important;font-size:10.5px!important;white-space:nowrap}
+#editorDialog .cmp-mood i{font-size:18px!important}
+#editorDialog .cmp-mood span{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+#editorDialog .cmp-mood.is-on{box-shadow:0 3px 10px rgba(196,0,20,.25)!important}
+#editorDialog .cmp-mood.is-on i{transform:scale(1.06)!important}
+#editorDialog .cmp-scale,#editorDialog .cmp-sleep{grid-template-columns:62px 1fr 52px!important;gap:8px!important}
+#editorDialog .cmp-sleep{grid-template-columns:62px 1fr!important}
+#editorDialog .cmp-scale-name{font-size:12.5px!important;gap:4px!important}
+#editorDialog .cmp-scale-name i{font-size:12px!important;width:14px!important}
+#editorDialog .cmp-seg{gap:4px!important}
+#editorDialog .cmp-seg button{height:16px!important;border-radius:6px!important;position:relative}
+#editorDialog .cmp-seg button::before{content:"";position:absolute;inset:-8px 0}
+#editorDialog .cmp-scale-word{font-size:11px!important}
+#editorDialog .cmp-step{gap:6px!important}
+#editorDialog .cmp-step-btn{width:28px!important;height:28px!important;font-size:16px!important}
+#editorDialog #cmpSleepOut{min-width:64px!important;font-size:12.5px!important}
