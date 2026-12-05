@@ -314,7 +314,7 @@
     };
     const earth=xyz(E.पृथ्वी,T),earthNext=xyz(E.पृथ्वी,T+1/36525),rashis=["मेष","वृष","मिथुन","कर्कट","सिंह","कन्या","तुला","वृश्चिक","धनु","मकर","कुम्भ","मीन"],out=[];
     const add=(name,lon,dist,retro=false)=>{const sid=((lon-ay)%360+360)%360,deg=sid%30;out.push({name,longitude:sid,rashi:rashis[Math.floor(sid/30)],degree:deg,degreeText:Math.floor(deg)+"° "+Math.floor(deg%1*60)+"′",distanceAU:Number.isFinite(dist)?dist:null,retrograde:retro});};
-    const ll=longitudes(ms);add("सूर्य",ll.sun,null);add("चन्द्र",ll.moon,null);
+    const ll=longitudes(ms);/* longitudes() is already sidereal; add() subtracts the ayanamsa, so add it back here */add("सूर्य",ll.sun+ay,null);add("चन्द्र",ll.moon+ay,null);
     for(const name of ["बुध","शुक्र","मङ्गल","बृहस्पति","शनि"]){
       const g=xyz(E[name],T),gn=xyz(E[name],T+1/36525),dx=g.x-earth.x,dy=g.y-earth.y,dz=g.z-earth.z;
       const lon=Math.atan2(dy,dx)/RAD,next=Math.atan2(gn.y-earthNext.y,gn.x-earthNext.x)/RAD,delta=((next-lon+540)%360)-180;
