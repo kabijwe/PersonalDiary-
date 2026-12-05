@@ -4626,3 +4626,7 @@ body:not(.dark) .context-simple span{background:#f3f3f3;border-color:#e2e2e2;col
 .book-page.book-colors-custom .book-grat b,.book-page.book-colors-custom .letter-locked b{color:var(--diary-page-bold,#e53935)!important}
 .book-content .book-extra,.book-content .letter-locked{white-space:normal}
 .letter-locked span{display:block}
+/* दिनपत्र quick menu: always fully visible, grows with the phone's font size */
+.day-sheet-head{position:relative!important;top:auto!important;z-index:3}
+.ds-index{display:flex!important;flex-wrap:wrap!important;justify-content:center!important;align-items:center!important;gap:8px!important;padding:14px 12px 12px!important;margin:0!important;min-height:auto!important;height:auto!important;overflow:visible!important;position:relative;z-index:2;flex:0 0 auto!important;border-bottom:1px solid #1f1f1f}
+.ds-index button{flex:0 0 auto!important;width:auto!important;min-width:64px;height:auto!important;min-height:40px!important;padding:6px 14px!important;line-height:1.35!important;font-size:14px!important;white-space:nowrap!important;overflow:visible!important;text-overflow:clip!important}
