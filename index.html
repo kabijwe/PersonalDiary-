@@ -291,34 +291,54 @@
 
   <dialog id="postViewDialog" class="modal post-view-modal"><div class="post-view-shell"><div class="modal-head"><span class="eyebrow">डायरीका पानाहरू</span><button class="icon-btn" id="bookClose" aria-label="Close">×</button></div><div id="postViewContent"></div></div></dialog>
 
-  <dialog id="editorDialog" class="modal letterhead-editor-modal">
-    <form method="dialog" id="entryForm">
-      <div class="modal-head"><div><p class="eyebrow" id="editorEyebrow">नयाँ पाना</p><h2 id="editorHeading">डायरी लेख्नुहोस्</h2></div><button class="icon-btn" value="cancel" aria-label="Close">×</button></div>
-      <p id="editorContextNote" class="entry-context" style="margin:0 0 10px;font-size:11px;">समयको अनुभूति · यस पानासँग सुरक्षित गरिएको मिति, पञ्चाङ्ग, स्थान र मौसम</p>
-      <div id="editorContextStamp" class="context-stamp editor-context-stamp" aria-label="यस पानाको समय, पञ्चाङ्ग, स्थान र मौसम"></div>
-      <details id="entryContextDetails" class="post-letter-context editor-context-panel"><summary>समयको अनुभूति · विस्तृत विवरण आवश्यक परे खोल्नुहोस्</summary><div id="entryContextDetailsContent"></div></details>
-      <input type="hidden" id="entryId">
-      <label>शीर्षक<input id="entryTitle" placeholder="आजको दिन..." maxlength="120"></label>
-      <div class="two-fields"><label>मिति<input id="entryDate" type="date"></label><label>मूड<select id="entryMood"><option>शान्त</option><option>खुसी</option><option>उत्साहित</option><option>सोचमग्न</option><option>उदास</option><option>कृतज्ञ</option></select></label></div>
-      <label>आफ्ना शब्दहरू<textarea id="entryContent" rows="8" placeholder="आजको कथा यहाँ लेख्नुहोस्..."></textarea></label>
-      <div class="entry-media-pickers">
-        <label>▣ क्यामेराबाट फोटो<input id="entryPhotoCamera" type="file" accept="image/*" capture="environment"></label>
-        <label>▧ फोटो अपलोड<input id="entryPhoto" type="file" accept="image/*"></label>
-        <label>● भिडियो खिच्नुहोस्<input id="entryVideoCamera" type="file" accept="video/*" capture="environment"></label>
-        <label>▷ भिडियो अपलोड<input id="entryVideo" type="file" accept="video/*"></label>
-        <label>♫ अडियो अपलोड<input id="entryAudio" type="file" accept="audio/*"></label>
+  <dialog id="editorDialog" class="modal letterhead-editor-modal composer-modal">
+    <form method="dialog" id="entryForm" class="composer">
+      <div class="cmp-top">
+        <button class="cmp-icon" value="cancel" aria-label="बन्द गर्नुहोस्"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+        <div class="cmp-heading"><p class="cmp-sr" id="editorEyebrow">नयाँ पाना</p><h2 id="editorHeading">नयाँ पाना</h2></div>
+        <button type="submit" class="cmp-save">सुरक्षित</button>
       </div>
-      <section class="voice-recorder"><div class="voice-recorder-head"><b>🎙 आवाज रेकर्डर</b><span id="voiceStatus">रेकर्ड गर्न तयार</span></div>
-        <div class="voice-equalizer" id="voiceEqualizer" aria-label="रेकर्ड भइरहेको आवाजको तरंग"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="voice-progress"><span id="voiceProgress"></span></div><div class="voice-timer" id="voiceTimer">00:00</div>
-        <div class="voice-controls"><button type="button" class="btn secondary" id="voiceStart">रेकर्ड सुरु</button><button type="button" class="btn secondary" id="voicePause" disabled>पज</button><button type="button" class="btn secondary" id="voiceStop" disabled>रोक्नुहोस्</button><button type="button" class="btn primary" id="voiceSave" disabled>रेकर्ड सुरक्षित</button></div>
-        <p class="tiny muted">अरू व्यक्तिको आवाज रेकर्ड गर्नुअघि उहाँको स्पष्ट अनुमति लिनुहोस्। अनुमति बिना गोप्य रूपमा रेकर्ड नगर्नुहोस्।</p></section>
-      <div id="entryMediaPreview" class="entry-media-preview"></div>
-      <p class="tiny muted">मिडिया पोस्ट स्थानीय उपकरणमै सुरक्षित हुन्छन्। प्रति फाइल २ MB सम्मको फाइल छान्नुहोस्।</p>
-      <div class="two-fields"><label>प्रकार<select id="entryType"><option value="diary">डायरी</option><option value="poem">कविता / लेख</option></select></label><label>गोपनीयता<select id="entryVisibility"><option value="private">🔒 निजी — म मात्र</option><option value="selected">◉ छानिएका साथीहरू</option><option value="friends">♧ साथीहरू</option><option value="public">◎ सार्वजनिक</option></select></label></div>
-      <p id="privacyHelp" class="tiny muted privacy-help">निजी पोस्ट तपाईंको यस उपकरणमै रहन्छ।</p>
-      <label>ट्याग<input id="entryTags" placeholder="यात्रा, सम्झना, जीवन..."></label>
-      <div class="modal-actions"><button type="button" class="btn secondary" id="deleteEntry">मेटाउनुहोस्</button><button type="submit" class="btn primary">सुरक्षित गर्नुहोस्</button></div>
-      <p class="tiny muted">निजी: तपाईं मात्र · छानिएका साथी: तपाईंले रोजेका व्यक्ति · साथीहरू: साथी सूची · सार्वजनिक: सबैले हेर्न मिल्ने। हालको संस्करण स्थानीय मात्र भएकाले यी तहहरू अहिले पोस्टमा सुरक्षित हुने गोपनीयता छनोट हुन्; साथी सूची, वास्तविक अनुमति जाँच र अनलाइन प्रकाशन अर्को चरणमा जोड्नुपर्छ।</p>
+      <div class="cmp-scroll">
+        <div class="cmp-author">
+          <span class="cmp-avatar" id="cmpAvatar">बि</span>
+          <span class="cmp-who"><b id="cmpName">Mero Diary</b><small id="cmpSign">~बिक्रमादित्य</small></span>
+          <label class="cmp-privacy"><span class="cmp-sr">गोपनीयता</span><select id="entryVisibility"><option value="private">निजी</option><option value="selected">छानिएका साथी</option><option value="friends">साथीहरू</option><option value="public">सार्वजनिक</option></select></label>
+        </div>
+        <p id="editorContextNote" class="cmp-sr">समयको अनुभूति · यस पानासँग सुरक्षित गरिएको मिति, पञ्चाङ्ग, स्थान र मौसम</p>
+        <div id="editorContextStamp" class="context-stamp editor-context-stamp cmp-context" aria-label="यस पानाको समय, पञ्चाङ्ग, स्थान र मौसम"></div>
+        <details id="entryContextDetails" class="post-letter-context editor-context-panel cmp-context-more"><summary>पूरा विवरण</summary><div id="entryContextDetailsContent"></div></details>
+        <input type="hidden" id="entryId">
+        <div class="cmp-card">
+          <input id="entryTitle" class="cmp-title" placeholder="शीर्षक (ऐच्छिक)" maxlength="120" aria-label="शीर्षक">
+          <textarea id="entryContent" class="cmp-body" rows="5" placeholder="आज मनमा के चलिरहेको छ?" aria-label="आफ्ना शब्दहरू"></textarea>
+          <div id="entryMediaPreview" class="entry-media-preview cmp-media"></div>
+          <section class="voice-recorder cmp-voice" id="cmpVoice" hidden>
+            <div class="cmp-voice-row"><span class="cmp-rec-dot"></span><span id="voiceStatus">रेकर्ड गर्न तयार</span><span class="voice-timer" id="voiceTimer">00:00</span></div>
+            <div class="voice-equalizer" id="voiceEqualizer" aria-label="रेकर्ड भइरहेको आवाजको तरंग"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="voice-progress"><span id="voiceProgress"></span></div><div class="voice-progress"><span id="voiceProgress"></span></div>
+            <div class="voice-controls"><button type="button" class="cmp-pill" id="voiceStart">सुरु</button><button type="button" class="cmp-pill" id="voicePause" disabled>पज</button><button type="button" class="cmp-pill" id="voiceStop" disabled>रोक्नुहोस्</button><button type="button" class="cmp-pill cmp-pill-red" id="voiceSave" disabled>पोस्टमा जोड्नुहोस्</button></div>
+          </section>
+          <div class="cmp-tools">
+            <label class="cmp-tool cmp-tool-red" title="क्यामेराबाट फोटो"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span class="cmp-sr">क्यामेराबाट फोटो</span><input id="entryPhotoCamera" type="file" accept="image/*" capture="environment"></label>
+            <label class="cmp-tool" title="फोटो अपलोड"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M21 16l-5-5-8 8"/></svg><span class="cmp-sr">फोटो अपलोड</span><input id="entryPhoto" type="file" accept="image/*"></label>
+            <label class="cmp-tool" title="भिडियो खिच्नुहोस्"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3z"/></svg><span class="cmp-sr">भिडियो खिच्नुहोस्</span><input id="entryVideoCamera" type="file" accept="video/*" capture="environment"></label>
+            <label class="cmp-tool" title="भिडियो अपलोड"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M10 9l5 3-5 3z"/></svg><span class="cmp-sr">भिडियो अपलोड</span><input id="entryVideo" type="file" accept="video/*"></label>
+            <button type="button" class="cmp-tool" id="cmpMic" aria-label="आवाज रेकर्ड" title="आवाज रेकर्ड"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg></button>
+            <label class="cmp-tool" title="अडियो अपलोड"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg><span class="cmp-sr">अडियो अपलोड</span><input id="entryAudio" type="file" accept="audio/*"></label>
+            <span class="cmp-count" id="cmpCount">० शब्द</span>
+          </div>
+        </div>
+        <div class="cmp-moods-wrap"><span class="cmp-label">आजको मूड</span><div class="cmp-moods" id="cmpMoods"></div>
+          <select id="entryMood" class="cmp-sr" aria-label="मूड"><option>शान्त</option><option>खुसी</option><option>उत्साहित</option><option>सोचमग्न</option><option>उदास</option><option>कृतज्ञ</option></select></div>
+        <details class="cmp-more"><summary>थप विकल्प · मिति, प्रकार, ट्याग</summary>
+          <div class="cmp-more-body">
+            <div class="two-fields"><label>मिति<input id="entryDate" type="date"></label><label>प्रकार<select id="entryType"><option value="diary">डायरी</option><option value="poem">कविता / लेख</option></select></label></div>
+            <label>ट्याग<input id="entryTags" placeholder="यात्रा, सम्झना, जीवन..."></label>
+            <p id="privacyHelp" class="tiny muted privacy-help">निजी पोस्ट तपाईंको यस उपकरणमै रहन्छ।</p>
+            <p class="tiny muted">मिडिया पोस्ट स्थानीय उपकरणमै सुरक्षित हुन्छन्। प्रति फाइल २ MB सम्म। अरू व्यक्तिको आवाज रेकर्ड गर्नुअघि उहाँको अनुमति लिनुहोस्।</p>
+            <button type="button" class="cmp-pill cmp-delete" id="deleteEntry">यो पाना मेटाउनुहोस्</button>
+          </div>
+        </details>
+      </div>
     </form>
   </dialog>
 
@@ -333,5 +353,6 @@
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
   <script src="panchang.js"></script>
   <script src="app.js"></script>
+  <script src="composer.js"></script>
 </body>
 </html>

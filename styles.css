@@ -4366,3 +4366,75 @@ body .book-page.page-turn-prev{animation:pageTurnPrev .28s cubic-bezier(.35,.7,.
 .book-page.book-colors-custom{background:var(--diary-page-bg,#000000)!important;color:var(--diary-page-text,#ffffff)!important}
 .book-page.book-colors-custom .book-head,.book-page.book-colors-custom .book-top-meta,.book-page.book-colors-custom .book-top-meta>div,.book-page.book-colors-custom .book-content,.book-page.book-colors-custom .book-dark-footer,.book-page.book-colors-custom .book-footer-row,.book-page.book-colors-custom .book-page-number,.book-page.book-colors-custom .book-page-number span{color:var(--diary-page-text,#ffffff)!important}
 .book-page.book-colors-custom b,.book-page.book-colors-custom strong,.book-page.book-colors-custom .book-title,.book-page.book-colors-custom .book-head b,.book-page.book-colors-custom .book-head span:last-child,.book-page.book-colors-custom .book-top-meta b,.book-page.book-colors-custom .book-footer-row b,.book-page.book-colors-custom .book-sign{color:var(--diary-page-bold,#e53935)!important}
+
+/* ===== Social-style post composer (#editorDialog) ===== */
+#editorDialog.composer-modal{width:min(560px,100%)!important;max-width:100%!important;height:100dvh!important;max-height:100dvh!important;margin:0 auto!important;border-radius:0!important;padding:0!important;background:#000!important;color:#f2f2f2!important;border:0!important;overflow:hidden!important}
+@media(min-width:651px){#editorDialog.composer-modal{height:min(860px,92vh)!important;max-height:92vh!important;margin:auto!important;border-radius:22px!important;border:1px solid #242424!important}}
+#editorDialog .composer{padding:0!important;display:flex!important;flex-direction:column!important;gap:0!important;height:100%!important;font-family:"Mukta","Noto Sans Devanagari",sans-serif!important}
+#editorDialog .cmp-sr{position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;clip:rect(0 0 0 0)!important;white-space:nowrap!important;margin:0!important;padding:0!important;border:0!important}
+#editorDialog .cmp-top{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:10px!important;padding:12px 14px!important;border-bottom:1px solid #1e1e1e!important;background:#000!important;flex:0 0 auto!important}
+#editorDialog .cmp-icon{width:44px!important;height:44px!important;border-radius:12px!important;border:1px solid #2a2a2a!important;background:#0b0b0b!important;color:#f2f2f2!important;display:flex!important;align-items:center!important;justify-content:center!important;padding:0!important}
+#editorDialog svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#editorDialog .cmp-icon svg{width:18px!important;height:18px!important;stroke-width:2.2!important}
+#editorDialog .cmp-heading{flex:1!important;min-width:0!important;text-align:center!important}
+#editorDialog .cmp-heading h2{margin:0!important;font-family:"Noto Serif Devanagari",serif!important;font-size:18px!important;font-weight:600!important;color:#fff!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
+#editorDialog .cmp-save{height:44px!important;padding:0 20px!important;border-radius:22px!important;border:0!important;background:#C40014!important;color:#fff!important;font-weight:700!important;font-size:15px!important}
+#editorDialog .cmp-scroll{flex:1 1 auto!important;overflow-y:auto!important;padding:16px 14px 28px!important;display:flex!important;flex-direction:column!important;gap:14px!important}
+#editorDialog .cmp-author{display:flex!important;align-items:center!important;gap:12px!important}
+#editorDialog .cmp-avatar{width:46px!important;height:46px!important;border-radius:14px!important;background:#C40014!important;color:#fff!important;display:flex!important;align-items:center!important;justify-content:center!important;font-family:"Noto Serif Devanagari",serif!important;font-size:22px!important;flex:0 0 auto!important}
+#editorDialog .cmp-who{flex:1!important;min-width:0!important;display:flex!important;flex-direction:column!important;line-height:1.25!important}
+#editorDialog .cmp-who b{font-size:16px!important;color:#fff!important}
+#editorDialog .cmp-who small{font-size:13px!important;color:#9a9a9a!important}
+#editorDialog .cmp-privacy{display:block!important;margin:0!important}
+#editorDialog .cmp-privacy select{width:auto!important;height:34px!important;padding:0 28px 0 12px!important;border-radius:17px!important;border:1px solid #3a1418!important;background:#1a0709!important;color:#ff6a60!important;font-size:13px!important;font-weight:600!important}
+#editorDialog .cmp-context{display:flex!important;flex-wrap:wrap!important;gap:6px!important;max-height:58px!important;overflow:hidden!important;font-size:12px!important;line-height:1.5!important;color:#cfcfcf!important;margin:0!important;padding:0!important;background:none!important;border:0!important}
+#editorDialog .cmp-context *{font-size:12px!important}
+#editorDialog .cmp-context-more{margin:-6px 0 0!important;padding:0!important;background:none!important;border:0!important;font-size:12px!important;color:#9a9a9a!important}
+#editorDialog .cmp-context-more summary{cursor:pointer!important;color:#ff6a60!important;font-size:12px!important;background:none!important;padding:2px 0!important;border:0!important;list-style:none!important}
+#editorDialog .cmp-card{background:#0d0d0d!important;border:1px solid #242424!important;border-radius:20px!important;display:flex!important;flex-direction:column!important;overflow:hidden!important}
+#editorDialog .cmp-card:focus-within{border-color:#4a161b!important}
+#editorDialog .cmp-title{background:transparent!important;border:0!important;outline:none!important;color:#fff!important;font-family:"Noto Serif Devanagari",serif!important;font-size:20px!important;font-weight:600!important;padding:16px 16px 4px!important;width:100%!important;box-shadow:none!important}
+#editorDialog .cmp-body{background:transparent!important;border:0!important;outline:none!important;resize:none!important;color:#e8e8e8!important;font-family:"Noto Serif Devanagari",serif!important;font-size:16px!important;line-height:1.85!important;padding:4px 16px 10px!important;min-height:130px!important;width:100%!important;box-shadow:none!important}
+#editorDialog .cmp-title::placeholder,#editorDialog .cmp-body::placeholder{color:#777!important}
+#editorDialog .cmp-media{display:flex!important;gap:8px!important;overflow-x:auto!important;padding:0 16px!important;margin:0!important}
+#editorDialog .cmp-media:not(:empty){padding:2px 16px 12px!important}
+#editorDialog .cmp-media img,#editorDialog .cmp-media video{max-height:120px!important;border-radius:14px!important}
+#editorDialog .cmp-media audio{max-width:100%!important}
+#editorDialog .cmp-voice{margin:0 12px 12px!important;padding:10px 12px!important;border-radius:14px!important;background:#160608!important;border:1px solid #3a1418!important;display:grid!important;gap:8px!important}
+#editorDialog .cmp-voice[hidden]{display:none!important}
+#editorDialog .cmp-voice-row{display:flex!important;align-items:center!important;gap:8px!important;font-size:14px!important;color:#ffd6d8!important}
+#editorDialog .cmp-voice-row .voice-timer{margin-left:auto!important;font-variant-numeric:tabular-nums!important;color:#fff!important}
+#editorDialog .cmp-rec-dot{width:10px!important;height:10px!important;border-radius:5px!important;background:#ff3024!important;animation:cmpPulse 1s infinite!important}
+@keyframes cmpPulse{0%,100%{opacity:1}50%{opacity:.25}}
+#editorDialog .cmp-voice .voice-equalizer{display:flex!important;align-items:center!important;gap:2px!important;height:34px!important}
+#editorDialog .cmp-voice .voice-equalizer i{flex:1!important;min-height:4px!important;border-radius:2px!important;background:#ff3024!important}
+#editorDialog .cmp-voice .voice-progress{height:3px!important;background:#3a1418!important;border-radius:2px!important;overflow:hidden!important}
+#editorDialog .cmp-voice .voice-progress span{display:block!important;height:100%!important;background:#ff3024!important}
+#editorDialog .voice-controls{display:flex!important;flex-wrap:wrap!important;gap:6px!important}
+#editorDialog .cmp-pill{height:36px!important;padding:0 14px!important;border-radius:18px!important;border:1px solid #3a3a3a!important;background:#111!important;color:#eee!important;font-size:13px!important;font-weight:600!important}
+#editorDialog .cmp-pill:disabled{opacity:.4!important}
+#editorDialog .cmp-pill-red{background:#C40014!important;border-color:#C40014!important;color:#fff!important}
+#editorDialog .cmp-tools{display:flex!important;align-items:center!important;gap:2px!important;padding:6px 8px!important;border-top:1px solid #1e1e1e!important}
+#editorDialog .cmp-tool{position:relative!important;width:44px!important;height:44px!important;flex:0 0 44px!important;border-radius:12px!important;border:0!important;background:transparent!important;color:#e8e8e8!important;display:flex!important;align-items:center!important;justify-content:center!important;cursor:pointer!important;padding:0!important;margin:0!important;font-size:0!important}
+#editorDialog .cmp-tool:hover{background:#1a1a1a!important}
+#editorDialog .cmp-tool-red{color:#ff3024!important}
+#editorDialog .cmp-tool.is-on{background:#C40014!important;color:#fff!important}
+#editorDialog .cmp-tool input[type=file]{position:absolute!important;inset:0!important;opacity:0!important;width:100%!important;height:100%!important;cursor:pointer!important;padding:0!important;border:0!important}
+#editorDialog .cmp-count{margin-left:auto!important;padding-right:6px!important;font-size:12px!important;color:#7a7a7a!important;white-space:nowrap!important}
+#editorDialog .cmp-moods-wrap{display:flex!important;flex-direction:column!important;gap:8px!important}
+#editorDialog .cmp-label{font-size:12px!important;color:#9a9a9a!important;letter-spacing:.04em!important}
+#editorDialog .cmp-moods{display:flex!important;flex-wrap:wrap!important;gap:8px!important}
+#editorDialog .cmp-mood{height:36px!important;padding:0 14px!important;border-radius:18px!important;border:1px solid #2a2a2a!important;background:#0d0d0d!important;color:#cfcfcf!important;font-size:14px!important}
+#editorDialog .cmp-mood.is-on{background:#C40014!important;border-color:#C40014!important;color:#fff!important}
+#editorDialog .cmp-more{border:1px solid #1e1e1e!important;border-radius:14px!important;background:#0a0a0a!important;padding:0!important}
+#editorDialog .cmp-more summary{cursor:pointer!important;padding:12px 14px!important;font-size:13px!important;color:#cfcfcf!important}
+#editorDialog .cmp-more-body{display:grid!important;gap:12px!important;padding:0 14px 14px!important}
+#editorDialog .cmp-more label{color:#9a9a9a!important}
+#editorDialog .cmp-more input,#editorDialog .cmp-more select{background:#111!important;color:#f2f2f2!important;border:1px solid #2a2a2a!important;border-radius:10px!important}
+#editorDialog .cmp-delete{justify-self:start!important;color:#ff6a60!important;border-color:#3a1418!important}
+#editorDialog .cmp-scroll>*{flex-shrink:0!important}
+#editorDialog .cmp-context{display:block!important;max-height:36px!important;line-height:18px!important}
+#editorDialog .cmp-context *{line-height:18px!important;margin:0!important;padding:0!important}
+#editorDialog .cmp-privacy{flex:0 0 auto!important}
+#editorDialog .cmp-privacy select{width:auto!important;max-width:150px!important;min-width:0!important}
+#editorDialog .cmp-delete[style*="hidden"]{display:none!important}
