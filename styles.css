@@ -4438,3 +4438,35 @@ body .book-page.page-turn-prev{animation:pageTurnPrev .28s cubic-bezier(.35,.7,.
 #editorDialog .cmp-privacy{flex:0 0 auto!important}
 #editorDialog .cmp-privacy select{width:auto!important;max-width:150px!important;min-width:0!important}
 #editorDialog .cmp-delete[style*="hidden"]{display:none!important}
+
+/* ===== Book pages: deliberate slide-to-turn curl + media layout ===== */
+#postViewDialog .book-stage{position:relative!important;perspective:1600px!important}
+#postViewDialog .book-stage::before{content:"";position:absolute;inset:8px 3px 16px;border-radius:inherit;background:#f4efe4;box-shadow:inset 0 0 40px #0000001f;z-index:0}
+body.dark #postViewDialog .book-stage::before{background:#141414}
+#postViewDialog .book-page{position:relative!important;z-index:1;transform-style:preserve-3d;will-change:transform;touch-action:pan-y pinch-zoom}
+#postViewDialog .book-page::after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;opacity:var(--curl,0);background:linear-gradient(90deg,#0000 0%,#0000 55%,#00000014 75%,#00000038 100%);transition:opacity .2s}
+#postViewDialog .book-page.book-dragging{box-shadow:0 18px 50px #00000055!important;transition:none!important}
+#postViewDialog .book-page.book-dragging::after{transition:none}
+@keyframes bookArriveNext{from{transform:rotateY(14deg);transform-origin:left center;filter:brightness(.88)}to{transform:none;filter:none}}
+@keyframes bookArrivePrev{from{transform:rotateY(-14deg);transform-origin:right center;filter:brightness(.88)}to{transform:none;filter:none}}
+#postViewDialog .book-page.book-arrive-next{animation:bookArriveNext .34s cubic-bezier(.3,.6,.2,1) both}
+#postViewDialog .book-page.book-arrive-prev{animation:bookArrivePrev .34s cubic-bezier(.3,.6,.2,1) both}
+@media(prefers-reduced-motion:reduce){#postViewDialog .book-page.book-arrive-next,#postViewDialog .book-page.book-arrive-prev{animation:none}}
+.book-media{display:grid;gap:10px}
+.book-photos{display:grid;gap:4px;border-radius:12px;overflow:hidden;position:relative}
+.book-photos.n1{grid-template-columns:1fr}
+.book-photos.n2{grid-template-columns:1fr 1fr}
+.book-photos.n3{grid-template-columns:2fr 1fr;grid-template-rows:1fr 1fr}
+.book-photos.n3 img:first-child{grid-row:1/3}
+.book-photos.n4{grid-template-columns:1fr 1fr}
+.book-photos img{width:100%!important;height:100%!important;max-height:none!important;aspect-ratio:1/1;object-fit:cover!important;border-radius:0!important;cursor:zoom-in;display:block}
+.book-photos.n1 img{aspect-ratio:auto;max-height:360px!important;object-fit:cover!important}
+.book-photos-more{position:absolute;right:0;bottom:0;width:50%;height:50%;display:flex;align-items:center;justify-content:center;background:#000a;color:#fff;font-size:22px;font-weight:700;pointer-events:none}
+.book-video{width:100%;max-height:340px;border-radius:12px;background:#000}
+.book-audio{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:30px;background:#C400141a;border:1px solid #C4001440}
+.book-audio-icon{width:34px;height:34px;flex:0 0 34px;border-radius:17px;background:#C40014;color:#fff;display:flex;align-items:center;justify-content:center;font-size:16px}
+.book-audio audio{flex:1;min-width:0;height:36px}
+.book-lightbox{position:fixed;inset:0;z-index:100;background:#000e;display:flex;align-items:center;justify-content:center;touch-action:pan-y}
+.book-lightbox img{max-width:100%;max-height:100%;object-fit:contain}
+.book-lightbox-close{position:absolute;top:14px;right:14px;width:44px;height:44px;border-radius:22px;border:0;background:#ffffff22;color:#fff;font-size:26px}
+.book-lightbox-count{position:absolute;bottom:18px;left:0;right:0;text-align:center;color:#ddd;font-size:14px}
