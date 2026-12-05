@@ -1,4 +1,5 @@
 (() => {
+const livePanchangText={};
 const stripEnd=v=>v==null?"":String(v).replace(/^\s*समाप्ति\s*[:·]?\s*/,"");const endLabel=v=>{const t=stripEnd(v);return t?"समाप्ति "+t:""};const weekLabel=v=>{const t=String(v==null?"":v).replace(/^\s*हप्ता\s*/,"");return t?"हप्ता "+t:""};
   const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
   const KEY = "kabijwe.v1";
@@ -19,7 +20,7 @@ const stripEnd=v=>v==null?"":String(v).replace(/^\s*समाप्ति\s*[:·
     return {
       capturedAt:now,capturedAtISO:new Date(now).toISOString(),nepalTime:exactClock,adDate:exactDate,
       bsDate:bsText()||read("timeBsDate"),weekday:WEEKDAYS[dayOfWeek(now)],weekNumber:`हप्ता ${nepaliNumber(isoWeekNumber(now))}`,
-      tithi:read("pTithi"),tithiEnd:read("pTithiEnd"),paksha:read("pPaksha"),
+      tithi:read("pTithi")||livePanchangText.tithi||"",tithiEnd:read("pTithiEnd"),paksha:read("pPaksha")||livePanchangText.paksha||"",
       nakshatra:read("pNakshatra"),nakshatraPada:read("pNakshatraPada"),nakshatraEnd:read("pNakshatraEnd"),
       yoga:read("pYoga"),yogaEnd:read("pYogaEnd"),karana:read("pKarana"),karanaEnd:read("pKaranaEnd"),
       moonRashi:read("pMoonRashi"),sunRashi:read("pSunRashi"),lunarMonth:read("pLunarMonth"),ayana:read("pAyana"),
@@ -40,8 +41,8 @@ const stripEnd=v=>v==null?"":String(v).replace(/^\s*समाप्ति\s*[:·
     };
   }
   function updateCurrentContextFromUI(){currentContext=getContextSnapshot();}
-  function formatContextLine(ctx){if(!ctx)return"";const parts=[];if(ctx.bsDate&&!/लोड|उपलब्ध छैन/.test(ctx.bsDate))parts.push(ctx.bsDate);if(ctx.tithi&&ctx.tithi!=="—"&&!/गणना/.test(ctx.tithi))parts.push(ctx.tithi);if(ctx.place&&!/अनुमति|लोड/.test(ctx.place))parts.push(ctx.place);if(ctx.weatherTemp&&ctx.weatherTemp!=="--°")parts.push(ctx.weatherTemp+(ctx.weatherCondition&&!/स्थान/.test(ctx.weatherCondition)?" · "+ctx.weatherCondition:""));if(ctx.altitudeM!=null)parts.push("उचाइ "+Math.round(ctx.altitudeM)+" m");return parts.filter(Boolean).join(" · ");}
-  function contextStampHTML(ctx){
+  function formatContextLineFull(ctx){if(!ctx)return"";const parts=[];if(ctx.bsDate&&!/लोड|उपलब्ध छैन/.test(ctx.bsDate))parts.push(ctx.bsDate);if(ctx.tithi&&ctx.tithi!=="—"&&!/गणना/.test(ctx.tithi))parts.push(ctx.tithi);if(ctx.place&&!/अनुमति|लोड/.test(ctx.place))parts.push(ctx.place);if(ctx.weatherTemp&&ctx.weatherTemp!=="--°")parts.push(ctx.weatherTemp+(ctx.weatherCondition&&!/स्थान/.test(ctx.weatherCondition)?" · "+ctx.weatherCondition:""));if(ctx.altitudeM!=null)parts.push("उचाइ "+Math.round(ctx.altitudeM)+" m");return parts.filter(Boolean).join(" · ");}
+  function contextStampHTMLFull(ctx){
     if(!ctx)return '<div class="context-stamp-row">समय, पञ्चाङ्ग, स्थान र मौसम विवरण उपलब्ध छैन।</div>';
     const clean=x=>x===null||x===undefined||x===""||x==="—"?"":String(x);
     const time=x=>{const s=clean(x);return s.includes("T")?nepaliNumber(s.slice(11,16)):s};
@@ -94,7 +95,7 @@ const stripEnd=v=>v==null?"":String(v).replace(/^\s*समाप्ति\s*[:·
     const details=[ctx.place,ctx.locationMode,coords,ctx.altitudeM!=null?"उचाइ "+nepaliNumber(Math.round(ctx.altitudeM))+" मिटर":"",ctx.accuracyM!=null?"GPS शुद्धता ±"+nepaliNumber(Math.round(ctx.accuracyM))+" मिटर":"",ctx.speedKmh!=null?"गति "+nepaliNumber(Number(ctx.speedKmh).toFixed(1))+" km/h":"",ctx.timezone&&"समय क्षेत्र "+ctx.timezone].filter(Boolean).join(" · ");
     return '<p class="context-disclaimer-line"><b>⌖ स्थान तथा GPS</b> '+esc(details)+'</p>';
   }
-  function contextDetailsHTML(ctx){
+  function contextDetailsHTMLFull(ctx){
     if(!ctx)return '<p>विवरण उपलब्ध छैन।</p>';
     const n=x=>x==null||x===""?"":nepaliNumber(x);
     const clock=x=>{if(!x)return "";const s=String(x);return s.includes("T")?n(s.slice(11,16)):s};
@@ -120,6 +121,27 @@ const stripEnd=v=>v==null?"":String(v).replace(/^\s*समाप्ति\s*[:·
     const groups=[["समय तथा पञ्चाङ्ग",rows.slice(0,panchangEnd)],["स्थान तथा GPS",rows.slice(panchangEnd,locationEnd)],["मौसम तथा वातावरण",rows.slice(locationEnd)]];
     return '<div class="context-disclaimer">'+groups.map(([heading,items])=>{const facts=items.filter(r=>r[1]!==""&&r[1]!=null);return facts.length?'<p class="context-disclaimer-line"><b>'+esc(heading)+' — </b>'+facts.map(r=>esc(r[0])+': '+esc(r[1])).join(' · ')+'</p>':''}).join("")+'</div>';
   }
+
+  // Simple context: only date, tithi, nakshatra, weather and place (full data stays saved in the entry).
+  function simpleContextParts(ctx){if(!ctx)return [];const ok=v=>v!=null&&v!==""&&v!=="—"&&!/लोड|उपलब्ध छैन|गणना|अनुमति|पर्खँदै/.test(String(v));const p=[];
+    const date=ok(ctx.bsDate)?ctx.bsDate:(ok(ctx.adDate)?ctx.adDate:"");if(date)p.push({k:"date",t:date});
+    if(ok(ctx.tithi))p.push({k:"tithi",t:"तिथि "+ctx.tithi+(ok(ctx.paksha)?" · "+ctx.paksha:"")});
+    if(ok(ctx.nakshatra))p.push({k:"nakshatra",t:"नक्षत्र "+ctx.nakshatra});
+    const temp=ok(ctx.weatherTemp)&&!/--/.test(ctx.weatherTemp)?ctx.weatherTemp:"",cond=ok(ctx.weatherCondition)&&!/स्थान|सेवा/.test(ctx.weatherCondition)?ctx.weatherCondition:"";if(temp||cond)p.push({k:"weather",t:[temp,cond].filter(Boolean).join(" ")});
+    if(ok(ctx.place))p.push({k:"place",t:ctx.place});return p}
+  function contextStampHTML(ctx){const p=simpleContextParts(ctx);return p.length?'<div class="context-simple">'+p.map(x=>'<span class="ctx-'+x.k+'">'+esc(x.t)+'</span>').join("")+'</div>':""}
+  function formatContextLine(ctx){return simpleContextParts(ctx).map(x=>x.t).join(" · ")}
+  function contextDetailsHTML(){return ""}
+  // Opening line for a new post, from season, time of day and weather.
+  function autoIntroText(ctx){ctx=ctx||{};const h=Number(new Intl.DateTimeFormat("en-GB",{hour:"numeric",hourCycle:"h23",timeZone:"Asia/Kathmandu"}).format(new Date()));
+    const when=h>=4&&h<6?"बिहानीपख":h<11&&h>=6?"बिहान":h>=11&&h<16?"दिउँसो":h>=16&&h<19?"साँझ":"राति";
+    const season=String(ctx.season||"").replace(/^ऋतु\s*[·:：]?\s*/,"").trim();
+    const feel={"वसन्त":"फूल फुल्ने न्यानो","ग्रीष्म":"गर्मी","वर्षा":"झरी पर्ने","शरद":"सफा आकाशको","हेमन्त":"चिसो","शिशिर":"कठ्याङ्ग्रिने जाडोको"}[season]||"";
+    const lines=[];if(season)lines.push(season+" ऋतुको "+(feel?feel+" ":"")+when+"।");else lines.push("आजको "+when+"।");
+    const ok=v=>v&&!/--|लोड|उपलब्ध|सेवा|स्थान/.test(String(v));const temp=ok(ctx.weatherTemp)?ctx.weatherTemp:"",cond=ok(ctx.weatherCondition)?ctx.weatherCondition:"";
+    const place=ok(ctx.place)&&!/अनुमति/.test(ctx.place)?String(ctx.place).split(",")[0].trim():"";const at=place?(/[A-Za-z]$/.test(place)?place+" मा":place+"मा")+" ":"";
+    if(cond&&temp)lines.push(at+"आज "+cond+", तापक्रम "+temp+"।");else if(cond)lines.push(at+"आज "+cond+"।");else if(temp)lines.push(at+"तापक्रम "+temp+"।");
+    return lines.join(" ")+"\n\n"}
   function contextSummaryHTML(ctx){
     if(!ctx)return "";
     return contextStampHTML(ctx);
@@ -362,7 +384,7 @@ const stripEnd=v=>v==null?"":String(v).replace(/^\s*समाप्ति\s*[:·
       return;
     }
     const t=pan.tithi,n=pan.nakshatra,y=pan.yoga,k=pan.karana;
-    setText("pTithi",t.name);
+    setText("pTithi",t.name);livePanchangText.tithi=t.name;livePanchangText.paksha=t.paksha;
     setText("pPaksha",t.paksha);
     // Keep the live time-card line synchronized with the calculated current tithi.
     const endClock=clock12(t.endMs);
@@ -789,7 +811,7 @@ const stripEnd=v=>v==null?"":String(v).replace(/^\s*समाप्ति\s*[:·
   function readMediaFile(file){return new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve({name:file.name,type:file.type,data:r.result,size:file.size});r.onerror=()=>reject(new Error("फाइल पढ्न सकिएन"));r.readAsDataURL(file)})}
   function mediaMarkup(media=[]){return media.map(m=>m.type?.startsWith("image/")?'<img src="'+m.data+'" alt="'+esc(m.name||"डायरी तस्बिर")+'">':m.type?.startsWith("audio/")?'<audio controls preload="metadata" src="'+m.data+'"></audio>':m.type?.startsWith("video/")?'<video controls playsinline preload="metadata" src="'+m.data+'"></video>':'').join("")}
   function updateMediaPreview(){const el=$("#entryMediaPreview");if(el)el.innerHTML=mediaMarkup(pendingEntryMedia)}
-  function openEditor(entry=null){$("#entryForm").reset();pendingEntryMedia=(entry?.media||[]).slice();$("#entryId").value=entry?.id||"";$("#entryTitle").value=entry?.title||"";$("#entryDate").value=entry?.date||nptISO();$("#entryMood").value=entry?.mood||"शान्त";$("#entryContent").value=entry?.content||"";$("#entryType").value=entry?.type||"diary";$("#entryVisibility").value=entry?.visibility||"private";$("#privacyHelp").textContent=privacyHelpText($("#entryVisibility").value);$("#entryTags").value=entry?.tags||"";$("#editorEyebrow").textContent=entry?"LETTERHEAD · सम्पादन":"LETTERHEAD · नयाँ पोस्ट";$("#editorHeading").textContent=entry?(entry.title||"डायरीको पोस्ट"):"नयाँ पोस्ट";const editorContext=entry?.context||getContextSnapshot();const stamp=$("#editorContextStamp");if(stamp)stamp.innerHTML=contextStampHTML(editorContext);const detail=$("#entryContextDetailsContent");if(detail)detail.innerHTML=contextDetailsHTML(editorContext);const detailPanel=$("#entryContextDetails");if(detailPanel)detailPanel.open=false;$("#deleteEntry").style.visibility=entry?"visible":"hidden";updateMediaPreview();$("#editorDialog").showModal()}
+  function openEditor(entry=null){$("#entryForm").reset();pendingEntryMedia=(entry?.media||[]).slice();$("#entryId").value=entry?.id||"";$("#entryTitle").value=entry?.title||"";$("#entryDate").value=entry?.date||nptISO();$("#entryMood").value=entry?.mood||"शान्त";$("#entryContent").value=entry?.content||"";$("#entryType").value=entry?.type||"diary";$("#entryVisibility").value=entry?.visibility||"private";$("#privacyHelp").textContent=privacyHelpText($("#entryVisibility").value);$("#entryTags").value=entry?.tags||"";$("#editorEyebrow").textContent=entry?"LETTERHEAD · सम्पादन":"LETTERHEAD · नयाँ पोस्ट";$("#editorHeading").textContent=entry?(entry.title||"डायरीको पोस्ट"):"नयाँ पोस्ट";const editorContext=entry?.context||getContextSnapshot();const stamp=$("#editorContextStamp");if(stamp)stamp.innerHTML=contextStampHTML(editorContext);const detail=$("#entryContextDetailsContent");if(detail)detail.innerHTML=contextDetailsHTML(editorContext);const detailPanel=$("#entryContextDetails");if(detailPanel)detailPanel.open=false;$("#deleteEntry").style.visibility=entry?"visible":"hidden";updateMediaPreview();if(!entry&&!$("#entryContent").value.trim())$("#entryContent").value=autoIntroText(editorContext);$("#editorDialog").showModal()}
   $("#homeDiaryFab").addEventListener("click",()=>{
     openEditor();
     $("#entryTitle").value="आजको डायरी";
@@ -812,6 +834,9 @@ const stripEnd=v=>v==null?"":String(v).replace(/^\s*समाप्ति\s*[:·
   $("#deleteEntry").onclick=()=>{const id=$("#entryId").value;if(id&&confirm("यो पाना मेटाउने?")){state.entries=state.entries.filter(e=>e.id!==id);persist();$("#editorDialog").close();renderAll();toast("पाना मेटाइयो।")}};
   let activeBookEntries=[],activeBookIndex=0,bookTouchX=0;
   function bookMetaLine(ctx){if(!ctx)return "";const a=[];if(ctx.nepalTime)a.push("◷ "+ctx.nepalTime);if(ctx.adDate)a.push("▦ "+ctx.adDate);if(ctx.bsDate)a.push("वि.सं. "+ctx.bsDate);if(ctx.weekday)a.push(ctx.weekday);if(ctx.tithi)a.push("☾ "+ctx.tithi+(ctx.paksha?" "+ctx.paksha:""));if(ctx.nakshatra)a.push("✧ "+ctx.nakshatra+(ctx.nakshatraPada?" "+ctx.nakshatraPada:""));if(ctx.yoga)a.push("✺ "+ctx.yoga);if(ctx.karana)a.push("करण "+ctx.karana);if(ctx.moonRashi)a.push("चन्द्र "+ctx.moonRashi);if(ctx.sunRashi)a.push("सूर्य "+ctx.sunRashi);if(ctx.lunarMonth)a.push(ctx.lunarMonth);if(ctx.ayana)a.push(ctx.ayana);if(ctx.ghadiPala)a.push("घडी "+ctx.ghadiPala);if(ctx.sunrise||ctx.sunset)a.push("☀ "+[ctx.sunrise,ctx.sunset].filter(Boolean).join("/"));if(ctx.season)a.push(ctx.season);if(ctx.place)a.push("⌖ "+ctx.place);if(ctx.latitude!=null&&ctx.longitude!=null)a.push(Number(ctx.latitude).toFixed(4)+","+Number(ctx.longitude).toFixed(4));if(ctx.altitudeM!=null)a.push("उचाइ "+Math.round(ctx.altitudeM)+"m");if(ctx.accuracyM!=null)a.push("±"+Math.round(ctx.accuracyM)+"m");if(ctx.weatherTemp||ctx.weatherCondition)a.push("☼ "+[ctx.weatherTemp,ctx.weatherCondition].filter(Boolean).join(" "));if(ctx.humidity!=null)a.push("आर्द्रता "+ctx.humidity+"%");if(ctx.windKmh!=null)a.push("हावा "+ctx.windKmh+"km/h");return a.join(" · ")}
+
+  function bookSimpleTop(ctx){const p=simpleContextParts(ctx).filter(x=>["date","tithi","nakshatra"].includes(x.k));return p.length?'<div class="book-top-meta book-simple-meta"><div>'+p.map(x=>esc(x.t)).join(' <span class="book-inline-dot">•</span> ')+'</div></div>':""}
+  function bookSimpleFooter(ctx){const p=simpleContextParts(ctx).filter(x=>["place","weather"].includes(x.k));return p.length?'<div class="book-footer-rule"></div><div class="book-dark-footer"><div class="book-footer-row book-place-weather">'+p.map(x=>esc(x.t)).join(' <span class="book-inline-dot">•</span> ')+'</div></div>':""}
   function renderBookPage(){
     const e=activeBookEntries[activeBookIndex];if(!e)return;state.settings=state.settings||{};const p=state.settings.bookStyle||{paper:"cream",font:"normal",showMeta:true,showIcons:true,design:"classic"};
     let meta=bookMetaLine(e.context);if(p.showIcons===false)meta=meta.replace(/[◷▦☾✧✺⌖☼↗]/g,"");
@@ -839,10 +864,10 @@ const stripEnd=v=>v==null?"":String(v).replace(/^\s*समाप्ति\s*[:·
     $("#postViewContent").innerHTML=
       '<div class="book-stage"><article class="book-page paper-'+esc(paper)+' font-'+esc(font)+' book-style-'+esc(design)+" book-colors-custom"+'" id="activeBookPage">'+
       '<div class="book-binding"></div><div class="book-head"><span><b>KABIJWE</b> · व्यक्तिगत डायरी</span><span>~ बिक्रमादित्य</span></div>'+
-      (p.showMeta!==false?topMeta:"")+
+      (p.showMeta!==false?bookSimpleTop(ctx):"")+
       '<div class="book-rule"></div>'+
       '<h1 class="book-title">'+title+'</h1><div class="book-content">'+body+'</div><div class="book-media">'+media+'</div>'+
-      (p.showMeta!==false?darkFooter:'')+
+      (p.showMeta!==false?bookSimpleFooter(ctx):'')+
       '<div class="book-page-number">'+(activeBookIndex+1)+' / '+activeBookEntries.length+'</div></article></div>'+
       '<div class="book-navigation"><button class="btn secondary" id="bookPrev" '+(activeBookIndex===0?"disabled":"")+ '>‹ अघिल्लो पाना</button><span>'+(activeBookIndex+1)+' / '+activeBookEntries.length+'</span><button class="btn secondary" id="bookNext" '+(activeBookIndex===activeBookEntries.length-1?"disabled":"")+ '>अर्को पाना ›</button></div>'+
       '<div class="book-actions"><button class="btn secondary" id="bookEdit">✎ सम्पादन</button><button class="btn secondary" id="bookCustomize">Aa पाना सजाउनुहोस्</button></div>'+

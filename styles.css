@@ -4477,3 +4477,15 @@ html body #page-home .time-card .location-coordinates,
 html body #page-home .time-card .time-weather .location-coordinates,
 html body #page-home .time-card .time-weather .weather-summary .location-coordinates{background:transparent!important;background-image:none!important;border:0!important;border-left:0!important;box-shadow:none!important;border-radius:0!important;padding:0!important}
 html body #page-home .location-coordinates::before,html body #page-home .location-coordinates::after{content:none!important;display:none!important}
+
+/* Simple context chips: date · tithi · nakshatra · weather · place */
+.context-simple{display:flex;flex-wrap:wrap;gap:6px}
+.context-simple span{font-size:12px;line-height:1.4;padding:4px 10px;border-radius:14px;background:#111;border:1px solid #222;color:#d0d0d0}
+body:not(.dark) .context-simple span{background:#f3f3f3;border-color:#e2e2e2;color:#333}
+.context-simple .ctx-place{color:#ff6a60;border-color:#3a1418}
+#editorDialog .cmp-context{max-height:none!important;line-height:normal!important;display:block!important}
+#editorDialog .cmp-context .context-simple span{font-size:12px!important;line-height:1.4!important;padding:4px 10px!important;margin:0!important}
+.post-letter-context:has(> div:empty){display:none!important}
+.book-simple-meta div{line-height:1.7}
+#editorDialog .context-simple span{background:#111!important;border:1px solid #222!important;color:#d0d0d0!important}
+#editorDialog .context-simple .ctx-place{color:#ff6a60!important;border-color:#3a1418!important}
