@@ -25,6 +25,11 @@
 
   <div class="app-shell">
     <aside class="sidebar" id="sidebar">
+      <button type="button" class="side-profile" id="sideProfile" aria-label="मेरो प्रोफाइल">
+        <span class="side-avatar" id="sideAvatar">बि</span>
+        <span class="side-who"><b id="sideName">मेरो प्रोफाइल</b><small id="sideUser">प्रोफाइल हेर्नुहोस्</small></span>
+        <span class="side-chev" aria-hidden="true">›</span>
+      </button>
       <div class="side-label">तपाईंको संसार</div>
       <button class="nav-item active" data-page="home"><span>⌂</span> गृहपृष्ठ</button>
       <button class="nav-item" data-page="records"><span>⌖</span> मेरा पाइलाहरू</button>
@@ -34,6 +39,7 @@
       <button class="nav-item" data-page="letterpad"><span>▧</span> Letterpad Studio</button>
       <button class="nav-item" data-page="memories"><span>◷</span> सम्झनाहरू</button>
       <button class="nav-item" data-page="settings"><span>⚙</span> सेटिङ</button>
+      <button type="button" class="nav-item side-logout" id="sideLogout"><span>⎋</span> लगआउट</button>
       <div class="sidebar-note"><b>एउटा डायरी,</b><br>हजारौँ सम्झनाहरू।</div>
     </aside>
 
@@ -272,17 +278,88 @@
       </section>
 
       <section class="page" id="page-settings">
-        <div class="page-heading"><div><p class="eyebrow">तपाईंको नियन्त्रण</p><h1>सेटिङ</h1><p class="muted">आफ्नो डायरीलाई आफ्नै शैलीमा मिलाउनुहोस्।</p></div></div>
-        <div class="settings-grid">
-          <div class="settings-card" id="accountCard"><h3>मेरो खाता</h3><p class="muted small" id="accountInfo">—</p><div class="button-row"><button class="btn secondary" type="button" id="accLock">अहिले लक गर्नुहोस्</button><button class="btn secondary" type="button" id="accPass">पासवर्ड बदल्नुहोस्</button><button class="btn secondary" type="button" id="accOut">साइन आउट</button></div><form id="accPassForm" class="acc-pass" hidden><label>पुरानो पासवर्ड<input type="password" id="accOld" autocomplete="current-password"></label><label>नयाँ पासवर्ड<input type="password" id="accNew" autocomplete="new-password" minlength="8"></label><button class="btn primary" type="submit">बदल्नुहोस्</button></form><p class="tiny muted">खाता यही फोनमा मात्र छ। लकले एपको स्क्रिन बन्द गर्छ; डायरीको डाटा ब्राउजरमै रहन्छ, त्यसैले नियमित Export पनि गर्नुहोस्।</p></div>
-          <div class="settings-card"><h3>पहिचान</h3><label>वेबसाइटको नाम<input id="settingBrand" value="kabijwe"></label><label>हस्ताक्षर<input id="settingSignature" value="~बिक्रमादित्य"></label><button class="btn secondary" id="saveSettings">परिवर्तन सुरक्षित</button></div>
-          <div class="settings-card"><h3>रूप रङ</h3><label>मुख्य रङ<input type="color" id="settingAccent" value="#153b66"></label><label>उज्यालो मोड · पृष्ठभूमि<input type="color" id="settingLightBg" value="#f5f5f3"></label><label>उज्यालो मोड · कार्ड<input type="color" id="settingLightCard" value="#ffffff"></label><label>गाढा मोड · पृष्ठभूमि<input type="color" id="settingDarkBg" value="#080b10"></label><label>गाढा मोड · कार्ड<input type="color" id="settingDarkCard" value="#171b20"></label><label>देखावट<select id="settingTheme"><option value="light">उज्यालो</option><option value="dark">गाढा</option><option value="system">उपकरणअनुसार</option></select></label><button class="btn secondary" id="applyTheme">रूप लागू गर्नुहोस्</button></div>
-          <div class="settings-card"><h3>डायरी पानाको रङ</h3><p class="muted small">डायरी खोल्दा पानाको पृष्ठभूमि, सामान्य अक्षर र बोल्ड अक्षरको रङ यहाँबाट बदल्न सक्नुहुन्छ।</p><label>पृष्ठभूमि<input type="color" id="settingDiaryBg" value="#000000"></label><label>सामान्य अक्षर<input type="color" id="settingDiaryText" value="#ffffff"></label><label>बोल्ड अक्षर<input type="color" id="settingDiaryBold" value="#e53935"></label><button class="btn secondary" id="applyDiaryColors">डायरीको रङ लागू गर्नुहोस्</button></div>
-          <div class="settings-card"><h3>अक्षरको आकार</h3><p class="muted small">सम्पूर्ण डायरीको अक्षर आफ्नो आँखालाई सहज हुने गरी मिलाउनुहोस्।</p><label>फन्ट साइज<select id="settingFontScale"><option value="small">सानो</option><option value="normal">सामान्य</option><option value="large">ठूलो</option><option value="xlarge">अझ ठूलो</option></select></label><button class="btn secondary" id="applyFontScale">अक्षरको आकार लागू गर्नुहोस्</button></div>
-          <div class="settings-card"><h3>गोपनीयता</h3><p class="muted small">डायरी तपाईंको फोनकै भण्डारणमा रहन्छ। “साथीहरू” वा “सार्वजनिक” छानेका पानाको शब्द मात्र server.py को PostgreSQL मा जान्छ; तस्बिर, भिडियो र निजी पाना जाँदैनन्।</p><div class="privacy-pill">🔒 निजी डायरी पूर्वनिर्धारित</div></div>
-          <div class="settings-card"><h3>डाटा व्यवस्थापन</h3><p class="muted small">आफ्नो डायरीको प्रतिलिपि डाउनलोड वा पुनः आयात गर्नुहोस्।</p><div class="button-row"><button class="btn secondary" id="exportData">डाटा Export</button><label class="btn secondary import-btn">Import<input type="file" id="importData" accept="application/json"></label></div><button class="text-btn danger" id="clearData">सबै स्थानीय डाटा मेटाउनुहोस्</button></div>
+        <div class="page-heading"><div><p class="eyebrow">तपाईंको नियन्त्रण</p><h1>सेटिङ</h1><p class="muted">प्रोफाइल, सुरक्षा, रूप र डाटा एकै ठाउँमा।</p></div></div>
+        <div class="st-wrap">
+
+          <div class="st-profile" id="profileCard">
+            <div class="st-profile-top">
+              <span class="st-avatar" id="profAvatar">बि</span>
+              <div class="st-profile-who"><b id="profName">—</b><small id="profUser">—</small><span class="st-chip" id="profOnline">अनलाइन खाता जोडिएको छैन</span></div>
+            </div>
+            <form class="st-profile-form" id="profForm">
+              <label class="st-field"><span>नाम</span><input id="profNameInput" maxlength="60" autocomplete="name"></label>
+              <div class="st-two">
+                <label class="st-field"><span>जन्म मिति</span><input id="profDob" type="date"></label>
+                <label class="st-field"><span>जन्म समय</span><input id="profTob" type="time"></label>
+              </div>
+              <button class="btn primary st-save" type="submit">प्रोफाइल सुरक्षित गर्नुहोस्</button>
+            </form>
+          </div>
+
+          <h4 class="st-title">खाता र सुरक्षा</h4>
+          <div class="st-group" id="accountCard">
+            <p class="st-note" id="accountInfo">—</p>
+            <button class="st-row" type="button" id="accLock"><span>अहिले लक गर्नुहोस्</span><i>›</i></button>
+            <button class="st-row" type="button" id="accPass"><span>पासवर्ड बदल्नुहोस्</span><i>›</i></button>
+            <form id="accPassForm" class="acc-pass st-inline" hidden><label class="st-field"><span>पुरानो पासवर्ड</span><input type="password" id="accOld" autocomplete="current-password"></label><label class="st-field"><span>नयाँ पासवर्ड (कम्तीमा ८ अक्षर)</span><input type="password" id="accNew" autocomplete="new-password" minlength="8"></label><button class="btn primary" type="submit">बदल्नुहोस्</button></form>
+            <button class="st-row" type="button" data-page="friends"><span>साथीहरू र अनलाइन खाता</span><i>›</i></button>
+            <button class="st-row st-danger" type="button" id="accOut"><span>लगआउट</span><i>⎋</i></button>
+          </div>
+
+          <h4 class="st-title">पहिचान</h4>
+          <div class="st-group">
+            <label class="st-field"><span>वेबसाइटको नाम</span><input id="settingBrand" value="kabijwe"></label>
+            <label class="st-field"><span>हस्ताक्षर</span><input id="settingSignature" value="~बिक्रमादित्य"></label>
+            <button class="btn secondary st-btn" id="saveSettings">परिवर्तन सुरक्षित</button>
+          </div>
+
+          <h4 class="st-title">रूप रङ</h4>
+          <div class="st-group">
+            <div class="st-field"><span>देखावट</span>
+              <div class="st-seg" data-seg-for="settingTheme" data-seg-apply="applyTheme"><button type="button" data-v="light">उज्यालो</button><button type="button" data-v="dark">गाढा</button><button type="button" data-v="system">फोनअनुसार</button></div>
+              <select id="settingTheme" class="st-sr" tabindex="-1" aria-hidden="true"><option value="light">उज्यालो</option><option value="dark">गाढा</option><option value="system">उपकरणअनुसार</option></select>
+            </div>
+            <label class="st-color"><span>मुख्य रङ</span><input type="color" id="settingAccent" value="#153b66"></label>
+            <details class="st-more"><summary>पृष्ठभूमि र कार्डका रङ</summary>
+              <label class="st-color"><span>उज्यालो · पृष्ठभूमि</span><input type="color" id="settingLightBg" value="#f5f5f3"></label>
+              <label class="st-color"><span>उज्यालो · कार्ड</span><input type="color" id="settingLightCard" value="#ffffff"></label>
+              <label class="st-color"><span>गाढा · पृष्ठभूमि</span><input type="color" id="settingDarkBg" value="#080b10"></label>
+              <label class="st-color"><span>गाढा · कार्ड</span><input type="color" id="settingDarkCard" value="#171b20"></label>
+            </details>
+            <button class="btn secondary st-btn" id="applyTheme">रङ लागू गर्नुहोस्</button>
+          </div>
+
+          <h4 class="st-title">डायरी पाना</h4>
+          <div class="st-group">
+            <p class="st-note">डायरी खोल्दा देखिने पानाको रङ।</p>
+            <label class="st-color"><span>पृष्ठभूमि</span><input type="color" id="settingDiaryBg" value="#000000"></label>
+            <label class="st-color"><span>सामान्य अक्षर</span><input type="color" id="settingDiaryText" value="#ffffff"></label>
+            <label class="st-color"><span>बोल्ड अक्षर</span><input type="color" id="settingDiaryBold" value="#e53935"></label>
+            <button class="btn secondary st-btn" id="applyDiaryColors">पानाको रङ लागू गर्नुहोस्</button>
+          </div>
+
+          <h4 class="st-title">अक्षरको आकार</h4>
+          <div class="st-group">
+            <div class="st-seg st-seg-4" data-seg-for="settingFontScale" data-seg-apply="applyFontScale"><button type="button" data-v="small" style="font-size:12px">सानो</button><button type="button" data-v="normal" style="font-size:14px">सामान्य</button><button type="button" data-v="large" style="font-size:16px">ठूलो</button><button type="button" data-v="xlarge" style="font-size:18px">अझ ठूलो</button></div>
+            <select id="settingFontScale" class="st-sr" tabindex="-1" aria-hidden="true"><option value="small">सानो</option><option value="normal">सामान्य</option><option value="large">ठूलो</option><option value="xlarge">अझ ठूलो</option></select>
+            <button class="st-sr" id="applyFontScale" tabindex="-1">अक्षरको आकार लागू गर्नुहोस्</button>
+          </div>
+
+          <h4 class="st-title">गोपनीयता</h4>
+          <div class="st-group">
+            <p class="st-note"><b>निजी डायरी पूर्वनिर्धारित।</b> डायरी तपाईंको फोनकै भण्डारणमा रहन्छ। “साथीहरू” वा “सार्वजनिक” छानेका पानाको शब्द मात्र server.py को PostgreSQL मा जान्छ; तस्बिर, भिडियो र निजी पाना जाँदैनन्।</p>
+          </div>
+
+          <h4 class="st-title">डाटा</h4>
+          <div class="st-group">
+            <p class="st-note" id="stBackupNote">आफ्नो डायरीको प्रतिलिपि डाउनलोड वा पुनः आयात गर्नुहोस्।</p>
+            <button class="st-row" type="button" id="exportData"><span>डाटा Export (backup)</span><i>↓</i></button>
+            <label class="st-row import-btn"><span>Import (backup फर्काउनुहोस्)</span><i>↑</i><input type="file" id="importData" accept="application/json"></label>
+            <button class="st-row st-danger" type="button" id="clearData"><span>सबै स्थानीय डाटा मेटाउनुहोस्</span><i>!</i></button>
+          </div>
+
+          <div class="about-note st-about"><b>Mero diary — My Living Diary</b><p>एउटा डायरी, हजारौँ सम्झनाहरू।</p><small>Mobile-first progressive web app</small></div>
         </div>
-        <div class="about-note"><b>Mero diary — My Living Diary</b><p>एउटा डायरी, हजारौँ सम्झनाहरू।</p><small>Mobile-first progressive web app · प्रारम्भिक संस्करण</small></div>
       </section>
     </main>
   </div>
@@ -406,5 +483,6 @@
   <script src="app.js"></script>
   <script src="composer.js"></script>
   <script src="friends.js"></script>
+  <script src="profile.js"></script>
 </body>
 </html>
