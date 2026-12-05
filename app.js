@@ -979,9 +979,15 @@ const stripEnd=v=>v==null?"":String(v).replace(/^\s*समाप्ति\s*[:·
     t6.push(row("समय क्षेत्र",(ctx.timezone||"Asia/Kathmandu")+" · UTC+०५:४५"));
     const body=sec("मिति तथा समय",t1)+sec("पञ्चाङ्ग",t2)+sec("सूर्य तथा मुहूर्त",t3)+sec("नवग्रह",[],pextra)+sec("मौसम तथा वातावरण",t5)+sec("स्थान तथा GPS",t6);
     return body||'<p class="ds-note">यस पानासँग दिनको विवरण सुरक्षित छैन।</p>'}
-  function openDaySheet(entry){if(!entry)return;const box=document.createElement("div");box.className="day-sheet";box.setAttribute("role","dialog");box.setAttribute("aria-label","दिनपत्र");
-    box.innerHTML='<div class="day-sheet-panel"><div class="day-sheet-head"><div><p>दिनपत्र</p><h2>'+esc(entry.title||"आजको डायरी")+'</h2></div><button type="button" class="day-sheet-close" aria-label="बन्द">×</button></div><div class="day-sheet-body">'+daySheetHTML(entry.context)+'</div></div>';
-    const close=()=>box.remove();box.querySelector(".day-sheet-close").onclick=close;box.addEventListener("click",e=>{if(e.target===box)close()});($("#postViewDialog")||document.body).appendChild(box)}
+
+  // Overlays (दिनपत्र, photo/video viewer) close with their buttons, a tap outside, Esc, or the phone's back button/gesture.
+  function openOverlay(box){let closed=false;const pop=()=>close(true);const key=e=>{if(e.key==="Escape"){e.preventDefault();close()}};
+    function close(fromPop){if(closed)return;closed=true;window.removeEventListener("popstate",pop);document.removeEventListener("keydown",key,true);box.querySelectorAll("video").forEach(v=>{try{v.pause()}catch{}});box.remove();if(!fromPop&&history.state&&history.state.mdOverlay)history.back()}
+    try{history.pushState({mdOverlay:true},"")}catch{}window.addEventListener("popstate",pop);document.addEventListener("keydown",key,true);box._close=close;($("#postViewDialog")||document.body).appendChild(box);return close}
+  document.addEventListener("cancel",e=>{const d=e.target;if(!(d instanceof HTMLDialogElement))return;const ov=[...d.querySelectorAll(".day-sheet,.book-lightbox")].pop();if(ov&&ov._close){e.preventDefault();ov._close()}},true);
+  function openDaySheet(entry){if(!entry)return;const box=document.createElement("div");box.className="day-sheet";box.setAttribute("role","dialog");box.setAttribute("aria-modal","true");box.setAttribute("aria-label","दिनपत्र");
+    box.innerHTML='<div class="day-sheet-panel"><div class="day-sheet-head"><button type="button" class="day-sheet-back" aria-label="फर्कनुहोस्"><span aria-hidden="true">‹</span> फर्कनुहोस्</button><div class="day-sheet-title"><p>दिनपत्र</p><h2>'+esc(entry.title||"आजको डायरी")+'</h2></div><button type="button" class="day-sheet-close" aria-label="बन्द गर्नुहोस्">×</button></div><div class="day-sheet-body">'+daySheetHTML(entry.context)+'</div><div class="day-sheet-foot"><button type="button" class="day-sheet-done">बन्द गर्नुहोस्</button></div></div>';
+    const close=openOverlay(box);box.querySelectorAll(".day-sheet-back,.day-sheet-close,.day-sheet-done").forEach(b=>b.onclick=()=>close());box.addEventListener("click",e=>{if(e.target===box)close()});box.querySelector(".day-sheet-back").focus({preventScroll:true})}
   function renderBookPage(){
     const e=activeBookEntries[activeBookIndex];if(!e)return;state.settings=state.settings||{};const p=state.settings.bookStyle||{paper:"cream",font:"normal",showMeta:true,showIcons:true,design:"classic"};
     let meta=bookMetaLine(e.context);if(p.showIcons===false)meta=meta.replace(/[◷▦☾✧✺⌖☼↗]/g,"");
@@ -1053,8 +1059,7 @@ const stripEnd=v=>v==null?"":String(v).replace(/^\s*समाप्ति\s*[:·
     const go=d=>{i=(i+d+items.length)%items.length;show()};show();
     let sx=0,sy=0;stage.addEventListener("touchstart",e=>{sx=e.touches[0].clientX;sy=e.touches[0].clientY},{passive:true});stage.addEventListener("touchend",e=>{const t=e.changedTouches[0],dx=t.clientX-sx,dy=t.clientY-sy;if(Math.abs(dx)>70&&Math.abs(dx)>Math.abs(dy)*1.5&&items.length>1)go(dx<0?1:-1)},{passive:true});
     box.querySelector(".prev").onclick=()=>go(-1);box.querySelector(".next").onclick=()=>go(1);
-    const close=()=>{stage.querySelectorAll("video").forEach(v=>v.pause());box.remove()};box.querySelector(".book-lightbox-close").onclick=close;box.addEventListener("click",e=>{if(e.target===box||e.target===stage)close()});
-    ($("#postViewDialog")||document.body).appendChild(box)}
+    const close=openOverlay(box);box.querySelector(".book-lightbox-close").onclick=()=>close();box.addEventListener("click",e=>{if(e.target===box||e.target===stage)close()})}
   function openPostView(entry){if(!entry)return;activeBookEntries=state.entries.slice().sort((a,b)=>a.date.localeCompare(b.date)||a.created-b.created);activeBookIndex=Math.max(0,activeBookEntries.findIndex(x=>x.id===entry.id));renderBookPage();$("#postViewDialog").showModal()}
   $("#bookClose").onclick=()=>$("#postViewDialog").close();
   function privacyHelpText(value){return ({private:"निजी: तपाईं मात्र। यो उपकरणको स्थानीय डाटामा सुरक्षित हुन्छ।",selected:"छानिएका साथी: रोजिएका व्यक्तिका लागि। साथी छनोट/सेयर सुविधा जोडिएपछि मात्र वास्तविक पहुँच खुल्नेछ।",friends:"साथीहरू: तपाईंका साथीहरूका लागि। हाल यो स्थानीय गोपनीयता लेबल मात्र हो।",public:"सार्वजनिक: सबैका लागि। अनलाइन प्रकाशन वा सेयर गर्न छुट्टै सुविधा आवश्यक हुन्छ।"})[value]||"ड्राफ्ट पोस्ट हाल स्थानीय रूपमा सुरक्षित हुन्छ।"}
