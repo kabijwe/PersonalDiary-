@@ -165,3 +165,21 @@ DBeaver → New Connection → PostgreSQL → Host: फोनको WiFi IP, Por
 
 ### टेबलहरू
 `users` (नाम, इमेल, साथी कोड KBJ-XXXXXX, पासवर्ड hash) · `sessions` · `password_resets` · `friendships` (pending/accepted) · `shared_posts` (“साथीहरू”/“सार्वजनिक” पानाको शब्द मात्र — तस्बिर/भिडियो र निजी पाना फोनमै रहन्छन्)।
+
+### साथीहरू जहाँबाट पनि जोडिन (निःशुल्क, खाता नचाहिने)
+फोनको सर्भरलाई इन्टरनेटमा HTTPS लिङ्क दिन Cloudflare Tunnel:
+```bash
+pkg install cloudflared
+python server.py            # एउटा Termux session मा
+cloudflared tunnel --url http://localhost:8080    # अर्को session मा
+```
+`https://…trycloudflare.com` जस्तो लिङ्क आउँछ। साथीहरूले त्यही खोल्छन्; HTTPS भएकाले उनीहरूको फोनमा पनि क्यामेरा, माइक र GPS चल्छ।
+यो लिङ्क हरेक पटक फेरिन्छ र तपाईंको फोन/सर्भर चालू हुँदा मात्र चल्छ। स्थायी नाम चाहिए Cloudflare मा निःशुल्क खाता बनाएर named tunnel प्रयोग गर्नुहोस्।
+
+### Database अनलाइन राख्न (Supabase / Neon, निःशुल्क)
+Supabase वा Neon मा project बनाएर Connection details बाट `server_config.json` मा राख्नुहोस्:
+`MERO_DB_HOST`, `MERO_DB_PORT`, `MERO_DB_USER`, `MERO_DB_PASSWORD`, `MERO_DB_NAME` र `"MERO_DB_SSL": true`।
+अरू केही बदल्नु पर्दैन — `server.py` ले टेबल आफैँ बनाउँछ। तस्बिर/भिडियो भने `uploads/` फोल्डरमा सर्भर चलेकै ठाउँमा रहन्छन्।
+
+### नयाँ टेबलहरू
+`post_audience` (छानिएका साथी) · `post_media` (सेयर गरिएका तस्बिर/भिडियो/आवाज, फाइल `uploads/` मा) · `reactions` (मन पर्‍यो) · `comments` · `backups` (फोनमै encrypt गरिएको डायरी; सर्भरले पढ्न सक्दैन)।

@@ -11,7 +11,7 @@ Config: server_config.json next to this file (optional) or environment variables
   MERO_SMTP_HOST, MERO_SMTP_PORT, MERO_SMTP_USER, MERO_SMTP_PASS, MERO_MAIL_FROM
 Without SMTP settings, password-reset codes are printed in this terminal instead of emailed.
 """
-import base64, getpass, hashlib, hmac, json, os, re, secrets, smtplib, socket, struct, sys, threading, time
+import base64, getpass, hashlib, hmac, json, os, re, secrets, smtplib, socket, ssl, struct, sys, threading, time
 from email.message import EmailMessage
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse, parse_qs
@@ -34,6 +34,7 @@ def load_config():
         "db_user": get("MERO_DB_USER", getpass.getuser()),
         "db_password": get("MERO_DB_PASSWORD", ""),
         "db_name": get("MERO_DB_NAME", "merodiary"),
+        "db_ssl": str(get("MERO_DB_SSL", "")).lower() in ("1", "true", "require", "yes"),
         "smtp_host": get("MERO_SMTP_HOST", "smtp.gmail.com"),
         "smtp_port": int(get("MERO_SMTP_PORT", 587)),
         "smtp_user": get("MERO_SMTP_USER", ""),
@@ -55,13 +56,18 @@ class PgError(Exception):
 class Pg:
     INT_OIDS = {20, 21, 23, 26}
 
-    def __init__(self, host, port, user, password, database):
+    def __init__(self, host, port, user, password, database, use_ssl=False):
         self.user, self.password = user, password or ""
         if host.startswith("/"):
             self.sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
             self.sock.connect(os.path.join(host, f".s.PGSQL.{port}"))
         else:
             self.sock = socket.create_connection((host, port), timeout=15)
+            if use_ssl:                       # online databases (Supabase, Neon…) need TLS
+                self.sock.sendall(struct.pack("!ii", 8, 80877103))
+                if self.sock.recv(1) != b"S":
+                    raise ConnectionError("यो PostgreSQL ले SSL दिँदैन")
+                self.sock = ssl.create_default_context().wrap_socket(self.sock, server_hostname=host)
         self.buf = b""
         body = struct.pack("!i", 196608) + b"user\0" + user.encode() + b"\0database\0" + database.encode() + b"\0\0"
         self.sock.sendall(struct.pack("!i", len(body) + 4) + body)
@@ -199,7 +205,7 @@ _local = threading.local()
 def db():
     conn = getattr(_local, "conn", None)
     if conn is None:
-        conn = Pg(CFG["db_host"], CFG["db_port"], CFG["db_user"], CFG["db_password"], CFG["db_name"])
+        conn = Pg(CFG["db_host"], CFG["db_port"], CFG["db_user"], CFG["db_password"], CFG["db_name"], CFG["db_ssl"])
         _local.conn = conn
     return conn
 
@@ -263,11 +269,53 @@ CREATE TABLE IF NOT EXISTS shared_posts (
 );
 CREATE INDEX IF NOT EXISTS shared_posts_user ON shared_posts(user_id, updated_at DESC);
 CREATE INDEX IF NOT EXISTS users_name_lower ON users(lower(name));
+ALTER TABLE shared_posts DROP CONSTRAINT IF EXISTS shared_posts_visibility_check;
+ALTER TABLE shared_posts ADD CONSTRAINT shared_posts_visibility_check CHECK (visibility IN ('friends','public','selected'));
+CREATE TABLE IF NOT EXISTS post_audience (
+  post_id INTEGER NOT NULL REFERENCES shared_posts(id) ON DELETE CASCADE,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  PRIMARY KEY (post_id, user_id)
+);
+CREATE TABLE IF NOT EXISTS post_media (
+  id        SERIAL PRIMARY KEY,
+  post_id   INTEGER NOT NULL REFERENCES shared_posts(id) ON DELETE CASCADE,
+  local_key TEXT NOT NULL,
+  kind      TEXT NOT NULL,
+  mime      TEXT NOT NULL,
+  path      TEXT NOT NULL,
+  size      INTEGER NOT NULL,
+  position  INTEGER NOT NULL DEFAULT 0,
+  UNIQUE (post_id, local_key)
+);
+CREATE TABLE IF NOT EXISTS reactions (
+  post_id    INTEGER NOT NULL REFERENCES shared_posts(id) ON DELETE CASCADE,
+  user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  PRIMARY KEY (post_id, user_id)
+);
+CREATE TABLE IF NOT EXISTS comments (
+  id         SERIAL PRIMARY KEY,
+  post_id    INTEGER NOT NULL REFERENCES shared_posts(id) ON DELETE CASCADE,
+  user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  body       TEXT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS comments_post ON comments(post_id, created_at);
+CREATE TABLE IF NOT EXISTS backups (
+  user_id    INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  data       TEXT NOT NULL,
+  size       INTEGER NOT NULL,
+  entries    INTEGER NOT NULL DEFAULT 0,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+)
 """
+
+UPLOADS = os.path.join(HERE, "uploads")
 
 def init_db():
     for stmt in [s.strip() for s in SCHEMA.split(";") if s.strip()]:
         q(stmt)
+    os.makedirs(UPLOADS, exist_ok=True)
 
 
 # ───────────────────────── helpers ─────────────────────────
@@ -482,35 +530,166 @@ def api_friends(body, user):
         out[key].append(d)
     return out
 
+def are_friends(a, b):
+    return bool(q1("""SELECT 1 AS x FROM friendships WHERE status='accepted' AND
+                    ((requester=$1 AND addressee=$2) OR (requester=$2 AND addressee=$1))""", a, b))
+
+def can_view(viewer_id, post):
+    if post["user_id"] == viewer_id or post["visibility"] == "public":
+        return True
+    if not are_friends(viewer_id, post["user_id"]):
+        return False
+    if post["visibility"] == "friends":
+        return True
+    return bool(q1("SELECT 1 AS x FROM post_audience WHERE post_id=$1 AND user_id=$2", post["id"], viewer_id))
+
+def drop_media_files(rows):
+    for m in rows:
+        try: os.remove(os.path.join(UPLOADS, m["path"]))
+        except OSError: pass
+
 def api_post_sync(body, user):
     local_id = str(body.get("local_id") or "")[:80]
     vis = body.get("visibility")
     if not local_id: raise ApiError(400, "local_id चाहिन्छ।")
     if vis not in ("friends", "public", "selected"):
-        q("DELETE FROM shared_posts WHERE user_id=$1 AND local_id=$2", user["id"], local_id)
+        old = q1("SELECT id FROM shared_posts WHERE user_id=$1 AND local_id=$2", user["id"], local_id)
+        if old:
+            drop_media_files(q("SELECT path FROM post_media WHERE post_id=$1", old["id"]))
+            q("DELETE FROM shared_posts WHERE id=$1", old["id"])
         return {"shared": False}
-    vis = "friends" if vis == "selected" else vis
-    q("""INSERT INTO shared_posts(user_id,local_id,title,content,mood,visibility,entry_date,place,updated_at)
+    post = q1("""INSERT INTO shared_posts(user_id,local_id,title,content,mood,visibility,entry_date,place,updated_at)
          VALUES($1,$2,$3,$4,$5,$6,$7,$8,now())
          ON CONFLICT (user_id,local_id) DO UPDATE SET title=EXCLUDED.title, content=EXCLUDED.content, mood=EXCLUDED.mood,
-           visibility=EXCLUDED.visibility, entry_date=EXCLUDED.entry_date, place=EXCLUDED.place, updated_at=now()""",
+           visibility=EXCLUDED.visibility, entry_date=EXCLUDED.entry_date, place=EXCLUDED.place, updated_at=now()
+         RETURNING id""",
       user["id"], local_id, str(body.get("title") or "")[:200], str(body.get("content") or "")[:20000],
       str(body.get("mood") or "")[:20], vis, str(body.get("date") or "")[:10], str(body.get("place") or "")[:120])
-    return {"shared": True}
+    pid = post["id"]
+    q("DELETE FROM post_audience WHERE post_id=$1", pid)
+    if vis == "selected":
+        for uid in {int(x) for x in (body.get("audience") or []) if str(x).isdigit()}:
+            if are_friends(user["id"], uid):
+                q("INSERT INTO post_audience(post_id,user_id) VALUES($1,$2) ON CONFLICT DO NOTHING", pid, uid)
+    keys = [str(k)[:80] for k in (body.get("media_keys") or [])][:12]
+    gone = [m for m in q("SELECT id, local_key, path FROM post_media WHERE post_id=$1", pid) if m["local_key"] not in keys]
+    drop_media_files(gone)
+    for m in gone: q("DELETE FROM post_media WHERE id=$1", m["id"])
+    have = [m["local_key"] for m in q("SELECT local_key FROM post_media WHERE post_id=$1", pid)]
+    return {"shared": True, "post_id": pid, "have": have}
+
+MEDIA_LIMIT = 40 * 1024 * 1024
+EXT = {"image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/gif": "gif", "image/heic": "heic",
+       "video/mp4": "mp4", "video/webm": "webm", "video/quicktime": "mov", "video/3gpp": "3gp",
+       "audio/mpeg": "mp3", "audio/mp4": "m4a", "audio/aac": "aac", "audio/ogg": "ogg", "audio/webm": "weba", "audio/wav": "wav"}
+
+def api_media_upload(raw, user, qs, headers):
+    local_id = (qs.get("local_id") or [""])[0][:80]
+    key = (qs.get("key") or [""])[0][:80]
+    pos = int((qs.get("pos") or ["0"])[0] or 0)
+    mime = (headers.get("Content-Type") or "").split(";")[0].strip().lower()
+    if mime not in EXT: raise ApiError(415, "यो फाइलको प्रकार सेयर गर्न मिल्दैन।")
+    post = q1("SELECT id FROM shared_posts WHERE user_id=$1 AND local_id=$2", user["id"], local_id)
+    if not post or not key: raise ApiError(404, "पोस्ट भेटिएन।")
+    folder = os.path.join(UPLOADS, str(user["id"]))
+    os.makedirs(folder, exist_ok=True)
+    name = f"{user['id']}/{secrets.token_hex(12)}.{EXT[mime]}"
+    with open(os.path.join(UPLOADS, name), "wb") as f:
+        f.write(raw)
+    kind = mime.split("/")[0]
+    old = q1("SELECT path FROM post_media WHERE post_id=$1 AND local_key=$2", post["id"], key)
+    if old: drop_media_files([old])
+    q("""INSERT INTO post_media(post_id,local_key,kind,mime,path,size,position) VALUES($1,$2,$3,$4,$5,$6,$7)
+         ON CONFLICT (post_id,local_key) DO UPDATE SET kind=EXCLUDED.kind, mime=EXCLUDED.mime, path=EXCLUDED.path, size=EXCLUDED.size, position=EXCLUDED.position""",
+      post["id"], key, kind, mime, name, len(raw), pos)
+    return {"ok": True}
+
+def media_for_viewer(media_id, user):
+    m = q1("SELECT m.*, p.user_id, p.visibility FROM post_media m JOIN shared_posts p ON p.id=m.post_id WHERE m.id=$1", media_id)
+    if not m or not can_view(user["id"], {"id": m["post_id"], "user_id": m["user_id"], "visibility": m["visibility"]}):
+        return None
+    return m
+
+def visible_post(post_id, user):
+    p = q1("SELECT * FROM shared_posts WHERE id=$1", int(post_id or 0))
+    if not p or not can_view(user["id"], p): raise ApiError(404, "पोस्ट भेटिएन।")
+    return p
+
+def api_like(body, user):
+    p = visible_post(body.get("post_id"), user)
+    if q1("SELECT 1 AS x FROM reactions WHERE post_id=$1 AND user_id=$2", p["id"], user["id"]):
+        q("DELETE FROM reactions WHERE post_id=$1 AND user_id=$2", p["id"], user["id"]); liked = False
+    else:
+        q("INSERT INTO reactions(post_id,user_id) VALUES($1,$2)", p["id"], user["id"]); liked = True
+    n = q1("SELECT count(*)::int AS n FROM reactions WHERE post_id=$1", p["id"])["n"]
+    return {"liked": liked, "likes": n}
+
+def api_comments(body, user, qs=None):
+    p = visible_post((qs or {}).get("post_id", ["0"])[0], user)
+    rows = q("""SELECT c.id, c.body, c.created_at, c.user_id, u.name FROM comments c JOIN users u ON u.id=c.user_id
+                WHERE c.post_id=$1 ORDER BY c.created_at""", p["id"])
+    return {"comments": [{"id": r["id"], "body": r["body"], "name": r["name"], "mine": r["user_id"] == user["id"],
+                          "can_delete": r["user_id"] == user["id"] or p["user_id"] == user["id"], "created": r["created_at"]} for r in rows]}
+
+def api_comment_add(body, user):
+    p = visible_post(body.get("post_id"), user)
+    text = str(body.get("body") or "").strip()[:1000]
+    if not text: raise ApiError(400, "कमेन्ट खाली छ।")
+    q("INSERT INTO comments(post_id,user_id,body) VALUES($1,$2,$3)", p["id"], user["id"], text)
+    return api_comments({}, user, {"post_id": [str(p["id"])]})
+
+def api_comment_delete(body, user):
+    c = q1("SELECT c.id, c.post_id, c.user_id, p.user_id AS owner FROM comments c JOIN shared_posts p ON p.id=c.post_id WHERE c.id=$1", int(body.get("id") or 0))
+    if not c or user["id"] not in (c["user_id"], c["owner"]): raise ApiError(404, "कमेन्ट भेटिएन।")
+    q("DELETE FROM comments WHERE id=$1", c["id"])
+    return {"ok": True}
+
+BACKUP_LIMIT = 60 * 1024 * 1024
+
+def api_backup_put(raw, user, qs, headers):
+    text = raw.decode("ascii", "replace")
+    if not text.startswith("MDB1."): raise ApiError(400, "backup मिलेन।")
+    entries = int((qs.get("entries") or ["0"])[0] or 0)
+    q("""INSERT INTO backups(user_id,data,size,entries,updated_at) VALUES($1,$2,$3,$4,now())
+         ON CONFLICT (user_id) DO UPDATE SET data=EXCLUDED.data, size=EXCLUDED.size, entries=EXCLUDED.entries, updated_at=now()""",
+      user["id"], text, len(raw), entries)
+    return {"ok": True, "size": len(raw)}
+
+def api_backup_info(body, user):
+    r = q1("SELECT size, entries, updated_at FROM backups WHERE user_id=$1", user["id"])
+    return {"backup": r}
+
+def api_backup_get(body, user):
+    r = q1("SELECT data, updated_at FROM backups WHERE user_id=$1", user["id"])
+    if not r: raise ApiError(404, "सर्भरमा backup छैन।")
+    return {"data": r["data"], "updated": r["updated_at"]}
 
 def api_post_delete(body, user):
-    q("DELETE FROM shared_posts WHERE user_id=$1 AND local_id=$2", user["id"], str(body.get("local_id") or ""))
+    old = q1("SELECT id FROM shared_posts WHERE user_id=$1 AND local_id=$2", user["id"], str(body.get("local_id") or ""))
+    if old:
+        drop_media_files(q("SELECT path FROM post_media WHERE post_id=$1", old["id"]))
+        q("DELETE FROM shared_posts WHERE id=$1", old["id"])
     return {"ok": True}
 
 def api_feed(body, user):
-    rows = q("""SELECT p.*, u.name, u.friend_code FROM shared_posts p JOIN users u ON u.id=p.user_id
-                WHERE p.user_id <> $1 AND (p.visibility='public' OR EXISTS (
+    rows = q("""SELECT p.*, u.name, u.friend_code,
+                  (SELECT count(*)::int FROM reactions r WHERE r.post_id=p.id) AS likes,
+                  EXISTS (SELECT 1 FROM reactions r WHERE r.post_id=p.id AND r.user_id=$1) AS liked,
+                  (SELECT count(*)::int FROM comments c WHERE c.post_id=p.id) AS ncomments
+                FROM shared_posts p JOIN users u ON u.id=p.user_id
+                WHERE p.user_id = $1 OR p.visibility='public' OR (EXISTS (
                   SELECT 1 FROM friendships f WHERE f.status='accepted' AND
-                  ((f.requester=$1 AND f.addressee=p.user_id) OR (f.addressee=$1 AND f.requester=p.user_id))))
+                  ((f.requester=$1 AND f.addressee=p.user_id) OR (f.addressee=$1 AND f.requester=p.user_id)))
+                  AND (p.visibility='friends' OR EXISTS (SELECT 1 FROM post_audience a WHERE a.post_id=p.id AND a.user_id=$1)))
                 ORDER BY p.updated_at DESC LIMIT 60""", user["id"])
-    return {"posts": [{"id": r["id"], "author": r["name"], "code": r["friend_code"], "title": r["title"], "content": r["content"],
-                       "mood": r["mood"], "visibility": r["visibility"], "date": r["entry_date"], "place": r["place"],
-                       "updated": r["updated_at"]} for r in rows]}
+    out = []
+    for r in rows:
+        media = q("SELECT id, kind, mime FROM post_media WHERE post_id=$1 ORDER BY position, id", r["id"])
+        out.append({"id": r["id"], "author": r["name"], "code": r["friend_code"], "mine": r["user_id"] == user["id"],
+                    "title": r["title"], "content": r["content"], "mood": r["mood"], "visibility": r["visibility"],
+                    "date": r["entry_date"], "place": r["place"], "updated": r["updated_at"], "likes": r["likes"],
+                    "liked": r["liked"], "comments": r["ncomments"], "media": media})
+    return {"posts": out}
 
 ROUTES = {
     ("POST", "/api/signup"): (api_signup, False),
@@ -529,6 +708,16 @@ ROUTES = {
     ("POST", "/api/posts/sync"): (api_post_sync, True),
     ("POST", "/api/posts/delete"): (api_post_delete, True),
     ("GET", "/api/feed"): (api_feed, True),
+    ("POST", "/api/posts/like"): (api_like, True),
+    ("GET", "/api/posts/comments"): (api_comments, True),
+    ("POST", "/api/posts/comment"): (api_comment_add, True),
+    ("POST", "/api/posts/comment/delete"): (api_comment_delete, True),
+    ("GET", "/api/backup/info"): (api_backup_info, True),
+    ("GET", "/api/backup"): (api_backup_get, True),
+}
+RAW_ROUTES = {
+    ("POST", "/api/posts/media"): (api_media_upload, MEDIA_LIMIT),
+    ("POST", "/api/backup"): (api_backup_put, BACKUP_LIMIT),
 }
 
 
@@ -553,27 +742,78 @@ class Handler(SimpleHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(raw)
 
+    def _user(self, token=None):
+        if token is None:
+            auth = self.headers.get("Authorization", "")
+            token = auth[7:].strip() if auth.startswith("Bearer ") else ""
+        if not token:
+            return None, None
+        return q1("""SELECT u.* FROM sessions s JOIN users u ON u.id=s.user_id
+                     WHERE s.token_hash=$1 AND s.expires_at > now()""", sha(token)), token
+
+    def _media(self, media_id):
+        url = urlparse(self.path)
+        try:
+            tok = (parse_qs(url.query).get("t") or [None])[0]
+            user, _ = self._user(tok) if tok else self._user()
+            if not user: return self._json(401, {"error": "फेरि लगइन गर्नुहोस्।"})
+            m = media_for_viewer(int(media_id), user)
+            if not m: return self._json(404, {"error": "भेटिएन।"})
+            path = os.path.join(UPLOADS, m["path"])
+            size = os.path.getsize(path)
+            start, end, status = 0, size - 1, 200
+            rng = self.headers.get("Range", "")
+            mt = re.match(r"bytes=(\d*)-(\d*)", rng)
+            if mt and size:
+                if mt.group(1): start = int(mt.group(1))
+                if mt.group(2): end = min(int(mt.group(2)), size - 1)
+                if not mt.group(1) and mt.group(2): start, end = max(0, size - int(mt.group(2))), size - 1
+                status = 206
+            self.send_response(status)
+            self.send_header("Content-Type", m["mime"])
+            self.send_header("Accept-Ranges", "bytes")
+            self.send_header("Content-Length", str(end - start + 1))
+            if status == 206: self.send_header("Content-Range", f"bytes {start}-{end}/{size}")
+            self.send_header("Cache-Control", "private, max-age=86400")
+            super(SimpleHTTPRequestHandler, self).end_headers()
+            with open(path, "rb") as f:
+                f.seek(start); left = end - start + 1
+                while left > 0:
+                    chunk = f.read(min(65536, left))
+                    if not chunk: break
+                    self.wfile.write(chunk); left -= len(chunk)
+        except (OSError, ValueError, BrokenPipeError):
+            try: self._json(404, {"error": "भेटिएन।"})
+            except Exception: pass
+
     def _api(self, method):
         url = urlparse(self.path)
+        if method == "GET" and url.path.startswith("/api/media/"):
+            return self._media(url.path.rsplit("/", 1)[-1])
+        raw_route = RAW_ROUTES.get((method, url.path))
         route = ROUTES.get((method, url.path))
-        if not route:
+        if not route and not raw_route:
             return self._json(404, {"error": "API भेटिएन।"})
-        fn, needs_auth = route
+        fn, needs_auth = route if route else (raw_route[0], True)
         try:
             body = {}
-            if method == "POST":
-                ln = int(self.headers.get("Content-Length") or 0)
+            ln = int(self.headers.get("Content-Length") or 0)
+            if raw_route:
+                if ln > raw_route[1]: raise ApiError(413, "फाइल धेरै ठूलो भयो।")
+                raw = b""
+                while len(raw) < ln:
+                    chunk = self.rfile.read(min(1 << 20, ln - len(raw)))
+                    if not chunk: break
+                    raw += chunk
+            elif method == "POST":
                 if ln > 200_000: raise ApiError(413, "डाटा धेरै ठूलो भयो।")
                 body = json.loads(self.rfile.read(ln) or b"{}")
-            user, token = None, None
-            auth = self.headers.get("Authorization", "")
-            if auth.startswith("Bearer "):
-                token = auth[7:].strip()
-                user = q1("""SELECT u.* FROM sessions s JOIN users u ON u.id=s.user_id
-                             WHERE s.token_hash=$1 AND s.expires_at > now()""", sha(token))
+            user, token = self._user()
             if needs_auth and not user:
                 raise ApiError(401, "फेरि लगइन गर्नुहोस्।")
-            if fn is api_search:
+            if raw_route:
+                result = fn(raw, user, parse_qs(url.query), self.headers)
+            elif fn in (api_search, api_comments):
                 result = fn(body, user, parse_qs(url.query))
             elif fn is api_logout:
                 result = fn(body, user, token)
@@ -591,10 +831,19 @@ class Handler(SimpleHTTPRequestHandler):
         except (ValueError, json.JSONDecodeError):
             self._json(400, {"error": "अनुरोध मिलेन।"})
 
+    BLOCKED = ("/uploads", "/server_config.json", "/.git", "/server.py")
+
     def do_GET(self):
         if self.path.startswith("/api/"):
             return self._api("GET")
+        if urlparse(self.path).path.lower().startswith(self.BLOCKED):
+            return self._json(404, {"error": "भेटिएन।"})
         return super().do_GET()
+
+    def do_HEAD(self):
+        if urlparse(self.path).path.lower().startswith(self.BLOCKED + ("/api/",)):
+            self.send_response(404); self.end_headers(); return
+        return super().do_HEAD()
 
     def do_POST(self):
         if self.path.startswith("/api/"):

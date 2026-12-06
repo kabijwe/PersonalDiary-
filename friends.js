@@ -23,7 +23,13 @@
     if (!res.ok) throw Object.assign(new Error(data.error || "समस्या आयो।"), { status: res.status });
     return data;
   }
+  const localUser = () => window.MeroAuth?.account?.()?.user || "";
+  // the online session belongs to whoever is signed in to this phone's diary; another local user never inherits it
+  if (token && localStorage.getItem("mero.server.linked") && localStorage.getItem("mero.server.linked") !== localUser() && localUser()) {
+    token = ""; me = null; localStorage.removeItem(TOKEN_KEY); localStorage.removeItem(USER_KEY);
+  }
   function setSession(t, u) {
+    if (t) localStorage.setItem("mero.server.linked", localUser()); else localStorage.removeItem("mero.server.linked");
     token = t || ""; me = u || null;
     if (token) localStorage.setItem(TOKEN_KEY, token); else localStorage.removeItem(TOKEN_KEY);
     if (me) localStorage.setItem(USER_KEY, JSON.stringify(me)); else localStorage.removeItem(USER_KEY);
@@ -67,7 +73,7 @@
       <label>पासवर्ड<input type="password" id="frPass" autocomplete="current-password" required></label>
       <button class="btn primary" type="submit">लगइन गर्नुहोस्</button>`;
     else if (authTab === "signup") form = `
-      <label>नाम (साथीहरूले देख्ने)<input id="frName" maxlength="60" required></label>
+      <label>नाम (साथीहरूले देख्ने)<input id="frName" maxlength="60" required value="${esc(window.MeroAuth?.account?.()?.name || "")}"></label>
       <label>इमेल<input type="email" id="frEmail" autocomplete="email" required></label>
       <label>पासवर्ड (कम्तीमा ६ अक्षर)<input type="password" id="frPass" autocomplete="new-password" minlength="6" required></label>
       <button class="btn primary" type="submit">खाता बनाउनुहोस्</button>`;
@@ -84,7 +90,7 @@
     root().innerHTML = `<div class="fr-card">
       <div class="fr-tabs">${tabs.map(([k, l]) => `<button type="button" data-frtab="${k}" class="${k === authTab ? "on" : ""}">${l}</button>`).join("")}</div>
       <form id="frAuthForm" class="fr-form">${form}<p class="fr-msg" id="frMsg" role="status"></p></form>
-      <p class="tiny muted">यो खाता साथीहरूसँग जोडिनका लागि हो। डायरी पहिलेजस्तै यही फोनमा निजी रहन्छ; “साथीहरू” वा “सार्वजनिक” छानेका पोस्ट मात्र सर्भरमा जान्छन्।</p></div>`;
+      <p class="tiny muted">${localUser() ? `यो अनलाइन खाता यस फोनको @${esc(localUser())} खातासँग जोडिन्छ: एक पटक लगइन गरेपछि ६० दिनसम्म फेरि माग्दैन, र डायरीबाट लगआउट गर्दा यो पनि बन्द हुन्छ। ` : ""}यो खाता साथीहरूसँग जोडिनका लागि हो। डायरी पहिलेजस्तै यही फोनमा निजी रहन्छ; “साथीहरू”, “छानिएका साथी” वा “सार्वजनिक” छानेका पाना मात्र सर्भरमा जान्छन्।</p></div>`;
     root().querySelectorAll("[data-frtab]").forEach(b => b.onclick = () => { authTab = b.dataset.frtab; resetEmail = ""; renderAuth(); });
     $("#frAuthForm").onsubmit = onAuthSubmit;
     const resend = $("#frResend"); if (resend) resend.onclick = () => sendReset(resetEmail);
@@ -212,15 +218,90 @@
     after && after(); if (after !== loadFriends) loadFriends(); loadFeed();
   }
 
+  const VIS_LABEL = { public: "सार्वजनिक", friends: "साथीहरू", selected: "छानिएका साथी" };
+  function mediaHTML(list) {
+    if (!list?.length) return "";
+    const src = m => `/api/media/${m.id}?t=${encodeURIComponent(token)}`;
+    const imgs = list.filter(m => m.kind === "image"), other = list.filter(m => m.kind !== "image");
+    return (imgs.length ? `<div class="fr-media n${Math.min(imgs.length, 4)}">${imgs.slice(0, 4).map((m, i) => `<img loading="lazy" src="${src(m)}" alt="" data-fr-full="${src(m)}">${i === 3 && imgs.length > 4 ? `<span class="fr-more">+${np(imgs.length - 4)}</span>` : ""}`).join("")}</div>` : "") +
+      other.map(m => m.kind === "video" ? `<video class="fr-video" controls preload="metadata" playsinline src="${src(m)}"></video>` : `<audio class="fr-audio" controls preload="none" src="${src(m)}"></audio>`).join("");
+  }
   async function loadFeed() {
     const box = $("#frFeed"); if (!box) return;
     try {
       const r = await api("GET", "/api/feed");
-      box.innerHTML = r.posts.length ? r.posts.map(p => `<article class="fr-post">
-          <header><div class="fr-avatar sm">${esc(p.author.charAt(0))}</div><div><b>${esc(p.author)}</b><small>${esc(p.date || "")}${p.place ? " · " + esc(p.place) : ""} · ${p.visibility === "public" ? "◎ सार्वजनिक" : "♧ साथीहरू"}</small></div><span class="fr-mood">${esc(p.mood || "")}</span></header>
-          ${p.title ? `<h4>${esc(p.title)}</h4>` : ""}<p>${esc(p.content).replace(/\n/g, "<br>")}</p></article>`).join("")
-        : `<p class="muted small">साथीहरूले “साथीहरू” वा “सार्वजनिक” गरी लेखेका पानाहरू यहाँ देखिन्छन्।</p>`;
+      box.innerHTML = r.posts.length ? r.posts.map(p => `<article class="fr-post" data-post="${p.id}">
+          <header><div class="fr-avatar sm">${esc(p.author.charAt(0))}</div><div><b>${esc(p.author)}${p.mine ? " <span class=\"fr-tag\">· म</span>" : ""}</b><small>${esc(p.date || "")}${p.place ? " · " + esc(p.place) : ""} · ${VIS_LABEL[p.visibility] || ""}</small></div><span class="fr-mood">${esc(p.mood || "")}</span></header>
+          ${p.title ? `<h4>${esc(p.title)}</h4>` : ""}${p.content ? `<p>${esc(p.content).replace(/\n/g, "<br>")}</p>` : ""}
+          ${mediaHTML(p.media)}
+          <div class="fr-react"><button type="button" class="fr-like${p.liked ? " on" : ""}" data-like="${p.id}">${p.liked ? "♥" : "♡"} मन पर्‍यो <b>${p.likes ? np(p.likes) : ""}</b></button>
+            <button type="button" class="fr-cbtn" data-cmt="${p.id}">कमेन्ट <b>${p.comments ? np(p.comments) : ""}</b></button></div>
+          <div class="fr-comments" id="frc${p.id}" hidden></div></article>`).join("")
+        : `<p class="muted small">साथीहरूले “साथीहरू”, “छानिएका साथी” वा “सार्वजनिक” गरी लेखेका पानाहरू यहाँ देखिन्छन्।</p>`;
+      box.querySelectorAll("[data-like]").forEach(b => b.onclick = async () => {
+        try { const x = await api("POST", "/api/posts/like", { post_id: +b.dataset.like }); b.classList.toggle("on", x.liked); b.innerHTML = `${x.liked ? "♥" : "♡"} मन पर्‍यो <b>${x.likes ? np(x.likes) : ""}</b>`; } catch (e) { toast(e.message); }
+      });
+      box.querySelectorAll("[data-cmt]").forEach(b => b.onclick = () => toggleComments(+b.dataset.cmt));
+      box.querySelectorAll("[data-fr-full]").forEach(img => img.onclick = () => openFull(img.dataset.frFull));
     } catch (e) { box.innerHTML = `<p class="fr-msg">${esc(e.message)}</p>`; }
+  }
+  function openFull(src) {
+    const d = document.createElement("div"); d.className = "fr-lightbox"; d.innerHTML = `<img src="${src}" alt=""><button type="button" aria-label="बन्द">×</button>`;
+    d.onclick = () => d.remove(); document.body.appendChild(d);
+  }
+  async function toggleComments(pid, force) {
+    const box = document.getElementById("frc" + pid); if (!box) return;
+    if (!box.hidden && !force) { box.hidden = true; return; }
+    box.hidden = false; box.innerHTML = `<p class="muted small">लोड हुँदैछ…</p>`;
+    try {
+      const r = await api("GET", "/api/posts/comments?post_id=" + pid);
+      renderComments(box, pid, r.comments);
+    } catch (e) { box.innerHTML = `<p class="fr-msg">${esc(e.message)}</p>`; }
+  }
+  function renderComments(box, pid, list) {
+    box.innerHTML = list.map(c => `<div class="fr-cmt"><b>${esc(c.name)}</b> ${esc(c.body)}${c.can_delete ? ` <button type="button" class="fr-cdel" data-cdel="${c.id}" aria-label="मेटाउनुहोस्">×</button>` : ""}</div>`).join("") +
+      `<form class="fr-cform"><input maxlength="1000" placeholder="कमेन्ट लेख्नुहोस्…" enterkeyhint="send" aria-label="कमेन्ट"><button class="btn primary sm" type="submit">पठाउनुहोस्</button></form>`;
+    const btn = document.querySelector(`[data-cmt="${pid}"] b`); if (btn) btn.textContent = list.length ? np(list.length) : "";
+    box.querySelector("form").onsubmit = async e => {
+      e.preventDefault(); const input = e.target.querySelector("input"); const v = input.value.trim(); if (!v) return;
+      try { const r = await api("POST", "/api/posts/comment", { post_id: pid, body: v }); renderComments(box, pid, r.comments); } catch (err) { toast(err.message); }
+    };
+    box.querySelectorAll("[data-cdel]").forEach(b => b.onclick = async () => {
+      try { await api("POST", "/api/posts/comment/delete", { id: +b.dataset.cdel }); toggleComments(pid, true); } catch (err) { toast(err.message); }
+    });
+  }
+
+  /* ---------- छानिएका साथी (composer audience picker) ---------- */
+  let friendsCache = null;
+  async function friendsList() {
+    if (friendsCache) return friendsCache;
+    try { const r = await api("GET", "/api/friends"); friendsCache = r.friends; localStorage.setItem("mero.server.friends", JSON.stringify(r.friends)); }
+    catch { try { friendsCache = JSON.parse(localStorage.getItem("mero.server.friends") || "[]"); } catch { friendsCache = []; } }
+    return friendsCache;
+  }
+  function audienceValue() { try { return JSON.parse($("#entrySharedWith")?.value || "[]"); } catch { return []; } }
+  async function renderAudience() {
+    const wrap = $("#cmpAudience"), vis = $("#entryVisibility"); if (!wrap || !vis) return;
+    wrap.hidden = vis.value !== "selected";
+    if (wrap.hidden) return;
+    const list = $("#cmpAudList");
+    if (!token) { list.innerHTML = `<p class="cmp-aud-empty">साथी छान्न पहिले “साथीहरू” पेजमा लगइन गर्नुहोस्।</p>`; $("#cmpAudCount").textContent = ""; return; }
+    const friends = await friendsList(), chosen = new Set(audienceValue().map(f => f.id));
+    if (!friends.length) { list.innerHTML = `<p class="cmp-aud-empty">अझै साथी छैनन्। “साथीहरू” पेजबाट थप्नुहोस्।</p>`; return; }
+    list.innerHTML = friends.map(f => `<button type="button" class="cmp-aud-chip${chosen.has(f.id) ? " on" : ""}" data-aud="${f.id}" data-name="${esc(f.name)}" aria-pressed="${chosen.has(f.id)}"><span>${esc(f.name.charAt(0))}</span>${esc(f.name)}</button>`).join("");
+    const count = () => { const n = audienceValue().length; $("#cmpAudCount").textContent = n ? np(n) + " जना छानिए" : "कोही छानिएको छैन"; };
+    count();
+    list.querySelectorAll("[data-aud]").forEach(b => b.onclick = () => {
+      const cur = audienceValue(), id = +b.dataset.aud, has = cur.some(f => f.id === id);
+      const next = has ? cur.filter(f => f.id !== id) : cur.concat({ id, name: b.dataset.name });
+      $("#entrySharedWith").value = JSON.stringify(next);
+      b.classList.toggle("on", !has); b.setAttribute("aria-pressed", String(!has)); count();
+    });
+  }
+  function bootAudience() {
+    const vis = $("#entryVisibility"), dlg = $("#editorDialog");
+    if (vis) vis.addEventListener("change", renderAudience);
+    if (dlg) new MutationObserver(() => { if (dlg.open) { friendsCache = null; renderAudience(); } }).observe(dlg, { attributes: true, attributeFilter: ["open"] });
   }
 
   /* ---------- add-by-link (?add=KBJ-XXXXXX) ---------- */
@@ -244,35 +325,78 @@
   /* ---------- sharing diary pages ---------- */
   function postPayload(entry) {
     const place = entry.context?.place || entry.context?.address?.short || "";
-    return { local_id: entry.id, title: entry.title || "", content: entry.content || "", mood: entry.mood || "", visibility: entry.visibility, date: entry.date || "", place: typeof place === "string" ? place : "" };
+    return {
+      local_id: entry.id, title: entry.title || "", content: entry.content || "", mood: entry.mood || "", visibility: entry.visibility,
+      date: entry.date || "", place: typeof place === "string" ? place : "",
+      audience: (entry.sharedWith || []).map(f => f.id).filter(Boolean),
+      media_keys: (entry.media || []).map(mediaKey).filter(Boolean).slice(0, 12)
+    };
   }
-  async function syncEntry(entry) {
+  function mediaKey(m, i) { return m?.id || (m?.data ? "d" + hashStr(m.data.slice(0, 2000) + m.data.length) : ""); }
+  function hashStr(t) { let h = 2166136261; for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); }
+  function idbGet(id) {
+    return new Promise(res => {
+      try {
+        const r = indexedDB.open("mero-diary-media", 1);
+        r.onupgradeneeded = () => r.result.createObjectStore("files");
+        r.onsuccess = () => { try { const g = r.result.transaction("files").objectStore("files").get(id); g.onsuccess = () => res(g.result || null); g.onerror = () => res(null); } catch { res(null); } };
+        r.onerror = () => res(null);
+      } catch { res(null); }
+    });
+  }
+  async function mediaBlob(m) {
+    if (m.data) { try { return await (await fetch(m.data)).blob(); } catch { return null; } }
+    return m.id ? idbGet(m.id) : null;
+  }
+  const MAX_UPLOAD = 40 * 1024 * 1024;
+  async function syncEntry(entry, quiet = true) {
     if (!token || !entry?.id) return;
-    try { await api("POST", "/api/posts/sync", postPayload(entry)); } catch {}
+    try {
+      const payload = postPayload(entry);
+      const r = await api("POST", "/api/posts/sync", payload);
+      if (!r.shared) return;
+      const media = (entry.media || []).slice(0, 12);
+      let skipped = 0;
+      for (let i = 0; i < media.length; i++) {
+        const key = mediaKey(media[i], i);
+        if (!key || r.have.includes(key)) continue;
+        const blob = await mediaBlob(media[i]);
+        if (!blob) continue;
+        if (blob.size > MAX_UPLOAD) { skipped++; continue; }
+        const type = (blob.type || media[i].type || "").split(";")[0] || "application/octet-stream";
+        const res = await fetch(`/api/posts/media?local_id=${encodeURIComponent(entry.id)}&key=${encodeURIComponent(key)}&pos=${i}`, {
+          method: "POST", headers: { "Content-Type": type, Authorization: "Bearer " + token }, body: blob
+        });
+        if (!res.ok) skipped++;
+      }
+      if (skipped && !quiet) toast(`${np(skipped)} फाइल धेरै ठूलो वा नमिल्ने भएकाले सेयर भएन (४० MB सम्म मात्र)।`);
+      else if (skipped) toast(`${np(skipped)} फाइल सेयर भएन (४० MB भन्दा ठूलो)।`);
+    } catch {}
   }
   async function syncAll(quiet) {
     if (!token) return;
     let entries = [];
     try { entries = (JSON.parse(localStorage.getItem("kabijwe.v1") || localStorage.getItem(findStateKey()) || "{}").entries) || []; } catch {}
     const shared = entries.filter(e => ["friends", "public", "selected"].includes(e.visibility));
-    for (const e of shared) await syncEntry(e);
+    for (const e of shared) await syncEntry(e, true);
     if (!quiet) toast(shared.length ? `${np(shared.length)} साझा पाना सिंक भयो।` : "साझा गर्न मिल्ने पाना छैन।");
   }
   function findStateKey() {
     for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (/state|diary/i.test(k) && !k.startsWith("mero.")) { try { const v = JSON.parse(localStorage.getItem(k)); if (v && Array.isArray(v.entries)) return k; } catch {} } }
     return "";
   }
-  window.addEventListener("mero:entry-saved", e => syncEntry(e.detail));
+  window.addEventListener("mero:entry-saved", e => syncEntry(e.detail, false));
   window.addEventListener("mero:entry-deleted", e => { if (token) api("POST", "/api/posts/delete", { local_id: e.detail }).catch(() => {}); });
 
   /* ---------- boot ---------- */
   function boot() {
+    bootAudience();
     const page = $("#page-friends"); if (!page) return;
     const wantsAdd = readAddParam();
     new MutationObserver(() => { if (page.classList.contains("active")) render(); }).observe(page, { attributes: true, attributeFilter: ["class"] });
     if (wantsAdd) setTimeout(() => document.querySelector('[data-page="friends"]')?.click(), 400);
     if (token) api("GET", "/api/friends").then(r => document.querySelectorAll("[data-fr-badge]").forEach(b => { b.textContent = r.incoming.length ? np(r.incoming.length) : ""; b.hidden = !r.incoming.length; })).catch(() => {});
   }
-  window.MeroFriends = { render, syncAll, get user() { return me; } };
+  window.MeroFriends = { render, syncAll, api, get token() { return token; }, get user() { return me; } };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot); else boot();
 })();

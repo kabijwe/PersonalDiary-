@@ -5,6 +5,7 @@
   "MERO_DB_USER": "",
   "MERO_DB_PASSWORD": "",
   "MERO_DB_NAME": "merodiary",
+  "MERO_DB_SSL": false,
   "MERO_SMTP_HOST": "smtp.gmail.com",
   "MERO_SMTP_PORT": 587,
   "MERO_SMTP_USER": "tapai@gmail.com",

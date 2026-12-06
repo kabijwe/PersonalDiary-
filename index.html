@@ -34,6 +34,7 @@
       <button class="nav-item active" data-page="home"><span>⌂</span> गृहपृष्ठ</button>
       <button class="nav-item" data-page="records"><span>⌖</span> मेरा पाइलाहरू</button>
       <button class="nav-item" data-page="calendar"><span>▦</span> नेपाली पात्रो</button>
+      <button class="nav-item" data-page="sky"><span>✦</span> आकाश</button>
       <button class="nav-item" data-page="friends"><span>♧</span> साथीहरू <i class="fr-badge" data-fr-badge hidden></i></button>
       <button class="nav-item" data-page="poetry"><span>✎</span> सिर्जना</button>
       <button class="nav-item" data-page="letterpad"><span>▧</span> Letterpad Studio</button>
@@ -197,6 +198,7 @@
         <div class="home-records-link"><button class="btn secondary" data-goto="records">मेरा पाइलाहरू खोल्नुहोस् →</button></div>
         <div class="section-heading"><div><p class="eyebrow">सुरु गर्नुहोस्</p><h2>तपाईंको सिर्जनात्मक संसार</h2></div></div>
         <div class="shortcut-grid">
+          <button class="shortcut" data-goto="sky"><span>✦</span><b>आकाश</b><small>ग्रह, राशि र नक्षत्र अहिले</small></button>
           <button class="shortcut" data-goto="friends"><span>♧</span><b>साथीहरू</b><small>खोज्नुहोस्, कोडले थप्नुहोस्</small></button>
           <button class="shortcut" data-goto="calendar"><span>▦</span><b>नेपाली पात्रो</b><small>मिति र व्यक्तिगत दिनहरू</small></button>
           <button class="shortcut" data-goto="poetry"><span>✎</span><b>कविता लेख्नुहोस्</b><small>सार्वजनिक वा निजी सिर्जना</small></button>
@@ -239,6 +241,8 @@
         <div class="section-heading"><div><p class="eyebrow">तपाईंको पात्रो</p><h2>व्यक्तिगत दिनहरू</h2></div><button class="btn secondary" id="addEvent">＋ दिन थप्नुहोस्</button></div>
         <div id="eventList" class="entry-list"></div>
       </section>
+
+      <section class="page" id="page-sky"></section>
 
       <section class="page" id="page-friends">
         <div class="page-heading"><div><p class="eyebrow">जोडिनुहोस्</p><h1>साथीहरू</h1><p class="muted">नाम, इमेल वा साथी कोडले खोजेर साथी बनाउनुहोस्; साथीहरूले साझा गरेका पानाहरू पढ्नुहोस्।</p></div></div>
@@ -345,9 +349,35 @@
             <button class="st-sr" id="applyFontScale" tabindex="-1">अक्षरको आकार लागू गर्नुहोस्</button>
           </div>
 
+          <h4 class="st-title">सर्भर backup (encrypted)</h4>
+          <div class="st-group">
+            <p class="st-note" id="bkStatus">—</p>
+            <button class="st-row" type="button" id="bkSetPass"><span>Backup पासवर्ड राख्नुहोस्</span><i>›</i></button>
+            <form class="st-inline" id="bkPassForm" hidden>
+              <label class="st-field"><span>Backup पासवर्ड (कम्तीमा ८ अक्षर)</span><input type="password" id="bkPass1" autocomplete="new-password" minlength="8"></label>
+              <label class="st-field"><span>फेरि लेख्नुहोस्</span><input type="password" id="bkPass2" autocomplete="new-password"></label>
+              <p class="st-note">यही पासवर्डले फोनमै डायरी encrypt हुन्छ; सर्भरले पढ्न सक्दैन। बिर्सिए backup खोल्न सकिँदैन।</p>
+              <button class="btn primary" type="submit">राख्नुहोस्</button>
+            </form>
+            <button class="st-row" type="button" id="bkNow"><span>अहिले backup गर्नुहोस्</span><i>⇡</i></button>
+            <label class="st-row st-toggle"><span>हरेक दिन आफैँ backup</span><input type="checkbox" id="bkAuto"><b class="st-switch" aria-hidden="true"></b></label>
+            <button class="st-row" type="button" id="bkRestore"><span>सर्भरबाट फर्काउनुहोस्</span><i>⇣</i></button>
+            <form class="st-inline" id="bkRestoreForm" hidden>
+              <label class="st-field"><span>Backup पासवर्ड</span><input type="password" id="bkRestorePass" autocomplete="current-password"></label>
+              <button class="btn primary" type="submit">फर्काउनुहोस्</button>
+            </form>
+          </div>
+
+          <h4 class="st-title">दैनिक रिमाइन्डर</h4>
+          <div class="st-group">
+            <label class="st-row st-toggle"><span>नलेखेको दिन सम्झाउनुहोस्</span><input type="checkbox" id="remOn"><b class="st-switch" aria-hidden="true"></b></label>
+            <label class="st-color"><span>समय</span><input type="time" id="remTime" value="21:00" class="st-time"></label>
+            <p class="st-note" id="remNote">बन्द छ।</p>
+          </div>
+
           <h4 class="st-title">गोपनीयता</h4>
           <div class="st-group">
-            <p class="st-note"><b>निजी डायरी पूर्वनिर्धारित।</b> डायरी तपाईंको फोनकै भण्डारणमा रहन्छ। “साथीहरू” वा “सार्वजनिक” छानेका पानाको शब्द मात्र server.py को PostgreSQL मा जान्छ; तस्बिर, भिडियो र निजी पाना जाँदैनन्।</p>
+            <p class="st-note"><b>निजी डायरी पूर्वनिर्धारित।</b> डायरी तपाईंको फोनकै भण्डारणमा रहन्छ। “साथीहरू”, “छानिएका साथी” वा “सार्वजनिक” छानेका पाना (शब्द, तस्बिर, भिडियो, आवाज) मात्र server.py मा जान्छन्, र छानिएका मान्छेले मात्र देख्छन्। निजी पाना कहिल्यै जाँदैन। सर्भर backup फोनमै encrypt भएर जान्छ, सर्भरले पढ्न सक्दैन।</p>
           </div>
 
           <h4 class="st-title">डाटा</h4>
@@ -391,6 +421,11 @@
           <span class="cmp-avatar" id="cmpAvatar">बि</span>
           <span class="cmp-who"><b id="cmpName">Mero Diary</b><small id="cmpSign">~बिक्रमादित्य</small></span>
           <label class="cmp-privacy"><span class="cmp-sr">गोपनीयता</span><select id="entryVisibility"><option value="private">निजी</option><option value="selected">छानिएका साथी</option><option value="friends">साथीहरू</option><option value="public">सार्वजनिक</option></select></label>
+        </div>
+        <div class="cmp-audience" id="cmpAudience" hidden>
+          <input type="hidden" id="entrySharedWith" value="[]">
+          <div class="cmp-aud-head"><span>यो पाना कसले देख्ने?</span><small id="cmpAudCount"></small></div>
+          <div class="cmp-aud-list" id="cmpAudList"></div>
         </div>
         <p id="editorContextNote" class="cmp-sr">समयको अनुभूति · यस पानासँग सुरक्षित गरिएको मिति, पञ्चाङ्ग, स्थान र मौसम</p>
         <div id="editorContextStamp" class="context-stamp editor-context-stamp cmp-context" aria-label="यस पानाको समय, पञ्चाङ्ग, स्थान र मौसम"></div>
@@ -480,9 +515,11 @@
   <script src="auth.js"></script>
   <script src="extras.js"></script>
   <script src="patro.js"></script>
+  <script src="sky.js"></script>
   <script src="app.js"></script>
   <script src="composer.js"></script>
   <script src="friends.js"></script>
   <script src="profile.js"></script>
+  <script src="backup.js"></script>
 </body>
 </html>
