@@ -1,0 +1,290 @@
+/* Mero Diary · नेपाली पात्रो (Hamro Patro style)
+   - Bikram Sambat month lengths 2070–2099 (table), anchored at 1 Baisakh 2083 = 14 April 2026.
+     2078–2099 cross-checked against Hamro Patro / rat32 (e.g. 1 Mangsir 2082 = 17 Nov 2025, 1 Mangsir 2083 = 17 Nov 2026).
+   - Tithi, festivals and vrat from the offline panchang engine (udaya tithi at sunrise).
+   Loads after panchang.js and extras.js, before app.js. */
+(function () {
+  "use strict";
+  const P = window.KabijwePanchang;
+  const BS = {
+    2070: [31,31,31,32,31,31,30,29,30,29,30,30], 2071: [31,31,32,31,31,31,30,29,30,29,30,30],
+    2072: [31,32,31,32,31,30,30,29,30,29,30,30], 2073: [31,32,31,32,31,30,30,30,29,29,30,31],
+    2074: [31,31,31,32,31,31,30,29,30,29,30,30], 2075: [31,31,32,31,31,31,30,29,30,29,30,30],
+    2076: [31,32,31,32,31,30,30,30,29,29,30,30], 2077: [31,32,31,32,31,30,30,30,29,30,29,31],
+    2078: [31,31,31,32,31,31,30,29,30,29,30,30], 2079: [31,31,32,31,31,31,30,29,30,29,30,30],
+    2080: [31,32,31,32,31,30,30,30,29,29,30,30], 2081: [31,32,31,32,31,30,30,30,29,30,29,31],
+    2082: [31,31,32,31,31,31,30,29,30,29,30,30], 2083: [31,31,32,31,31,31,30,29,30,29,30,30],
+    2084: [31,31,32,31,31,30,30,30,29,30,30,30], 2085: [31,32,31,32,30,31,30,30,29,30,30,30],
+    2086: [30,32,31,32,31,30,30,30,29,30,30,30], 2087: [31,31,32,31,31,31,30,30,29,30,30,30],
+    2088: [30,31,32,32,30,31,30,30,29,30,30,30], 2089: [30,32,31,32,31,30,30,30,29,30,30,30],
+    2090: [30,32,31,32,31,30,30,30,29,30,30,30], 2091: [31,31,32,31,31,31,30,30,29,30,30,30],
+    2092: [30,31,32,32,31,30,30,30,29,30,30,30], 2093: [30,32,31,32,31,30,30,30,29,30,30,30],
+    2094: [31,31,32,31,31,30,30,30,29,30,30,30], 2095: [31,31,32,31,31,31,30,29,30,30,30,30],
+    2096: [30,31,32,32,31,30,30,29,30,29,30,30], 2097: [31,32,31,32,31,30,30,30,29,30,30,30],
+    2098: [31,31,32,31,31,31,29,30,29,30,29,31], 2099: [31,31,32,31,31,31,30,29,29,30,30,30]
+  };
+  const MIN_Y = 2070, MAX_Y = 2099, ANCHOR_Y = 2083, ANCHOR_UTC = Date.UTC(2026, 3, 14), DAY = 864e5;
+  const MONTHS = ["वैशाख","जेठ","असार","साउन","भदौ","असोज","कात्तिक","मंसिर","पुस","माघ","फागुन","चैत"];
+  const WEEK = ["आइतबार","सोमबार","मङ्गलबार","बुधबार","बिहीबार","शुक्रबार","शनिबार"];
+  const AD_MON = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+  const np = n => String(n).replace(/\d/g, d => "०१२३४५६७८९"[d]);
+  const esc = (s = "") => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const yearLen = y => BS[y].reduce((a, b) => a + b, 0);
+
+  // day number (UTC midnight ms) of 1 Baisakh of year y
+  const yearStart = {};
+  (function build() {
+    yearStart[ANCHOR_Y] = ANCHOR_UTC;
+    for (let y = ANCHOR_Y + 1; y <= MAX_Y + 1; y++) yearStart[y] = yearStart[y - 1] + yearLen(y - 1) * DAY;
+    for (let y = ANCHOR_Y - 1; y >= MIN_Y; y--) yearStart[y] = yearStart[y + 1] - yearLen(y) * DAY;
+  })();
+
+  function bsToAd(y, m, d) {                     // → UTC-midnight ms, or null
+    if (!BS[y] || m < 1 || m > 12 || d < 1 || d > BS[y][m - 1]) return null;
+    let ms = yearStart[y];
+    for (let i = 0; i < m - 1; i++) ms += BS[y][i] * DAY;
+    return ms + (d - 1) * DAY;
+  }
+  function adToBs(utcMs) {                       // utcMs: any time on that civil day (UTC midnight preferred)
+    const day = Math.floor(utcMs / DAY) * DAY;
+    if (day < yearStart[MIN_Y] || day >= yearStart[MAX_Y + 1]) return null;
+    let y = MIN_Y; while (day >= yearStart[y + 1]) y++;
+    let rest = Math.round((day - yearStart[y]) / DAY), m = 0;
+    while (rest >= BS[y][m]) { rest -= BS[y][m]; m++; }
+    return { year: y, month: m + 1, day: rest + 1, monthName: MONTHS[m] };
+  }
+  const todayUtc = () => { const p = P.nptDateParts(Date.now()); return Date.UTC(p.y, p.m - 1, p.d); };
+
+  // The panchang engine's sankranti-based estimate can be ±1 day; use the table wherever it covers.
+  if (P && P.bsEstimate) {
+    const orig = P.bsEstimate;
+    P.bsEstimate = function (ms, cut) {
+      const p = P.nptDateParts(ms), r = adToBs(Date.UTC(p.y, p.m - 1, p.d));
+      return r ? { year: r.year, month: r.month, day: r.day, monthName: r.monthName, estimated: false } : orig(ms, cut);
+    };
+  }
+
+  /* ---------- festivals, holidays and national days ---------- */
+  const BS_FIXED = {                              // "month-day" in BS
+    "1-1": ["नयाँ वर्ष", true], "1-11": ["लोकतन्त्र दिवस", false], "2-15": ["गणतन्त्र दिवस", true],
+    "3-15": ["राष्ट्रिय धान दिवस / दही चिउरा खाने दिन", false], "3-29": ["भानु जयन्ती", false],
+    "4-1": ["साउने सङ्क्रान्ति", false], "4-15": ["खीर खाने दिन", false], "6-3": ["संविधान दिवस", true],
+    "9-27": ["पृथ्वी जयन्ती · राष्ट्रिय एकता दिवस", true], "10-1": ["माघे सङ्क्रान्ति", true], "10-16": ["शहीद दिवस", false],
+    "11-7": ["प्रजातन्त्र दिवस", true]
+  };
+  const AD_FIXED = {                              // "MM-DD"
+    "01-01": ["अङ्ग्रेजी नयाँ वर्ष", false], "02-14": ["भ्यालेन्टाइन डे", false], "03-08": ["अन्तर्राष्ट्रिय नारी दिवस", true],
+    "05-01": ["अन्तर्राष्ट्रिय मजदुर दिवस", true], "06-05": ["विश्व वातावरण दिवस", false], "06-21": ["अन्तर्राष्ट्रिय योग दिवस", false],
+    "10-24": ["संयुक्त राष्ट्रसंघ दिवस", false], "12-25": ["क्रिसमस", true]
+  };
+  const LUNAR = [                                 // [amanta month, tithi 1–30, name, public holiday?]
+    ["चैत्र", 8, "चैते दसैँ", true], ["चैत्र", 9, "रामनवमी", true], ["चैत्र", 30, "मातातीर्थ औँसी · आमाको मुख हेर्ने दिन", false],
+    ["वैशाख", 3, "अक्षय तृतीया", false], ["वैशाख", 9, "जानकी नवमी", false], ["वैशाख", 15, "बुद्ध जयन्ती", true],
+    ["ज्येष्ठ", 10, "गङ्गा दशहरा", false], ["आषाढ", 11, "हरिशयनी एकादशी", false], ["आषाढ", 15, "गुरु पूर्णिमा", false],
+    ["श्रावण", 5, "नागपञ्चमी", false], ["श्रावण", 15, "जनै पूर्णिमा · रक्षाबन्धन", true], ["श्रावण", 16, "गाईजात्रा", false],
+    ["श्रावण", 23, "श्रीकृष्ण जन्माष्टमी", true], ["श्रावण", 30, "कुशे औँसी · बुबाको मुख हेर्ने दिन", false],
+    ["भाद्रपद", 2, "दर खाने दिन", false], ["भाद्रपद", 3, "हरितालिका तीज", true], ["भाद्रपद", 5, "ऋषि पञ्चमी", false],
+    ["भाद्रपद", 14, "इन्द्रजात्रा", false], ["भाद्रपद", 16, "सोह्र श्राद्ध आरम्भ", false],
+    ["आश्विन", 1, "घटस्थापना", true], ["आश्विन", 7, "फूलपाती", true], ["आश्विन", 8, "महाअष्टमी", true], ["आश्विन", 9, "महानवमी", true],
+    ["आश्विन", 10, "विजया दशमी", true], ["आश्विन", 11, "पापाङ्कुशा एकादशी", true], ["आश्विन", 15, "कोजाग्रत पूर्णिमा", false],
+    ["आश्विन", 28, "काग तिहार", false], ["आश्विन", 29, "कुकुर तिहार · नरक चतुर्दशी", true], ["आश्विन", 30, "लक्ष्मी पूजा", true],
+    ["कार्तिक", 1, "गोवर्धन पूजा · म्हः पूजा", true], ["कार्तिक", 2, "भाइटीका", true], ["कार्तिक", 6, "छठ पर्व", true],
+    ["कार्तिक", 11, "हरिबोधिनी एकादशी", false], ["कार्तिक", 15, "कार्तिक पूर्णिमा", false], ["कार्तिक", 29, "बाला चतुर्दशी", false],
+    ["मार्गशीर्ष", 5, "विवाह पञ्चमी", false], ["मार्गशीर्ष", 15, "उधौली पर्व · योमरी पुन्ही", true],
+    ["पौष", 15, "पुस पूर्णिमा", false], ["माघ", 1, "सोनाम ल्होसार", true], ["माघ", 5, "श्रीपञ्चमी · सरस्वती पूजा", false],
+    ["माघ", 15, "माघी पूर्णिमा", false], ["माघ", 29, "महाशिवरात्रि", true], ["फाल्गुन", 1, "ग्याल्पो ल्होसार", true],
+    ["फाल्गुन", 15, "फागु पूर्णिमा · होली", true], ["फाल्गुन", 29, "घोडेजात्रा", false]
+  ];
+  const VRAT = { 4: "विनायक चतुर्थी", 8: "अष्टमी व्रत", 11: "एकादशी व्रत", 13: "प्रदोष व्रत", 15: "पूर्णिमा व्रत", 19: "सङ्कष्टी चतुर्थी", 26: "एकादशी व्रत", 28: "प्रदोष व्रत", 29: "मासिक शिवरात्रि", 30: "औँसी" };
+  const SANK = ["मेष","वृष","मिथुन","कर्कट","सिंह","कन्या","तुला","वृश्चिक","धनु","मकर","कुम्भ","मीन"];
+
+  const loc = () => { try { const f = JSON.parse(localStorage.getItem("kabijwe.location.fix") || "null"); if (f && isFinite(f.lat)) return [f.lat, f.lon]; } catch {} return [27.7172, 85.324]; };
+
+  const dayCache = new Map(), srCache = new Map();
+  function sunriseOf(utcDay) {
+    if (srCache.has(utcDay)) return srCache.get(utcDay);
+    const g = new Date(utcDay), [lat, lon] = loc();
+    let r;
+    try { const t = P.sunTimes(g.getUTCFullYear(), g.getUTCMonth() + 1, g.getUTCDate(), lat, lon); r = { sr: t.sunriseMs, ss: t.sunsetMs }; }
+    catch { r = { sr: utcDay + 75 * 60e3, ss: null }; }
+    r.tithi = P.panchang(r.sr).tithi.number;
+    srCache.set(utcDay, r);
+    return r;
+  }
+  function dayInfo(utcDay) {                      // utcDay = UTC midnight ms of the civil date
+    if (dayCache.has(utcDay)) return dayCache.get(utcDay);
+    const g = new Date(utcDay), bs = adToBs(utcDay);
+    const { sr, ss } = sunriseOf(utcDay);
+    const pc = P.panchang(sr), t = pc.tithi, lm = P.lunarMonth(sr, t.shukla);
+    const prevT = sunriseOf(utcDay - DAY).tithi, nextT = sunriseOf(utcDay + DAY).tithi;
+    // tithis observed today: the sunrise tithi (unless it already ruled yesterday's sunrise) plus any
+    // tithi that starts and ends before tomorrow's sunrise (क्षय तिथि), so no festival is skipped
+    const observed = [];
+    if (t.number !== prevT) observed.push(t.number);
+    if (nextT !== t.number) for (let n = t.number % 30 + 1; n !== nextT && observed.length < 3; n = n % 30 + 1) observed.push(n);
+    const items = [];
+    if (bs) {
+      const f = BS_FIXED[bs.month + "-" + bs.day]; if (f) items.push({ name: f[0], holiday: f[1], kind: "nat" });
+      if (bs.day === 1 && !items.some(i => /सङ्क्रान्ति/.test(i.name))) items.push({ name: SANK[bs.month - 1] + " सङ्क्रान्ति", holiday: false, kind: "sank" });
+    }
+    const af = AD_FIXED[String(g.getUTCMonth() + 1).padStart(2, "0") + "-" + String(g.getUTCDate()).padStart(2, "0")];
+    if (af) items.push({ name: af[0], holiday: af[1], kind: "intl" });
+    if (!lm.isAdhika) LUNAR.forEach(([mo, n, name, hol]) => { if (mo === lm.amanta && observed.includes(n)) items.push({ name, holiday: hol, kind: "fest" }); });
+    const vr = observed.map(n => VRAT[n]).find(Boolean);
+    if (vr && !items.some(i => i.kind === "fest")) items.push({ name: vr, holiday: false, kind: "vrat" });
+    const tEnd = t.endMs, nextName = P.panchang(tEnd + 60e3).tithi.name;
+    const info = {
+      utcDay, bs, ad: g, weekday: g.getUTCDay(), tithi: t.name, tithiEnd: tEnd, nextTithi: nextName, tithiNo: t.number, paksha: t.paksha,
+      nakshatra: pc.nakshatra?.name || "", yoga: pc.yoga?.name || "", karana: pc.karana?.name || "",
+      moonRashi: pc.moonRashi?.name || "", sunrise: sr, sunset: ss, lunar: lm,
+      items, holiday: g.getUTCDay() === 6 || items.some(i => i.holiday)
+    };
+    dayCache.set(utcDay, info);
+    return info;
+  }
+
+  /* ---------- UI ---------- */
+  let view = null, events = [];
+  const $ = s => document.querySelector(s);
+  const hm = ms => {
+    if (!ms) return "—";
+    const p = P.nptDateParts(ms), h = p.hh, part = h < 4 ? "राति" : h < 12 ? "बिहान" : h < 16 ? "दिउँसो" : h < 19 ? "बेलुका" : "राति";
+    return `${part} ${np((h % 12) || 12)}:${np(String(p.mm).padStart(2, "0"))}`;
+  };
+  const dayTag = (ms, u) => { const p = P.nptDateParts(ms), d = Math.round((Date.UTC(p.y, p.m - 1, p.d) - u) / DAY); return d === 1 ? "भोलि " : d === -1 ? "हिजो " : ""; };
+  const isoOf = utcDay => new Date(utcDay).toISOString().slice(0, 10);
+
+  function ensureShell() {
+    const panel = document.querySelector("#page-calendar .calendar-panel");
+    if (!panel || panel.dataset.patro) return panel;
+    panel.dataset.patro = "1";
+    panel.classList.add("patro-panel");
+    panel.innerHTML = `
+      <div class="patro-head">
+        <button class="icon-btn" type="button" id="ptPrev" aria-label="अघिल्लो महिना">‹</button>
+        <button type="button" class="patro-title" id="ptTitle"><b id="ptMonth"></b><small id="ptAd"></small></button>
+        <button class="icon-btn" type="button" id="ptNext" aria-label="अर्को महिना">›</button>
+      </div>
+      <div class="patro-jump" id="ptJump" hidden>
+        <select id="ptYear"></select><select id="ptMon">${MONTHS.map((m, i) => `<option value="${i + 1}">${m}</option>`).join("")}</select>
+        <button class="btn secondary" type="button" id="ptGo">जानुहोस्</button>
+      </div>
+      <div class="patro-today-row"><span id="ptTodayText"></span><button class="small-btn" type="button" id="ptToday">आज</button></div>
+      <div class="patro-week">${["आइत","सोम","मङ्गल","बुध","बिही","शुक्र","शनि"].map((w, i) => `<span class="${i === 6 ? "sat" : ""}">${w}</span>`).join("")}</div>
+      <div class="patro-grid" id="ptGrid"></div>
+      <div class="patro-legend"><span><i class="dot hol"></i>बिदा</span><span><i class="dot fest"></i>पर्व</span><span><i class="dot mine"></i>मेरो दिन</span><span class="muted">तिथि सूर्योदयअनुसार हिसाब गरिएको हो। सूर्योदयको लगत्तै तिथि फेरिने दिन आधिकारिक पात्रोभन्दा एक दिन फरक पर्न सक्छ।</span></div>
+      <div class="patro-list" id="ptList"></div>
+      <details class="patro-conv"><summary>मिति रूपान्तरण · वि.सं. ↔ ई.सं.</summary>
+        <div class="patro-conv-row"><label>वि.सं.<span><select id="cvBy"></select><select id="cvBm">${MONTHS.map((m, i) => `<option value="${i + 1}">${m}</option>`).join("")}</select><input id="cvBd" type="number" min="1" max="32" value="1"></span></label><button class="btn secondary" type="button" id="cvToAd">ई.सं. मा</button></div>
+        <div class="patro-conv-row"><label>ई.सं.<input id="cvAd" type="date"></label><button class="btn secondary" type="button" id="cvToBs">वि.सं. मा</button></div>
+        <p class="patro-conv-out" id="cvOut"></p>
+      </details>
+      <div class="patro-upcoming"><h3>आउँदा दिनहरू</h3><div id="ptUpcoming"></div></div>`;
+    const years = Object.keys(BS).map(y => `<option value="${y}">${np(y)}</option>`).join("");
+    $("#ptYear").innerHTML = years; $("#cvBy").innerHTML = years;
+    $("#ptPrev").onclick = () => shift(-1); $("#ptNext").onclick = () => shift(1);
+    $("#ptToday").onclick = () => { view = null; render(); };
+    $("#ptTitle").onclick = () => { const j = $("#ptJump"); j.hidden = !j.hidden; $("#ptYear").value = view.y; $("#ptMon").value = view.m; };
+    $("#ptGo").onclick = () => { view = { y: +$("#ptYear").value, m: +$("#ptMon").value }; $("#ptJump").hidden = true; render(); };
+    $("#cvToAd").onclick = () => {
+      const ms = bsToAd(+$("#cvBy").value, +$("#cvBm").value, +$("#cvBd").value);
+      $("#cvOut").textContent = ms == null ? "यो मिति त्यस महिनामा छैन।" : `${np($("#cvBd").value)} ${MONTHS[$("#cvBm").value - 1]} ${np($("#cvBy").value)} = ${new Date(ms).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })} · ${WEEK[new Date(ms).getUTCDay()]}`;
+    };
+    $("#cvToBs").onclick = () => {
+      const v = $("#cvAd").value; if (!v) return;
+      const r = adToBs(Date.parse(v + "T00:00:00Z"));
+      $("#cvOut").textContent = r ? `${v} = ${np(r.day)} ${r.monthName} ${np(r.year)} · ${WEEK[new Date(v + "T00:00:00Z").getUTCDay()]}` : "वि.सं. २०७०–२०९९ भित्रको मिति मात्र।";
+    };
+    // swipe left/right on the grid to change month
+    let sx = null;
+    $("#ptGrid").addEventListener("touchstart", e => { sx = e.touches[0].clientX; }, { passive: true });
+    $("#ptGrid").addEventListener("touchend", e => { if (sx == null) return; const dx = e.changedTouches[0].clientX - sx; sx = null; if (Math.abs(dx) > 70) shift(dx < 0 ? 1 : -1); });
+    return panel;
+  }
+
+  function shift(n) {
+    let { y, m } = view; m += n;
+    if (m < 1) { m = 12; y--; } if (m > 12) { m = 1; y++; }
+    if (!BS[y]) return;
+    view = { y, m }; render();
+  }
+
+  function render(evts) {
+    if (Array.isArray(evts)) events = evts;
+    const panel = ensureShell(); if (!panel) return;
+    const today = todayUtc(), tb = adToBs(today);
+    if (!view) view = tb ? { y: tb.year, m: tb.month } : { y: ANCHOR_Y, m: 1 };
+    const { y, m } = view, first = bsToAd(y, m, 1), len = BS[y][m - 1], last = first + (len - 1) * DAY;
+    const a = new Date(first), b = new Date(last);
+    $("#ptMonth").textContent = `${MONTHS[m - 1]} ${np(y)}`;
+    $("#ptAd").textContent = a.getUTCMonth() === b.getUTCMonth() ? `${AD_MON[a.getUTCMonth()]} ${a.getUTCFullYear()}` : `${AD_MON[a.getUTCMonth()]}/${AD_MON[b.getUTCMonth()]} ${b.getUTCFullYear()}`;
+    if (tb) { const ti = dayInfo(today); $("#ptTodayText").textContent = `आज: ${np(tb.day)} ${tb.monthName} ${np(tb.year)}, ${WEEK[ti.weekday]} · ${ti.tithi}`; }
+    let html = "";
+    for (let i = 0; i < a.getUTCDay(); i++) html += `<span class="pt-blank"></span>`;
+    const monthItems = [];
+    for (let d = 1; d <= len; d++) {
+      const u = first + (d - 1) * DAY, info = dayInfo(u), iso = isoOf(u);
+      const mine = events.filter(e => e.date === iso);
+      const label = mine[0]?.title || info.items[0]?.name || "";
+      info.items.forEach(it => monthItems.push({ d, info, it }));
+      mine.forEach(e => monthItems.push({ d, info, it: { name: e.title, mine: true } }));
+      html += `<button type="button" class="pt-day${info.holiday ? " hol" : ""}${u === today ? " today" : ""}${info.items.some(i => i.kind === "fest" || i.kind === "nat") ? " fest" : ""}${mine.length ? " mine" : ""}" data-ptday="${u}">
+        <span class="pt-tithi">${esc(info.tithi)}</span><b>${np(d)}</b><span class="pt-ad">${info.ad.getUTCDate()}</span>
+        <span class="pt-ev">${esc(label)}</span></button>`;
+    }
+    $("#ptGrid").innerHTML = html;
+    $("#ptGrid").querySelectorAll("[data-ptday]").forEach(btn => btn.onclick = () => openDay(+btn.dataset.ptday));
+    $("#ptList").innerHTML = monthItems.filter(x => x.it.kind !== "vrat").length
+      ? `<h3>${MONTHS[m - 1]} ${np(y)} का पर्व, बिदा र दिनहरू</h3>` + monthItems.filter(x => x.it.kind !== "vrat").map(({ d, info, it }) =>
+        `<button type="button" class="pt-li${it.holiday || (info.weekday === 6 && false) ? " hol" : ""}${it.mine ? " mine" : ""}" data-ptday="${info.utcDay}"><span class="pt-li-d"><b>${np(d)}</b><small>${WEEK[info.weekday].replace("बार", "")}</small></span><span>${esc(it.name)}${it.holiday ? ` <em>बिदा</em>` : ""}</span></button>`).join("")
+      : "";
+    $("#ptList").querySelectorAll("[data-ptday]").forEach(btn => btn.onclick = () => openDay(+btn.dataset.ptday));
+    renderUpcoming(today);
+  }
+
+  function renderUpcoming(today) {
+    const out = [];
+    for (let k = 0; k < 45 && out.length < 8; k++) {
+      const info = dayInfo(today + k * DAY);
+      info.items.filter(i => i.kind !== "vrat").forEach(it => out.push({ k, info, it }));
+      events.filter(e => e.date === isoOf(info.utcDay)).forEach(e => out.push({ k, info, it: { name: e.title, mine: true } }));
+    }
+    $("#ptUpcoming").innerHTML = out.slice(0, 8).map(({ k, info, it }) =>
+      `<button type="button" class="pt-li${it.holiday ? " hol" : ""}${it.mine ? " mine" : ""}" data-ptday="${info.utcDay}"><span class="pt-li-d"><b>${np(info.bs?.day ?? "")}</b><small>${info.bs?.monthName ?? ""}</small></span><span>${esc(it.name)}<small class="muted"> · ${k === 0 ? "आज" : k === 1 ? "भोलि" : np(k) + " दिन पछि"}</small></span></button>`).join("") || `<p class="muted small">आउँदा ४५ दिनमा केही छैन।</p>`;
+    $("#ptUpcoming").querySelectorAll("[data-ptday]").forEach(btn => btn.onclick = () => openDay(+btn.dataset.ptday));
+  }
+
+  function openDay(u) {
+    const info = dayInfo(u), iso = isoOf(u), mine = events.filter(e => e.date === iso);
+    let dlg = $("#ptDayDialog");
+    if (!dlg) { dlg = document.createElement("dialog"); dlg.id = "ptDayDialog"; dlg.className = "pt-dialog"; document.body.appendChild(dlg); }
+    const bs = info.bs;
+    dlg.innerHTML = `<div class="pt-dlg-head${info.holiday ? " hol" : ""}">
+        <div><b>${np(bs.day)}</b><span>${bs.monthName} ${np(bs.year)}<small>${WEEK[info.weekday]} · ${info.ad.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })}</small></span></div>
+        <button class="icon-btn" type="button" data-close aria-label="बन्द">×</button></div>
+      <div class="pt-dlg-body">
+        ${info.items.length || mine.length ? `<ul class="pt-items">${info.items.map(i => `<li class="${i.holiday ? "hol" : ""}">${esc(i.name)}${i.holiday ? " <em>बिदा</em>" : ""}</li>`).join("")}${mine.map(e => `<li class="mine">★ ${esc(e.title)}${e.note ? `<small>${esc(e.note)}</small>` : ""}</li>`).join("")}</ul>` : ""}
+        <div class="pt-grid2">
+          <div class="wide"><small>तिथि</small><b>${esc(info.lunar.purnimanta || "")} ${esc((info.paksha || "").replace(" पक्ष", ""))} ${esc(info.tithi)}</b><small>${dayTag(info.tithiEnd, info.utcDay)}${hm(info.tithiEnd)} सम्म, त्यसपछि ${esc(info.nextTithi)}</small></div>
+          <div><small>चान्द्र मास (अमान्त)</small><b>${esc(info.lunar.amanta || "")}${info.lunar.isAdhika ? " (अधिक)" : ""}</b></div>
+          <div><small>नक्षत्र</small><b>${esc(info.nakshatra)}</b></div>
+          <div><small>योग</small><b>${esc(info.yoga)}</b></div>
+          <div><small>करण</small><b>${esc(info.karana)}</b></div>
+          <div><small>चन्द्र राशि</small><b>${esc(info.moonRashi || "—")}</b></div>
+          <div><small>सूर्योदय</small><b>${hm(info.sunrise)}</b></div>
+          <div><small>सूर्यास्त</small><b>${hm(info.sunset)}</b></div>
+        </div>
+        <div class="button-row"><button class="btn primary" type="button" id="ptAddEv">＋ यो दिनमा मेरो दिन थप्नुहोस्</button></div>
+      </div>`;
+    dlg.querySelector("[data-close]").onclick = () => dlg.close();
+    dlg.onclick = e => { if (e.target === dlg) dlg.close(); };
+    dlg.querySelector("#ptAddEv").onclick = () => {
+      dlg.close();
+      const f = $("#eventForm"), d = $("#eventDialog");
+      if (f && d) { f.reset(); $("#eventDate").value = iso; d.showModal(); }
+    };
+    dlg.showModal();
+  }
+
+  window.MeroPatro = { render, bsToAd, adToBs, dayInfo, BS, MONTHS, openDay };
+})();
