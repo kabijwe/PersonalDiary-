@@ -4961,3 +4961,24 @@ body:not(.dark) .context-simple span{background:#f3f3f3;border-color:#e2e2e2;col
 .st-toggle input:focus-visible+.st-switch{outline:2px solid #C40014;outline-offset:2px}
 .st-time{min-height:38px;border-radius:10px;padding:0 8px}
 .st-color input.st-time{width:auto!important;flex:none!important;min-width:120px}
+
+/* ===== आजको मन v4 — सादा, इमोजी बिना ===== */
+#editorDialog .cmp-mind{background:#0b0b0b!important;border-color:#1f1f1f!important}
+#editorDialog .cmp-mind-block{padding:12px 14px!important;gap:10px!important}
+#editorDialog .cmp-mind .cmp-label{font-size:11.5px!important;letter-spacing:.08em!important;color:#7d7d7d!important}
+#editorDialog .cmp-moods{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:6px!important}
+#editorDialog .cmp-mood{min-height:36px!important;height:36px!important;padding:0 6px!important;border-radius:999px!important;font-size:13.5px!important;font-weight:500!important;background:transparent!important;border:1px solid #2a2a2a!important;color:#cfcfcf!important;flex-direction:row!important;box-shadow:none!important}
+#editorDialog .cmp-mood.is-on{background:#C40014!important;border-color:#C40014!important;color:#fff!important;font-weight:600!important;box-shadow:none!important}
+#editorDialog .cmp-scale,#editorDialog .cmp-sleep{grid-template-columns:52px 1fr 64px!important;gap:12px!important;min-height:30px}
+#editorDialog .cmp-sleep{grid-template-columns:52px 1fr!important}
+#editorDialog .cmp-scale-name{font-size:13.5px!important;color:#e9e9e9!important}
+#editorDialog .cmp-seg{display:flex!important;gap:10px!important;justify-content:flex-start;align-items:center}
+#editorDialog .cmp-seg button{flex:none;width:18px!important;height:18px!important;border-radius:50%!important;border:1.5px solid #3a3a3a!important;background:transparent!important;opacity:1!important}
+#editorDialog .cmp-seg button::before{inset:-9px -5px!important}
+#editorDialog .cmp-scale .cmp-seg button.is-fill{background:#C40014!important;border-color:#C40014!important;opacity:1!important}
+#editorDialog .cmp-scale.is-stress .cmp-seg button.is-fill{background:#d9822b!important;border-color:#d9822b!important}
+#editorDialog .cmp-scale .cmp-seg button.is-on{transform:scale(1.18)}
+#editorDialog .cmp-scale-word{font-size:12px!important;font-weight:500!important;color:#a9a9a9!important}
+#editorDialog .cmp-step{justify-content:flex-start!important;gap:8px!important}
+#editorDialog .cmp-step-btn{width:28px!important;height:28px!important;font-size:16px!important;border-color:#333!important;background:transparent!important}
+#editorDialog #cmpSleepOut{min-width:70px!important;font-size:13px!important;font-weight:600!important}
