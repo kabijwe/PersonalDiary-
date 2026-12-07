@@ -42,8 +42,7 @@
       const off = c.hidden.includes(el.dataset.page) && !c.bottom.includes(el.dataset.page);
       el.classList.toggle("nav-user-hidden", off);
     });
-    // a group with nothing left in it is hidden too
-    document.querySelectorAll("#sidebar .side-group").forEach(g => g.classList.toggle("nav-user-hidden", ![...g.querySelectorAll(".nav-item")].some(el => !el.classList.contains("nav-user-hidden"))));
+    window.MeroSide?.refresh?.();
   }
 
   function renderSettings(c) {
