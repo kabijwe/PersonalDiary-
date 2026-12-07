@@ -1449,7 +1449,7 @@ const stripEnd=v=>v==null?"":String(v).replace(/^\s*समाप्ति\s*[:·
   window.setInterval(renderReminders,60000);
   document.addEventListener("visibilitychange",()=>{if(!document.hidden){checkDueReminders();renderReminders()}});
 
-  window.MeroApp={state,persist,toast,openDaySheet:e=>openDaySheet(e),openPostView:e=>openPostView(e),renderAll:()=>renderAll(),renderLocationHistory,
+  window.MeroApp={state,persist,toast,showPage:n=>showPage(n),openDaySheet:e=>openDaySheet(e),openPostView:e=>openPostView(e),renderAll:()=>renderAll(),renderLocationHistory,
     addReminder:({title,dueAt,repeat="none",category="other",note=""})=>{let ctx=null;try{ctx=getContextSnapshot()}catch{}state.reminders.push({id:uid(),title,dueAt,repeat,category,note,createdAt:new Date().toISOString(),context:ctx,fired:false,dismissed:false,done:false});persist();renderReminders();checkDueReminders();toast("रिमाइन्डर राखियो · "+remWhen(new Date(dueAt).getTime()))}};
   window.setInterval(updateSolarPosition,1000);
   updateLetter();renderAll();

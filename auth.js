@@ -120,18 +120,28 @@
       <button class="auth-link" type="button" id="li-forgot">पासवर्ड बिर्सनुभयो?</button>
     </form>`);
     const bioBtn = b.querySelector("#li-bio");
-    if (bioBtn) { bioBtn.onclick = () => bioUnlock().catch(() => err("औँठाछापले खोल्न सकिएन। पासवर्ड प्रयोग गर्नुहोस्।")); setTimeout(() => bioUnlock().catch(() => {}), 350); }
+    if (bioBtn) { bioBtn.onclick = () => bioUnlock().then(reportFails).catch(() => err("औँठाछापले खोल्न सकिएन। पासवर्ड प्रयोग गर्नुहोस्।")); setTimeout(() => bioUnlock().catch(() => {}), 350); }
     b.querySelector("form").onsubmit = async e => {
       e.preventDefault(); err("");
       if (Date.now() < waitUntil) return err(`धेरै पटक गलत भयो। ${Math.ceil((waitUntil - Date.now()) / 1000)} सेकेन्डपछि फेरि प्रयास गर्नुहोस्।`);
       const btn = b.querySelector(".auth-btn"); btn.disabled = true;
       try {
-        if (await hash(b.querySelector("#li-pass").value, a.salt) === a.hash) { fails = 0; unlock(); return; }
+        if (await hash(b.querySelector("#li-pass").value, a.salt) === a.hash) { fails = 0; unlock(); reportFails(); return; }
         fails++; if (fails >= 5) { waitUntil = Date.now() + 30000 * (fails - 4); }
+        try { const f = JSON.parse(localStorage.getItem("mero.auth.fails") || "[]"); f.push(Date.now()); localStorage.setItem("mero.auth.fails", JSON.stringify(f.slice(-50))); } catch {}
         err("पासवर्ड मिलेन।");
       } catch (x) { err(x.message); } finally { btn.disabled = false; }
     };
     b.querySelector("#li-forgot").onclick = showReset;
+  }
+
+  function reportFails() {
+    try {
+      const f = JSON.parse(localStorage.getItem("mero.auth.fails") || "[]"); localStorage.removeItem("mero.auth.fails");
+      if (!f.length) return;
+      const last = new Date(f[f.length - 1]).toLocaleString("ne-NP", { timeZone: "Asia/Kathmandu", dateStyle: "medium", timeStyle: "short" });
+      setTimeout(() => { const t = document.getElementById("toast"); if (t) { t.textContent = `सावधान: तपाईंले खोल्नुअघि ${String(f.length).replace(/\d/g, d => "०१२३४५६७८९"[d])} पटक गलत पासवर्ड हालिएको थियो (पछिल्लो: ${last})।`; t.classList.add("show"); setTimeout(() => t.classList.remove("show"), 6000); } }, 800);
+    } catch {}
   }
 
   function showReset() {

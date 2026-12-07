@@ -190,7 +190,7 @@
       <div class="patro-today-row"><span id="ptTodayText"></span><button class="small-btn" type="button" id="ptToday">आज</button></div>
       <div class="patro-week">${["आइत","सोम","मङ्गल","बुध","बिही","शुक्र","शनि"].map((w, i) => `<span class="${i === 6 ? "sat" : ""}">${w}</span>`).join("")}</div>
       <div class="patro-grid" id="ptGrid"></div>
-      <div class="patro-legend"><span><i class="dot hol"></i>बिदा</span><span><i class="dot fest"></i>पर्व</span><span><i class="dot mine"></i>मेरो दिन</span><span class="muted">तिथि सूर्योदयअनुसार हिसाब गरिएको हो। सूर्योदयको लगत्तै तिथि फेरिने दिन आधिकारिक पात्रोभन्दा एक दिन फरक पर्न सक्छ।</span></div>
+      <div class="patro-legend"><span><i class="dot hol"></i>बिदा</span><span><i class="dot fest"></i>पर्व</span><span><i class="dot mine"></i>मेरो दिन</span><label class="pt-vrat"><input type="checkbox" id="ptVrat"> व्रतको दिन सूचना</label><span class="muted">तिथि सूर्योदयअनुसार हिसाब गरिएको हो। सूर्योदयको लगत्तै तिथि फेरिने दिन आधिकारिक पात्रोभन्दा एक दिन फरक पर्न सक्छ।</span></div>
       <div class="patro-list" id="ptList"></div>
       <details class="patro-conv"><summary>मिति रूपान्तरण · वि.सं. ↔ ई.सं.</summary>
         <div class="patro-conv-row"><label>वि.सं.<span><select id="cvBy"></select><select id="cvBm">${MONTHS.map((m, i) => `<option value="${i + 1}">${m}</option>`).join("")}</select><input id="cvBd" type="number" min="1" max="32" value="1"></span></label><button class="btn secondary" type="button" id="cvToAd">ई.सं. मा</button></div>
@@ -198,6 +198,7 @@
         <p class="patro-conv-out" id="cvOut"></p>
       </details>
       <div class="patro-upcoming"><h3>आउँदा दिनहरू</h3><div id="ptUpcoming"></div></div>`;
+    const vr = panel.querySelector("#ptVrat"); if (vr) { vr.checked = localStorage.getItem("mero.vratNotify") === "1"; vr.onchange = () => { localStorage.setItem("mero.vratNotify", vr.checked ? "1" : "0"); window.MeroApp?.toast?.(vr.checked ? "व्रतका दिन बिहान सूचना आउनेछ।" : "व्रत सूचना बन्द।"); }; }
     const years = Object.keys(BS).map(y => `<option value="${y}">${np(y)}</option>`).join("");
     $("#ptYear").innerHTML = years; $("#cvBy").innerHTML = years;
     $("#ptPrev").onclick = () => { closePop(); shift(-1); }; $("#ptNext").onclick = () => { closePop(); shift(1); };
@@ -247,11 +248,11 @@
     const monthItems = [];
     for (let d = 1; d <= len; d++) {
       const u = first + (d - 1) * DAY, info = dayInfo(u), iso = isoOf(u);
-      const mine = events.filter(e => e.date === iso), hasRem = remindersOn(iso).length > 0;
+      const mine = events.filter(e => e.date === iso), hasRem = remindersOn(iso).length > 0, wrote = (window.MeroApp?.state?.entries || []).some(e => e.date === iso);
       const label = mine[0]?.title || info.items[0]?.name || "";
       info.items.forEach(it => monthItems.push({ d, info, it }));
       mine.forEach(e => monthItems.push({ d, info, it: { name: e.title, mine: true } }));
-      html += `<button type="button" class="pt-day${info.holiday ? " hol" : ""}${u === today ? " today" : ""}${info.items.some(i => i.kind === "fest" || i.kind === "nat") ? " fest" : ""}${mine.length ? " mine" : ""}${hasRem ? " rem" : ""}" data-ptday="${u}">
+      html += `<button type="button" class="pt-day${info.holiday ? " hol" : ""}${u === today ? " today" : ""}${info.items.some(i => i.kind === "fest" || i.kind === "nat") ? " fest" : ""}${mine.length ? " mine" : ""}${hasRem ? " rem" : ""}${wrote ? " wrote" : ""}" data-ptday="${u}">
         <span class="pt-tithi">${esc(info.tithi)}</span><b>${np(d)}</b><span class="pt-ad">${info.ad.getUTCDate()}</span>
         <span class="pt-ev">${esc(label)}</span></button>`;
     }
@@ -299,8 +300,40 @@
       else window.MeroApp?.toast?.("आज: " + body);
     } catch {}
   }
+  function notifyAhead() {
+    try {
+      const u = todayUtc(), key = "mero.patro.ahead", d = new Date(u).toISOString().slice(0, 10); if (localStorage.getItem(key) === d) return;
+      const h = Number(P.nptDateParts(Date.now()).hh); if (h < 7) return; localStorage.setItem(key, d);
+      const tm = dayInfo(u + DAY), hol = tm.items.filter(i => i.holiday || i.kind === "fest").map(i => i.name);
+      const msg = [];
+      if (hol.length) msg.push("भोलि: " + hol.join(", "));
+      if (localStorage.getItem("mero.vratNotify") === "1") { const t = dayInfo(u).items.filter(i => i.kind === "vrat" || /व्रत|एकादशी/.test(i.name)).map(i => i.name); if (t.length) msg.push("आज: " + t.join(", ")); }
+      if (!msg.length) return;
+      const body = msg.join(" · ");
+      if ("Notification" in window && Notification.permission === "granted" && navigator.serviceWorker) navigator.serviceWorker.getRegistration().then(r => r ? r.showNotification("पात्रो", { body, tag: "mero-ahead", icon: "icons/icon.svg" }) : window.MeroApp?.toast?.(body));
+      else window.MeroApp?.toast?.(body);
+    } catch {}
+  }
   setTimeout(notifyTithiToday, 6000); setInterval(notifyTithiToday, 3600e3);
+  setTimeout(notifyAhead, 9000); setInterval(notifyAhead, 3600e3);
 
+  const FEST_INFO = {
+    "घटस्थापना": "दसैँको पहिलो दिन; जमरा राखिन्छ र नवदुर्गाको पूजा सुरु हुन्छ।", "फूलपाती": "दसैँको सातौँ दिन; फूलपाती भित्र्याइन्छ।",
+    "महाअष्टमी": "दुर्गाको विशेष पूजा गरिने दिन।", "महानवमी": "हतियार र सवारी साधनको पूजा गरिने दिन।",
+    "विजया दशमी": "ठूलाबडाबाट टीका, जमरा र आशीर्वाद थापिने दसैँको मुख्य दिन।", "लक्ष्मी पूजा": "धनकी देवी लक्ष्मीको पूजा; घर-घरमा दियो बालिन्छ।",
+    "भाइटीका": "दिदीबहिनीले दाजुभाइलाई सप्तरङ्गी टीका लगाई दीर्घायुको कामना गर्ने दिन।", "काग तिहार": "तिहारको पहिलो दिन; कागलाई खाना दिइन्छ।",
+    "कुकुर तिहार": "कुकुरलाई माला र टीका लगाई सम्मान गरिन्छ।", "गोवर्धन पूजा": "गाईगोरु र गोवर्धनको पूजा; नेवार समुदायमा म्हः पूजा गरिन्छ।",
+    "छठ पर्व": "सूर्य र छठी माताको पूजा; अस्ताउँदो र उदाउँदो सूर्यलाई अर्घ्य दिइन्छ।", "हरितालिका तीज": "महिलाहरूले व्रत बसी शिव-पार्वतीको पूजा गर्ने पर्व।",
+    "ऋषि पञ्चमी": "सप्तऋषिको पूजा र स्नान गरिने दिन।", "जनै पूर्णिमा": "जनै फेरिने, रक्षाबन्धन बाँधिने र क्वाँटी खाइने दिन।",
+    "श्रीकृष्ण जन्माष्टमी": "भगवान् कृष्णको जन्मोत्सव।", "गाईजात्रा": "दिवंगत परिवारजनको सम्झनामा गाईजात्रा निकालिने पर्व।",
+    "महाशिवरात्रि": "भगवान् शिवको रात्रि; पशुपतिमा ठूलो मेला लाग्छ।", "फागु पूर्णिमा": "रङ र अबिरको पर्व होली।",
+    "बुद्ध जयन्ती": "भगवान् बुद्धको जन्म, बुद्धत्व र महापरिनिर्वाणको दिन।", "माघे सङ्क्रान्ति": "घिउ, चाकु, तिल र तरुल खाइने; थारू समुदायको माघी।",
+    "नयाँ वर्ष": "वि.सं. नयाँ वर्षको पहिलो दिन।", "श्रीपञ्चमी": "विद्याकी देवी सरस्वतीको पूजा; बालबालिकाको अक्षरारम्भ।",
+    "मातातीर्थ औँसी": "आमाको मुख हेर्ने दिन।", "कुशे औँसी": "बुबाको मुख हेर्ने दिन।", "सोनाम ल्होसार": "तामाङ समुदायको नयाँ वर्ष।",
+    "ग्याल्पो ल्होसार": "शेर्पा समुदायको नयाँ वर्ष।", "उधौली पर्व": "किराँत समुदायको पर्व; प्रकृति र पुर्खाको पूजा।", "रामनवमी": "भगवान् रामको जन्मोत्सव।",
+    "चैते दसैँ": "चैत शुक्ल अष्टमीमा मनाइने दसैँ।", "इन्द्रजात्रा": "काठमाडौँमा इन्द्र र कुमारीको जात्रा।", "नागपञ्चमी": "ढोकामा नागको चित्र टाँसी पूजा गरिने दिन।"
+  };
+  const festInfo = name => { const k = Object.keys(FEST_INFO).find(k => name.includes(k)); return k ? FEST_INFO[k] : ""; };
   /* ---------- small popover on a date ---------- */
   let popEl = null;
   function closePop() { if (popEl) { popEl.remove(); popEl = null; document.removeEventListener("pointerdown", outside, true); window.removeEventListener("scroll", closePop, true); document.removeEventListener("keydown", escKey, true); } document.querySelectorAll(".pt-day.sel").forEach(x => x.classList.remove("sel")); }
@@ -312,7 +345,7 @@
     const info = dayInfo(u), iso = isoOf(u), mine = events.filter(e => e.date === iso), rems = remindersOn(iso), bs = info.bs;
     anchor?.classList.contains("pt-day") && anchor.classList.add("sel");
     const el = document.createElement("div"); el.className = "pt-pop" + (info.holiday ? " hol" : ""); el.dataset.u = u; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "मितिको छोटो विवरण");
-    const lines = info.items.filter(i => i.kind !== "vrat").slice(0, 4).map(i => `<li class="${i.holiday ? "hol" : i.kind === "mine" ? "mine" : ""}">${esc(i.name)}${i.holiday ? " · बिदा" : ""}${i.te && i.te !== "birth" ? ` <button type="button" class="pt-te-del" data-te-del="${esc(i.te)}" aria-label="हटाउनुहोस्">×</button>` : ""}</li>`).join("") +
+    const lines = info.items.filter(i => i.kind !== "vrat").slice(0, 4).map(i => `<li class="${i.holiday ? "hol" : i.kind === "mine" ? "mine" : ""}">${esc(i.name)}${i.holiday ? " · बिदा" : ""}${festInfo(i.name) ? `<small class="pt-fi">${esc(festInfo(i.name))}</small>` : ""}${i.te && i.te !== "birth" ? ` <button type="button" class="pt-te-del" data-te-del="${esc(i.te)}" aria-label="हटाउनुहोस्">×</button>` : ""}</li>`).join("") +
       mine.map(e => `<li class="mine">★ ${esc(e.title)}</li>`).join("") + rems.map(r => `<li class="rem">⏰ ${esc(r.title)} <small>${hm(new Date(r.dueAt).getTime())}</small></li>`).join("");
     el.innerHTML = `<div class="pt-pop-head"><b>${np(bs.day)} ${bs.monthName}</b><span>${WEEK[info.weekday]} · ${info.ad.getUTCDate()} ${AD_MON[info.ad.getUTCMonth()]}</span><button type="button" class="pt-pop-x" aria-label="बन्द">×</button></div>
       <p class="pt-pop-tithi">${esc(info.paksha ? info.paksha.replace(" पक्ष", "") + " " : "")}${esc(info.tithi)} · ${esc(info.nakshatra)}</p>
