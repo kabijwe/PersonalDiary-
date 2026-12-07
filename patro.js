@@ -144,7 +144,7 @@
   }
 
   /* ---------- UI ---------- */
-  let view = null, events = [];
+  let view = null, events = [], suppressTap = 0;
   const $ = s => document.querySelector(s);
   const hm = ms => {
     if (!ms) return "—";
@@ -182,7 +182,7 @@
       <div class="patro-upcoming"><h3>आउँदा दिनहरू</h3><div id="ptUpcoming"></div></div>`;
     const years = Object.keys(BS).map(y => `<option value="${y}">${np(y)}</option>`).join("");
     $("#ptYear").innerHTML = years; $("#cvBy").innerHTML = years;
-    $("#ptPrev").onclick = () => shift(-1); $("#ptNext").onclick = () => shift(1);
+    $("#ptPrev").onclick = () => { closePop(); shift(-1); }; $("#ptNext").onclick = () => { closePop(); shift(1); };
     $("#ptToday").onclick = () => { view = null; render(); };
     $("#ptTitle").onclick = () => { const j = $("#ptJump"); j.hidden = !j.hidden; $("#ptYear").value = view.y; $("#ptMon").value = view.m; };
     $("#ptGo").onclick = () => { view = { y: +$("#ptYear").value, m: +$("#ptMon").value }; $("#ptJump").hidden = true; render(); };
@@ -196,9 +196,14 @@
       $("#cvOut").textContent = r ? `${v} = ${np(r.day)} ${r.monthName} ${np(r.year)} · ${WEEK[new Date(v + "T00:00:00Z").getUTCDay()]}` : "वि.सं. २०७०–२०९९ भित्रको मिति मात्र।";
     };
     // swipe left/right on the grid to change month
-    let sx = null;
-    $("#ptGrid").addEventListener("touchstart", e => { sx = e.touches[0].clientX; }, { passive: true });
-    $("#ptGrid").addEventListener("touchend", e => { if (sx == null) return; const dx = e.changedTouches[0].clientX - sx; sx = null; if (Math.abs(dx) > 70) shift(dx < 0 ? 1 : -1); });
+    // deliberate swipe only: long, clearly horizontal and quick; a swipe never also counts as a tap
+    let sw = null;
+    $("#ptGrid").addEventListener("touchstart", e => { if (e.touches.length !== 1) { sw = null; return; } const t = e.touches[0]; sw = { x: t.clientX, y: t.clientY, t: Date.now() }; }, { passive: true });
+    $("#ptGrid").addEventListener("touchend", e => {
+      if (!sw) return; const t = e.changedTouches[0], dx = t.clientX - sw.x, dy = t.clientY - sw.y, dt = Date.now() - sw.t; sw = null;
+      if (Math.abs(dx) > 12 || Math.abs(dy) > 12) suppressTap = Date.now();
+      if (Math.abs(dx) > 110 && Math.abs(dx) > Math.abs(dy) * 2.2 && dt < 700) { closePop(); shift(dx < 0 ? 1 : -1); }
+    }, { passive: true });
     return panel;
   }
 
@@ -224,21 +229,21 @@
     const monthItems = [];
     for (let d = 1; d <= len; d++) {
       const u = first + (d - 1) * DAY, info = dayInfo(u), iso = isoOf(u);
-      const mine = events.filter(e => e.date === iso);
+      const mine = events.filter(e => e.date === iso), hasRem = remindersOn(iso).length > 0;
       const label = mine[0]?.title || info.items[0]?.name || "";
       info.items.forEach(it => monthItems.push({ d, info, it }));
       mine.forEach(e => monthItems.push({ d, info, it: { name: e.title, mine: true } }));
-      html += `<button type="button" class="pt-day${info.holiday ? " hol" : ""}${u === today ? " today" : ""}${info.items.some(i => i.kind === "fest" || i.kind === "nat") ? " fest" : ""}${mine.length ? " mine" : ""}" data-ptday="${u}">
+      html += `<button type="button" class="pt-day${info.holiday ? " hol" : ""}${u === today ? " today" : ""}${info.items.some(i => i.kind === "fest" || i.kind === "nat") ? " fest" : ""}${mine.length ? " mine" : ""}${hasRem ? " rem" : ""}" data-ptday="${u}">
         <span class="pt-tithi">${esc(info.tithi)}</span><b>${np(d)}</b><span class="pt-ad">${info.ad.getUTCDate()}</span>
         <span class="pt-ev">${esc(label)}</span></button>`;
     }
     $("#ptGrid").innerHTML = html;
-    $("#ptGrid").querySelectorAll("[data-ptday]").forEach(btn => btn.onclick = () => openDay(+btn.dataset.ptday));
+    $("#ptGrid").querySelectorAll("[data-ptday]").forEach(btn => btn.onclick = () => { if (Date.now() - suppressTap < 450) return; openPop(+btn.dataset.ptday, btn); });
     $("#ptList").innerHTML = monthItems.filter(x => x.it.kind !== "vrat").length
       ? `<h3>${MONTHS[m - 1]} ${np(y)} का पर्व, बिदा र दिनहरू</h3>` + monthItems.filter(x => x.it.kind !== "vrat").map(({ d, info, it }) =>
         `<button type="button" class="pt-li${it.holiday || (info.weekday === 6 && false) ? " hol" : ""}${it.mine ? " mine" : ""}" data-ptday="${info.utcDay}"><span class="pt-li-d"><b>${np(d)}</b><small>${WEEK[info.weekday].replace("बार", "")}</small></span><span>${esc(it.name)}${it.holiday ? ` <em>बिदा</em>` : ""}</span></button>`).join("")
       : "";
-    $("#ptList").querySelectorAll("[data-ptday]").forEach(btn => btn.onclick = () => openDay(+btn.dataset.ptday));
+    $("#ptList").querySelectorAll("[data-ptday]").forEach(btn => btn.onclick = () => openPop(+btn.dataset.ptday, btn));
     renderUpcoming(today);
   }
 
@@ -251,7 +256,48 @@
     }
     $("#ptUpcoming").innerHTML = out.slice(0, 8).map(({ k, info, it }) =>
       `<button type="button" class="pt-li${it.holiday ? " hol" : ""}${it.mine ? " mine" : ""}" data-ptday="${info.utcDay}"><span class="pt-li-d"><b>${np(info.bs?.day ?? "")}</b><small>${info.bs?.monthName ?? ""}</small></span><span>${esc(it.name)}<small class="muted"> · ${k === 0 ? "आज" : k === 1 ? "भोलि" : np(k) + " दिन पछि"}</small></span></button>`).join("") || `<p class="muted small">आउँदा ४५ दिनमा केही छैन।</p>`;
-    $("#ptUpcoming").querySelectorAll("[data-ptday]").forEach(btn => btn.onclick = () => openDay(+btn.dataset.ptday));
+    $("#ptUpcoming").querySelectorAll("[data-ptday]").forEach(btn => btn.onclick = () => openPop(+btn.dataset.ptday, btn));
+  }
+
+  /* ---------- small popover on a date ---------- */
+  let popEl = null;
+  function closePop() { if (popEl) { popEl.remove(); popEl = null; document.removeEventListener("pointerdown", outside, true); window.removeEventListener("scroll", closePop, true); document.removeEventListener("keydown", escKey, true); } document.querySelectorAll(".pt-day.sel").forEach(x => x.classList.remove("sel")); }
+  function outside(e) { if (popEl && !popEl.contains(e.target) && !e.target.closest("[data-ptday]")) closePop(); }
+  function escKey(e) { if (e.key === "Escape") { e.preventDefault(); closePop(); } }
+  function remindersOn(iso) { try { return (window.MeroApp?.state?.reminders || []).filter(r => !r.done && !(r.dismissed && !r.repeat) && (() => { const d = new Date(r.dueAt); const p = P.nptDateParts(d.getTime()); return `${p.y}-${String(p.m).padStart(2, "0")}-${String(p.d).padStart(2, "0")}` === iso; })()); } catch { return []; } }
+  function openPop(u, anchor) {
+    const same = popEl && popEl.dataset.u === String(u); closePop(); if (same) return;
+    const info = dayInfo(u), iso = isoOf(u), mine = events.filter(e => e.date === iso), rems = remindersOn(iso), bs = info.bs;
+    anchor?.classList.contains("pt-day") && anchor.classList.add("sel");
+    const el = document.createElement("div"); el.className = "pt-pop" + (info.holiday ? " hol" : ""); el.dataset.u = u; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "मितिको छोटो विवरण");
+    const lines = info.items.filter(i => i.kind !== "vrat").slice(0, 3).map(i => `<li class="${i.holiday ? "hol" : ""}">${esc(i.name)}${i.holiday ? " · बिदा" : ""}</li>`).join("") +
+      mine.map(e => `<li class="mine">★ ${esc(e.title)}</li>`).join("") + rems.map(r => `<li class="rem">⏰ ${esc(r.title)} <small>${hm(new Date(r.dueAt).getTime())}</small></li>`).join("");
+    el.innerHTML = `<div class="pt-pop-head"><b>${np(bs.day)} ${bs.monthName}</b><span>${WEEK[info.weekday]} · ${info.ad.getUTCDate()} ${AD_MON[info.ad.getUTCMonth()]}</span><button type="button" class="pt-pop-x" aria-label="बन्द">×</button></div>
+      <p class="pt-pop-tithi">${esc(info.paksha ? info.paksha.replace(" पक्ष", "") + " " : "")}${esc(info.tithi)} · ${esc(info.nakshatra)}</p>
+      ${lines ? `<ul class="pt-pop-list">${lines}</ul>` : ""}
+      <div class="pt-pop-btns"><button type="button" data-pp="rem">⏰ रिमाइन्डर</button><button type="button" data-pp="ev">★ मेरो दिन</button><button type="button" data-pp="full">पूरा विवरण</button></div>
+      <form class="pt-pop-form" hidden><input maxlength="120" placeholder="के सम्झाउने?" required aria-label="रिमाइन्डर"><div><input type="time" value="08:00" aria-label="समय"><button type="submit">राख्नुहोस्</button></div></form>`;
+    document.body.appendChild(el); popEl = el;
+    // place near the tapped date, inside the screen
+    const r = (anchor || $("#ptGrid")).getBoundingClientRect(), w = Math.min(300, window.innerWidth - 16);
+    el.style.width = w + "px";
+    const left = Math.max(8, Math.min(window.innerWidth - w - 8, r.left + r.width / 2 - w / 2));
+    const h = el.offsetHeight, below = r.bottom + 8, above = r.top - h - 8;
+    const top = below + h < window.innerHeight - 70 ? below : above > 8 ? above : Math.max(8, window.innerHeight - h - 80);
+    el.style.left = left + "px"; el.style.top = top + "px";
+    el.querySelector(".pt-pop-x").onclick = closePop;
+    el.querySelector('[data-pp="full"]').onclick = () => { closePop(); openDay(u); };
+    el.querySelector('[data-pp="ev"]').onclick = () => { closePop(); const f = $("#eventForm"), d = $("#eventDialog"); if (f && d) { f.reset(); $("#eventDate").value = iso; d.showModal(); } };
+    const form = el.querySelector(".pt-pop-form");
+    el.querySelector('[data-pp="rem"]').onclick = () => { form.hidden = !form.hidden; if (!form.hidden) form.querySelector("input").focus(); };
+    form.onsubmit = e => {
+      e.preventDefault();
+      const title = form.querySelector("input").value.trim(), time = form.querySelector('input[type="time"]').value || "08:00";
+      if (!title) return;
+      const due = new Date(iso + "T" + time + ":00+05:45");
+      if (window.MeroApp?.addReminder) { window.MeroApp.addReminder({ title, dueAt: due.toISOString() }); closePop(); render(); }
+    };
+    setTimeout(() => { document.addEventListener("pointerdown", outside, true); window.addEventListener("scroll", closePop, true); document.addEventListener("keydown", escKey, true); }, 0);
   }
 
   function openDay(u) {

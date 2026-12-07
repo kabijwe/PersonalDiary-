@@ -52,7 +52,9 @@ const go = (page, n) => page.evaluate(n => document.querySelector(`.nav-item[dat
   ok("1 Mangsir 2083 = 17 Nov 2026", await page.evaluate(() => new Date(MeroPatro.bsToAd(2083, 8, 1)).toISOString().slice(0, 10)) === "2026-11-17");
   ok("6 Dec 2026 = 20 Mangsir 2083", await page.evaluate(() => { const r = MeroPatro.adToBs(Date.UTC(2026, 11, 6)); return r.year === 2083 && r.month === 8 && r.day === 20; }));
   await page.click(".pt-day.today"); await page.waitForTimeout(300);
-  ok("day detail dialog opens", await page.evaluate(() => document.querySelector("#ptDayDialog")?.open));
+  ok("tapping a date opens the small popover", await page.locator(".pt-pop").count() === 1);
+  await page.click('.pt-pop [data-pp="full"]'); await page.waitForTimeout(300);
+  ok("पूरा विवरण opens the day dialog", await page.evaluate(() => document.querySelector("#ptDayDialog")?.open));
   await page.click("#ptDayDialog [data-close]");
 
   // sky
