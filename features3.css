@@ -46,3 +46,41 @@
 .f3-wd-b i.hol{color:#C40014}.f3-wd-b i.mine{color:#1e88e5}.f3-wd-b i.rem{color:#b7791f}
 .f3-ns{margin:0;font-size:.76rem;color:var(--muted)}
 .f3-hidden{display:none!important}
+
+/* ───── सेटिङ: प्रोफाइल कार्ड र समूहहरू ───── */
+.st-organized .st-wrap{gap:12px}
+.st-profile-top{position:relative;flex-wrap:wrap}
+.st-pbtns{margin-left:auto;display:flex;gap:6px;align-items:center;position:relative}
+.st-pedit{min-height:34px;padding:0 14px;border-radius:999px;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.12);color:#fff;font:inherit;font-size:.85rem;cursor:pointer}
+.st-pmenu-btn{width:34px;height:34px;border-radius:50%;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.12);color:#fff;font-size:1.1rem;line-height:1;cursor:pointer;padding:0}
+.st-pmenu{position:absolute;right:0;top:40px;z-index:50;min-width:220px;display:grid;padding:6px;border-radius:14px;background:var(--paper);border:1px solid var(--line);box-shadow:0 12px 30px rgba(0,0,0,.25)}
+.st-pmenu[hidden]{display:none}
+.st-pmenu button{text-align:left;border:0;background:transparent;color:var(--ink);font:inherit;font-size:.9rem;padding:10px 12px;border-radius:10px;cursor:pointer}
+.st-pmenu button:hover,.st-pmenu button:focus-visible{background:var(--soft)}
+.st-pmenu button.danger{color:#C40014}
+.st-pstats{display:grid;grid-template-columns:repeat(4,1fr);text-align:center;border-bottom:1px solid var(--line)}
+.st-pstats span{display:grid;padding:10px 2px}
+.st-pstats span+span{border-left:1px solid var(--line)}
+.st-pstats b{font-size:1.05rem}.st-pstats small{font-size:.7rem;color:var(--muted)}
+.st-profile-form[hidden]{display:none}
+.st-profile.editing .st-profile-form{animation:stIn .18s ease-out}
+@keyframes stIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+.st-cancel{margin:0 16px 16px!important}
+.st-sections{display:grid;gap:10px}
+.st-sec{border:1px solid var(--line);border-radius:18px;background:var(--paper);overflow:hidden}
+.st-sec>summary{display:flex;align-items:center;gap:12px;padding:14px 14px;cursor:pointer;list-style:none}
+.st-sec>summary::-webkit-details-marker{display:none}
+.st-sec-ic{flex:none;width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:color-mix(in srgb,#C40014 12%,transparent);color:#C40014;font-size:1.15rem}
+.st-sec-t{flex:1;display:grid;min-width:0}
+.st-sec-t b{font-size:1rem}
+.st-sec-t small{font-size:.75rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.st-sec-ch{color:var(--muted);font-size:1.4rem;transition:transform .2s}
+.st-sec[open] .st-sec-ch{transform:rotate(90deg)}
+.st-sec[open]>summary{border-bottom:1px solid var(--line)}
+.st-sec-body{display:grid;gap:6px;padding:4px 10px 14px;background:color-mix(in srgb,var(--soft) 40%,transparent)}
+.st-sec-body .st-title{margin:12px 6px 2px}
+.st-sec-body .st-group{border-radius:14px}
+#ftServerWrap[hidden]{display:none}
+.st-organized .st-profile{overflow:visible!important}
+.st-organized .st-profile-top{border-radius:21px 21px 0 0}
+.st-organized .st-pstats:last-child{border-bottom:0}
