@@ -161,9 +161,9 @@
   function renderExpense() {
     const host = $("#ftInsights"); if (!host) return;
     const month = today().slice(0, 7), list = st().entries.filter(e => (e.date || "").startsWith(month));
-    const total = list.reduce((a, e) => a + expensesOf(e), 0);
+    const total = list.reduce((a, e) => a + expensesOf(e), 0) + (window.MeroExpenses?.monthTotal?.() || 0);
     let box = $("#f3Exp"); if (!total) { box?.remove(); return; }
-    if (!box) { box = document.createElement("div"); box.id = "f3Exp"; box.className = "ft-card f3-expcard"; host.after(box); }
+    if (!box) { box = document.createElement("div"); box.id = "f3Exp"; box.className = "ft-card f3-expcard"; box.style.cursor = "pointer"; box.onclick = () => window.MeroApp?.showPage("expenses"); host.after(box); }
     const prev = new Date(Date.now() - 30 * 864e5), pm = today(prev.getTime()).slice(0, 7), ptotal = st().entries.filter(e => (e.date || "").startsWith(pm)).reduce((a, e) => a + expensesOf(e), 0);
     box.innerHTML = `<div class="ft-card-head"><b>यो महिनाको खर्च</b><span>${ptotal ? "गत महिना रु " + np(ptotal.toLocaleString("en-IN")) : ""}</span></div><div class="f3-exp">रु ${np(total.toLocaleString("en-IN"))}</div><small class="ft-muted">पानामा “रु ५००” जस्तो लेखेका रकमको जोड।</small>`;
   }

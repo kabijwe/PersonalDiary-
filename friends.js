@@ -187,6 +187,7 @@
         <h3>साथी खोज्नुहोस्</h3>
         <div class="fr-searchbox"><span aria-hidden="true">⌕</span><input type="search" id="frSearch" placeholder="नाम, फोन, इमेल वा साथी कोड" autocomplete="off"></div>
         <div id="frResults" class="fr-list"></div>
+        <div class="fr-demo" id="frDemo"><span><b>परीक्षण गर्न:</b> डेमो साथी (KBJ-DEMOSA) अनुरोध तुरुन्तै स्वीकार्छ र च्याटमा जवाफ दिन्छ।</span><button type="button" class="btn secondary sm" id="frDemoAdd">डेमो साथी थप्नुहोस्</button></div>
       </div>
       <div class="fr-card" id="frIncomingCard" hidden><h3>साथी अनुरोधहरू</h3><div id="frIncoming" class="fr-list"></div></div>
       <div class="fr-card"><h3>मेरा साथीहरू <span class="fr-count" id="frCount"></span></h3><div id="frFriends" class="fr-list"></div>
@@ -245,6 +246,11 @@
     } catch (e) { out.innerHTML = `<p class="fr-msg">${esc(e.message)}</p>`; }
   }
 
+  async function addDemo() {
+    try { const r = await api("POST", "/api/friends/request", { code: "KBJ-DEMOSA" }); toast(r.message); loadFriends(); }
+    catch (e) { toast(e.status === 404 ? "यो सर्भरमा डेमो साथी छैन (MERO_DEMO=0)।" : e.message); }
+  }
+  document.addEventListener("click", e => { if (e.target.closest("#frDemoAdd")) addDemo(); });
   async function loadFriends() {
     try {
       const r = await api("GET", "/api/friends");
@@ -253,6 +259,7 @@
       $("#frCount").textContent = r.friends.length ? np(r.friends.length) : "";
       let unread = {}; try { unread = (await api("GET", "/api/messages/unread")).unread || {}; } catch {}
       friendsCache = r.friends;
+      const demoBox = $("#frDemo"); if (demoBox) demoBox.hidden = r.friends.some(p => p.code === "KBJ-DEMOSA");
       renderBirthdays(r.friends);
       $("#frFriends").innerHTML = r.friends.length ? r.friends.map(p => personRow(p, `<button class="small-btn fr-msg-btn" data-fr-chat="${p.id}" data-name="${esc(p.name)}">सन्देश${unread[p.id] ? ` <i class="fr-badge">${np(unread[p.id])}</i>` : ""}</button><button class="small-btn" data-fr-remove="${p.friendship_id}" data-name="${esc(p.name)}">हटाउनुहोस्</button>`)).join("")
         : `<p class="muted small">अझै साथी छैनन्। माथि खोज्नुहोस् वा आफ्नो कोड सेयर गर्नुहोस्।</p>`;
