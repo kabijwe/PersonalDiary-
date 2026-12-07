@@ -5075,3 +5075,14 @@ body:not(.dark) .context-simple span{background:#f3f3f3;border-color:#e2e2e2;col
 .pt-pop-form div{display:flex;gap:6px}
 .pt-pop-form div input{flex:1}
 .pt-pop-form button{border:0;border-radius:10px;background:#C40014;color:#fff;font:inherit;font-size:.85rem;padding:0 14px;cursor:pointer}
+/* पात्रो पेज: शीर्ष ठाउँ कम */
+#page-calendar{padding-top:6px!important}
+#page-calendar .pt-pagehead{margin:0 2px 8px;font-size:1.15rem;line-height:1.2;font-weight:700}
+#page-calendar .calendar-panel.patro-panel{padding:10px!important;margin-top:0!important}
+.patro-head{gap:4px!important}
+.patro-head .icon-btn{width:38px!important;height:38px!important;min-height:0!important}
+.patro-title{padding:0!important}
+.patro-title small{font-size:.75rem!important}
+.patro-today-row{font-size:.8rem!important}
+.patro-today-row .small-btn{min-height:30px!important;padding:0 12px!important}
+#page-calendar .pt-pagehead{margin-top:-12px!important}
