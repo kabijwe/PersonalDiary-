@@ -1,0 +1,24 @@
+/* saved voice player — same look as the recorder card */
+.vp{display:grid;gap:8px;padding:10px 12px;border-radius:14px;background:#160608;border:1px solid #3a1418;color:#ffd6d8;width:100%;box-sizing:border-box;min-width:0}
+.book-audio.vp-host{display:block;padding:0;border:0;background:none;border-radius:0}
+.vp-row{display:flex;align-items:center;gap:8px;font-size:14px;min-width:0}
+.vp-play{flex:none;width:34px;height:34px;border-radius:50%;border:0;background:#C40014;color:#fff;display:grid;place-items:center;cursor:pointer;padding:0}
+.vp-ic{width:0;height:0;border-left:11px solid #fff;border-top:7px solid transparent;border-bottom:7px solid transparent;margin-left:3px}
+.vp.playing .vp-ic{width:10px;height:12px;border:0;margin:0;background:linear-gradient(90deg,#fff 0 35%,transparent 35% 65%,#fff 65%)}
+.vp-title{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vp-title::before{content:"";display:inline-block;width:10px;height:10px;border-radius:5px;background:#5a1a1a;margin-right:8px;vertical-align:-1px}
+.vp.playing .vp-title::before{background:#ff3024;animation:cmpPulse 1s infinite}
+.vp-rate{flex:none;border:1px solid #3a1418;background:#0b0304;color:#ff9a90;border-radius:999px;font:inherit;font-size:12px;padding:2px 8px;cursor:pointer;min-height:26px}
+.vp-time{flex:none;font-variant-numeric:tabular-nums;color:#fff;font-size:13px}
+.vp-wave{display:flex;align-items:center;gap:2px;height:40px;padding:4px 10px;background:#000;border:1px solid #444;border-radius:9px;cursor:pointer;outline:none}
+.vp-wave:focus-visible{border-color:#ff3024}
+.vp-wave i{flex:1;height:22%;min-height:4px;border-radius:2px;background:#ff3024;opacity:.38;transition:opacity .15s,height .3s}
+.vp-wave i.on{opacity:1}
+.vp:not(.vp-ready) .vp-wave i{height:4px!important}
+.vp-progress{height:3px;background:#3a1418;border-radius:2px;overflow:hidden}
+.vp-progress span{display:block;height:100%;width:0;background:#ff3024}
+.media-item .vp{margin:0}
+@keyframes cmpPulse{50%{opacity:.35}}
+.vp .vp-title{color:#ffd6d8!important;font-family:"Mukta","Noto Sans Devanagari",sans-serif!important}
+.vp .vp-time{color:#fff!important}
+.vp .vp-rate{color:#ff9a90!important}
