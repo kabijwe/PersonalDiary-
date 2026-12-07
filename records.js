@@ -127,12 +127,44 @@
     $("#rcStats").innerHTML = [
       ["रेकर्ड", np(rows.length)], ["दिन", np(groups.length)], ["कुल यात्रा", fmtKm(total)],
       ["सबैभन्दा अग्लो", high ? np(Math.round(high.altitudeM)) + " मि." : "—"],
-      ["जिल्ला", np(new Set(rows.map(r => r.context?.address?.district).filter(Boolean)).size || "—")]
+      ["जिल्ला", (() => { const k = new Set(rows.map(districtOf).filter(Boolean)).size, miss = rows.some(r => !districtOf(r)); return k ? np(k) + (miss ? "+" : "") : (rows.length ? "…" : "—"); })()]
     ].map(([k, v]) => `<div class="rc-stat"><small>${k}</small><b>${v}</b></div>`).join("");
     $("#rcList").innerHTML = groups.length ? groups.map((g, gi) => dayHTML(g, gi)).join("") :
       `<div class="rc-empty"><b>${allRows().length ? "यो छनोटमा कुनै रेकर्ड छैन।" : "अहिलेसम्म GPS रेकर्ड छैन।"}</b><span>${allRows().length ? "अर्को मिति वा “सबै” छान्नुहोस्।" : "गृहपृष्ठको “मेरो GPS स्थान लिनुहोस्” थिच्दा यहाँ सुरक्षित हुन्छ।"}</span></div>`;
     renderSaved();
     renderMap(groups);
+    if (rows.some(r => !districtOf(r))) backfill();
+  }
+
+  /* ---------- जिल्ला: ठेगाना नभएका रेकर्डको जिल्ला BigDataCloud बाट खोजेर रेकर्डमै राख्ने ---------- */
+  const normDistrict = d => String(d || "").replace(/\s*(District|जिल्ला)\s*$/i, "").trim();
+  function districtOf(r) { return normDistrict(r.context?.address?.district || r.district); }
+  let filling = false; const cellCache = new Map();
+  async function backfill() {
+    if (filling || !navigator.onLine) return; filling = true;
+    try {
+      const todo = allRows().filter(r => !districtOf(r)); let calls = 0, changed = 0;
+      for (const r of todo) {
+        const key = r.latitude.toFixed(2) + "," + r.longitude.toFixed(2);
+        let info = cellCache.get(key);
+        if (info === undefined) {
+          if (calls >= 25) break; calls++;
+          try {
+            const res = await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${r.latitude}&longitude=${r.longitude}&localityLanguage=ne`);
+            const g = await res.json(), admin = g.localityInfo?.administrative || [];
+            const dist = admin.find(x => x.adminLevel === 6) || admin.find(x => /district|जिल्ला/i.test((x.description || "") + " " + (x.name || "")));
+            const muni = admin.find(x => x.adminLevel === 7) || admin.find(x => /municipal|पालिका/i.test((x.description || "") + " " + (x.name || "")));
+            info = { district: dist?.name || "", municipality: muni?.name || g.city || "", province: g.principalSubdivision || "", locality: g.locality || "" };
+          } catch { info = null; }
+          cellCache.set(key, info); await new Promise(ok => setTimeout(ok, 350));
+        }
+        if (!info?.district) continue;
+        r.context ||= {}; r.context.address = { ...(r.context.address || {}), district: info.district, municipality: r.context.address?.municipality || info.municipality, province: r.context.address?.province || info.province };
+        if (!r.place) r.place = [info.locality || info.municipality, normDistrict(info.district)].filter(Boolean).join(", ");
+        changed++;
+      }
+      if (changed) { app().persist(); render(); }
+    } finally { filling = false; }
   }
   function dayHTML(g, gi) {
     const first = g.list[0], wd = WEEK[new Date(Date.parse(g.date + "T12:00:00+05:45")).getUTCDay()];

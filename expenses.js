@@ -92,7 +92,7 @@
         <div class="ex-card">
           <div class="ex-listhead"><h3 class="ex-h">सबै हिसाब</h3><button type="button" class="btn secondary sm" id="exCsv">CSV</button></div>
           <label class="st-row st-toggle ex-diary"><span>डायरीका पानामा लेखेका “रु” रकम पनि गन्ने</span><input type="checkbox" id="exDiary" ${opt("diary", false) ? "checked" : ""}><b class="st-switch" aria-hidden="true"></b></label>
-          ${Object.keys(groups).length ? Object.entries(groups).map(([d, xs]) => `<div class="ex-day"><div class="ex-dayhead"><span>${d === R.today ? "आज" : bs(d)}</span><span>${rs(sum(xs))}</span></div>${xs.map(x => { const c = catInfo(x.type, x.cat); return `<div class="ex-item${x.type === "income" ? " inc" : ""}" ${x.fromDiary ? "" : `data-ex-id="${esc(x.id)}"`}><span class="ex-ic">${c[2]}</span><span class="ex-txt"><b>${esc(x.note || c[1])}</b><small>${c[1]}${x.pay ? " · " + esc(x.pay) : ""}${x.fromDiary ? " · डायरीबाट" : ""}</small></span><span class="ex-amt">${x.type === "income" ? "+" : "−"}${rs(x.amount)}</span>${x.fromDiary ? "" : `<button type="button" class="ex-del" data-ex-del="${esc(x.id)}" aria-label="मेटाउनुहोस्">×</button>`}</div>`; }).join("")}</div>`).join("") : `<p class="ex-empty">अहिलेसम्म केही थपिएको छैन। माथिबाट पहिलो खर्च थप्नुहोस्।</p>`}
+          ${Object.keys(groups).length ? Object.entries(groups).map(([d, xs]) => `<div class="ex-day"><div class="ex-dayhead"><span>${d === R.today ? "आज" : bs(d)}</span><span>${rs(sum(xs))}</span></div>${xs.map(x => { const c = catInfo(x.type, x.cat); return `<div class="ex-item${x.type === "income" ? " inc" : ""}" ${x.fromDiary ? "" : `data-ex-id="${esc(x.id)}"`}><span class="ex-ic">${c[2]}</span><span class="ex-txt"><b>${esc(x.note || c[1])}</b><small>${c[1]}${x.pay ? " · " + esc(x.pay) : ""}${x.fromDiary ? " · डायरीबाट" : ""}${x.tripId ? " · " + esc((S().trips || []).find(t => t.id === x.tripId)?.name || "यात्रा") : ""}</small></span><span class="ex-amt">${x.type === "income" ? "+" : "−"}${rs(x.amount)}</span>${x.fromDiary ? "" : `<button type="button" class="ex-del" data-ex-del="${esc(x.id)}" aria-label="मेटाउनुहोस्">×</button>`}</div>`; }).join("")}</div>`).join("") : `<p class="ex-empty">अहिलेसम्म केही थपिएको छैन। माथिबाट पहिलो खर्च थप्नुहोस्।</p>`}
         </div>
       </div>`;
     bind(page);
@@ -119,7 +119,7 @@
       const amount = +$("#exAmount").value; if (!(amount > 0)) { toast("रकम लेख्नुहोस्।"); $("#exAmount").focus(); return; }
       const rec = { amount, type: formType, cat: formCat, note: $("#exNote").value.trim(), date: $("#exDate").value || ymd(), pay: $("#exPay").value };
       if (editing) { Object.assign(list().find(x => x.id === editing) || {}, rec); editing = null; toast("बदलियो।"); }
-      else { list().push({ id: "x" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), created: Date.now(), ...rec }); toast((formType === "income" ? "आम्दानी " : "खर्च ") + rs(amount) + " थपियो।"); }
+      else { const trip = (S().trips || []).find(t => !t.end); list().push({ id: "x" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), created: Date.now(), ...rec, ...(trip && rec.date >= new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kathmandu" }).format(new Date(trip.start)) ? { tripId: trip.id } : {}) }); toast((formType === "income" ? "आम्दानी " : "खर्च ") + rs(amount) + " थपियो।"); }
       app().persist(); render(); setTimeout(() => $("#exAmount")?.focus({ preventScroll: true }), 50);
       window.dispatchEvent(new CustomEvent("mero:expenses-changed"));
     };

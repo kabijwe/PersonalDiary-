@@ -1122,6 +1122,40 @@ article small{{color:#999}}h2{{margin:6px 0;font-size:1.1rem}}p{{line-height:1.7
         self._json(405, {"error": "Method not allowed"})
 
 
+def _lan_ips():
+    ips = set()
+    try:
+        out = subprocess.run(["ip", "-o", "-4", "addr", "show"], capture_output=True, text=True, timeout=3).stdout
+        ips.update(re.findall(r"inet (\d+\.\d+\.\d+\.\d+)", out))
+    except Exception: pass
+    try: ips.update(socket.gethostbyname_ex(socket.gethostname())[2])
+    except Exception: pass
+    return sorted(i for i in ips if not i.startswith("127."))
+
+def start_https(lan):
+    """Second listener with a self-signed certificate, so phones on the same WiFi/hotspot get a secure
+    context (browsers only allow GPS, camera and install over HTTPS or localhost)."""
+    if os.environ.get("MERO_HTTPS", "1") == "0": return None
+    port = int(os.environ.get("MERO_HTTPS_PORT", CFG["port"] + 363))   # 8080 → 8443
+    home = os.path.expanduser("~/.merodiary"); os.makedirs(home, exist_ok=True)
+    cert, key = os.path.join(home, "cert.pem"), os.path.join(home, "key.pem")
+    ips = [i for i in ([lan] if lan != "?" else []) + _lan_ips()]
+    if not (os.path.exists(cert) and os.path.exists(key)):
+        if not shutil.which("openssl"): return None
+        san = ",".join(["DNS:localhost", "IP:127.0.0.1"] + ["IP:" + i for i in dict.fromkeys(ips)])
+        try:
+            subprocess.run(["openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "825", "-subj", "/CN=Mero Diary",
+                            "-addext", "subjectAltName=" + san, "-keyout", key, "-out", cert], capture_output=True, timeout=60, check=True)
+        except Exception as e:
+            print("HTTPS प्रमाणपत्र बन्न सकेन:", e); return None
+    try:
+        ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER); ctx.load_cert_chain(cert, key)
+        hs = ThreadingHTTPServer(("0.0.0.0", port), Handler); hs.socket = ctx.wrap_socket(hs.socket, server_side=True)
+        threading.Thread(target=hs.serve_forever, daemon=True).start()
+    except Exception as e:
+        print("HTTPS सुरु हुन सकेन:", e); return None
+    return "  ".join(f"https://{i}:{port}" for i in (dict.fromkeys(ips) or ["<फोनको-IP>"]))
+
 def main():
     try:
         init_db()
@@ -1143,6 +1177,12 @@ def main():
         except OSError:
             pass
     print(f"Mero Diary चल्यो → http://localhost:{CFG['port']}  (WiFi: http://{lan}:{CFG['port']})")
+    https_url = start_https(lan)
+    if https_url:
+        print(f"अरूका लागि (GPS र install चल्ने): {https_url}")
+        print("  पहिलो पटक browser ले 'सुरक्षित छैन' भन्छ → Advanced → Proceed थिच्नुहोस् (आफ्नै फोनको प्रमाणपत्र हो)।")
+    elif lan != "?":
+        print("  सुझाव: अरूको फोनमा GPS चलाउन HTTPS चाहिन्छ →  pkg install openssl-tool  अनि server फेरि चलाउनुहोस्।")
     print(f"PostgreSQL: {CFG['db_user']}@{CFG['db_host']}:{CFG['db_port']}/{CFG['db_name']}")
     print("SMTP: " + ("सेट छ — रिसेट कोड इमेलमा जान्छ" if CFG["smtp_user"] else "सेट छैन — रिसेट कोड यहीँ देखिन्छ"))
     try:

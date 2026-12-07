@@ -28,16 +28,23 @@
   function summary(t) {
     const end = t.end || Date.now(), pts = gps().filter(h => h.timestamp >= t.start && h.timestamp <= end).sort((a, b) => a.timestamp - b.timestamp);
     const days = new Map(); pts.forEach(p => { const d = ymd(p.timestamp); if (!days.has(d)) days.set(d, []); days.get(d).push(p); });
-    const dayRows = [...days.entries()].map(([d, list]) => {
+    const d0 = ymd(t.start), d1 = ymd(end);
+    const es = (st().entries || []).filter(e => (e.created || 0) >= t.start && (e.created || 0) <= end);
+    const exAll = (st().expenses || []).filter(x => x.tripId === t.id || (!x.tripId && x.date >= d0 && x.date <= d1));
+    const ex = exAll.filter(x => x.type !== "income");
+    // days with pages or expenses but no GPS still get a row
+    es.forEach(e => { const d = ymd(e.created); if (!days.has(d)) days.set(d, []); });
+    ex.forEach(x => { if (!days.has(x.date)) days.set(x.date, []); });
+    const dayRows = [...days.entries()].sort((a, b) => a[0] < b[0] ? -1 : 1).map(([d, list]) => {
       let dist = 0; for (let i = 1; i < list.length; i++) { const k = km(list[i - 1], list[i]); if (k < 300) dist += k; }
       const alts = list.map(p => p.altitudeM).filter(Number.isFinite);
       const names = []; list.forEach(p => { const n = p.label || p.place; if (n && names[names.length - 1] !== n) names.push(n); });
-      return { d, list, dist, hi: alts.length ? Math.max(...alts) : null, lo: alts.length ? Math.min(...alts) : null, names };
+      const pages = es.filter(e => ymd(e.created) === d).length, spentDay = ex.filter(x => x.date === d).reduce((a, x) => a + (+x.amount || 0), 0);
+      return { d, list, dist, hi: alts.length ? Math.max(...alts) : null, lo: alts.length ? Math.min(...alts) : null, names, pages, spentDay };
     });
     const dist = dayRows.reduce((a, r) => a + r.dist, 0);
-    const es = (st().entries || []).filter(e => (e.created || 0) >= t.start && (e.created || 0) <= end);
     const photos = es.reduce((n, e) => n + (e.media || []).filter(m => (m.type || "").startsWith("image/")).length, 0);
-    const spent = (st().expenses || []).filter(x => x.type === "expense" && Date.parse(x.date + "T12:00:00+05:45") >= t.start - DAY / 2 && Date.parse(x.date + "T12:00:00+05:45") <= end + DAY / 2).reduce((a, x) => a + (+x.amount || 0), 0);
+    const spent = ex.reduce((a, x) => a + (+x.amount || 0), 0);
     const nDays = Math.max(1, Math.round((Date.parse(ymd(end) + "T00:00:00Z") - Date.parse(ymd(t.start) + "T00:00:00Z")) / DAY) + 1);
     return { pts, dayRows, dist, es: es.length, photos, spent, nDays };
   }
@@ -52,7 +59,7 @@
   function tick() {
     const t = active(); if (!t || document.hidden) return;
     const due = (t.interval || 60) * 60000;
-    if (Date.now() - lastCapture() >= due) captureNow(true);
+    if (Date.now() - lastCapture() >= due && !(bg.on && bg.last && Date.now() - bg.last < due)) captureNow(true);
     if (t.plannedDays && Date.now() > t.start + t.plannedDays * DAY && !t.overdueShown) { t.overdueShown = true; app().persist(); render(); }
     if (bg.on && Date.now() - (tick.lastImport || 0) > 5 * 60000) { tick.lastImport = Date.now(); importPoints(); bgStatus(); }
     renderActiveMeta();
@@ -71,6 +78,7 @@
     const s = st(); s.locationHistory ||= []; const have = new Set(s.locationHistory.map(h => h.id)); let n = 0;
     (d.points || []).forEach(p => {
       since = Math.max(since, p.t); const id = "bg-" + p.id; if (have.has(id)) return;
+      if (s.locationHistory.some(h => h.source === "gps" && !h.background && Math.abs(h.timestamp - p.t) < 10 * 60000 && km(h, { latitude: p.lat, longitude: p.lon }) < 0.3)) return;
       const w = p.weather || {};
       s.locationHistory.push({ id, source: "gps", background: true, tripId: p.trip, latitude: p.lat, longitude: p.lon, altitudeM: p.alt ?? null, accuracyM: p.acc ?? null, timestamp: p.t, place: "",
         context: { capturedAt: p.t, bsDate: bs(p.t), latitude: p.lat, longitude: p.lon, altitudeM: p.alt, accuracyM: p.acc, speedKmh: Number.isFinite(p.speed) ? p.speed * 3.6 : undefined,
@@ -84,7 +92,7 @@
   }
 
   async function start(f) {
-    const t = { id: "t" + Date.now().toString(36), name: f.name || "मेरो यात्रा", start: Date.now(), plannedDays: f.days, interval: f.interval, wake: f.wake, bgWanted: f.bg };
+    const t = { id: "t" + Date.now().toString(36), name: f.name || "मेरो यात्रा", start: Date.now(), budget: f.budget || 0, plannedDays: f.days, interval: f.interval, wake: f.wake, bgWanted: f.bg };
     trips().push(t); app().persist(); formOpen = false;
     captureNow(true);
     if (t.wake) wakeOn();
@@ -104,12 +112,13 @@
   function renderActiveMeta() {
     const el = document.getElementById("trMeta"), t = active(); if (!el || !t) return;
     const last = lastCapture(), next = last ? last + (t.interval || 60) * 60000 - Date.now() : 0;
-    const bgTxt = bg.on ? `पृष्ठभूमि: चालु (Termux${bg.last ? " · पछिल्लो " + hm(bg.last) : ""})` : bg.available === false ? (bg.offline ? "पृष्ठभूमि: सर्भर भेटिएन" : "पृष्ठभूमि: Termux:API छैन") : t.bgWanted ? "पृष्ठभूमि: बन्द" : "पृष्ठभूमि: छानिएको छैन";
+    const bgTxt = !t.bgWanted && !bg.on ? "पृष्ठभूमि: छानिएको छैन" : bg.on ? `पृष्ठभूमि: चालु (Termux${bg.last ? " · पछिल्लो " + hm(bg.last) : ""})` : bg.available === false ? (bg.offline ? "पृष्ठभूमि: सर्भर भेटिएन" : "पृष्ठभूमि: Termux:API छैन") : t.bgWanted ? "पृष्ठभूमि: बन्द" : "पृष्ठभूमि: छानिएको छैन";
     el.innerHTML = `<span>पछिल्लो रेकर्ड ${last ? hm(last) : "—"}</span><span>${next > 0 ? "अर्को करिब " + np(Math.ceil(next / 60000)) + " मिनेटमा" : "अर्को: अहिले"}</span><span>${esc(bgTxt)}</span>${t.wake ? `<span>स्क्रिन: ${wake ? "खुला राखिएको" : "सामान्य"}</span>` : ""}`;
   }
   function dayList(t, s) {
     return `<div class="tr-days">${s.dayRows.map((r, i) => `<button type="button" class="tr-day" data-tr-day="${r.d}"><b>दिन ${np(i + 1)} · ${bs(Date.parse(r.d + "T12:00:00+05:45"))}</b>
-      <small>${np(r.list.length)} रेकर्ड · ${fmtKm(r.dist)}${r.hi != null ? " · उचाइ " + np(Math.round(r.lo)) + "–" + np(Math.round(r.hi)) + " मि." : ""}</small>
+      <small>${np(r.list.length)} GPS रेकर्ड · ${fmtKm(r.dist)}${r.hi != null ? " · उचाइ " + np(Math.round(r.lo)) + "–" + np(Math.round(r.hi)) + " मि." : ""}</small>
+      ${r.pages || r.spentDay ? `<small>${r.pages ? np(r.pages) + " पाना" : ""}${r.pages && r.spentDay ? " · " : ""}${r.spentDay ? "खर्च रु " + np(Math.round(r.spentDay).toLocaleString("en-IN")) : ""}</small>` : ""}
       ${r.names.length ? `<small>${esc(r.names.slice(0, 4).join(" → "))}${r.names.length > 4 ? " …" : ""}</small>` : ""}</button>`).join("") || `<p class="tr-empty">अहिलेसम्म कुनै GPS रेकर्ड छैन।</p>`}</div>`;
   }
   function render() {
@@ -120,6 +129,7 @@
         <label><span>यात्राको नाम</span><input id="trName" maxlength="60" placeholder="जस्तै: डडेल्धुरा–धनगढी यात्रा" required></label>
         <div class="tr-row"><label><span>कति दिनको</span><select id="trDays">${[1, 2, 3, 4, 5, 6, 7, 10, 14].map(d => `<option value="${d}"${d === 1 ? " selected" : ""}>${np(d)} दिन</option>`).join("")}<option value="0">थाहा छैन</option></select></label>
         <label><span>कति बेरमा रेकर्ड</span><select id="trInt"><option value="30">३० मिनेट</option><option value="60" selected>१ घण्टा</option><option value="120">२ घण्टा</option><option value="180">३ घण्टा</option></select></label></div>
+        <label><span>अनुमानित खर्च (रु, ऐच्छिक)</span><input id="trBudget" type="number" inputmode="numeric" min="0" step="100" placeholder="जस्तै: ५०००"></label>
         <label class="tr-check"><input type="checkbox" id="trBg" checked><span>एप बन्द हुँदा पनि रेकर्ड (Termux:API चाहिन्छ)</span></label>
         <label class="tr-check"><input type="checkbox" id="trWake"><span>एप खुला हुँदा स्क्रिन बन्द नहुने</span></label>
         <p class="tr-note">सुरु गर्नेबित्तिकै GPS, ठाउँ र मौसम रेकर्ड हुन्छ, त्यसपछि तोकेको समयमा। हरेक रेकर्डमा सम्पूर्ण विवरण (रातो थोप्ला) रहन्छ।</p>
@@ -127,17 +137,18 @@
     if (t) {
       const s = summary(t), dayN = Math.floor((Date.now() - t.start) / DAY) + 1, over = t.plannedDays && Date.now() > t.start + t.plannedDays * DAY;
       html += `<div class="tr-active"><div class="tr-live"><i></i><b>${esc(t.name)}</b><span>दिन ${np(dayN)}${t.plannedDays ? " / " + np(t.plannedDays) : ""}</span></div>
-        <div class="tr-stats"><div><small>रेकर्ड</small><b>${np(s.pts.length)}</b></div><div><small>दूरी</small><b>${fmtKm(s.dist)}</b></div><div><small>पाना</small><b>${np(s.es)}</b></div><div><small>खर्च</small><b>${s.spent ? "रु " + np(Math.round(s.spent)) : "—"}</b></div></div>
+        <div class="tr-stats"><div><small>रेकर्ड</small><b>${np(s.pts.length)}</b></div><div><small>दूरी</small><b>${fmtKm(s.dist)}</b></div><div><small>पाना</small><b>${np(s.es)}</b></div><div><small>खर्च${t.budget ? " / अनुमान" : ""}</small><b>${s.spent ? "रु " + np(Math.round(s.spent).toLocaleString("en-IN")) : "—"}${t.budget ? `<i class="tr-of"> / ${np(Math.round(t.budget).toLocaleString("en-IN"))}</i>` : ""}</b></div></div>
+        ${t.budget ? `<div class="tr-budget${s.spent > t.budget ? " over" : ""}"><i style="width:${Math.min(100, s.spent / t.budget * 100)}%"></i></div><small class="tr-budget-t">${s.spent > t.budget ? "अनुमानभन्दा रु " + np(Math.round(s.spent - t.budget).toLocaleString("en-IN")) + " बढी" : "बाँकी रु " + np(Math.round(t.budget - s.spent).toLocaleString("en-IN"))}</small>` : ""}
         <div class="tr-meta" id="trMeta"></div>
         ${over ? `<p class="tr-over">योजना गरेको ${np(t.plannedDays)} दिन पुग्यो। यात्रा सकियो भने तल थिच्नुहोस्।</p>` : ""}
-        <div class="tr-btns"><button type="button" class="btn secondary" id="trNow">अहिले रेकर्ड</button><button type="button" class="btn secondary" id="trMap">नक्सामा</button><button type="button" class="btn primary" id="trStop">यात्रा सकियो</button></div>
+        <div class="tr-btns tr-btns4"><button type="button" class="btn secondary" id="trNow">अहिले रेकर्ड</button><button type="button" class="btn secondary" id="trExp">＋ खर्च</button><button type="button" class="btn secondary" id="trMap">नक्सामा</button><button type="button" class="btn primary" id="trStop">यात्रा सकियो</button></div>
         ${dayList(t, s)}</div>`;
     }
     const past = trips().filter(x => x.end).sort((a, b) => b.start - a.start);
     if (past.length) html += `<div class="tr-past"><p class="tr-sub">पुराना यात्रा</p>${past.map(p => {
       const s = summary(p), open = openTrip === p.id;
       return `<div class="tr-item${open ? " open" : ""}"><button type="button" class="tr-item-head" data-tr-open="${p.id}"><b>${esc(p.name)}</b>
-        <small>${bs(p.start)}${s.nDays > 1 ? " – " + bs(p.end) : ""} · ${np(s.nDays)} दिन · ${fmtKm(s.dist)} · ${np(s.pts.length)} रेकर्ड · ${np(s.es)} पाना${s.photos ? " · " + np(s.photos) + " तस्बिर" : ""}${s.spent ? " · रु " + np(Math.round(s.spent)) : ""}</small></button>
+        <small>${bs(p.start)}${s.nDays > 1 ? " – " + bs(p.end) : ""} · ${np(s.nDays)} दिन · ${fmtKm(s.dist)} · ${np(s.pts.length)} रेकर्ड · ${np(s.es)} पाना${s.photos ? " · " + np(s.photos) + " तस्बिर" : ""}${s.spent ? " · खर्च रु " + np(Math.round(s.spent).toLocaleString("en-IN")) : ""}${p.budget ? " (अनुमान " + np(Math.round(p.budget).toLocaleString("en-IN")) + ")" : ""}</small></button>
         ${open ? `${dayList(p, s)}<div class="tr-btns"><button type="button" class="btn secondary sm" data-tr-map="${p.id}">नक्सामा हेर्नुहोस्</button><button type="button" class="btn secondary sm" data-tr-del="${p.id}">यात्रा हटाउनुहोस्</button></div>` : ""}</div>`;
     }).join("")}</div>`;
     host.innerHTML = html + `</section>`;
@@ -145,9 +156,10 @@
   }
   function bind(host) {
     host.querySelector("#trNew")?.addEventListener("click", () => { formOpen = !formOpen; render(); if (formOpen) setTimeout(() => $("#trName")?.focus(), 50); });
-    host.querySelector("#trForm")?.addEventListener("submit", e => { e.preventDefault(); start({ name: $("#trName").value.trim(), days: +$("#trDays").value || 0, interval: +$("#trInt").value || 60, bg: $("#trBg").checked, wake: $("#trWake").checked }); });
+    host.querySelector("#trForm")?.addEventListener("submit", e => { e.preventDefault(); start({ name: $("#trName").value.trim(), budget: Math.max(0, +$("#trBudget").value || 0), days: +$("#trDays").value || 0, interval: +$("#trInt").value || 60, bg: $("#trBg").checked, wake: $("#trWake").checked }); });
     host.querySelector("#trNow")?.addEventListener("click", () => { if (!captureNow()) toast("GPS बटन तयार छैन, गृहपृष्ठ एक पटक खोल्नुहोस्।"); });
     host.querySelector("#trStop")?.addEventListener("click", stop);
+    host.querySelector("#trExp")?.addEventListener("click", () => { window.MeroApp?.showPage("expenses"); setTimeout(() => document.getElementById("exAmount")?.focus(), 300); toast("यहाँ थपेको खर्च “" + active().name + "” यात्रामा आफैँ जोडिन्छ।"); });
     host.querySelector("#trMap")?.addEventListener("click", () => { const t = active(); window.MeroRecords?.setRange(t.start, Date.now(), t.name); });
     host.querySelectorAll("[data-tr-open]").forEach(b => b.onclick = () => { openTrip = openTrip === b.dataset.trOpen ? null : b.dataset.trOpen; render(); });
     host.querySelectorAll("[data-tr-map]").forEach(b => b.onclick = () => { const t = trips().find(x => x.id === b.dataset.trMap); window.MeroRecords?.setRange(t.start, t.end || Date.now(), t.name); });

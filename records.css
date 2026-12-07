@@ -127,3 +127,9 @@
 #page-records .rc-stat{padding:7px 3px!important;text-align:center;min-width:0}
 #page-records .rc-stat small{font-size:.66rem!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
 #page-records .rc-stat b{font-size:.82rem!important;white-space:nowrap}
+.tr-btns.tr-btns4{grid-template-columns:repeat(2,1fr)}
+.tr-of{font-style:normal;font-size:.72rem;opacity:.65;font-weight:400}
+.tr-budget{height:6px;border-radius:4px;background:rgba(127,127,127,.18);overflow:hidden}
+.tr-budget i{display:block;height:100%;background:var(--theme-accent,#C40014)}
+.tr-budget.over i{background:#e65100}
+.tr-budget-t{font-size:.76rem;opacity:.75;margin-top:-4px}
