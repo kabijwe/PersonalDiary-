@@ -4988,3 +4988,50 @@ body:not(.dark) .context-simple span{background:#f3f3f3;border-color:#e2e2e2;col
 #menuToggle .menu-badge{position:absolute;top:-4px;right:-4px;margin:0}
 .sidebar .nav-item:not(.active):not(.side-logout){color:var(--ink)!important}
 .sidebar .nav-item:not(.active):not(.side-logout) span{color:var(--muted)!important}
+
+/* ───── रिमाइन्डर पेज ───── */
+#page-reminders{padding-bottom:90px}
+.rem-wrap{display:grid;gap:12px;max-width:640px}
+.rem-perm{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:.85rem;color:var(--muted);padding:2px 4px}
+.rem-perm .btn[hidden]{display:none}
+.rem-form{display:grid;gap:12px;background:var(--paper);border:1px solid var(--line);border-radius:20px;padding:14px}
+.rem-form>input#reminderTitle{min-height:50px;font-size:1.05rem;border-radius:14px}
+.rem-quick,.rem-cats{display:flex;flex-wrap:wrap;gap:6px}
+.rem-quick button,.rem-cats button{min-height:34px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--ink);font:inherit;font-size:.82rem;cursor:pointer}
+.rem-quick button:active{background:var(--soft)}
+.rem-cats button.on{background:#C40014;border-color:#C40014;color:#fff}
+.rem-row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.rem-row2 label,.rem-field{display:grid!important;gap:5px;font-size:.8rem;color:var(--muted);text-align:left!important;flex-direction:column!important;align-items:stretch!important}
+.rem-row2 input,.rem-field input,.rem-field select{min-height:44px;border-radius:12px;width:100%}
+.rem-submit{display:flex;gap:8px}
+.rem-submit .btn{flex:1}
+.rem-submit .btn[hidden]{display:none}
+.rem-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:4px;border-radius:14px;background:var(--soft)}
+.rem-tabs button{min-height:40px;border:0;border-radius:10px;background:transparent;color:var(--ink);font:inherit;font-size:.9rem;cursor:pointer}
+.rem-tabs button b{display:inline-block;min-width:18px;margin-left:4px;font-size:.75rem;color:#C40014}
+.rem-tabs button.on{background:var(--paper);box-shadow:0 1px 4px rgba(0,0,0,.12);font-weight:700}
+.rem-list{display:grid;gap:8px}
+.rem-item{display:grid;grid-template-columns:auto 1fr;gap:10px 12px;align-items:start;padding:12px;border:1px solid var(--line);border-radius:16px;background:var(--paper)}
+.rem-item.is-due{border-color:#C40014;box-shadow:inset 3px 0 0 #C40014}
+.rem-item.is-done .rem-copy b{text-decoration:line-through;opacity:.55}
+.rem-check{width:26px;height:26px;margin-top:2px;border-radius:50%;border:2px solid var(--line);background:transparent;color:#fff;font-size:.8rem;cursor:pointer;display:grid;place-items:center;padding:0}
+.rem-item.is-done .rem-check{background:#2e7d32;border-color:#2e7d32}
+.rem-check:active{transform:scale(.9)}
+.rem-copy{display:grid;gap:3px;min-width:0}
+.rem-copy b{font-size:1rem;overflow-wrap:anywhere}
+.rem-when{font-size:.82rem;color:var(--muted)}
+.rem-when em{font-style:normal;color:#C40014}
+.rem-note{font-size:.85rem}
+.rem-tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:2px}
+.rem-tags i{font-style:normal;font-size:.72rem;padding:2px 8px;border-radius:999px;background:var(--soft);color:var(--muted)}
+.rem-actions{grid-column:2;display:flex;flex-wrap:wrap;gap:6px}
+.rem-actions .rem-del{color:#C40014}
+.rem-empty{margin:0;padding:24px 10px;text-align:center;color:var(--muted);font-size:.9rem}
+.rem-foot{margin:0;font-size:.75rem;color:var(--muted);line-height:1.6}
+.rem-alert-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:6px}
+#page-reminders .reminder-alert{display:grid;gap:4px;padding:14px 16px;border-radius:16px;background:#8e000e;color:#fff;border:0}
+#page-reminders .reminder-alert[hidden]{display:none}
+#page-reminders .reminder-alert p{margin:0}
+#page-reminders .reminder-alert small{opacity:.8}
+#page-reminders .rem-alert-actions button{min-height:36px;padding:0 14px;border-radius:999px;border:1px solid rgba(255,255,255,.5)!important;background:transparent!important;color:#fff!important;font:inherit;font-size:.85rem;position:static!important}
+#page-reminders .rem-alert-actions .reminder-alert-close{background:#fff!important;color:#8e000e!important;font-weight:700}

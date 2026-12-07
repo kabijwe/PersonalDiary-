@@ -1321,71 +1321,132 @@ const stripEnd=v=>v==null?"":String(v).replace(/^\s*समाप्ति\s*[:·
   window.addEventListener("mero:unlocked",renderAccount);
   function renderAll(){renderInsights();renderAccount();updateDiaryPagesCount();renderDiary();renderPoetry();renderCalendar();renderMemories();renderTemplates();renderLocationHistory()}
 
-  // Local-first reminders. They live inside the main state object and are included in JSON backups.
-  let reminderAlertTimer = null;
+  // Local-first reminders (रिमाइन्डर page). They live inside the main state object and are included in backups.
+  const REM_CATS=[["work","काम"],["medicine","औषधि"],["meeting","भेटघाट"],["bill","बिल / भुक्तानी"],["birthday","जन्मदिन"],["other","अरू"]];
+  const REM_REPEAT={none:"एक पटक",daily:"हरेक दिन",weekly:"हरेक हप्ता",monthly:"हरेक महिना",yearly:"हरेक वर्ष"};
+  let remTab="upcoming", remEditId=null;
+  const remDone=r=>r.done||(r.dismissed&&!r.repeat);
+  const npN=n=>nepaliNumber(n);
+  function remDateParts(ms){const p=nptP(ms);return {y:p.y,m:p.m,d:p.d,hh:p.hh,mm:p.mm}}
+  function remDayDiff(ms){const a=remDateParts(ms),b=remDateParts(Date.now());return Math.round((Date.UTC(a.y,a.m-1,a.d)-Date.UTC(b.y,b.m-1,b.d))/864e5)}
+  function remClock(ms){const p=remDateParts(ms),h=p.hh,part=h<4?"राति":h<12?"बिहान":h<16?"दिउँसो":h<19?"बेलुका":"राति";return part+" "+npN((h%12)||12)+":"+npN(String(p.mm).padStart(2,"0"))}
+  function remWhen(ms){
+    const dd=remDayDiff(ms),day=dd===0?"आज":dd===1?"भोलि":dd===-1?"हिजो":dd>1&&dd<7?["आइतबार","सोमबार","मङ्गलबार","बुधबार","बिहीबार","शुक्रबार","शनिबार"][new Date(ms+20700000).getUTCDay()]:"";
+    let bs="";try{const b=window.KabijwePanchang.bsEstimate(ms,12);bs=npN(b.day)+" "+b.monthName+(b.year!==window.KabijwePanchang.bsEstimate(Date.now(),12).year?" "+npN(b.year):"")}catch{}
+    return (day?day+", ":"")+(day&&Math.abs(dd)<2?"":bs+" · ")+remClock(ms);
+  }
+  function remRelative(ms){const diff=ms-Date.now(),a=Math.abs(diff),m=Math.round(a/60000);const t=m<1?"अहिले":m<60?npN(m)+" मिनेट":m<1440?npN(Math.round(m/60))+" घण्टा":npN(Math.round(m/1440))+" दिन";return m<1?"अहिले":diff>0?t+"पछि":t+" अघि"}
+  function remNext(ms,rep){const d=new Date(ms);if(rep==="daily")d.setDate(d.getDate()+1);else if(rep==="weekly")d.setDate(d.getDate()+7);else if(rep==="monthly")d.setMonth(d.getMonth()+1);else if(rep==="yearly")d.setFullYear(d.getFullYear()+1);return d.getTime()}
+  function remLocalInput(ms){const d=new Date(ms-new Date().getTimezoneOffset()*60000).toISOString();return {date:d.slice(0,10),time:d.slice(11,16)}}
+  function remCatLabel(c){return (REM_CATS.find(x=>x[0]===c)||REM_CATS[5])[1]}
   function renderReminders(){
-    const list=$("#reminderList"), alertBox=$("#reminderAlert");
-    if(!list||!alertBox)return;
-    const pending=(state.reminders||[]).filter(r=>!r.dismissed).sort((a,b)=>new Date(a.dueAt)-new Date(b.dueAt));
-    list.innerHTML=pending.length?pending.map(r=>{
-      const due=new Date(r.dueAt), overdue=due.getTime()<=Date.now();
-      return '<article class="reminder-item'+(overdue?' is-due':'')+'" data-reminder-id="'+esc(r.id)+'"><div class="reminder-item-copy"><b>'+esc(r.title)+'</b><span>'+esc(due.toLocaleString("ne-NP",{dateStyle:"medium",timeStyle:"short"}))+'</span>'+(r.context?'<div class="context-stamp reminder-context-stamp">'+contextStampHTML(r.context)+'</div>':'<small>पुरानो रिमाइन्डर · समय-स्न्यापसट उपलब्ध छैन</small>')+(r.fired?'<small>सूचना पठाइएको</small>':'')+'</div><button type="button" class="small-btn reminder-dismiss" data-reminder-dismiss="'+esc(r.id)+'">हटाउनुहोस्</button></article>';
-    }).join(""):'<p class="muted small">अहिलेसम्म कुनै रिमाइन्डर छैन।</p>';
-    const dueNow=(state.reminders||[]).filter(r=>r.fired&&!r.dismissed&&r.dueAt&&new Date(r.dueAt).getTime()<=Date.now());
-    if(dueNow.length){
-      alertBox.hidden=false;
-      alertBox.innerHTML='<b>सम्झनुपर्ने कुरा</b>'+dueNow.map(r=>'<p>'+esc(r.title)+'</p>').join('')+'<button type="button" class="reminder-alert-close" id="dismissDueReminders">ठीक छ</button>';
-    }else{alertBox.hidden=true;alertBox.textContent="";}
+    const list=$("#reminderList"),alertBox=$("#reminderAlert");if(!list||!alertBox)return;
+    const all=state.reminders||[],now=Date.now();
+    const todayList=all.filter(r=>!remDone(r)&&remDayDiff(new Date(r.dueAt).getTime())<=0);
+    const upcoming=all.filter(r=>!remDone(r)).sort((a,b)=>new Date(a.dueAt)-new Date(b.dueAt));
+    const done=all.filter(remDone).sort((a,b)=>new Date(b.doneAt||b.dueAt)-new Date(a.doneAt||a.dueAt));
+    const counts={upcoming:upcoming.length,today:todayList.length,done:done.length};
+    document.querySelectorAll("[data-remtab]").forEach(b=>{b.classList.toggle("on",b.dataset.remtab===remTab);const c=b.querySelector("b");if(c)c.textContent=counts[b.dataset.remtab]?npN(counts[b.dataset.remtab]):""});
+    const rows=remTab==="today"?todayList.sort((a,b)=>new Date(a.dueAt)-new Date(b.dueAt)):remTab==="done"?done:upcoming;
+    list.innerHTML=rows.length?rows.map(r=>{
+      const due=new Date(r.dueAt).getTime(),overdue=!remDone(r)&&due<=now;
+      return '<article class="rem-item'+(overdue?' is-due':'')+(remDone(r)?' is-done':'')+'" data-reminder-id="'+esc(r.id)+'">'+
+        '<button type="button" class="rem-check" data-rem-done="'+esc(r.id)+'" aria-label="'+(remDone(r)?'फेरि खोल्नुहोस्':'सकियो')+'">'+(remDone(r)?'✓':'')+'</button>'+
+        '<div class="rem-copy"><b>'+esc(r.title)+'</b><span class="rem-when">'+remWhen(due)+(remDone(r)?'':' · <em>'+remRelative(due)+'</em>')+'</span>'+
+        (r.note?'<span class="rem-note">'+esc(r.note)+'</span>':'')+
+        '<span class="rem-tags"><i>'+remCatLabel(r.category)+'</i>'+(r.repeat&&r.repeat!=="none"?'<i>↻ '+REM_REPEAT[r.repeat]+'</i>':'')+'</span></div>'+
+        '<div class="rem-actions">'+(overdue?'<button type="button" class="small-btn" data-rem-snooze="'+esc(r.id)+'">+१० मिनेट</button>':'')+
+        (remDone(r)?'':'<button type="button" class="small-btn" data-rem-edit="'+esc(r.id)+'">सम्पादन</button>')+
+        '<button type="button" class="small-btn rem-del" data-reminder-dismiss="'+esc(r.id)+'" aria-label="मेटाउनुहोस्">मेटाउनुहोस्</button></div></article>';
+    }).join(""):'<p class="rem-empty">'+(remTab==="done"?"सकिएका रिमाइन्डर यहाँ देखिन्छन्।":remTab==="today"?"आज केही सम्झनुपर्ने छैन।":"अहिलेसम्म कुनै रिमाइन्डर छैन। माथिबाट थप्नुहोस्।")+'</p>';
+    const dueNow=all.filter(r=>r.fired&&!remDone(r)&&new Date(r.dueAt).getTime()<=now);
+    if(dueNow.length){alertBox.hidden=false;alertBox.innerHTML='<b>सम्झनुपर्ने कुरा</b>'+dueNow.map(r=>'<p>'+esc(r.title)+' <small>'+remClock(new Date(r.dueAt).getTime())+'</small></p>').join('')+'<div class="rem-alert-actions"><button type="button" class="small-btn" id="snoozeDueReminders">+१० मिनेट</button><button type="button" class="reminder-alert-close" id="dismissDueReminders">सकियो</button></div>';}
+    else{alertBox.hidden=true;alertBox.textContent="";}
+    const perm=$("#reminderPermState"),permBtn=$("#enableReminderNotifications");
+    if(perm&&permBtn){const st="Notification" in window?Notification.permission:"unsupported";perm.textContent=st==="granted"?"सूचना सक्रिय छ।":st==="denied"?"सूचना रोकिएको छ — फोनको browser सेटिङबाट खोल्नुहोस्।":st==="unsupported"?"यो browser मा सूचना चल्दैन; एप खुला हुँदा सन्देश देखिन्छ।":"सूचना पाउन अनुमति दिनुहोस्।";permBtn.hidden=st!=="default";}
+    const badge=$("#remBadge");if(badge){badge.textContent=todayList.length?npN(todayList.length):"";badge.hidden=!todayList.length}
   }
   function notifyReminder(reminder){
     const title="Mero diary · रिमाइन्डर";
-    const options={body:reminder.title,tag:"kabijwe-reminder-"+reminder.id,renotify:false,data:{reminderId:reminder.id},icon:"./icons/icon.svg",badge:"./icons/icon.svg"};
+    const options={body:reminder.title+(reminder.note?" — "+reminder.note:""),tag:"kabijwe-reminder-"+reminder.id,renotify:true,data:{reminderId:reminder.id},icon:"./icons/icon.svg",badge:"./icons/icon.svg"};
     if(navigator.serviceWorker){
       navigator.serviceWorker.ready.then(reg=>{
         if(reg.active)reg.active.postMessage({type:"SHOW_REMINDER_NOTIFICATION",title,options});
         else if(reg.showNotification)reg.showNotification(title,options);
       }).catch(()=>{});
     }
+    try{toast("रिमाइन्डर: "+reminder.title)}catch{}
   }
   function checkDueReminders(){
     const now=Date.now();let changed=false;
     (state.reminders||[]).forEach(r=>{
-      if(!r.dismissed&&!r.fired&&Number.isFinite(new Date(r.dueAt).getTime())&&new Date(r.dueAt).getTime()<=now){
+      if(!remDone(r)&&!r.fired&&Number.isFinite(new Date(r.dueAt).getTime())&&new Date(r.dueAt).getTime()<=now){
         r.fired=true;r.firedAt=new Date(now).toISOString();changed=true;notifyReminder(r);
       }
     });
     if(changed){persist();renderReminders();}
   }
-  const reminderDueInput=$("#reminderDueAt");if(reminderDueInput&&!reminderDueInput.value){const now=new Date(Date.now()-new Date().getTimezoneOffset()*60000);reminderDueInput.value=now.toISOString().slice(0,16);}
+  function remMarkDone(r){
+    if(r.repeat&&r.repeat!=="none"){let t=new Date(r.dueAt).getTime();do{t=remNext(t,r.repeat)}while(t<=Date.now());r.dueAt=new Date(t).toISOString();r.fired=false;r.lastDoneAt=new Date().toISOString();toast("सकियो · अर्को पटक "+remWhen(t));}
+    else{r.done=true;r.doneAt=new Date().toISOString();}
+  }
+  function remSnooze(r,min=10){r.dueAt=new Date(Date.now()+min*60000).toISOString();r.fired=false;}
+  function remResetForm(){
+    const f=$("#reminderForm");if(!f)return;f.reset();remEditId=null;
+    const v=remLocalInput(Date.now()+3600e3);$("#reminderDate").value=v.date;$("#reminderTime").value=v.time.slice(0,3)+"00";
+    $("#reminderSubmit").textContent="＋ रिमाइन्डर थप्नुहोस्";$("#reminderCancel").hidden=true;
+    document.querySelectorAll("[data-remcat]").forEach(b=>b.classList.toggle("on",b.dataset.remcat==="other"));$("#reminderCategory").value="other";
+  }
   $("#reminderForm")?.addEventListener("submit",e=>{
     e.preventDefault();
-    const title=$("#reminderTitle").value.trim(), dueAt=$("#reminderDueAt").value;
-    if(!title||!dueAt){toast("रिमाइन्डरको विवरण र समय भर्नुहोस्।");return;}
-    const due=new Date(dueAt);
+    const title=$("#reminderTitle").value.trim(),date=$("#reminderDate").value,time=$("#reminderTime").value||"08:00";
+    if(!title||!date){toast("के सम्झनुपर्ने र मिति भर्नुहोस्।");return;}
+    const due=new Date(date+"T"+time);
     if(!Number.isFinite(due.getTime())){toast("मिति र समय मान्य छैन।");return;}
-    state.reminders.push({id:uid(),title,dueAt:due.toISOString(),createdAt:new Date().toISOString(),context:getContextSnapshot(),fired:false,dismissed:false});
-    persist();e.target.reset();renderReminders();checkDueReminders();toast("रिमाइन्डर सुरक्षित भयो।");
+    const data={title,dueAt:due.toISOString(),repeat:$("#reminderRepeat").value,category:$("#reminderCategory").value,note:$("#reminderNote").value.trim()};
+    if(remEditId){const r=state.reminders.find(x=>x.id===remEditId);if(r){Object.assign(r,data,{fired:false,done:false,dismissed:false})}toast("रिमाइन्डर बदलियो।");}
+    else{let ctx=null;try{ctx=getContextSnapshot()}catch{}state.reminders.push(Object.assign({id:uid(),createdAt:new Date().toISOString(),context:ctx,fired:false,dismissed:false,done:false},data));toast("रिमाइन्डर सुरक्षित भयो · "+remWhen(due.getTime()));}
+    persist();remResetForm();remTab="upcoming";renderReminders();checkDueReminders();
   });
+  $("#reminderCancel")?.addEventListener("click",remResetForm);
+  document.querySelectorAll("[data-remquick]").forEach(b=>b.addEventListener("click",()=>{
+    const now=new Date(),k=b.dataset.remquick;let t;
+    if(k==="1h")t=new Date(now.getTime()+3600e3);
+    else if(k==="eve"){t=new Date(now);t.setHours(20,0,0,0);if(t<=now)t.setDate(t.getDate()+1)}
+    else if(k==="tmr"){t=new Date(now);t.setDate(t.getDate()+1);t.setHours(8,0,0,0)}
+    else if(k==="week"){t=new Date(now);t.setDate(t.getDate()+7);t.setHours(9,0,0,0)}
+    const v=remLocalInput(t.getTime());$("#reminderDate").value=v.date;$("#reminderTime").value=v.time;
+  }));
+  document.querySelectorAll("[data-remcat]").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll("[data-remcat]").forEach(x=>x.classList.toggle("on",x===b));$("#reminderCategory").value=b.dataset.remcat}));
+  document.querySelectorAll("[data-remtab]").forEach(b=>b.addEventListener("click",()=>{remTab=b.dataset.remtab;renderReminders()}));
   $("#enableReminderNotifications")?.addEventListener("click",async()=>{
     if(!("Notification" in window)){toast("यो browser मा notification उपलब्ध छैन।");return;}
-    try{
-      const permission=await Notification.requestPermission();
-      toast(permission==="granted"?"सूचना अनुमति सक्रिय भयो।":permission==="denied"?"सूचना अनुमति अस्वीकार भयो।":"सूचना अनुमति दिइएन।");
-    }catch{toast("सूचना अनुमति लिन सकिएन।");}
+    try{const permission=await Notification.requestPermission();toast(permission==="granted"?"सूचना अनुमति सक्रिय भयो।":permission==="denied"?"सूचना अनुमति अस्वीकार भयो।":"सूचना अनुमति दिइएन।");}catch{toast("सूचना अनुमति लिन सकिएन।");}
+    renderReminders();
   });
   $("#reminderList")?.addEventListener("click",e=>{
-    const btn=e.target.closest("[data-reminder-dismiss]");if(!btn)return;
-    const id=btn.dataset.reminderDismiss;
-    state.reminders=state.reminders.filter(r=>r.id!==id);persist();renderReminders();
+    const find=id=>state.reminders.find(r=>r.id===id);
+    const del=e.target.closest("[data-reminder-dismiss]"),dn=e.target.closest("[data-rem-done]"),sn=e.target.closest("[data-rem-snooze]"),ed=e.target.closest("[data-rem-edit]");
+    if(del){if(!confirm("यो रिमाइन्डर मेटाउने?"))return;state.reminders=state.reminders.filter(r=>r.id!==del.dataset.reminderDismiss);}
+    else if(dn){const r=find(dn.dataset.remDone);if(!r)return;if(remDone(r)){r.done=false;r.dismissed=false;r.fired=false;}else remMarkDone(r);}
+    else if(sn){const r=find(sn.dataset.remSnooze);if(r){remSnooze(r);toast("१० मिनेटपछि फेरि सम्झाउनेछु।")}}
+    else if(ed){const r=find(ed.dataset.remEdit);if(!r)return;remEditId=r.id;$("#reminderTitle").value=r.title;const v=remLocalInput(new Date(r.dueAt).getTime());$("#reminderDate").value=v.date;$("#reminderTime").value=v.time;$("#reminderRepeat").value=r.repeat||"none";$("#reminderNote").value=r.note||"";$("#reminderCategory").value=r.category||"other";document.querySelectorAll("[data-remcat]").forEach(x=>x.classList.toggle("on",x.dataset.remcat===(r.category||"other")));$("#reminderSubmit").textContent="परिवर्तन सुरक्षित गर्नुहोस्";$("#reminderCancel").hidden=false;$("#reminderTitle").focus();$("#reminderForm").scrollIntoView({behavior:"smooth",block:"start"});return;}
+    else return;
+    persist();renderReminders();
   });
   $("#reminderAlert")?.addEventListener("click",e=>{
-    if(e.target.id!=="dismissDueReminders")return;
-    state.reminders.forEach(r=>{if(r.fired)r.dismissed=true;});persist();renderReminders();
+    const due=(state.reminders||[]).filter(r=>r.fired&&!remDone(r)&&new Date(r.dueAt).getTime()<=Date.now());
+    if(e.target.id==="dismissDueReminders")due.forEach(remMarkDone);
+    else if(e.target.id==="snoozeDueReminders")due.forEach(r=>remSnooze(r));
+    else return;
+    persist();renderReminders();
   });
+  remResetForm();
   renderReminders();
   checkDueReminders();
   window.setInterval(checkDueReminders,15000);
-  document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkDueReminders();});
+  window.setInterval(renderReminders,60000);
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden){checkDueReminders();renderReminders()}});
 
   window.setInterval(updateSolarPosition,1000);
   updateLetter();renderAll();
