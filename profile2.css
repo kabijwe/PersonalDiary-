@@ -77,3 +77,23 @@
 .patro-legend .pt-vrat{flex-direction:row;align-items:center;gap:6px;white-space:nowrap}
 .fr-me.has-cover label,.fr-me.has-cover label span{color:rgba(255,255,255,.88)}
 .fr-me.has-cover .fr-public{color:#ff9a90}
+
+/* पात्रो: the tapped day's card sits under the grid instead of floating over it */
+.pt-pop.inline{position:static;width:auto!important;margin:10px 0 2px;box-shadow:0 4px 14px rgba(0,0,0,.08);border:1.5px solid #C40014;animation:ptInline .18s ease-out}
+@keyframes ptInline{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+#sidebar .side-logout-last{margin-top:6px;color:#C40014;border-top:1px solid var(--line);border-radius:0 0 10px 10px;padding-top:14px}
+
+/* मेरा पाइलाहरू: map first, tapped dot's card right under it */
+.rc-wrap>.rc-map-card{margin-top:0}
+.rc-picked{border:1.5px solid #C40014;border-radius:16px;background:var(--paper,#fff);padding:10px 12px 12px;display:grid;gap:8px;animation:ptInline .18s ease-out}
+.rc-picked[hidden]{display:none}
+.rc-picked-head{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:.88rem}
+.rc-picked-head b{color:#C40014}
+.rc-picked-x{border:0;background:none;font-size:1.4rem;line-height:1;color:var(--muted);cursor:pointer;min-width:36px;min-height:36px}
+.rc-picked .rc-item{border:0;padding:0;background:transparent;box-shadow:none}
+.rc-picked-foot{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.rc-picked-foot .btn{min-height:42px;font-size:.88rem}
+.rc-item.is-picked{outline:2px solid #C40014;outline-offset:-2px}
+.rc-item.is-flash{animation:rcFlash 1.5s ease}
+@keyframes rcFlash{0%,60%{background:rgba(196,0,20,.12)}100%{background:transparent}}
+@media (max-width:600px){.rc-map{height:260px}}

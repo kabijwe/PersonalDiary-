@@ -353,14 +353,10 @@
       <div class="pt-pop-btns"><button type="button" data-pp="rem">⏰ रिमाइन्डर</button><button type="button" data-pp="ev">★ मेरो दिन</button><button type="button" data-pp="tithi">↻ हरेक वर्ष यही तिथि</button><button type="button" data-pp="full">पूरा विवरण</button></div>
       <form class="pt-pop-form pt-pop-te" hidden><small>${esc(lunarKey(u)?.label || "")} — हरेक वर्ष यही तिथिमा देखिन्छ</small><input maxlength="80" placeholder="नाम: जस्तै आमाको जन्मदिन, बुबाको श्राद्ध" required aria-label="नाम"><div><select aria-label="प्रकार"><option value="birthday">जन्मदिन</option><option value="shraddha">श्राद्ध</option><option value="other">अरू</option></select><button type="submit">सुरक्षित</button></div></form>
       <form class="pt-pop-form" hidden><input maxlength="120" placeholder="के सम्झाउने?" required aria-label="रिमाइन्डर"><div><input type="time" value="08:00" aria-label="समय"><button type="submit">राख्नुहोस्</button></div></form>`;
-    document.body.appendChild(el); popEl = el;
-    // place near the tapped date, inside the screen
-    const r = (anchor || $("#ptGrid")).getBoundingClientRect(), w = Math.min(300, window.innerWidth - 16);
-    el.style.width = w + "px";
-    const left = Math.max(8, Math.min(window.innerWidth - w - 8, r.left + r.width / 2 - w / 2));
-    const h = el.offsetHeight, below = r.bottom + 8, above = r.top - h - 8;
-    const top = below + h < window.innerHeight - 70 ? below : above > 8 ? above : Math.max(8, window.innerHeight - h - 80);
-    el.style.left = left + "px"; el.style.top = top + "px";
+    // shown right under the month grid (not floating over the dates), so the tapped day's details sit in view
+    el.classList.add("inline");
+    const grid = $("#ptGrid"); (grid || document.body).after(el); popEl = el;
+    requestAnimationFrame(() => { const r = el.getBoundingClientRect(); if (r.bottom > window.innerHeight - 80 || r.top < 70) el.scrollIntoView({ behavior: "smooth", block: "center" }); });
     el.querySelector(".pt-pop-x").onclick = closePop;
     el.querySelector('[data-pp="full"]').onclick = () => { closePop(); openDay(u); };
     el.querySelector('[data-pp="ev"]').onclick = () => { closePop(); const f = $("#eventForm"), d = $("#eventDialog"); if (f && d) { f.reset(); $("#eventDate").value = iso; d.showModal(); } };
@@ -380,7 +376,7 @@
       const due = new Date(iso + "T" + time + ":00+05:45");
       if (window.MeroApp?.addReminder) { window.MeroApp.addReminder({ title, dueAt: due.toISOString() }); closePop(); render(); }
     };
-    setTimeout(() => { document.addEventListener("pointerdown", outside, true); window.addEventListener("scroll", closePop, true); document.addEventListener("keydown", escKey, true); }, 0);
+    setTimeout(() => document.addEventListener("keydown", escKey, true), 0);
   }
 
   function openDay(u) {
