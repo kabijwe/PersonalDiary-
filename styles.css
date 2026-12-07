@@ -5035,3 +5035,43 @@ body:not(.dark) .context-simple span{background:#f3f3f3;border-color:#e2e2e2;col
 #page-reminders .reminder-alert small{opacity:.8}
 #page-reminders .rem-alert-actions button{min-height:36px;padding:0 14px;border-radius:999px;border:1px solid rgba(255,255,255,.5)!important;background:transparent!important;color:#fff!important;font:inherit;font-size:.85rem;position:static!important}
 #page-reminders .rem-alert-actions .reminder-alert-close{background:#fff!important;color:#8e000e!important;font-weight:700}
+
+/* ───── पात्रो v2: सानो, चिटिक्क ───── */
+.patro-panel{gap:8px!important}
+.patro-title b{font-size:1.2rem!important}
+.patro-week span{font-size:.72rem!important;padding:2px 0!important}
+.patro-grid{gap:2px!important}
+.pt-day{min-height:50px!important;padding:13px 1px 3px!important;border-radius:8px!important;gap:0!important;touch-action:manipulation}
+.pt-day b{font-size:1.08rem!important;line-height:1.05!important}
+.pt-tithi{font-size:.5rem!important;top:1px!important;left:2px!important;right:14px!important}
+.pt-ad{font-size:.56rem!important;top:1px!important;right:2px!important}
+.pt-ev{font-size:.5rem!important;-webkit-line-clamp:1!important;line-height:1.1!important;max-width:96%}
+.pt-blank{min-height:50px!important}
+.pt-day.fest::after,.pt-day.mine::before,.pt-day.rem .pt-ev::after{width:4px!important;height:4px!important;bottom:2px!important}
+.pt-day.rem{box-shadow:inset 0 -2px 0 #f9a825}
+.pt-day.sel{outline:2px solid #C40014;outline-offset:-2px}
+.pt-day.today.sel{outline-color:#fff}
+.patro-legend{font-size:.7rem!important}
+@media(max-width:380px){.pt-day{min-height:46px!important}.pt-day b{font-size:1rem!important}}
+/* popover */
+.pt-pop{position:fixed;z-index:200;background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:16px;box-shadow:0 12px 32px rgba(0,0,0,.28);padding:10px 12px 12px;display:grid;gap:8px;animation:ptPop .14s ease-out}
+@keyframes ptPop{from{opacity:0;transform:translateY(4px) scale(.98)}to{opacity:1;transform:none}}
+.pt-pop-head{display:flex;align-items:baseline;gap:8px}
+.pt-pop-head b{font-size:1.15rem}
+.pt-pop.hol .pt-pop-head b{color:#C40014}
+.pt-pop-head span{flex:1;font-size:.78rem;color:var(--muted)}
+.pt-pop-x{border:0;background:transparent;color:var(--muted);font-size:1.3rem;line-height:1;cursor:pointer;padding:0 2px}
+.pt-pop-tithi{margin:0;font-size:.82rem;color:var(--muted)}
+.pt-pop-list{margin:0;padding:0;list-style:none;display:grid;gap:3px;font-size:.85rem}
+.pt-pop-list li.hol{color:#C40014;font-weight:600}
+.pt-pop-list li.mine{color:#1e88e5}
+.pt-pop-list li small{color:var(--muted)}
+.pt-pop-btns{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.pt-pop-btns button{min-height:34px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--ink);font:inherit;font-size:.78rem;cursor:pointer;padding:0 4px}
+.pt-pop-btns button:first-child{background:#C40014;border-color:#C40014;color:#fff}
+.pt-pop-form{display:grid;gap:6px}
+.pt-pop-form[hidden]{display:none}
+.pt-pop-form input{min-height:38px;border-radius:10px;width:100%}
+.pt-pop-form div{display:flex;gap:6px}
+.pt-pop-form div input{flex:1}
+.pt-pop-form button{border:0;border-radius:10px;background:#C40014;color:#fff;font:inherit;font-size:.85rem;padding:0 14px;cursor:pointer}
