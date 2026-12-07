@@ -112,3 +112,8 @@
 .nav-preview span.on{opacity:1;color:#C40014}
 .nav-preview small{font-size:.62rem;text-align:center;line-height:1.2}
 .nav-sub{margin-top:8px;font-weight:700}
+
+/* every Leaflet map keeps its layers inside itself, so a page map never shows through sheets and dialogs above it */
+.leaflet-container{position:relative;z-index:0;isolation:isolate}
+/* दिनपत्र: the place's map first, details below it */
+.ds-map.ds-map-top{height:210px;margin:12px 0 6px}
