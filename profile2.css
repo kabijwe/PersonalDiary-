@@ -125,3 +125,20 @@ body:not(.dark) .context-simple{color:var(--ink,#222)}
 .context-simple span,body:not(.dark) .context-simple span,#editorDialog .context-simple span,#editorDialog .cmp-context .context-simple span{display:inline!important;background:none!important;border:0!important;padding:0!important;margin:0!important;border-radius:0!important;color:inherit!important;font-size:inherit!important}
 .context-simple .ctx-place,#editorDialog .context-simple .ctx-place{color:inherit!important}
 .context-simple .ctx-sep{font-style:normal;opacity:.55}
+
+/* कृतज्ञताका ३ कुरा */
+#editorDialog .cmp-grat-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#editorDialog .cmp-grat-head .cmp-label{margin:0!important}
+#editorDialog .cmp-grat-count{font-size:12px;color:#777;font-variant-numeric:tabular-nums}
+#editorDialog .cmp-grat-count.done{color:#ff5a50;font-weight:700}
+#editorDialog .cmp-grat-ideas{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:6px 0 4px}
+#editorDialog .cmp-grat-ideas::-webkit-scrollbar{display:none}
+#editorDialog .cmp-grat-ideas button{flex:none;border:1px solid #2a2a2a;background:#111;color:#cfcfcf;border-radius:999px;padding:5px 12px;font:inherit;font-size:13px;cursor:pointer;min-height:32px}
+#editorDialog .cmp-grat-ideas button:active{background:#C40014;color:#fff;border-color:#C40014}
+#editorDialog .cmp-grat-row{align-items:flex-start!important;padding:6px 0!important;cursor:text}
+#editorDialog .cmp-grat-row span{width:28px!important;height:28px!important;margin-top:8px;font-size:13px!important}
+#editorDialog .cmp-grat-row.filled span{background:#C40014!important;color:#fff!important}
+#editorDialog .cmp-grat-row textarea{flex:1!important;min-width:0!important;min-height:44px;height:44px;resize:none!important;overflow:hidden!important;border:0!important;background:transparent!important;color:#f2f2f2!important;padding:11px 2px!important;font:inherit!important;font-size:16px!important;line-height:1.45!important;border-radius:0!important;outline:none!important;box-shadow:none!important;white-space:pre-wrap;word-break:break-word}
+#editorDialog .cmp-grat-row textarea::placeholder{color:#707070}
+#editorDialog .cmp-grat-row:focus-within{border-bottom-color:#C40014!important}
+#editorDialog .cmp-grat-row textarea{font-weight:400!important}
