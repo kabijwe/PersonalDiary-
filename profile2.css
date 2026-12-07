@@ -282,3 +282,4 @@ body:not(.dark) #page-home .sun-card.sun-v2 .sun-card-live{background:#f1f1f1!im
 body:not(.dark) .sun2{color:#111}
 body:not(.dark) .sun2-pt{fill:#fff}
 body:not(.dark) .sun2-sub,body:not(.dark) .sun2-gp small{fill:#777;color:#777!important}
+.sun2-wait .sun2-svg{visibility:hidden}
