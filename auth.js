@@ -41,6 +41,20 @@
   .auth-eye{position:relative}.auth-eye input{width:100%;padding-right:56px;box-sizing:border-box}
   .auth-eye button{position:absolute;right:4px;bottom:3px;width:44px;height:44px;border:0;background:none;color:#9a9a9a;font-size:13px;font-family:inherit;cursor:pointer}
   .auth-strength{height:4px;border-radius:2px;background:#222;overflow:hidden}.auth-strength i{display:block;height:100%;width:0;background:#C40014;transition:width .2s}
+  .auth-req{color:#ff4d4d;font-style:normal;font-weight:700}
+  .auth-opt{font-size:11px;color:#777;font-weight:500;margin-left:4px}
+  .auth-card select{height:50px;border-radius:14px;border:1px solid #2a2a2a;background:#0d0d0d;color:#fff;padding:0 10px;font-size:15px;font-family:inherit}
+  .auth-more{border:1px solid #2a2a2a;border-radius:16px;background:#0a0a0a}
+  .auth-more summary{list-style:none;cursor:pointer;padding:14px 44px 14px 16px;display:flex;flex-direction:column;gap:2px;position:relative}
+  .auth-more summary::-webkit-details-marker{display:none}
+  .auth-more summary::after{content:"›";position:absolute;right:18px;top:50%;transform:translateY(-50%) rotate(90deg);color:#C40014;font-size:22px;transition:transform .2s}
+  .auth-more[open] summary::after{transform:translateY(-50%) rotate(-90deg)}
+  .auth-more summary b{font-size:15px;color:#fff}.auth-more summary small{font-size:12px;color:#8a8a8a}
+  .auth-more-body{display:flex;flex-direction:column;gap:12px;padding:4px 14px 14px}
+  .auth-sub{font-size:13px;color:#ff6a60;font-weight:700;margin-top:4px;border-top:1px solid #1d1d1d;padding-top:12px}.auth-sub small{color:#777;font-weight:400;margin-left:6px}
+  .auth-row3{grid-template-columns:1fr 1fr 1fr}.auth-row label,.auth-row3 label{min-width:0}.auth-row input,.auth-row select{width:100%;box-sizing:border-box;min-width:0}
+  .auth-bs{color:#ff8a80;font-size:12px;min-height:14px}
+  .auth-photo{object-fit:cover;border-radius:50%;border:3px solid #C40014;padding:0;width:72px;height:72px}
   body.auth-locked{overflow:hidden}`;
 
   function el(html) { const d = document.createElement("div"); d.innerHTML = html.trim(); return d.firstChild; }
@@ -59,34 +73,71 @@
   const err = (m) => { const e = box?.querySelector(".auth-err"); if (e) e.textContent = m || ""; };
   const strength = v => Math.min(100, (v.length >= 8 ? 40 : v.length * 5) + (/[A-Z]/.test(v) ? 15 : 0) + (/[0-9]/.test(v) ? 15 : 0) + (/[^A-Za-z0-9]/.test(v) ? 15 : 0) + (v.length >= 12 ? 15 : 0));
 
+  const BLOOD = ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"];
+  const req = t => `<span class="auth-lt">${t} <em class="auth-req" aria-label="अनिवार्य">*</em></span>`;
+  const opt = t => `<span class="auth-lt">${t} <span class="auth-opt">ऐच्छिक</span></span>`;
+  // shared with the settings profile form so both ask for the same details
+  function detailFields(p, a = {}) {
+    return `<div class="auth-row"><label>${opt("फोन नम्बर")}<input id="${p}-phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="98XXXXXXXX" value="${escapeHtml(a.phone)}"></label>
+      <label>${opt("इमेल")}<input id="${p}-email" type="email" autocomplete="email" autocapitalize="none" placeholder="name@gmail.com" value="${escapeHtml(a.email)}"></label></div>
+      <div class="auth-sub">जन्म विवरण <small>कुण्डली, जन्म तिथि र जन्मदिन सम्झाउन</small></div>
+      <div class="auth-row"><label>${opt("जन्म मिति (ई.सं.)")}<input id="${p}-dob" type="date" value="${escapeHtml(a.dob)}"><small class="auth-bs" id="${p}-dobbs"></small></label>
+      <label>${opt("जन्म समय")}<input id="${p}-tob" type="time" value="${escapeHtml(a.tob)}"></label></div>
+      <label>${opt("जन्म स्थान")}<input id="${p}-pob" autocomplete="off" placeholder="जस्तै: डडेल्धुरा, अमरगढी" value="${escapeHtml(a.pob)}"></label>
+      <div class="auth-sub">शरीर <small>स्वास्थ्य नोटका लागि</small></div>
+      <div class="auth-row auth-row3"><label>${opt("उचाइ (से.मि.)")}<input id="${p}-height" type="number" inputmode="decimal" min="40" max="250" step="0.1" value="${escapeHtml(a.height)}"></label>
+      <label>${opt("तौल (के.जी.)")}<input id="${p}-weight" type="number" inputmode="decimal" min="2" max="300" step="0.1" value="${escapeHtml(a.weight)}"></label>
+      <label>${opt("रक्त समूह")}<select id="${p}-blood"><option value="">थाहा छैन</option>${BLOOD.map(x => `<option${a.blood === x ? " selected" : ""}>${x}</option>`).join("")}</select></label></div>`;
+  }
+  function bindDetails(root, p) {
+    const dob = root.querySelector(`#${p}-dob`), out = root.querySelector(`#${p}-dobbs`);
+    const show = () => { try { const r = dob.value && window.MeroPatro?.adToBs?.(Date.parse(dob.value + "T00:00:00Z")); out.textContent = r ? `वि.सं. ${String(r.day).replace(/\d/g, d => "०१२३४५६७८९"[d])} ${r.monthName} ${String(r.year).replace(/\d/g, d => "०१२३४५६७८९"[d])}` : ""; } catch { out.textContent = ""; } };
+    if (dob && out) { dob.addEventListener("input", show); show(); }
+  }
+  function readDetails(root, p) {
+    const v = id => (root.querySelector(`#${p}-${id}`)?.value || "").trim();
+    const d = { phone: v("phone").replace(/[\s\-()]/g, ""), email: v("email").toLowerCase(), dob: v("dob"), tob: v("tob"), pob: v("pob").slice(0, 80), height: v("height"), weight: v("weight"), blood: v("blood") };
+    if (d.phone && !/^\+?[0-9]{7,15}$/.test(d.phone)) throw new Error("फोन नम्बर मिलेन (७–१५ अङ्क)।");
+    if (d.email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(d.email)) throw new Error("इमेल ठेगाना मिलेन।");
+    if (d.dob && d.dob > new Date().toISOString().slice(0, 10)) throw new Error("जन्म मिति भविष्यको हुन सक्दैन।");
+    if (d.height && !(+d.height >= 40 && +d.height <= 250)) throw new Error("उचाइ ४०–२५० से.मि. भित्र लेख्नुहोस्।");
+    if (d.weight && !(+d.weight >= 2 && +d.weight <= 300)) throw new Error("तौल २–३०० के.जी. भित्र लेख्नुहोस्।");
+    return d;
+  }
+
   function showSignup() {
     const b = mount(`<form class="auth-card" novalidate>
       <div class="auth-logo" aria-hidden="true">बि</div>
       <h1>खाता बनाउनुहोस्</h1>
-      <p class="sub">तपाईंको डायरी यही फोनमा सुरक्षित रहन्छ। खोल्दा यो पासवर्ड चाहिन्छ।</p>
-      <label>पूरा नाम<input id="su-name" autocomplete="name" required></label>
-      <label>प्रयोगकर्ता नाम<input id="su-user" autocomplete="username" autocapitalize="none" required></label>
-      ${pw("su-pass", "पासवर्ड (कम्तीमा ८ अक्षर)", "new-password")}
+      <p class="sub">तपाईंको डायरी यही फोनमा सुरक्षित रहन्छ। <em class="auth-req">*</em> चिन्ह भएका मात्र अनिवार्य छन्।</p>
+      <label>${req("पूरा नाम")}<input id="su-name" autocomplete="name" required></label>
+      <label>${req("प्रयोगकर्ता नाम")}<input id="su-user" autocomplete="username" autocapitalize="none" required placeholder="जस्तै: bikram"></label>
+      ${pw("su-pass", req("पासवर्ड (कम्तीमा ८ अक्षर)"), "new-password")}
       <div class="auth-strength" aria-hidden="true"><i></i></div>
-      ${pw("su-pass2", "पासवर्ड फेरि लेख्नुहोस्", "new-password")}
-      <div class="auth-row"><label>जन्म मिति (ऐच्छिक)<input id="su-dob" type="date"></label><label>जन्म समय (ऐच्छिक)<input id="su-tob" type="time"></label></div>
-      <p class="auth-note">जन्म मिति र समय पछि ज्योतिषका विवरण (तारा बल, दशा) का लागि मात्र प्रयोग हुन्छ।</p>
+      ${pw("su-pass2", req("पासवर्ड फेरि लेख्नुहोस्"), "new-password")}
+      <details class="auth-more"><summary><b>थप विवरण</b><small>फोन, इमेल, जन्म विवरण, उचाइ–तौल, रक्त समूह · सबै ऐच्छिक</small></summary>
+        <div class="auth-more-body">${detailFields("su")}
+        <p class="auth-note">यी विवरण यही फोनमा मात्र बस्छन्। इमेल राखे साथीहरूसँग जोडिने अनलाइन खाता पनि आफैँ बन्छ। पछि सेटिङ → प्रोफाइलबाट थप्न वा बदल्न सकिन्छ।</p></div>
+      </details>
       <p class="auth-err" role="alert"></p>
       <button class="auth-btn" type="submit">खाता बनाउनुहोस्</button>
     </form>`);
+    bindDetails(b, "su");
     b.querySelector("#su-pass").addEventListener("input", e => b.querySelector(".auth-strength i").style.width = strength(e.target.value) + "%");
     b.querySelector("form").onsubmit = async e => {
       e.preventDefault(); err("");
       const name = b.querySelector("#su-name").value.trim(), user = b.querySelector("#su-user").value.trim().toLowerCase();
       const p1 = b.querySelector("#su-pass").value, p2 = b.querySelector("#su-pass2").value;
       if (!name || !user) return err("नाम र प्रयोगकर्ता नाम भर्नुहोस्।");
+      if (!/^[a-z0-9._]{3,30}$/.test(user)) return err("प्रयोगकर्ता नाममा अङ्ग्रेजी अक्षर, अङ्क, . वा _ मात्र (३–३० अक्षर)।");
       if (p1.length < 8) return err("पासवर्ड कम्तीमा ८ अक्षरको हुनुपर्छ।");
       if (p1 !== p2) return err("दुवै पासवर्ड मिलेनन्।");
+      let d; try { d = readDetails(b, "su"); } catch (x) { b.querySelector(".auth-more").open = true; return err(x.message); }
       const btn = b.querySelector(".auth-btn"); btn.disabled = true; btn.textContent = "बनाउँदैछ…";
       try {
         const salt = randHex(16), code = recoveryCode(), rsalt = randHex(16);
-        save({ v: 1, name, user, salt, hash: await hash(p1, salt), rsalt, rhash: await hash(code.replace(/-/g, ""), rsalt),
-          dob: b.querySelector("#su-dob").value || "", tob: b.querySelector("#su-tob").value || "", created: Date.now() });
+        save({ v: 1, name, user, salt, hash: await hash(p1, salt), rsalt, rhash: await hash(code.replace(/-/g, ""), rsalt), ...d, created: Date.now() });
+        window.dispatchEvent(new CustomEvent("mero:auth-signup", { detail: { password: p1 } }));
         showRecovery(code);
       } catch (x) { err(x.message || "खाता बनाउन सकिएन।"); btn.disabled = false; btn.textContent = "खाता बनाउनुहोस्"; }
     };
@@ -109,7 +160,7 @@
   function showLogin() {
     const a = load();
     const b = mount(`<form class="auth-card" novalidate>
-      <div class="auth-logo" aria-hidden="true">बि</div>
+      ${(() => { try { const m = JSON.parse(localStorage.getItem("mero.profile.media") || "{}"); return m.avatar ? `<img class="auth-logo auth-photo" src="${m.avatar}" alt="">` : `<div class="auth-logo" aria-hidden="true">बि</div>`; } catch { return `<div class="auth-logo" aria-hidden="true">बि</div>`; } })()}
       <h1>नमस्ते, ${escapeHtml(a.name.split(" ")[0])}</h1>
       <p class="sub">आफ्नो डायरी खोल्न पासवर्ड लेख्नुहोस्।</p>
       <input type="text" autocomplete="username" value="${escapeHtml(a.user)}" hidden>
@@ -126,7 +177,8 @@
       if (Date.now() < waitUntil) return err(`धेरै पटक गलत भयो। ${Math.ceil((waitUntil - Date.now()) / 1000)} सेकेन्डपछि फेरि प्रयास गर्नुहोस्।`);
       const btn = b.querySelector(".auth-btn"); btn.disabled = true;
       try {
-        if (await hash(b.querySelector("#li-pass").value, a.salt) === a.hash) { fails = 0; unlock(); reportFails(); return; }
+        const typed = b.querySelector("#li-pass").value;
+        if (await hash(typed, a.salt) === a.hash) { fails = 0; unlock(); reportFails(); window.dispatchEvent(new CustomEvent("mero:auth-login", { detail: { password: typed } })); return; }
         fails++; if (fails >= 5) { waitUntil = Date.now() + 30000 * (fails - 4); }
         try { const f = JSON.parse(localStorage.getItem("mero.auth.fails") || "[]"); f.push(Date.now()); localStorage.setItem("mero.auth.fails", JSON.stringify(f.slice(-50))); } catch {}
         err("पासवर्ड मिलेन।");
@@ -201,10 +253,11 @@
 
   window.MeroAuth = {
     bio: { supported: bioSupported, enabled: () => !!bioId(), register: bioRegister, disable: () => localStorage.removeItem(BIO) },
-    account: () => { const a = load(); return a ? { name: a.name, user: a.user, dob: a.dob, tob: a.tob, created: a.created } : null; },
+    account: () => { const a = load(); return a ? { name: a.name, user: a.user, dob: a.dob, tob: a.tob, pob: a.pob || "", phone: a.phone || "", email: a.email || "", height: a.height || "", weight: a.weight || "", blood: a.blood || "", created: a.created } : null; },
+    detailFields, bindDetails, readDetails,
     lock: () => { if (load()) { sessionStorage.removeItem(SESSION); showLogin(); } },
     signOut: () => { sessionStorage.removeItem(SESSION); location.reload(); },
-    update: patch => { const a = load(); if (!a) return; ["name", "dob", "tob"].forEach(k => { if (k in patch) a[k] = patch[k]; }); save(a); },
+    update: patch => { const a = load(); if (!a) return; ["name", "dob", "tob", "pob", "phone", "email", "height", "weight", "blood"].forEach(k => { if (k in patch) a[k] = patch[k]; }); save(a); },
     changePassword: async (oldP, newP) => { const a = load(); if (await hash(oldP, a.salt) !== a.hash) throw new Error("पुरानो पासवर्ड मिलेन।"); if (newP.length < 8) throw new Error("नयाँ पासवर्ड कम्तीमा ८ अक्षर।"); a.salt = randHex(16); a.hash = await hash(newP, a.salt); save(a); }
   };
 

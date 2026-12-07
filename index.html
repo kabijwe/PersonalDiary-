@@ -12,6 +12,7 @@
   <link rel="stylesheet" href="features.css">
   <link rel="stylesheet" href="features2.css">
   <link rel="stylesheet" href="features3.css">
+  <link rel="stylesheet" href="profile2.css">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Mukta:wght@300;400;500;600;700&display=swap" rel="stylesheet">
@@ -302,12 +303,18 @@
               <span class="st-avatar" id="profAvatar">बि</span>
               <div class="st-profile-who"><b id="profName">—</b><small id="profUser">—</small><span class="st-chip" id="profOnline">अनलाइन खाता जोडिएको छैन</span></div>
             </div>
-            <form class="st-profile-form" id="profForm">
-              <label class="st-field"><span>नाम</span><input id="profNameInput" maxlength="60" autocomplete="name"></label>
-              <div class="st-two">
-                <label class="st-field"><span>जन्म मिति</span><input id="profDob" type="date"></label>
-                <label class="st-field"><span>जन्म समय</span><input id="profTob" type="time"></label>
+            <form class="st-profile-form" id="profForm" novalidate>
+              <div class="st-media-edit">
+                <div class="st-media-prev" id="profCoverPrev"><span class="st-media-av" id="profAvatarPrev">बि</span></div>
+                <div class="st-media-btns">
+                  <label class="btn secondary st-pick">प्रोफाइल फोटो / लोगो<input type="file" id="profAvatarFile" accept="image/*" hidden></label>
+                  <label class="btn secondary st-pick">कभर फोटो<input type="file" id="profCoverFile" accept="image/*" hidden></label>
+                </div>
+                <div class="st-media-rm"><button type="button" class="st-linkbtn" id="profAvatarRm">फोटो हटाउनुहोस्</button><button type="button" class="st-linkbtn" id="profCoverRm">कभर हटाउनुहोस्</button></div>
               </div>
+              <label class="st-field"><span>नाम <em class="st-req">*</em></span><input id="profNameInput" maxlength="60" autocomplete="name"></label>
+              <div class="st-details" id="profDetails"></div>
+              <p class="st-note st-perr" id="profErr" role="alert"></p>
               <button class="btn primary st-save" type="submit">प्रोफाइल सुरक्षित गर्नुहोस्</button>
             </form>
           </div>
@@ -537,5 +544,7 @@
   <script src="features2.js"></script>
   <script src="features3.js"></script>
   <script src="settings-ui.js"></script>
+  <script src="patro-tabs.js"></script>
+  <script src="side-menu.js"></script>
 </body>
 </html>
