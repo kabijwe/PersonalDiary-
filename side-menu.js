@@ -6,7 +6,7 @@
     ["लेखन र सम्झना", ["poetry", "memories", "album", "letterpad"]],
     ["मान्छे", ["friends", "people"]],
     ["समय र ठाउँ", ["calendar", "sky", "records"]],
-    ["एप", ["settings", "__logout"]]
+    ["एप", ["settings"]]
   ];
   function boot() {
     const side = document.getElementById("sidebar"); if (!side || side.dataset.grouped) return;
@@ -27,6 +27,8 @@
     const rest = [...side.querySelectorAll(":scope > .nav-item")].filter(el => !used.has(el));
     if (rest.length) { const lab = document.createElement("div"); lab.className = "side-label"; lab.textContent = "अरू"; anchor.after(lab); anchor = lab; rest.forEach(el => { anchor.after(el); anchor = el; }); }
     if (note) side.append(note);
+    // लगआउट always last in the menu
+    const out = document.getElementById("sideLogout"); if (out) { out.classList.add("side-logout-last"); side.append(out); }
     const input = filter.querySelector("input");
     input.addEventListener("input", () => {
       const q = input.value.trim().toLowerCase();

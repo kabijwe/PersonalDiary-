@@ -61,6 +61,8 @@
     page.innerHTML = `
       <div class="page-heading"><div><p class="eyebrow">GPS · स्थानका रेकर्ड</p><h1>मेरा पाइलाहरू</h1><p class="muted">तपाईं पुगेका ठाउँ, समय र त्यस क्षणको सम्पूर्ण विवरण।</p></div></div>
       <div class="rc-wrap">
+        <div class="rc-map-card"><div id="locationMap" class="rc-map" role="region" aria-label="GPS स्थान नक्सा"></div><p class="rc-map-note" id="rcMapNote"></p></div>
+        <div class="rc-picked" id="rcPicked" hidden aria-live="polite"></div>
         <div class="rc-stats" id="rcStats"></div>
         <div class="rc-tools">
           <input type="search" id="rcSearch" placeholder="ठाउँ, नाम वा टिप्पणी खोज्नुहोस्" autocomplete="off">
@@ -69,7 +71,6 @@
             <label class="rc-daypick"><span>मिति</span><input type="date" id="rcDay"></label>
           </div>
         </div>
-        <div class="rc-map-card"><div id="locationMap" class="rc-map" role="region" aria-label="GPS स्थान नक्सा"></div><p class="rc-map-note" id="rcMapNote"></p></div>
         <div class="rc-actions">
           <button type="button" class="small-btn" id="rcSelect">छान्नुहोस्</button>
           <button type="button" class="small-btn rc-danger" id="rcDeleteSel" hidden>छानिएका मेटाउनुहोस्</button>
@@ -97,6 +98,12 @@
     $("#rcGpx").addEventListener("click", () => exportFile("gpx"));
     $("#rcCsv").addEventListener("click", () => exportFile("csv"));
     $("#rcList").addEventListener("click", onListClick);
+    $("#rcPicked").addEventListener("click", e => {
+      if (e.target.closest("[data-rc-close]")) return pickRow(null);
+      const go = e.target.closest("[data-rc-go]");
+      if (go) { const it = document.querySelector(`#rcList [data-rc="${CSS.escape(go.dataset.rcGo)}"]`); if (it) { it.scrollIntoView({ behavior: "smooth", block: "center" }); it.classList.add("is-flash"); setTimeout(() => it.classList.remove("is-flash"), 1600); } return; }
+      onListClick(e);
+    });
     return page;
   }
 
@@ -173,21 +180,42 @@
       L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "© OpenStreetMap" }).addTo(map);
       layer = L.layerGroup().addTo(map);
     }
-    layer.clearLayers();
+    layer.clearLayers(); markers.clear();
     const pts = [];
     groups.forEach((g, gi) => {
       const color = COLORS[gi % COLORS.length], line = g.asc.map(r => [r.latitude, r.longitude]);
       if (line.length > 1) L.polyline(line, { color, weight: 3, opacity: .8 }).addTo(layer);
       g.asc.forEach((r, i) => {
         pts.push([r.latitude, r.longitude]);
-        const m = L.circleMarker([r.latitude, r.longitude], { radius: 7, color: "#fff", weight: 2, fillColor: color, fillOpacity: 1 }).addTo(layer);
-        m.bindPopup(`<b>${esc(nameOf(r))}</b><br>${esc((r.context?.bsDate || bsOf(r.timestamp)) + " · " + clock(r.timestamp))}<br><button type="button" class="rc-pop-btn" data-rc-full="${esc(r.id)}">● सम्पूर्ण विवरण</button>`);
-        m.on("popupopen", e => { e.popup.getElement()?.querySelector("[data-rc-full]")?.addEventListener("click", () => openFull(r.id)); });
+        const m = L.circleMarker([r.latitude, r.longitude], { radius: 8, color: "#fff", weight: 2, fillColor: color, fillOpacity: 1 }).addTo(layer);
+        m._rcId = r.id; m._rcColor = color; markers.set(r.id, m);
+        m.on("click", () => pickRow(r.id));
       });
     });
     if (pts.length) map.fitBounds(pts, { padding: [28, 28], maxZoom: 16 }); else map.setView([28.3, 84.1], 6);
+    if (picked && markers.has(picked)) pickRow(picked, true); else pickRow(null);
     setTimeout(() => map.invalidateSize(), 60);
-    note.textContent = pts.length ? "हरेक रङ एउटा दिन हो; रेखाले त्यो दिनको बाटो जोड्छ। थोप्ला थिच्दा विवरण आउँछ।" : "";
+    note.textContent = pts.length ? "हरेक रङ एउटा दिन हो; रेखाले त्यो दिनको बाटो जोड्छ। थोप्ला थिच्दा त्यसको विवरण नक्साको तल आउँछ।" : "";
+  }
+
+  /* the tapped map dot's details appear right under the map, and the dot stays highlighted */
+  const markers = new Map(); let picked = null;
+  function pickRow(id, quiet) {
+    const box = $("#rcPicked"); if (!box) return;
+    if (picked && markers.has(picked)) { const o = markers.get(picked); o.setStyle({ radius: 8, weight: 2, color: "#fff", fillColor: o._rcColor }); }
+    document.querySelectorAll("#rcList .rc-item.is-picked").forEach(x => x.classList.remove("is-picked"));
+    const r = id && app().state.locationHistory.find(h => h.id === id);
+    if (!r) { picked = null; box.hidden = true; box.innerHTML = ""; return; }
+    picked = id;
+    const card = document.querySelector("#page-records .rc-map-card"); if (card && card.nextElementSibling !== box) card.after(box);
+    const m = markers.get(id); if (m) { m.setStyle({ radius: 12, weight: 4, color: "#C40014", fillColor: "#fff" }); m.bringToFront(); }
+    const c = r.context || {};
+    box.innerHTML = `<div class="rc-picked-head"><span><b>${esc(c.bsDate || bsOf(r.timestamp))}</b> · ${clock(r.timestamp)}</span><button type="button" class="rc-picked-x" data-rc-close aria-label="बन्द">×</button></div>
+      ${itemHTML(r)}
+      <div class="rc-picked-foot">${r.context ? `<button type="button" class="btn primary" data-rc-full="${esc(r.id)}">सम्पूर्ण विवरण</button>` : ""}<button type="button" class="btn secondary" data-rc-go="${esc(r.id)}">सूचीमा हेर्नुहोस्</button></div>`;
+    box.hidden = false;
+    document.querySelector(`#rcList [data-rc="${CSS.escape(id)}"]`)?.classList.add("is-picked");
+    if (!quiet) requestAnimationFrame(() => { const b = box.getBoundingClientRect(); if (b.bottom > window.innerHeight - 70) box.scrollIntoView({ behavior: "smooth", block: "end" }); });
   }
 
   /* ---------- actions ---------- */
@@ -198,7 +226,13 @@
     if (full) return openFull(full.dataset.rcFull);
     if (edit) return openEdit(edit.dataset.rcEdit);
     const id = pick?.dataset.rcPick || (selecting && e.target.closest("[data-rc]")?.dataset.rc);
-    if (id) { selected.has(id) ? selected.delete(id) : selected.add(id); render(); }
+    if (id) { selected.has(id) ? selected.delete(id) : selected.add(id); render(); return; }
+    // tapping a row in the list shows that spot on the map
+    const row = !selecting && e.currentTarget?.id === "rcList" && e.target.closest("[data-rc]");
+    if (row && markers.has(row.dataset.rc)) {
+      const m = markers.get(row.dataset.rc); map.setView(m.getLatLng(), Math.max(map.getZoom(), 15), { animate: true });
+      pickRow(row.dataset.rc, true); $("#locationMap").scrollIntoView({ behavior: "smooth", block: "start" });
+    }
   }
   function openFull(id) {
     const r = app().state.locationHistory.find(h => h.id === id); if (!r) return;
