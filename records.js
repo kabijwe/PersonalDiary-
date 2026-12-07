@@ -9,7 +9,7 @@
   const esc = (s = "") => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const DAY = 864e5, WEEK = ["आइतबार", "सोमबार", "मङ्गलबार", "बुधबार", "बिहीबार", "शुक्रबार", "शनिबार"];
   const COLORS = ["#C40014", "#1e88e5", "#2e7d32", "#f57c00", "#6a1b9a", "#00838f", "#ad1457", "#5d4037"];
-  let filter = "all", query = "", pickDay = "", selecting = false, selected = new Set(), map = null, layer = null, openDay = null;
+  let filter = "all", query = "", pickDay = "", range = null, selecting = false, selected = new Set(), map = null, layer = null, openDay = null;
 
   const app = () => window.MeroApp;
   const toast = m => (app()?.toast ? app().toast(m) : alert(m));
@@ -34,11 +34,13 @@
     const q = query.trim().toLowerCase();
     return allRows().filter(r => {
       const d = npt(r.timestamp).date, dMs = Date.parse(d + "T00:00:00+05:45");
-      if (pickDay && d !== pickDay) return false;
-      if (!pickDay) {
+      if (range) { if (r.timestamp < range.start || r.timestamp > range.end) return false; }
+      else if (pickDay && d !== pickDay) return false;
+      if (!pickDay && !range) {
         if (filter === "today" && d !== now) return false;
         if (filter === "week" && nowMs - dMs > 6 * DAY) return false;
         if (filter === "month" && nowMs - dMs > 29 * DAY) return false;
+        if (filter === "year" && nowMs - dMs > 364 * DAY) return false;
       }
       if (q && ![nameOf(r), r.place, r.note, r.context?.bsDate].filter(Boolean).join(" ").toLowerCase().includes(q)) return false;
       return true;
@@ -59,18 +61,20 @@
     const page = $("#page-records"); if (!page || page.dataset.rec) return page;
     page.dataset.rec = "1";
     page.innerHTML = `
-      <div class="page-heading"><div><p class="eyebrow">GPS · स्थानका रेकर्ड</p><h1>मेरा पाइलाहरू</h1><p class="muted">तपाईं पुगेका ठाउँ, समय र त्यस क्षणको सम्पूर्ण विवरण।</p></div></div>
+      <h1 class="st-sr">मेरा पाइलाहरू</h1>
       <div class="rc-wrap">
         <div class="rc-map-card"><div id="locationMap" class="rc-map" role="region" aria-label="GPS स्थान नक्सा"></div><p class="rc-map-note" id="rcMapNote"></p></div>
         <div class="rc-picked" id="rcPicked" hidden aria-live="polite"></div>
-        <div class="rc-stats" id="rcStats"></div>
         <div class="rc-tools">
-          <input type="search" id="rcSearch" placeholder="ठाउँ, नाम वा टिप्पणी खोज्नुहोस्" autocomplete="off">
           <div class="rc-chips" id="rcChips">
-            <button type="button" data-rcf="today">आज</button><button type="button" data-rcf="week">यो हप्ता</button><button type="button" data-rcf="month">यो महिना</button><button type="button" data-rcf="all" class="on">सबै</button>
+            <button type="button" data-rcf="today">आज</button><button type="button" data-rcf="week">यो हप्ता</button><button type="button" data-rcf="month">यो महिना</button><button type="button" data-rcf="year">यो वर्ष</button><button type="button" data-rcf="all" class="on">सबै</button>
             <label class="rc-daypick"><span>मिति</span><input type="date" id="rcDay"></label>
           </div>
+          <div class="rc-range" id="rcRange" hidden></div>
         </div>
+        <div class="rc-stats" id="rcStats"></div>
+        <div id="rcTrips"></div>
+        <input type="search" id="rcSearch" class="rc-search" placeholder="ठाउँ, नाम वा टिप्पणी खोज्नुहोस्" autocomplete="off">
         <div class="rc-actions">
           <button type="button" class="small-btn" id="rcSelect">छान्नुहोस्</button>
           <button type="button" class="small-btn rc-danger" id="rcDeleteSel" hidden>छानिएका मेटाउनुहोस्</button>
@@ -82,8 +86,9 @@
         <button type="button" class="rc-clear" id="rcClearAll">सबै GPS रेकर्ड मेटाउनुहोस्</button>
       </div>`;
     $("#rcSearch").addEventListener("input", e => { query = e.target.value; render(); });
-    page.querySelectorAll("[data-rcf]").forEach(b => b.addEventListener("click", () => { filter = b.dataset.rcf; pickDay = ""; $("#rcDay").value = ""; render(); }));
-    $("#rcDay").addEventListener("change", e => { pickDay = e.target.value; render(); });
+    page.querySelectorAll("[data-rcf]").forEach(b => b.addEventListener("click", () => { filter = b.dataset.rcf; pickDay = ""; range = null; $("#rcDay").value = ""; render(); }));
+    $("#rcDay").addEventListener("change", e => { pickDay = e.target.value; range = null; render(); });
+    $("#rcRange").addEventListener("click", e => { if (e.target.closest("[data-rc-range-x]")) { range = null; render(); } });
     $("#rcSelect").addEventListener("click", () => { selecting = !selecting; selected.clear(); render(); });
     $("#rcDeleteSel").addEventListener("click", () => {
       if (!selected.size || !confirm(`${np(selected.size)} वटा रेकर्ड मेटाउने?`)) return;
@@ -111,7 +116,8 @@
   function render() {
     if (!app()) return;
     const page = shell(); if (!page) return;
-    page.querySelectorAll("[data-rcf]").forEach(b => b.classList.toggle("on", !pickDay && b.dataset.rcf === filter));
+    page.querySelectorAll("[data-rcf]").forEach(b => b.classList.toggle("on", !pickDay && !range && b.dataset.rcf === filter));
+    const rg = $("#rcRange"); rg.hidden = !range; if (range) rg.innerHTML = `<span>यात्रा: <b>${esc(range.label || "")}</b></span><button type="button" data-rc-range-x aria-label="हटाउनुहोस्">×</button>`;
     $("#rcSelect").textContent = selecting ? "रद्द" : "छान्नुहोस्";
     $("#rcDeleteSel").hidden = !selecting;
     $("#rcDeleteSel").textContent = selected.size ? `छानिएका ${np(selected.size)} मेटाउनुहोस्` : "छानिएका मेटाउनुहोस्";
@@ -134,7 +140,18 @@
     return `<section class="rc-day"><header class="rc-day-head" style="--c:${color}">
         <div><b>${esc(first.context?.bsDate || bsOf(first.timestamp))}</b><small>${wd} · ${np(g.date)}</small></div>
         <span>${np(g.list.length)} ठाउँ${g.dist ? " · " + fmtKm(g.dist) : ""}${spark(g.asc)}</span></header>
+      ${daySummary(g)}
       ${g.list.map(r => itemHTML(r)).join("")}</section>`;
+  }
+  function daySummary(g) {
+    const a = g.asc, first = a[0], last = a[a.length - 1];
+    const names = []; a.forEach(r => { const n = nameOf(r); if (n && names[names.length - 1] !== n) names.push(n); });
+    const route = names.length > 1 ? names.slice(0, 1).concat(names.length > 2 ? ["…"] : [], names.slice(-1)).join(" → ") : (names[0] || "");
+    const temps = a.map(r => parseFloat(String(r.context?.weatherTemp || "").replace(/[०-९]/g, d => "०१२३४५६७८९".indexOf(d)))).filter(Number.isFinite);
+    const parts = [a.length > 1 ? clock(first.timestamp) + " – " + clock(last.timestamp) : clock(first.timestamp), route,
+      temps.length ? np(Math.round(Math.min(...temps))) + "°–" + np(Math.round(Math.max(...temps))) + "°C" : ""].filter(Boolean);
+    const trip = (app().state.trips || []).find(t => first.timestamp >= t.start && first.timestamp <= (t.end || Date.now()));
+    return `<p class="rc-day-sum">${trip ? `<i class="rc-trip-tag">${esc(trip.name)}</i> ` : ""}${esc(parts.join(" · "))}</p>`;
   }
   function diaryOn(r) { const d = npt(r.timestamp).date; return (app().state.entries || []).filter(e => e.date === d).sort((a, b) => Math.abs((a.created || 0) - r.timestamp) - Math.abs((b.created || 0) - r.timestamp))[0] || null; }
   function spark(asc) {
@@ -292,10 +309,11 @@
     toast(`${np(rows.length)} रेकर्ड ${kind.toUpperCase()} मा तयार भयो।`);
   }
 
-  window.MeroRecords = { render };
+  window.MeroRecordsOld = { render };
   function boot() {
     const page = $("#page-records"); if (!page) return;
     new MutationObserver(() => { if (page.classList.contains("active")) { render(); setTimeout(() => map && map.invalidateSize(), 120); } }).observe(page, { attributes: true, attributeFilter: ["class"] });
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot); else boot();
+  window.MeroRecords = { render: () => render(), setRange: (start, end, label) => { range = { start, end, label }; pickDay = ""; render(); document.getElementById("locationMap")?.scrollIntoView({ behavior: "smooth", block: "start" }); } };
 })();

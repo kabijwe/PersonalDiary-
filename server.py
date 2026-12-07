@@ -323,6 +323,19 @@ CREATE TABLE IF NOT EXISTS backup_versions (
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS backup_versions_user ON backup_versions(user_id, created_at DESC);
+CREATE TABLE IF NOT EXISTS track_points (
+  id       SERIAL PRIMARY KEY,
+  trip_id  TEXT NOT NULL DEFAULT '',
+  t        BIGINT NOT NULL,
+  lat      DOUBLE PRECISION NOT NULL,
+  lon      DOUBLE PRECISION NOT NULL,
+  alt      DOUBLE PRECISION,
+  acc      DOUBLE PRECISION,
+  speed    DOUBLE PRECISION,
+  provider TEXT NOT NULL DEFAULT '',
+  weather  TEXT NOT NULL DEFAULT ''
+);
+CREATE INDEX IF NOT EXISTS track_points_t ON track_points(t);
 CREATE TABLE IF NOT EXISTS backups (
   user_id    INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
   data       TEXT NOT NULL,
@@ -340,6 +353,68 @@ def init_db():
     os.makedirs(UPLOADS, exist_ok=True)
     try: ensure_demo()
     except Exception as e: print("demo user:", e)
+
+
+# ───────────────────────── trip tracker (Termux) ─────────────────────────
+# Browsers stop GPS when the app is in the background, so during a trip the server (running in Termux)
+# reads the phone's location with Termux:API's `termux-location` every N minutes, adds the weather from
+# open-meteo, and keeps the points; the app imports them when it is opened. Only reachable from this phone.
+import shutil, subprocess, urllib.request
+TRACK = {"on": False, "trip": "", "name": "", "interval": 60, "last": None, "error": "", "count": 0, "started": None}
+_track_stop = threading.Event()
+_track_thread = None
+def track_available(): return bool(shutil.which("termux-location"))
+def _termux(cmd, timeout=10):
+    try: subprocess.run(cmd, timeout=timeout, capture_output=True)
+    except Exception: pass
+def _track_weather(lat, lon):
+    try:
+        url = ("https://api.open-meteo.com/v1/forecast?latitude=%.5f&longitude=%.5f&current=temperature_2m,apparent_temperature,"
+               "relative_humidity_2m,weather_code,wind_speed_10m,wind_direction_10m,surface_pressure,precipitation,cloud_cover&timezone=Asia%%2FKathmandu") % (lat, lon)
+        with urllib.request.urlopen(url, timeout=15) as r: return json.dumps(json.loads(r.read().decode()).get("current") or {})
+    except Exception: return ""
+def track_capture():
+    data = None
+    for provider in ("gps", "network"):
+        try:
+            out = subprocess.run(["termux-location", "-p", provider, "-r", "once"], timeout=90, capture_output=True, text=True)
+            d = json.loads(out.stdout or "{}")
+            if "latitude" in d: data = d; data["provider"] = provider; break
+        except Exception as e: TRACK["error"] = str(e)[:120]
+    if not data: TRACK["error"] = TRACK["error"] or "GPS भेटिएन (Termux:API र Location अनुमति हेर्नुहोस्)"; return None
+    t = int(time.time() * 1000)
+    w = _track_weather(data["latitude"], data["longitude"])
+    q("INSERT INTO track_points(trip_id,t,lat,lon,alt,acc,speed,provider,weather) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9)",
+      TRACK["trip"], t, float(data["latitude"]), float(data["longitude"]), data.get("altitude"), data.get("accuracy"), data.get("speed"), data["provider"], w)
+    TRACK["last"] = t; TRACK["count"] += 1; TRACK["error"] = ""
+    return t
+def _track_loop():
+    while not _track_stop.is_set():
+        try: track_capture()
+        except Exception as e: TRACK["error"] = str(e)[:120]
+        _track_stop.wait(max(5, TRACK["interval"]) * 60)
+def track_start(body):
+    global _track_thread
+    if not track_available(): raise ApiError(400, "यो फोनमा termux-location छैन। Termux:API एप र `pkg install termux-api` चाहिन्छ।")
+    TRACK.update(on=True, trip=str(body.get("trip") or "")[:60], name=str(body.get("name") or "")[:80],
+                 interval=max(5, min(360, int(body.get("interval") or 60))), error="", count=0, started=int(time.time() * 1000))
+    _track_stop.clear()
+    _termux(["termux-wake-lock"])
+    _termux(["termux-notification", "--id", "merotrip", "--ongoing", "--title", "Mero Diary यात्रा", "--content", (TRACK["name"] or "यात्रा") + " — GPS रेकर्ड हुँदैछ"])
+    if not (_track_thread and _track_thread.is_alive()):
+        _track_thread = threading.Thread(target=_track_loop, daemon=True); _track_thread.start()
+    return track_status()
+def track_stop():
+    TRACK["on"] = False; _track_stop.set()
+    _termux(["termux-wake-unlock"]); _termux(["termux-notification-remove", "merotrip"])
+    return track_status()
+def track_status():
+    return {k: TRACK[k] for k in ("on", "trip", "name", "interval", "last", "error", "count", "started")} | {"available": track_available()}
+def track_points(since):
+    rows = q("SELECT * FROM track_points WHERE t > $1 ORDER BY t LIMIT 2000", int(since or 0))
+    f = lambda v: None if v is None or v == "" else float(v)
+    return {"points": [{"id": int(r["id"]), "trip": r["trip_id"], "t": int(r["t"]), "lat": f(r["lat"]), "lon": f(r["lon"]), "alt": f(r["alt"]), "acc": f(r["acc"]),
+                        "speed": f(r["speed"]), "provider": r["provider"], "weather": json.loads(r["weather"]) if r["weather"] else None} for r in rows]}
 
 
 # ───────────────────────── demo friend ─────────────────────────
@@ -939,8 +1014,29 @@ class Handler(SimpleHTTPRequestHandler):
             try: self._json(404, {"error": "भेटिएन।"})
             except Exception: pass
 
+    def _track(self, method, url):
+        if self.client_address[0] not in ("127.0.0.1", "::1", "::ffff:127.0.0.1") and os.environ.get("MERO_TRACK_ANY") != "1":
+            return self._json(403, {"error": "यात्रा रेकर्ड यही फोनबाट मात्र।"})
+        try:
+            body = {}
+            if method == "POST":
+                ln = int(self.headers.get("Content-Length") or 0)
+                body = json.loads(self.rfile.read(min(ln, 10_000)) or b"{}")
+            p = url.path
+            if p == "/api/track/status": return self._json(200, track_status())
+            if p == "/api/track/start" and method == "POST": return self._json(200, track_start(body))
+            if p == "/api/track/stop" and method == "POST": return self._json(200, track_stop())
+            if p == "/api/track/now" and method == "POST":
+                if not track_available(): raise ApiError(400, "termux-location छैन।")
+                track_capture(); return self._json(200, track_status())
+            if p == "/api/track/points": return self._json(200, track_points((parse_qs(url.query).get("since") or ["0"])[0]))
+            return self._json(404, {"error": "API भेटिएन।"})
+        except ApiError as e: return self._json(e.status, {"error": e.message})
+        except Exception as e: return self._json(500, {"error": str(e)[:200]})
+
     def _api(self, method):
         url = urlparse(self.path)
+        if url.path.startswith("/api/track/"): return self._track(method, url)
         if method == "GET" and url.path.startswith("/api/media/"):
             return self._media(url.path.rsplit("/", 1)[-1])
         raw_route = RAW_ROUTES.get((method, url.path))

@@ -193,3 +193,19 @@ chmod +x ~/.termux/boot/mero-diary.sh
 ```
 अबदेखि फोन restart हुँदा PostgreSQL र `server.py` आफैँ सुरु हुन्छन् (लग: `~/kabijwe/server.log`)।
 एपबाट आएका error हरू `~/kabijwe/logs/client-errors.log` मा बस्छन्।
+
+## यात्रा: एप बन्द हुँदा पनि GPS रेकर्ड (Termux:API)
+
+Browser ले एप पृष्ठभूमिमा जाँदा GPS रोक्छ। त्यसैले यात्रा चलिरहेको बेला `server.py` आफैँले
+Termux:API को `termux-location` बाट तोकेको समयमा (पूर्वनिर्धारित १ घण्टा) ठाउँ र open-meteo बाट मौसम सुरक्षित गर्छ;
+एप खोल्दा ती बिन्दु "मेरा पाइलाहरू" मा आफैँ थपिन्छन्।
+
+एक पटक मात्र:
+1. F-Droid वा GitHub बाट **Termux:API** एप install गर्नुहोस् (Termux जहाँबाट लिनुभएको त्यहीँबाट)।
+2. Termux मा: `pkg install termux-api`
+3. Android Settings → Apps → Termux:API → Permissions → Location → **Allow all the time**
+4. Settings → Battery → Termux र Termux:API → **Unrestricted** (नत्र फोनले बीचमा रोक्न सक्छ)
+
+त्यसपछि एपमा "मेरा पाइलाहरू → ＋ यात्रा सुरु" मा "एप बन्द हुँदा पनि रेकर्ड" छानेर सुरु गर्नुहोस्।
+यात्रा चल्दा Termux मा "Mero Diary यात्रा" सूचना देखिन्छ र `termux-wake-lock` ले फोन सुत्दा पनि server चलिरहन्छ।
+यो सुविधा यही फोन (127.0.0.1) बाट मात्र चल्छ।
