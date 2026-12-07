@@ -238,3 +238,23 @@ body.side-open{overflow:hidden!important}
 .side-swap-list{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 .side-swap-list button,.side-swap-x{border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:10px;min-height:42px;font:inherit;font-size:.88rem;cursor:pointer;text-align:left;padding:0 10px}
 .side-swap-x{text-align:center}
+
+/* restored: translit chip + settings search */
+#editorDialog .ft-chips .tl-chip.on{border-color:#C40014!important;color:#ff8a80!important}
+
+/* सेटिङ खोज */
+.st-search{display:grid;gap:8px;margin:4px 0 12px}
+.st-search-in{display:flex!important;align-items:center;gap:8px;border:1.5px solid var(--line);border-radius:999px;padding:0 14px;background:var(--paper)}
+.st-search-in:focus-within{border-color:#C40014}
+.st-search-in span{opacity:.6;font-size:1.15rem}
+.st-search-in input{flex:1;border:0!important;background:transparent!important;height:46px;font:inherit;font-size:1rem;color:var(--ink);outline:none;box-shadow:none!important;min-width:0}
+.st-quick{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
+.st-quick::-webkit-scrollbar{display:none}
+.st-quick button{flex:none;border:1px solid var(--line);background:transparent!important;color:var(--ink);border-radius:999px;padding:5px 12px;font:inherit;font-size:.84rem;cursor:pointer;min-height:34px}
+.st-results{border:1px solid var(--line);border-radius:14px;background:var(--paper);overflow:hidden}
+.st-results[hidden]{display:none}
+.st-results button{display:grid;gap:2px;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);background:transparent;color:var(--ink);padding:10px 14px;font:inherit;cursor:pointer}
+.st-results button:last-child{border-bottom:0}
+.st-results b{font-weight:600;font-size:.92rem}.st-results small{color:#C40014;font-size:.75rem}
+.st-results p{margin:0;padding:12px 14px;opacity:.7;font-size:.88rem}
+.st-flash{animation:rcFlash 1.8s ease;outline:2px solid #C40014;outline-offset:2px;border-radius:10px}
