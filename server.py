@@ -301,6 +301,16 @@ CREATE TABLE IF NOT EXISTS comments (
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS comments_post ON comments(post_id, created_at);
+CREATE TABLE IF NOT EXISTS messages (
+  id         SERIAL PRIMARY KEY,
+  sender     INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  receiver   INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  body       TEXT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  read_at    TIMESTAMPTZ
+);
+CREATE INDEX IF NOT EXISTS messages_pair ON messages(sender, receiver, created_at);
+ALTER TABLE users ADD COLUMN IF NOT EXISTS birthday TEXT NOT NULL DEFAULT '';
 CREATE TABLE IF NOT EXISTS backups (
   user_id    INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
   data       TEXT NOT NULL,
@@ -347,7 +357,7 @@ def new_session(user_id):
     return token
 
 def public_user(u):
-    return {"id": u["id"], "name": u["name"], "code": u["friend_code"], "bio": u.get("bio", "")}
+    return {"id": u["id"], "name": u["name"], "code": u["friend_code"], "bio": u.get("bio", ""), "birthday": u.get("birthday", "") or ""}
 
 def me_payload(u):
     d = public_user(u); d["email"] = u["email"]; return d
@@ -421,9 +431,12 @@ def api_me(body, user):
 
 def api_profile(body, user):
     name = (body.get("name") or user["name"]).strip()[:60]
-    bio = (body.get("bio") or "").strip()[:200]
+    bio = (body.get("bio") if "bio" in body else user.get("bio", "")) or ""
+    bio = bio.strip()[:200]
+    bday = body.get("birthday", user.get("birthday", "")) or ""
+    if bday and not re.match(r"^\d{2}-\d{2}$", bday): raise ApiError(400, "जन्मदिन MM-DD ढाँचामा।")
     if len(name) < 2: raise ApiError(400, "नाम कम्तीमा २ अक्षरको हुनुपर्छ।")
-    u = q1("UPDATE users SET name=$1, bio=$2 WHERE id=$3 RETURNING *", name, bio, user["id"])
+    u = q1("UPDATE users SET name=$1, bio=$2, birthday=$3 WHERE id=$4 RETURNING *", name, bio, bday, user["id"])
     return {"user": me_payload(u)}
 
 def api_change_password(body, user):
@@ -644,6 +657,37 @@ def api_comment_delete(body, user):
     q("DELETE FROM comments WHERE id=$1", c["id"])
     return {"ok": True}
 
+def api_messages(body, user, qs=None):
+    other = int((qs or {}).get("with", ["0"])[0] or 0)
+    if not are_friends(user["id"], other): raise ApiError(403, "साथीसँग मात्र सन्देश।")
+    rows = q("""SELECT id, sender, body, created_at FROM messages WHERE (sender=$1 AND receiver=$2) OR (sender=$2 AND receiver=$1)
+                ORDER BY created_at DESC LIMIT 150""", user["id"], other)
+    q("UPDATE messages SET read_at=now() WHERE receiver=$1 AND sender=$2 AND read_at IS NULL", user["id"], other)
+    return {"messages": [{"id": r["id"], "mine": r["sender"] == user["id"], "body": r["body"], "created": r["created_at"]} for r in reversed(rows)]}
+
+def api_message_send(body, user):
+    to = int(body.get("to") or 0); text = str(body.get("body") or "").strip()[:2000]
+    if not text: raise ApiError(400, "सन्देश खाली छ।")
+    if not are_friends(user["id"], to): raise ApiError(403, "साथीसँग मात्र सन्देश।")
+    q("INSERT INTO messages(sender,receiver,body) VALUES($1,$2,$3)", user["id"], to, text)
+    return api_messages({}, user, {"with": [str(to)]})
+
+def api_unread(body, user):
+    rows = q("SELECT sender, count(*)::int AS n FROM messages WHERE receiver=$1 AND read_at IS NULL GROUP BY sender", user["id"])
+    return {"unread": {str(r["sender"]): r["n"] for r in rows}, "total": sum(r["n"] for r in rows)}
+
+def api_stats(body, user):
+    if user["id"] != q1("SELECT min(id) AS m FROM users")["m"]: raise ApiError(403, "पहिलो (मालिक) खाताले मात्र हेर्न मिल्छ।")
+    c = lambda t: q1(f"SELECT count(*)::int AS n FROM {t}")["n"]
+    size = 0
+    for root_dir, _, files in os.walk(UPLOADS):
+        for f in files:
+            try: size += os.path.getsize(os.path.join(root_dir, f))
+            except OSError: pass
+    db = q1("SELECT pg_database_size(current_database())::bigint AS b")["b"]
+    return {"users": c("users"), "friendships": c("friendships"), "posts": c("shared_posts"), "media": c("post_media"),
+            "comments": c("comments"), "messages": c("messages"), "backups": c("backups"), "uploads_bytes": size, "db_bytes": int(db)}
+
 BACKUP_LIMIT = 60 * 1024 * 1024
 
 def api_backup_put(raw, user, qs, headers):
@@ -714,6 +758,10 @@ ROUTES = {
     ("POST", "/api/posts/comment/delete"): (api_comment_delete, True),
     ("GET", "/api/backup/info"): (api_backup_info, True),
     ("GET", "/api/backup"): (api_backup_get, True),
+    ("GET", "/api/messages"): (api_messages, True),
+    ("POST", "/api/messages"): (api_message_send, True),
+    ("GET", "/api/messages/unread"): (api_unread, True),
+    ("GET", "/api/admin/stats"): (api_stats, True),
 }
 RAW_ROUTES = {
     ("POST", "/api/posts/media"): (api_media_upload, MEDIA_LIMIT),
@@ -813,7 +861,7 @@ class Handler(SimpleHTTPRequestHandler):
                 raise ApiError(401, "फेरि लगइन गर्नुहोस्।")
             if raw_route:
                 result = fn(raw, user, parse_qs(url.query), self.headers)
-            elif fn in (api_search, api_comments):
+            elif fn in (api_search, api_comments, api_messages):
                 result = fn(body, user, parse_qs(url.query))
             elif fn is api_logout:
                 result = fn(body, user, token)
@@ -833,9 +881,31 @@ class Handler(SimpleHTTPRequestHandler):
 
     BLOCKED = ("/uploads", "/server_config.json", "/.git", "/server.py")
 
+    def _public_profile(self, code):
+        import html as H
+        u = q1("SELECT * FROM users WHERE friend_code=$1", norm_code(code) or "")
+        if not u:
+            return self._json(404, {"error": "प्रोफाइल भेटिएन।"})
+        posts = q("SELECT * FROM shared_posts WHERE user_id=$1 AND visibility='public' ORDER BY updated_at DESC LIMIT 50", u["id"])
+        items = "".join(f"<article><small>{H.escape(p['entry_date'])}{(' · ' + H.escape(p['place'])) if p['place'] else ''}</small>"
+                        f"{('<h2>' + H.escape(p['title']) + '</h2>') if p['title'] else ''}<p>{H.escape(p['content']).replace(chr(10), '<br>')}</p></article>" for p in posts)
+        page = f"""<!doctype html><html lang="ne"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{H.escape(u['name'])} · Mero Diary</title><style>body{{margin:0;font-family:system-ui,'Mukta',sans-serif;background:#0b0b0b;color:#eee}}
+header{{padding:28px 18px;background:linear-gradient(135deg,#1b1b1b,#3a0007)}}h1{{margin:0;font-size:1.5rem}}header p{{margin:6px 0 0;opacity:.8}}
+main{{max-width:680px;margin:0 auto;padding:14px;display:grid;gap:12px}}article{{background:#151515;border:1px solid #222;border-radius:16px;padding:14px}}
+article small{{color:#999}}h2{{margin:6px 0;font-size:1.1rem}}p{{line-height:1.7;margin:6px 0 0}}.code{{display:inline-block;margin-top:10px;padding:4px 12px;border-radius:999px;background:#C40014;font-weight:700;letter-spacing:.08em}}</style></head>
+<body><header><h1>{H.escape(u['name'])}</h1>{('<p>' + H.escape(u['bio']) + '</p>') if u.get('bio') else ''}<span class="code">{H.escape(u['friend_code'])}</span></header>
+<main>{items or '<p style="color:#999">अहिलेसम्म सार्वजनिक पाना छैन।</p>'}</main></body></html>"""
+        raw = page.encode()
+        self.send_response(200); self.send_header("Content-Type", "text/html; charset=utf-8"); self.send_header("Content-Length", str(len(raw)))
+        super(SimpleHTTPRequestHandler, self).end_headers(); self.wfile.write(raw)
+
     def do_GET(self):
         if self.path.startswith("/api/"):
             return self._api("GET")
+        if self.path.startswith("/u/"):
+            try: return self._public_profile(urlparse(self.path).path[3:])
+            except (PgError, ConnectionError, OSError): return self._json(503, {"error": "डाटाबेस उपलब्ध छैन।"})
         if urlparse(self.path).path.lower().startswith(self.BLOCKED):
             return self._json(404, {"error": "भेटिएन।"})
         return super().do_GET()

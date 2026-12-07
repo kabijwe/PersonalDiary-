@@ -128,6 +128,7 @@
         <span>${np(g.list.length)} ठाउँ${g.dist ? " · " + fmtKm(g.dist) : ""}</span></header>
       ${g.list.map(r => itemHTML(r)).join("")}</section>`;
   }
+  function diaryOn(r) { const d = npt(r.timestamp).date; return (app().state.entries || []).filter(e => e.date === d).sort((a, b) => Math.abs((a.created || 0) - r.timestamp) - Math.abs((b.created || 0) - r.timestamp))[0] || null; }
   function itemHTML(r) {
     const c = r.context || {}, saved = placeFor(r);
     const meta = [Number.isFinite(r.altitudeM) ? "उचाइ " + np(Math.round(r.altitudeM)) + " मि." : "", Number.isFinite(r.accuracyM) ? "±" + np(Math.round(r.accuracyM)) + " मि." : "", c.weatherTemp && c.weatherCondition ? c.weatherTemp + " · " + c.weatherCondition : c.weatherTemp || ""].filter(Boolean).join(" · ");
@@ -142,6 +143,7 @@
       </div>
       ${selecting ? "" : `<div class="rc-btns">
         <button type="button" class="rc-dot" data-rc-full="${esc(r.id)}" aria-label="यस क्षणको सम्पूर्ण विवरण" title="सम्पूर्ण विवरण"></button>
+        ${diaryOn(r) ? `<button type="button" class="rc-diary" data-rc-diary="${esc(diaryOn(r).id)}" aria-label="यस दिनको डायरी" title="यस दिनको डायरी">▤</button>` : ""}
         <button type="button" class="rc-more" data-rc-edit="${esc(r.id)}" aria-label="सम्पादन">⋯</button>
       </div>`}
     </article>`;
@@ -183,6 +185,8 @@
 
   /* ---------- actions ---------- */
   function onListClick(e) {
+    const diary = e.target.closest("[data-rc-diary]");
+    if (diary) return app().openPostView((app().state.entries || []).find(x => x.id === diary.dataset.rcDiary));
     const full = e.target.closest("[data-rc-full]"), edit = e.target.closest("[data-rc-edit]"), pick = e.target.closest("[data-rc-pick]");
     if (full) return openFull(full.dataset.rcFull);
     if (edit) return openEdit(edit.dataset.rcEdit);

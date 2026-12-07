@@ -101,6 +101,23 @@
   const loc = () => { try { const f = JSON.parse(localStorage.getItem("kabijwe.location.fix") || "null"); if (f && isFinite(f.lat)) return [f.lat, f.lon]; } catch {} return [27.7172, 85.324]; };
 
   const dayCache = new Map(), srCache = new Map();
+  /* तिथिअनुसार हरेक वर्ष आउने दिन: जन्मदिन (जन्म मितिको तिथि), श्राद्ध, अरू */
+  const TE_KEY = "mero.tithiEvents";
+  function tithiEvents() {
+    let list = []; try { list = JSON.parse(localStorage.getItem(TE_KEY) || "[]"); } catch {}
+    try {
+      const acc = window.MeroAuth?.account?.();
+      if (acc?.dob) { const k = lunarKey(Date.parse(acc.dob + "T00:00:00Z")); if (k) list = list.concat({ id: "birth", name: "मेरो जन्मदिन (तिथिअनुसार)", kind: "birthday", ...k }); }
+    } catch {}
+    return list;
+  }
+  function lunarKey(utcDay) {
+    if (!Number.isFinite(utcDay)) return null;
+    const { sr } = sunriseOf(utcDay), pc = P.panchang(sr), lm = P.lunarMonth(sr);
+    return { amanta: lm.amanta, tithi: pc.tithi.number, label: `${lm.amanta} ${pc.tithi.paksha} ${pc.tithi.name}` };
+  }
+  function saveTithiEvent(ev) { let list = []; try { list = JSON.parse(localStorage.getItem(TE_KEY) || "[]"); } catch {} list.push(ev); localStorage.setItem(TE_KEY, JSON.stringify(list)); dayCache.clear(); }
+  function removeTithiEvent(id) { let list = []; try { list = JSON.parse(localStorage.getItem(TE_KEY) || "[]"); } catch {} localStorage.setItem(TE_KEY, JSON.stringify(list.filter(e => e.id !== id))); dayCache.clear(); }
   function sunriseOf(utcDay) {
     if (srCache.has(utcDay)) return srCache.get(utcDay);
     const g = new Date(utcDay), [lat, lon] = loc();
@@ -130,6 +147,7 @@
     const af = AD_FIXED[String(g.getUTCMonth() + 1).padStart(2, "0") + "-" + String(g.getUTCDate()).padStart(2, "0")];
     if (af) items.push({ name: af[0], holiday: af[1], kind: "intl" });
     if (!lm.isAdhika) LUNAR.forEach(([mo, n, name, hol]) => { if (mo === lm.amanta && observed.includes(n)) items.push({ name, holiday: hol, kind: "fest" }); });
+    if (!lm.isAdhika) tithiEvents().forEach(ev => { if (ev.amanta === lm.amanta && observed.includes(ev.tithi)) items.unshift({ name: (ev.kind === "shraddha" ? "श्राद्ध: " : ev.kind === "birthday" ? "🎂 " : "↻ ") + ev.name, holiday: false, kind: "mine", te: ev.id }); });
     const vr = observed.map(n => VRAT[n]).find(Boolean);
     if (vr && !items.some(i => i.kind === "fest")) items.push({ name: vr, holiday: false, kind: "vrat" });
     const tEnd = t.endMs, nextName = P.panchang(tEnd + 60e3).tithi.name;
@@ -259,6 +277,30 @@
     $("#ptUpcoming").querySelectorAll("[data-ptday]").forEach(btn => btn.onclick = () => openPop(+btn.dataset.ptday, btn));
   }
 
+  function observedOn(u) {
+    const t = sunriseOf(u).tithi, prev = sunriseOf(u - DAY).tithi, next = sunriseOf(u + DAY).tithi, out = [];
+    if (t !== prev) out.push(t);
+    if (next !== t) for (let n = t % 30 + 1; n !== next && out.length < 3; n = n % 30 + 1) out.push(n);
+    return out;
+  }
+  function nextOccurrence(k, fromUtc) {
+    for (let i = 0; i < 420; i++) {
+      const u = fromUtc + i * DAY, lm = P.lunarMonth(sunriseOf(u).sr);
+      if (!lm.isAdhika && lm.amanta === k.amanta && observedOn(u).includes(k.tithi)) return dayInfo(u);
+    }
+    return null;
+  }
+  function notifyTithiToday() {
+    try {
+      const u = todayUtc(), info = dayInfo(u), list = info.items.filter(i => i.kind === "mine"); if (!list.length) return;
+      const key = "mero.tithiEvents.notified", d = new Date(u).toISOString().slice(0, 10); if (localStorage.getItem(key) === d) return;
+      localStorage.setItem(key, d); const body = list.map(i => i.name).join(" · ");
+      if ("Notification" in window && Notification.permission === "granted" && navigator.serviceWorker) navigator.serviceWorker.getRegistration().then(r => r ? r.showNotification("आज तिथिअनुसार", { body, tag: "mero-tithi", icon: "icons/icon.svg" }) : window.MeroApp?.toast?.("आज: " + body));
+      else window.MeroApp?.toast?.("आज: " + body);
+    } catch {}
+  }
+  setTimeout(notifyTithiToday, 6000); setInterval(notifyTithiToday, 3600e3);
+
   /* ---------- small popover on a date ---------- */
   let popEl = null;
   function closePop() { if (popEl) { popEl.remove(); popEl = null; document.removeEventListener("pointerdown", outside, true); window.removeEventListener("scroll", closePop, true); document.removeEventListener("keydown", escKey, true); } document.querySelectorAll(".pt-day.sel").forEach(x => x.classList.remove("sel")); }
@@ -270,12 +312,13 @@
     const info = dayInfo(u), iso = isoOf(u), mine = events.filter(e => e.date === iso), rems = remindersOn(iso), bs = info.bs;
     anchor?.classList.contains("pt-day") && anchor.classList.add("sel");
     const el = document.createElement("div"); el.className = "pt-pop" + (info.holiday ? " hol" : ""); el.dataset.u = u; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "मितिको छोटो विवरण");
-    const lines = info.items.filter(i => i.kind !== "vrat").slice(0, 3).map(i => `<li class="${i.holiday ? "hol" : ""}">${esc(i.name)}${i.holiday ? " · बिदा" : ""}</li>`).join("") +
+    const lines = info.items.filter(i => i.kind !== "vrat").slice(0, 4).map(i => `<li class="${i.holiday ? "hol" : i.kind === "mine" ? "mine" : ""}">${esc(i.name)}${i.holiday ? " · बिदा" : ""}${i.te && i.te !== "birth" ? ` <button type="button" class="pt-te-del" data-te-del="${esc(i.te)}" aria-label="हटाउनुहोस्">×</button>` : ""}</li>`).join("") +
       mine.map(e => `<li class="mine">★ ${esc(e.title)}</li>`).join("") + rems.map(r => `<li class="rem">⏰ ${esc(r.title)} <small>${hm(new Date(r.dueAt).getTime())}</small></li>`).join("");
     el.innerHTML = `<div class="pt-pop-head"><b>${np(bs.day)} ${bs.monthName}</b><span>${WEEK[info.weekday]} · ${info.ad.getUTCDate()} ${AD_MON[info.ad.getUTCMonth()]}</span><button type="button" class="pt-pop-x" aria-label="बन्द">×</button></div>
       <p class="pt-pop-tithi">${esc(info.paksha ? info.paksha.replace(" पक्ष", "") + " " : "")}${esc(info.tithi)} · ${esc(info.nakshatra)}</p>
       ${lines ? `<ul class="pt-pop-list">${lines}</ul>` : ""}
-      <div class="pt-pop-btns"><button type="button" data-pp="rem">⏰ रिमाइन्डर</button><button type="button" data-pp="ev">★ मेरो दिन</button><button type="button" data-pp="full">पूरा विवरण</button></div>
+      <div class="pt-pop-btns"><button type="button" data-pp="rem">⏰ रिमाइन्डर</button><button type="button" data-pp="ev">★ मेरो दिन</button><button type="button" data-pp="tithi">↻ हरेक वर्ष यही तिथि</button><button type="button" data-pp="full">पूरा विवरण</button></div>
+      <form class="pt-pop-form pt-pop-te" hidden><small>${esc(lunarKey(u)?.label || "")} — हरेक वर्ष यही तिथिमा देखिन्छ</small><input maxlength="80" placeholder="नाम: जस्तै आमाको जन्मदिन, बुबाको श्राद्ध" required aria-label="नाम"><div><select aria-label="प्रकार"><option value="birthday">जन्मदिन</option><option value="shraddha">श्राद्ध</option><option value="other">अरू</option></select><button type="submit">सुरक्षित</button></div></form>
       <form class="pt-pop-form" hidden><input maxlength="120" placeholder="के सम्झाउने?" required aria-label="रिमाइन्डर"><div><input type="time" value="08:00" aria-label="समय"><button type="submit">राख्नुहोस्</button></div></form>`;
     document.body.appendChild(el); popEl = el;
     // place near the tapped date, inside the screen
@@ -288,7 +331,14 @@
     el.querySelector(".pt-pop-x").onclick = closePop;
     el.querySelector('[data-pp="full"]').onclick = () => { closePop(); openDay(u); };
     el.querySelector('[data-pp="ev"]').onclick = () => { closePop(); const f = $("#eventForm"), d = $("#eventDialog"); if (f && d) { f.reset(); $("#eventDate").value = iso; d.showModal(); } };
-    const form = el.querySelector(".pt-pop-form");
+    const teForm = el.querySelector(".pt-pop-te"), form = el.querySelector(".pt-pop-form:not(.pt-pop-te)");
+    el.querySelector('[data-pp="tithi"]').onclick = () => { teForm.hidden = !teForm.hidden; form.hidden = true; if (!teForm.hidden) teForm.querySelector("input").focus(); };
+    teForm.onsubmit = e => {
+      e.preventDefault(); const k = lunarKey(u), name = teForm.querySelector("input").value.trim(); if (!k || !name) return;
+      saveTithiEvent({ id: "t" + Date.now().toString(36), name, kind: teForm.querySelector("select").value, amanta: k.amanta, tithi: k.tithi, from: iso });
+      closePop(); render(); const nx = nextOccurrence(k, u + DAY); window.MeroApp?.toast?.(`सुरक्षित · अर्को पटक ${nx ? np(nx.bs.day) + " " + nx.bs.monthName + " " + np(nx.bs.year) : ""}`);
+    };
+    el.querySelectorAll("[data-te-del]").forEach(b => b.onclick = () => { if (confirm("यो तिथि सम्झना हटाउने?")) { removeTithiEvent(b.dataset.teDel); closePop(); render(); } });
     el.querySelector('[data-pp="rem"]').onclick = () => { form.hidden = !form.hidden; if (!form.hidden) form.querySelector("input").focus(); };
     form.onsubmit = e => {
       e.preventDefault();
@@ -332,5 +382,5 @@
     dlg.showModal();
   }
 
-  window.MeroPatro = { render, bsToAd, adToBs, dayInfo, BS, MONTHS, openDay };
+  window.MeroPatro = { render, bsToAd, adToBs, dayInfo, BS, MONTHS, openDay, tithiEvents, lunarKey, nextOccurrence };
 })();

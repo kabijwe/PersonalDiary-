@@ -3,8 +3,8 @@
 //   online visit; the cache is only an offline fallback.
 // - Cross-origin requests (Trisambat, Open-Meteo, BigDataCloud) are never cached here, so weather and
 //   dates can never be served stale from this cache. Pages cache their own data with timestamps.
-const CACHE = "kabijwe-shell-v179";
-const CORE = ["./", "./index.html", "./styles.css", "./panchang.js", "./auth.js", "./extras.js", "./patro.js", "./sky.js", "./app.js", "./composer.js", "./friends.js", "./profile.js", "./backup.js", "./records.js", "./records.css", "./manifest.webmanifest", "./icons/icon.svg"];
+const CACHE = "kabijwe-shell-v180";
+const CORE = ["./", "./index.html", "./styles.css", "./panchang.js", "./auth.js", "./extras.js", "./patro.js", "./sky.js", "./app.js", "./composer.js", "./friends.js", "./profile.js", "./backup.js", "./records.js", "./records.css", "./features.js", "./features.css", "./manifest.webmanifest", "./icons/icon.svg"];
 
 self.addEventListener("install", e => {
   self.skipWaiting();

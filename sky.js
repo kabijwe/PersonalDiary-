@@ -95,6 +95,8 @@
         </div>
         <p class="sky-note" id="skyNote"></p>
       </div>
+      <div class="sky-card"><h3>आजको रात</h3><div id="skyTonight" class="sky-events"></div></div>
+      <div class="sky-card"><h3>आउँदा घटना</h3><div id="skyUpcoming" class="sky-events"></div><p class="sky-note">ग्रहणको सही समय यहाँ हिसाब गरिँदैन; पूर्णिमा/औँसीमा ग्रहण पर्न सक्छ, आधिकारिक पात्रो हेर्नुहोस्।</p></div>
       <div class="sky-card"><h3>ग्रह स्थिति (निरयन, लाहिरी)</h3><div class="sky-table-wrap"><table class="sky-table" id="skyTable"></table></div></div>`;
     page.querySelectorAll("[data-skytab]").forEach(b => b.onclick = () => { tab = b.dataset.skytab; page.querySelectorAll("[data-skytab]").forEach(x => x.classList.toggle("on", x === b)); draw(); });
     page.querySelectorAll("[data-skyjump]").forEach(b => b.onclick = () => { stopPlay(); offsetMs += +b.dataset.skyjump; draw(); });
@@ -173,12 +175,35 @@
       }).join("") + `</tbody>`;
   }
 
+  const DIR = ["उत्तर", "उत्तर-पूर्व", "पूर्व", "दक्षिण-पूर्व", "दक्षिण", "दक्षिण-पश्चिम", "पश्चिम", "उत्तर-पश्चिम"];
+  const hmN = ms => { const p = P.nptDateParts(ms), h = p.hh; return (h < 4 ? "राति" : h < 12 ? "बिहान" : h < 16 ? "दिउँसो" : h < 19 ? "बेलुका" : "राति") + " " + np((h % 12) || 12) + ":" + np(String(p.mm).padStart(2, "0")); };
+  function events() {
+    const [lat, lon] = loc(), now = Date.now(), out = [];
+    try {
+      const vis = window.MeroSky.visiblePlanets(now, lat, lon);
+      const lines = vis.map(v => v.evening ? `<li><b>${v.name}</b> साँझ ${DIR[Math.round(v.evening.az / 45) % 8]} आकाशमा${v.set ? `, ${hmN(v.set)} सम्म` : ""}</li>` : v.morning ? `<li><b>${v.name}</b> बिहान सूर्योदयअघि ${DIR[Math.round(v.morning.az / 45) % 8]} तिर</li>` : "").filter(Boolean);
+      let moon = ""; try { const md = window.MeroSky.moonDay(now, lat, lon); moon = `<li><b>चन्द्रमा</b> ${md.rise ? "उदाउने " + hmN(md.rise) : ""}${md.set ? " · अस्ताउने " + hmN(md.set) : ""}</li>`; } catch {}
+      $("#skyTonight").innerHTML = `<ul>${moon}${lines.join("") || "<li>आज साँझ खाली आँखाले देखिने ग्रह छैनन्।</li>"}</ul>`;
+    } catch { $("#skyTonight").innerHTML = `<p class="sky-note">हिसाब गर्न सकिएन।</p>`; }
+    try {
+      const M = window.MeroPatro, DAY = 864e5, p = P.nptDateParts(now), today = Date.UTC(p.y, p.m - 1, p.d);
+      for (let i = 0; i < 70 && out.length < 8; i++) {
+        const info = M.dayInfo(today + i * DAY), when = i === 0 ? "आज" : i === 1 ? "भोलि" : np(i) + " दिनपछि";
+        const label = `${np(info.bs.day)} ${info.bs.monthName}`;
+        if (info.tithiNo === 15) out.push(`<li><b>पूर्णिमा</b> ${label} · ${when}</li>`);
+        if (info.tithiNo === 30) out.push(`<li><b>औँसी</b> ${label} · ${when}</li>`);
+        if (info.bs.day === 1) out.push(`<li><b>${info.items.find(x => /सङ्क्रान्ति/.test(x.name))?.name || "सङ्क्रान्ति"}</b> ${label} · ${when}</li>`);
+      }
+      $("#skyUpcoming").innerHTML = `<ul>${out.join("")}</ul>`;
+    } catch { $("#skyUpcoming").innerHTML = ""; }
+  }
+
   function draw() {
     const page = shell(); if (!page) return;
     const ms = Date.now() + offsetMs;
     $("#skyTime").textContent = (offsetMs ? "" : "अहिले · ") + fmtTime(ms);
     $("#skyNow").classList.toggle("on", !offsetMs);
-    try { tab === "solar" ? drawSolar(ms) : drawChakra(ms); table(ms); } catch (e) { $("#skyNote").textContent = "गणना गर्न सकिएन: " + e.message; }
+    try { tab === "solar" ? drawSolar(ms) : drawChakra(ms); table(ms); if (!offsetMs && !playing) events(); } catch (e) { $("#skyNote").textContent = "गणना गर्न सकिएन: " + e.message; }
   }
 
   function boot() {

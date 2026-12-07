@@ -18,6 +18,15 @@
     if ($("#sideUser")) $("#sideUser").textContent = o?.code ? user + " · " + o.code : user;
     if ($("#profName")) $("#profName").textContent = name;
     if ($("#profUser")) $("#profUser").textContent = user + (a?.created ? " · सदस्य " + np(new Date(a.created).toISOString().slice(0, 10)) + " देखि" : "");
+    try {
+      const tb = $("#profTithiBday"), M = window.MeroPatro;
+      if (a?.dob && M?.lunarKey) {
+        const k = M.lunarKey(Date.parse(a.dob + "T00:00:00Z")), p = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kathmandu" }).format(new Date());
+        const nx = k && M.nextOccurrence(k, Date.parse(p + "T00:00:00Z"));
+        let el = tb; if (!el) { el = document.createElement("small"); el.id = "profTithiBday"; el.className = "st-tithi-bday"; $("#profUser")?.after(el); }
+        el.textContent = k ? `जन्म तिथि: ${k.label}${nx ? " · यस पटक " + np(nx.bs.day) + " " + nx.bs.monthName + " " + np(nx.bs.year) : ""}` : "";
+      } else if (tb) tb.textContent = "";
+    } catch {}
     const chip = $("#profOnline");
     if (chip) { chip.textContent = o?.code ? "अनलाइन खाता · " + o.code : "अनलाइन खाता जोडिएको छैन"; chip.classList.toggle("on", !!o?.code); }
     const form = $("#profForm");
