@@ -338,6 +338,38 @@ def init_db():
     for stmt in [s.strip() for s in SCHEMA.split(";") if s.strip()]:
         q(stmt)
     os.makedirs(UPLOADS, exist_ok=True)
+    try: ensure_demo()
+    except Exception as e: print("demo user:", e)
+
+
+# ───────────────────────── demo friend ─────────────────────────
+# A built-in "डेमो साथी" so a new user can try friend requests, chat and profiles without a second phone.
+# It accepts every request and answers messages. Turn off with MERO_DEMO=0.
+DEMO_EMAIL = "demo@merodiary.local"
+DEMO_CODE = "KBJ-DEMOSA"
+DEMO_ON = os.environ.get("MERO_DEMO", "1") != "0"
+DEMO_REPLIES = [
+    (r"नमस्ते|namaste|hello|hi\b|हेलो", "नमस्ते! म डेमो साथी हुँ। यहाँ च्याट, साथी र प्रोफाइल कसरी चल्छ भनेर परीक्षण गर्न सक्नुहुन्छ।"),
+    (r"कस्तो|k cha|kasto|sanchai|सन्चै", "म सन्चै छु, धन्यवाद! तपाईंको आजको दिन कस्तो रह्यो? डायरीमा लेख्नुभयो?"),
+    (r"डायरी|diary|पाना|post", "डायरीमा पाना लेख्दा 'साथीहरू' छान्नुभयो भने म तपाईंको फिडमा देख्छु।"),
+    (r"धन्यवाद|thank", "तपाईंलाई पनि धन्यवाद!"),
+]
+def ensure_demo():
+    if not DEMO_ON: return
+    u = q1("SELECT * FROM users WHERE email=$1", DEMO_EMAIL)
+    if not u:
+        h, salt = hash_password(secrets.token_hex(16))
+        u = q1("INSERT INTO users(email,name,friend_code,pass_hash,pass_salt,bio,birthday) VALUES($1,$2,$3,$4,$5,$6,$7) RETURNING *",
+               DEMO_EMAIL, "डेमो साथी", DEMO_CODE, h, salt, "म परीक्षणका लागि बनाइएको साथी हुँ। अनुरोध पठाउनुहोस्, म तुरुन्तै स्वीकार्छु र च्याटमा जवाफ दिन्छु।", "01-01")
+    if not q1("SELECT 1 AS x FROM shared_posts WHERE user_id=$1", u["id"]):
+        q("""INSERT INTO shared_posts(user_id,local_id,title,content,mood,visibility,entry_date,place) VALUES($1,'demo-1',$2,$3,'खुसी','public',$4,'डडेल्धुरा')""",
+          u["id"], "डेमो पाना: डडेल्धुराको बिहान", "आज बिहान कुहिरो लागेको थियो, घाम झुल्किँदा पूरै डाँडा सुनौलो भयो। यो डेमो साथीको नमुना पाना हो।", time.strftime("%Y-%m-%d"))
+    return u
+def is_demo(u): return bool(u) and u.get("email") == DEMO_EMAIL
+def demo_reply(text, name):
+    for pat, ans in DEMO_REPLIES:
+        if re.search(pat, text, re.I): return ans
+    return f"{name.split()[0] if name else 'साथी'}, तपाईंको सन्देश पाएँ: “{text[:60]}”। म डेमो साथी भएकाले छोटो जवाफ मात्र दिन्छु।"
 
 
 # ───────────────────────── helpers ─────────────────────────
@@ -553,6 +585,10 @@ def api_friend_request(body, user):
     if rel == "incoming":
         q("UPDATE friendships SET status='accepted' WHERE id=$1", fid)
         return {"status": "friends", "message": f"{target['name']} अब तपाईंको साथी।"}
+    if is_demo(target):
+        q("INSERT INTO friendships(requester,addressee,status) VALUES($1,$2,'accepted')", user["id"], target["id"])
+        q("INSERT INTO messages(sender,receiver,body) VALUES($1,$2,$3)", target["id"], user["id"], "नमस्ते! साथी बनाउनुभएकोमा धन्यवाद। मलाई सन्देश पठाएर च्याट परीक्षण गर्नुहोस्।")
+        return {"status": "friends", "message": "डेमो साथी अब तपाईंको साथी।"}
     q("INSERT INTO friendships(requester,addressee) VALUES($1,$2)", user["id"], target["id"])
     return {"status": "outgoing", "message": f"{target['name']} लाई साथी अनुरोध पठाइयो।"}
 
@@ -709,6 +745,8 @@ def api_message_send(body, user):
     if not text: raise ApiError(400, "सन्देश खाली छ।")
     if not are_friends(user["id"], to): raise ApiError(403, "साथीसँग मात्र सन्देश।")
     q("INSERT INTO messages(sender,receiver,body) VALUES($1,$2,$3)", user["id"], to, text)
+    other = q1("SELECT * FROM users WHERE id=$1", to)
+    if is_demo(other): q("INSERT INTO messages(sender,receiver,body) VALUES($1,$2,$3)", to, user["id"], demo_reply(text, user.get("name", "")))
     return api_messages({}, user, {"with": [str(to)]})
 
 def api_unread(body, user):

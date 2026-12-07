@@ -44,6 +44,43 @@
     host.querySelectorAll("[data-page-go]").forEach(b => b.onclick = () => window.MeroApp?.showPage(b.dataset.pageGo));
     const about = wrap.querySelector(".st-about"); if (about) wrap.appendChild(about);
     profileCard();
+    searchBox(host);
+  }
+
+  /* ───── सेटिङ खोज: "पासवर्ड", "theme", "thim" जस्तो लेख्दा त्यो सेटिङ भएको ठाउँ खोलेर देखाउने ───── */
+  const SYN = { password: "पासवर्ड", pass: "पासवर्ड", theme: "थिम", color: "रङ", colour: "रङ", font: "अक्षर", text: "अक्षर", size: "आकार", backup: "backup", restore: "backup",
+    lock: "लक", pin: "लक", finger: "औँठाछाप", bio: "औँठाछाप", notification: "सूचना", notify: "सूचना", reminder: "रिमाइन्डर", alarm: "रिमाइन्डर", menu: "मेनु", nav: "मेनु",
+    export: "export", import: "import", profile: "प्रोफाइल", photo: "फोटो", logout: "लगआउट", trash: "रद्दी", delete: "मेटा", storage: "भण्डारण", clean: "सफाइ", home: "गृहपृष्ठ",
+    page: "पाना", paper: "पाना", gps: "GPS", location: "GPS", privacy: "गोपनीयता", calendar: "क्यालेन्डर", book: "किताब", server: "सर्भर", install: "install", dark: "थिम" };
+  function searchBox(host) {
+    if ($("#stSearch")) return;
+    const box = document.createElement("div"); box.className = "st-search";
+    box.innerHTML = `<div class="st-search-in"><span aria-hidden="true">⌕</span><input type="search" id="stSearch" placeholder="सेटिङ खोज्नुहोस्: पासवर्ड, थिम, backup…" autocomplete="off"></div>
+      <div class="st-quick">${["पासवर्ड", "थिम", "अक्षर", "मेनु", "backup", "रिमाइन्डर", "लक", "GPS"].map(w => `<button type="button" data-stq="${w}">${w}</button>`).join("")}</div>
+      <div class="st-results" id="stResults" hidden></div>`;
+    host.before(box);
+    const input = box.querySelector("input"), out = box.querySelector("#stResults");
+    const items = () => $$("#page-settings .st-sec-body").flatMap(body => {
+      const sec = body.closest(".st-sec"), secName = sec.querySelector(".st-sec-t b")?.textContent || "";
+      return [...body.querySelectorAll("h4.st-title, .st-row, .st-field, .st-group > label, .st-group > button, .st-note")].map(el => ({ el, sec, secName, text: el.textContent.replace(/\s+/g, " ").trim() }));
+    }).filter(x => x.text);
+    function search() {
+      const raw = input.value.trim(); if (!raw) { out.hidden = true; out.innerHTML = ""; return; }
+      const q = raw.toLowerCase(), terms = [q, SYN[q], window.MeroTranslit?.word?.(raw)].filter(Boolean).map(t => t.toLowerCase());
+      Object.entries(SYN).forEach(([k, v]) => { if (k.startsWith(q) && q.length >= 3) terms.push(v.toLowerCase()); });
+      const hits = items().filter(x => terms.some(t => x.text.toLowerCase().includes(t)));
+      const seen = new Set(), list = hits.filter(x => { const k = x.text.slice(0, 60); if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, 10);
+      out.hidden = false;
+      out.innerHTML = list.length ? list.map((x, i) => `<button type="button" data-sti="${i}"><b>${x.text.slice(0, 70).replace(/[<>&]/g, "")}</b><small>${x.secName}</small></button>`).join("") : `<p>“${raw.replace(/[<>&]/g, "")}” भेटिएन। अर्को शब्द प्रयोग गर्नुहोस्।</p>`;
+      out.querySelectorAll("[data-sti]").forEach(b => b.onclick = () => go(list[+b.dataset.sti]));
+    }
+    function go(x) {
+      x.sec.open = true; out.hidden = true;
+      setTimeout(() => { x.el.scrollIntoView({ behavior: "smooth", block: "center" }); x.el.classList.add("st-flash"); setTimeout(() => x.el.classList.remove("st-flash"), 1800); }, 60);
+    }
+    input.addEventListener("input", search);
+    input.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); out.querySelector("[data-sti]")?.click(); } });
+    box.querySelectorAll("[data-stq]").forEach(b => b.onclick = () => { input.value = b.dataset.stq; search(); });
   }
 
   /* ───── प्रोफाइल कार्ड: सम्पादन बटन र ⋯ मेनु ───── */

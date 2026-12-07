@@ -8,7 +8,7 @@
   const FEATURES = [
     ["reminders", "⏰", "रिमाइन्डर", "रिमाइन्डर"], ["tasks", "☑", "काम", "काम र लक्ष्य"], ["habits", "◎", "बानी", "बानी"],
     ["album", "▣", "एल्बम", "एल्बम"], ["people", "☺", "मान्छे", "मान्छेहरू"], ["friends", "♧", "साथी", "साथीहरू"],
-    ["records", "⌖", "मेरा पाइलाहरू", "मेरा पाइलाहरू"], ["calendar", "▦", "पात्रो", "नेपाली पात्रो"], ["sky", "✦", "आकाश", "आकाश"],
+    ["records", "⌖", "मेरा पाइलाहरू", "मेरा पाइलाहरू"], ["calendar", "▦", "पात्रो", "नेपाली पात्रो"], ["expenses", "रु", "खर्च", "खर्च"], ["sky", "✦", "आकाश", "आकाश"],
     ["poetry", "✎", "सिर्जना", "सिर्जना"], ["letterpad", "▧", "Letterpad", "Letterpad Studio"], ["memories", "◷", "सम्झना", "सम्झनाहरू"]
   ];
   const F = p => FEATURES.find(f => f[0] === p);
@@ -42,13 +42,8 @@
       const off = c.hidden.includes(el.dataset.page) && !c.bottom.includes(el.dataset.page);
       el.classList.toggle("nav-user-hidden", off);
     });
-    // a heading with nothing left under it is hidden too
-    let label = null, any = false;
-    [...($("#sidebar")?.children || [])].forEach(el => {
-      if (el.classList.contains("side-label")) { if (label) label.classList.toggle("nav-user-hidden", !any); label = el; any = false; }
-      else if (el.classList.contains("nav-item") && el.dataset.page && !el.classList.contains("nav-user-hidden")) any = true;
-    });
-    if (label) label.classList.toggle("nav-user-hidden", !any);
+    // a group with nothing left in it is hidden too
+    document.querySelectorAll("#sidebar .side-group").forEach(g => g.classList.toggle("nav-user-hidden", ![...g.querySelectorAll(".nav-item")].some(el => !el.classList.contains("nav-user-hidden"))));
   }
 
   function renderSettings(c) {
