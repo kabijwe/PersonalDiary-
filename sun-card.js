@@ -33,9 +33,20 @@
     if (g) new MutationObserver(draw).observe(g, { childList: true, characterData: true, subtree: true });
     return true;
   }
+  // fallback: read the times the app already shows ("७:०३ बिहान", "५:२४ साँझ") — e.g. while an older app.js is still cached
+  function parseNe(t) {
+    const m = String(t || "").replace(/[०-९]/g, d => "०१२३४५६७८९".indexOf(d)).match(/(\d{1,2}):(\d{2})\s*(\S*)/); if (!m) return null;
+    let h = +m[1]; const mm = +m[2], w = m[3] || "";
+    if (/दिउँसो|साँझ|बेलुका|राति|PM/i.test(w) && h < 12) h += 12; if (/बिहान|AM/i.test(w) && h === 12) h = 0;
+    return h * 60 + mm;
+  }
+  function fromText() {
+    const a = parseNe(document.getElementById("sunriseDetail")?.textContent), b = parseNe(document.getElementById("sunsetDetail")?.textContent);
+    return a != null && b != null && b > a ? { sunriseMins: a, sunsetMins: b } : null;
+  }
   function draw() {
     if (!svg) return;
-    const info = window.MeroApp?.solarInfo?.();
+    const info = window.MeroApp?.solarInfo?.() || fromText();
     const gh = document.getElementById("sunGhadiDetail")?.textContent?.trim();
     const ghEl = document.getElementById("sun2Ghadi"); if (ghEl) ghEl.textContent = gh && !/गणना/.test(gh) ? gh : "—";
     if (!info) { box.classList.add("sun2-wait"); return; }
