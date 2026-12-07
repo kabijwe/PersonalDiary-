@@ -183,6 +183,7 @@
   const active = () => trips().find(t => !t.end);
   function km(a, b) { const R = 6371, t = x => x * Math.PI / 180, dLat = t(b.latitude - a.latitude), dLon = t(b.longitude - a.longitude); const h = Math.sin(dLat / 2) ** 2 + Math.cos(t(a.latitude)) * Math.cos(t(b.latitude)) * Math.sin(dLon / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(h)); }
   function renderTrips() {
+    if (window.MeroTrips) { $("#f3Trips")?.remove(); return; }   // trips.js owns the trip UI now
     const page = $("#page-records .rc-wrap"); if (!page) return;
     let box = $("#f3Trips"); if (!box) { box = document.createElement("div"); box.id = "f3Trips"; box.className = "f3-trips"; page.insertBefore(box, page.children[1] || null); }
     const a = active(), gps = (st().locationHistory || []).filter(h => h.source === "gps" && Number.isFinite(h.latitude));
