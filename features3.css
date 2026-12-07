@@ -1,0 +1,48 @@
+/* features3.js */
+.f3-pass{position:fixed;inset:0;z-index:500;background:rgba(0,0,0,.6);display:grid;place-items:center}
+.f3-pass form{display:grid;gap:10px;width:min(320px,90vw);padding:18px;border-radius:18px;background:var(--paper,#fff);color:var(--ink,#111)}
+.f3-pass input{min-height:44px;border-radius:12px}
+.f3-pass div{display:flex;gap:8px;justify-content:flex-end}
+.f3-pass button{border:0;border-radius:999px;padding:8px 16px;font:inherit;background:var(--soft,#eee);color:var(--ink,#111)}
+.f3-pass button[type=submit]{background:#C40014;color:#fff}
+.f3-locked{display:grid;gap:8px;justify-items:center;padding:20px;margin:10px 0;border:1px dashed currentColor;border-radius:14px;text-align:center;opacity:.9}
+.f3-locked button{border:0;border-radius:999px;padding:8px 16px;background:#C40014;color:#fff;font:inherit}
+.f3-addlater{display:block;margin:14px auto 4px;border:1px dashed currentColor;background:transparent;color:inherit;opacity:.65;border-radius:999px;padding:6px 14px;font:inherit;font-size:.82rem;cursor:pointer}
+.f3-lockrow{display:flex!important;flex-direction:row!important;align-items:center!important;gap:8px;font-size:13px}
+.f3-lockpass{min-height:40px;border-radius:10px;width:100%}
+.f3-lockpass[hidden]{display:none}
+.book-check{display:flex;align-items:flex-start;gap:8px;margin:4px 0;cursor:pointer}
+.book-box{flex:none;width:18px;height:18px;margin-top:4px;border:1.5px solid currentColor;border-radius:4px;display:grid;place-items:center;font-size:12px}
+.book-check.on .book-box{background:#C40014;border-color:#C40014;color:#fff}
+.book-check.on span:last-child{text-decoration:line-through;opacity:.6}
+.book-list{margin:4px 0 4px 1.2em;padding:0}
+.book-h{display:block;font-size:1.12em;margin:8px 0 2px}
+.book-captions{display:grid;gap:2px;margin:4px 0 8px;font-size:.82em;font-style:italic;opacity:.8;text-align:center}
+.media-item{position:relative}
+.f3-med{display:flex;gap:4px;align-items:center;margin-top:4px}
+.f3-med button{flex:none;width:28px;height:28px;border-radius:50%;border:1px solid #333;background:#111;color:#fff;cursor:pointer;padding:0}
+.f3-med input{flex:1;min-width:0;min-height:28px;border-radius:8px;border:1px solid #2a2a2a;background:#0b0b0b;color:#eee;font-size:12px;padding:0 6px}
+.f3-exp{font-size:1.6rem;font-weight:700;color:#fff}
+.f3-trips{display:grid;gap:6px;padding:12px;border-radius:16px;background:var(--paper);border:1px solid var(--line)}
+.f3-trip-head{display:flex;justify-content:space-between;align-items:center}
+.f3-trip{display:grid;gap:2px;text-align:left;border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:12px;padding:8px 10px;font:inherit;cursor:pointer}
+.f3-trip.on{border-color:#C40014}
+.f3-trip.on b{color:#C40014}
+.f3-trip small{font-size:.74rem;color:var(--muted)}
+.f3-rahu{font-size:.74rem;color:var(--muted);margin-left:auto;margin-right:8px}
+.f3-rahu.on{color:#C40014;font-weight:700}
+.f3-ptools{display:flex;gap:6px;justify-content:flex-end}
+.f3-ptools button{min-height:28px;padding:0 10px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--ink);font:inherit;font-size:.74rem;cursor:pointer}
+.f3-ptools button.on{background:#C40014;border-color:#C40014;color:#fff}
+.f3-week{display:grid;gap:4px}
+.f3-wd{display:grid;grid-template-columns:52px 1fr;gap:10px;align-items:start;text-align:left;border:1px solid var(--line);border-radius:12px;background:transparent;color:var(--ink);font:inherit;padding:8px;cursor:pointer}
+.f3-wd.today{border-color:#C40014;box-shadow:inset 3px 0 0 #C40014}
+.f3-wd-d{display:grid;justify-items:center;line-height:1.1}
+.f3-wd-d b{font-size:1.3rem}.f3-wd.hol .f3-wd-d b{color:#C40014}
+.f3-wd-d small{font-size:.7rem;color:var(--muted)}
+.f3-wd-b{display:grid;gap:2px;min-width:0}
+.f3-wd-b small{font-size:.72rem;color:var(--muted)}
+.f3-wd-b i{font-style:normal;font-size:.8rem}
+.f3-wd-b i.hol{color:#C40014}.f3-wd-b i.mine{color:#1e88e5}.f3-wd-b i.rem{color:#b7791f}
+.f3-ns{margin:0;font-size:.76rem;color:var(--muted)}
+.f3-hidden{display:none!important}
