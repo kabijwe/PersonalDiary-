@@ -350,3 +350,34 @@ html body .ins-heat i.h1{background:color-mix(in srgb,var(--theme-accent,#C40014
 html body .ins-heat i.h2{background:color-mix(in srgb,var(--theme-accent,#C40014) 60%,transparent)!important}
 html body .ins-heat i.h3{background:color-mix(in srgb,var(--theme-accent,#C40014) 85%,transparent)!important}
 html body .ins-heat i.h4{background:var(--theme-accent,#C40014)!important}
+
+/* ── सेटिङ: सबै समूह बन्द हुँदा पूरा पेज एउटै स्क्रिनमा अटाउने ── */
+#page-settings.active{padding-top:10px!important;padding-bottom:0!important}
+body:has(#page-settings.active) .app-shell{min-height:0!important}
+body:has(#page-settings.active) main{padding-bottom:calc(76px + env(safe-area-inset-bottom))!important}
+#page-settings .st-wrap{gap:8px!important}
+#page-settings .st-profile-top{padding:12px 14px!important;gap:12px!important;min-height:0!important}
+#page-settings .st-profile-top.has-cover{min-height:112px!important}
+#page-settings .st-avatar{width:54px!important;height:54px!important;font-size:1.5rem!important}
+#page-settings .st-profile-top h2,#page-settings #profName{font-size:1.08rem!important;margin:0!important;line-height:1.25}
+#page-settings .st-profile-top small,#page-settings .st-facts,#page-settings #profOnline{font-size:.74rem!important;line-height:1.35}
+#page-settings #profOnline{padding:2px 8px!important;margin-top:2px!important}
+#page-settings .st-pbtns{gap:6px!important}
+#page-settings .st-pedit,#page-settings .st-pmenu-btn{min-height:32px!important;padding:0 12px!important;font-size:.82rem!important}
+#page-settings .st-pmenu-btn{width:32px!important;padding:0!important}
+#page-settings .st-pstats span{padding:6px 2px!important}
+#page-settings .st-pstats b{font-size:.95rem!important}
+#page-settings .st-pstats small{font-size:.66rem!important}
+#page-settings .st-search{margin:2px 0 0!important;gap:6px!important}
+#page-settings .st-search-in input{height:40px!important;font-size:.95rem!important}
+#page-settings .st-quick button{min-height:30px!important;padding:3px 11px!important;font-size:.8rem!important}
+#page-settings .st-sections{gap:7px!important}
+#page-settings .st-sec>summary{padding:9px 12px!important;gap:10px!important}
+#page-settings .st-sec-ic{width:34px!important;height:34px!important;font-size:.95rem!important}
+#page-settings .st-sec-t b{font-size:.96rem!important}
+#page-settings .st-sec-t small{font-size:.74rem!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+#page-settings .st-sec-t{min-width:0}
+#page-settings .st-about{font-size:.72rem!important;padding:6px 2px!important;margin:0!important}
+#page-settings .st-about *{font-size:inherit!important;margin:0!important}
+body:has(#page-settings.active) main{padding-top:8px!important}
+#page-settings.active{padding-top:0!important}
