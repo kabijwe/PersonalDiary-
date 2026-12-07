@@ -113,7 +113,8 @@
     const high = rows.reduce((m, r) => Number.isFinite(r.altitudeM) && (!m || r.altitudeM > m.altitudeM) ? r : m, null);
     $("#rcStats").innerHTML = [
       ["रेकर्ड", np(rows.length)], ["दिन", np(groups.length)], ["कुल यात्रा", fmtKm(total)],
-      ["सबैभन्दा अग्लो", high ? np(Math.round(high.altitudeM)) + " मि." : "—"]
+      ["सबैभन्दा अग्लो", high ? np(Math.round(high.altitudeM)) + " मि." : "—"],
+      ["जिल्ला", np(new Set(rows.map(r => r.context?.address?.district).filter(Boolean)).size || "—")]
     ].map(([k, v]) => `<div class="rc-stat"><small>${k}</small><b>${v}</b></div>`).join("");
     $("#rcList").innerHTML = groups.length ? groups.map((g, gi) => dayHTML(g, gi)).join("") :
       `<div class="rc-empty"><b>${allRows().length ? "यो छनोटमा कुनै रेकर्ड छैन।" : "अहिलेसम्म GPS रेकर्ड छैन।"}</b><span>${allRows().length ? "अर्को मिति वा “सबै” छान्नुहोस्।" : "गृहपृष्ठको “मेरो GPS स्थान लिनुहोस्” थिच्दा यहाँ सुरक्षित हुन्छ।"}</span></div>`;
@@ -125,10 +126,16 @@
     const color = COLORS[gi % COLORS.length];
     return `<section class="rc-day"><header class="rc-day-head" style="--c:${color}">
         <div><b>${esc(first.context?.bsDate || bsOf(first.timestamp))}</b><small>${wd} · ${np(g.date)}</small></div>
-        <span>${np(g.list.length)} ठाउँ${g.dist ? " · " + fmtKm(g.dist) : ""}</span></header>
+        <span>${np(g.list.length)} ठाउँ${g.dist ? " · " + fmtKm(g.dist) : ""}${spark(g.asc)}</span></header>
       ${g.list.map(r => itemHTML(r)).join("")}</section>`;
   }
   function diaryOn(r) { const d = npt(r.timestamp).date; return (app().state.entries || []).filter(e => e.date === d).sort((a, b) => Math.abs((a.created || 0) - r.timestamp) - Math.abs((b.created || 0) - r.timestamp))[0] || null; }
+  function spark(asc) {
+    const alts = asc.map(r => r.altitudeM).filter(Number.isFinite); if (alts.length < 2) return "";
+    const lo = Math.min(...alts), hi = Math.max(...alts), w = 64, h = 18, k = hi - lo || 1;
+    const d = alts.map((a, i) => `${i ? "L" : "M"}${(i / (alts.length - 1) * w).toFixed(1)},${(h - 2 - (a - lo) / k * (h - 4)).toFixed(1)}`).join("");
+    return `<svg class="rc-spark" viewBox="0 0 ${w} ${h}" aria-label="उचाइ ${np(Math.round(lo))}–${np(Math.round(hi))} मि."><path d="${d}"/></svg><small class="rc-spark-t">↕ ${np(Math.round(hi - lo))} मि.</small>`;
+  }
   function itemHTML(r) {
     const c = r.context || {}, saved = placeFor(r);
     const meta = [Number.isFinite(r.altitudeM) ? "उचाइ " + np(Math.round(r.altitudeM)) + " मि." : "", Number.isFinite(r.accuracyM) ? "±" + np(Math.round(r.accuracyM)) + " मि." : "", c.weatherTemp && c.weatherCondition ? c.weatherTemp + " · " + c.weatherCondition : c.weatherTemp || ""].filter(Boolean).join(" · ");

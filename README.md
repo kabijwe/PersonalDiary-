@@ -183,3 +183,13 @@ Supabase वा Neon मा project बनाएर Connection details बाट
 
 ### नयाँ टेबलहरू
 `post_audience` (छानिएका साथी) · `post_media` (सेयर गरिएका तस्बिर/भिडियो/आवाज, फाइल `uploads/` मा) · `reactions` (मन पर्‍यो) · `comments` · `backups` (फोनमै encrypt गरिएको डायरी; सर्भरले पढ्न सक्दैन)।
+
+### फोन खुल्नासाथ सर्भर आफैँ चलाउन (Termux:Boot)
+F-Droid बाट **Termux:Boot** एप install गरी एकपटक खोल्नुहोस्, अनि:
+```bash
+mkdir -p ~/.termux/boot
+cp ~/kabijwe/termux-boot-start.sh ~/.termux/boot/mero-diary.sh
+chmod +x ~/.termux/boot/mero-diary.sh
+```
+अबदेखि फोन restart हुँदा PostgreSQL र `server.py` आफैँ सुरु हुन्छन् (लग: `~/kabijwe/server.log`)।
+एपबाट आएका error हरू `~/kabijwe/logs/client-errors.log` मा बस्छन्।

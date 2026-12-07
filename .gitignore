@@ -12,3 +12,5 @@ dist/
 server_config.json
 uploads/
 __pycache__/
+logs/
+server.log

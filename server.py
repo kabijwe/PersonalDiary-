@@ -311,6 +311,15 @@ CREATE TABLE IF NOT EXISTS messages (
 );
 CREATE INDEX IF NOT EXISTS messages_pair ON messages(sender, receiver, created_at);
 ALTER TABLE users ADD COLUMN IF NOT EXISTS birthday TEXT NOT NULL DEFAULT '';
+CREATE TABLE IF NOT EXISTS backup_versions (
+  id         SERIAL PRIMARY KEY,
+  user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  data       TEXT NOT NULL,
+  size       INTEGER NOT NULL,
+  entries    INTEGER NOT NULL DEFAULT 0,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS backup_versions_user ON backup_versions(user_id, created_at DESC);
 CREATE TABLE IF NOT EXISTS backups (
   user_id    INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
   data       TEXT NOT NULL,
@@ -697,13 +706,39 @@ def api_backup_put(raw, user, qs, headers):
     q("""INSERT INTO backups(user_id,data,size,entries,updated_at) VALUES($1,$2,$3,$4,now())
          ON CONFLICT (user_id) DO UPDATE SET data=EXCLUDED.data, size=EXCLUDED.size, entries=EXCLUDED.entries, updated_at=now()""",
       user["id"], text, len(raw), entries)
+    q("INSERT INTO backup_versions(user_id,data,size,entries) VALUES($1,$2,$3,$4)", user["id"], text, len(raw), entries)
+    q("""DELETE FROM backup_versions WHERE user_id=$1 AND id NOT IN
+         (SELECT id FROM backup_versions WHERE user_id=$1 ORDER BY created_at DESC LIMIT 7)""", user["id"])
     return {"ok": True, "size": len(raw)}
+
+def api_backup_versions(body, user):
+    rows = q("SELECT id, size, entries, created_at FROM backup_versions WHERE user_id=$1 ORDER BY created_at DESC", user["id"])
+    return {"versions": [{"id": r["id"], "size": r["size"], "entries": r["entries"], "created": r["created_at"]} for r in rows]}
+
+LOG_PATH = os.path.join(HERE, "logs", "client-errors.log")
+def api_log(body, user):
+    os.makedirs(os.path.dirname(LOG_PATH), exist_ok=True)
+    try:
+        if os.path.exists(LOG_PATH) and os.path.getsize(LOG_PATH) > 2_000_000:
+            os.replace(LOG_PATH, LOG_PATH + ".old")
+        with open(LOG_PATH, "a", encoding="utf-8") as f:
+            f.write(json.dumps({"t": time.strftime("%Y-%m-%d %H:%M:%S"), "user": user["id"] if user else None,
+                                "msg": str(body.get("msg", ""))[:500], "src": str(body.get("src", ""))[:200],
+                                "stack": str(body.get("stack", ""))[:2000], "ua": str(body.get("ua", ""))[:200]}, ensure_ascii=False) + "\n")
+    except OSError:
+        pass
+    return {"ok": True}
 
 def api_backup_info(body, user):
     r = q1("SELECT size, entries, updated_at FROM backups WHERE user_id=$1", user["id"])
     return {"backup": r}
 
-def api_backup_get(body, user):
+def api_backup_get(body, user, qs=None):
+    vid = int(((qs or {}).get("id") or ["0"])[0] or 0)
+    if vid:
+        r = q1("SELECT data, created_at AS updated_at FROM backup_versions WHERE id=$1 AND user_id=$2", vid, user["id"])
+        if not r: raise ApiError(404, "यो संस्करण भेटिएन।")
+        return {"data": r["data"], "updated": r["updated_at"]}
     r = q1("SELECT data, updated_at FROM backups WHERE user_id=$1", user["id"])
     if not r: raise ApiError(404, "सर्भरमा backup छैन।")
     return {"data": r["data"], "updated": r["updated_at"]}
@@ -762,6 +797,8 @@ ROUTES = {
     ("POST", "/api/messages"): (api_message_send, True),
     ("GET", "/api/messages/unread"): (api_unread, True),
     ("GET", "/api/admin/stats"): (api_stats, True),
+    ("GET", "/api/backup/versions"): (api_backup_versions, True),
+    ("POST", "/api/log"): (api_log, False),
 }
 RAW_ROUTES = {
     ("POST", "/api/posts/media"): (api_media_upload, MEDIA_LIMIT),
@@ -861,7 +898,7 @@ class Handler(SimpleHTTPRequestHandler):
                 raise ApiError(401, "फेरि लगइन गर्नुहोस्।")
             if raw_route:
                 result = fn(raw, user, parse_qs(url.query), self.headers)
-            elif fn in (api_search, api_comments, api_messages):
+            elif fn in (api_search, api_comments, api_messages, api_backup_get):
                 result = fn(body, user, parse_qs(url.query))
             elif fn is api_logout:
                 result = fn(body, user, token)
@@ -879,7 +916,7 @@ class Handler(SimpleHTTPRequestHandler):
         except (ValueError, json.JSONDecodeError):
             self._json(400, {"error": "अनुरोध मिलेन।"})
 
-    BLOCKED = ("/uploads", "/server_config.json", "/.git", "/server.py")
+    BLOCKED = ("/uploads", "/server_config.json", "/.git", "/server.py", "/logs")
 
     def _public_profile(self, code):
         import html as H

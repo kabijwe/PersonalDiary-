@@ -104,7 +104,7 @@
       const types = (e.media || []).map(m => (m.type || "").split("/")[0]);
       const ok = (!filt.tag || tagsOf(e).includes(filt.tag)) && (!filt.mood || e.mood === filt.mood) &&
         (!filt.media || (filt.media === "none" ? !types.length : types.includes(filt.media))) &&
-        (!filt.from || e.date >= filt.from) && (!filt.to || e.date <= filt.to);
+        (!filt.from || e.date >= filt.from) && (!filt.to || e.date <= filt.to) && (!window.MeroFeatures?.extraFilter || window.MeroFeatures.extraFilter(e));
       row.hidden = !ok; if (ok) shown++;
     });
     const any = Object.values(filt).some(Boolean), c = $("#ftCount"); if (c) c.textContent = any ? `${np(shown)} / ${np(total)} पाना` : "";
@@ -323,6 +323,6 @@
     setTimeout(checkMorning, 5000); setInterval(checkMorning, 60000);
     document.addEventListener("visibilitychange", () => { if (!document.hidden) checkMorning(); });
   }
-  window.MeroFeatures = { makeBook, renderInsights2 };
+  window.MeroFeatures = { makeBook, renderInsights2, refresh: () => apply() };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot); else boot();
 })();

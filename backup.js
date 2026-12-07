@@ -70,8 +70,8 @@
     } catch (e) { if (!quiet) toast(e.message); renderStatus(); return false; }
   }
 
-  async function restore(password) {
-    const res = await fetch("/api/backup", { headers: { Authorization: "Bearer " + token() } });
+  async function restore(password, versionId) {
+    const res = await fetch("/api/backup" + (versionId ? "?id=" + versionId : ""), { headers: { Authorization: "Bearer " + token() } });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(data.error || "backup ल्याउन सकिएन।");
     const [tag, salt, iv, ct] = data.data.split(".");
@@ -142,11 +142,19 @@
     const now = $("#bkNow"); if (now) now.onclick = () => backupNow(false);
     const auto = $("#bkAuto"); if (auto) auto.onchange = () => { localStorage.setItem(AUTO_LS, auto.checked ? "1" : "0"); if (auto.checked) autoBackup(); toast(auto.checked ? "हरेक दिन आफैँ backup हुनेछ।" : "आफैँ backup बन्द भयो।"); };
     const rBtn = $("#bkRestore"), rForm = $("#bkRestoreForm");
-    if (rBtn) rBtn.onclick = () => { if (!token()) return toast("पहिले “साथीहरू” पेजमा लगइन गर्नुहोस्।"); rForm.hidden = !rForm.hidden; passForm.hidden = true; if (!rForm.hidden) $("#bkRestorePass").focus(); };
+    if (rBtn) rBtn.onclick = async () => {
+      if (!token()) return toast("पहिले “साथीहरू” पेजमा लगइन गर्नुहोस्।"); rForm.hidden = !rForm.hidden; passForm.hidden = true;
+      if (rForm.hidden) return; $("#bkRestorePass").focus();
+      try {
+        const r = await fetch("/api/backup/versions", { headers: { Authorization: "Bearer " + token() } }); const v = r.ok ? (await r.json()).versions : [];
+        let sel = $("#bkVersion"); if (!sel) { const l = document.createElement("label"); l.className = "st-field"; l.innerHTML = `<span>कुन backup?</span><select id="bkVersion"></select>`; rForm.insertBefore(l, rForm.firstChild); sel = $("#bkVersion"); }
+        sel.innerHTML = `<option value="">सबैभन्दा नयाँ</option>` + v.map(x => `<option value="${x.id}">${npDate(Date.parse(String(x.created).replace(" ", "T").replace(/\+(\d\d)$/, "+$1:00")))} · ${np(x.entries)} पाना</option>`).join("");
+      } catch {}
+    };
     if (rForm) rForm.onsubmit = async e => {
       e.preventDefault();
       const btn = rForm.querySelector("button[type=submit]"); btn.disabled = true;
-      try { await restore($("#bkRestorePass").value); rForm.reset(); rForm.hidden = true; } catch (err) { toast(err.message); }
+      try { await restore($("#bkRestorePass").value, $("#bkVersion")?.value || ""); rForm.reset(); rForm.hidden = true; } catch (err) { toast(err.message); }
       btn.disabled = false;
     };
     // reminder controls

@@ -84,7 +84,7 @@
     page.dataset.ready = "1";
     page.innerHTML = `<div class="page-heading"><div><p class="eyebrow">प्रत्यक्ष</p><h1>आकाश</h1><p class="muted">अहिले ग्रहहरू कहाँ छन्: सौर्यमण्डल र नेपाली राशि–नक्षत्र चक्र।</p></div></div>
       <div class="sky-card">
-        <div class="sky-tabs"><button type="button" data-skytab="solar" class="on">सौर्यमण्डल</button><button type="button" data-skytab="chakra">राशि चक्र</button></div>
+        <div class="sky-tabs sky-tabs3"><button type="button" data-skytab="solar" class="on">सौर्यमण्डल</button><button type="button" data-skytab="chakra">राशि चक्र</button><button type="button" data-skytab="birth">जन्म कुण्डली</button></div>
         <p class="sky-time" id="skyTime"></p>
         <div class="sky-stage"><svg id="skySvg" viewBox="-180 -180 360 360" role="img" aria-label="ग्रहहरूको स्थिति"></svg></div>
         <div class="sky-ctrl">
@@ -95,6 +95,7 @@
         </div>
         <p class="sky-note" id="skyNote"></p>
       </div>
+      <div class="sky-card"><h3>चन्द्रमाका कला (आउँदा ३० दिन)</h3><div id="skyMoon" class="sky-moon"></div></div>
       <div class="sky-card"><h3>आजको रात</h3><div id="skyTonight" class="sky-events"></div></div>
       <div class="sky-card"><h3>आउँदा घटना</h3><div id="skyUpcoming" class="sky-events"></div><p class="sky-note">ग्रहणको सही समय यहाँ हिसाब गरिँदैन; पूर्णिमा/औँसीमा ग्रहण पर्न सक्छ, आधिकारिक पात्रो हेर्नुहोस्।</p></div>
       <div class="sky-card"><h3>ग्रह स्थिति (निरयन, लाहिरी)</h3><div class="sky-table-wrap"><table class="sky-table" id="skyTable"></table></div></div>`;
@@ -195,11 +196,21 @@
         if (info.bs.day === 1) out.push(`<li><b>${info.items.find(x => /सङ्क्रान्ति/.test(x.name))?.name || "सङ्क्रान्ति"}</b> ${label} · ${when}</li>`);
       }
       $("#skyUpcoming").innerHTML = `<ul>${out.join("")}</ul>`;
+      const icon = t => { const k = t <= 15 ? t : 30 - t + 0; const f = t === 30 ? 0 : t <= 15 ? t / 15 : (30 - t) / 15; return f < .07 ? "🌑" : f < .3 ? (t <= 15 ? "🌒" : "🌘") : f < .6 ? (t <= 15 ? "🌓" : "🌗") : f < .93 ? (t <= 15 ? "🌔" : "🌖") : "🌕"; };
+      $("#skyMoon").innerHTML = Array.from({ length: 30 }, (_, i) => { const info = M.dayInfo(today + i * DAY); return `<span title="${info.tithi}"><i>${icon(info.tithiNo)}</i><small>${np(info.bs.day)}</small></span>`; }).join("");
     } catch { $("#skyUpcoming").innerHTML = ""; }
   }
 
   function draw() {
     const page = shell(); if (!page) return;
+    if (tab === "birth") {
+      const acc = window.MeroAuth?.account?.();
+      if (!acc?.dob) { $("#skySvg").innerHTML = ""; $("#skyTime").textContent = ""; $("#skyNote").textContent = "सेटिङ → प्रोफाइलमा जन्म मिति र समय राख्नुहोस्; अनि यहाँ जन्म कुण्डली देखिन्छ।"; return; }
+      const bms = Date.parse(acc.dob + "T" + (acc.tob || "12:00") + ":00+05:45");
+      $("#skyTime").textContent = "जन्म · " + fmtTime(bms);
+      try { drawChakra(bms); table(bms); $("#skyNote").textContent += acc.tob ? " (जन्मस्थान: अहिले छानिएको ठाउँ मानिएको छ।)" : " जन्म समय नभएकाले दिउँसो १२ बजे मानियो; लग्न ठ्याक्कै नहुन सक्छ।"; } catch (e) { $("#skyNote").textContent = e.message; }
+      return;
+    }
     const ms = Date.now() + offsetMs;
     $("#skyTime").textContent = (offsetMs ? "" : "अहिले · ") + fmtTime(ms);
     $("#skyNow").classList.toggle("on", !offsetMs);

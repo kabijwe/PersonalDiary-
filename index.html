@@ -10,6 +10,7 @@
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="records.css">
   <link rel="stylesheet" href="features.css">
+  <link rel="stylesheet" href="features2.css">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Mukta:wght@300;400;500;600;700&display=swap" rel="stylesheet">
@@ -35,6 +36,10 @@
       <div class="side-label">तपाईंको संसार</div>
       <button class="nav-item active" data-page="home"><span>⌂</span> गृहपृष्ठ</button>
       <button class="nav-item" data-page="reminders"><span>⏰</span> रिमाइन्डर <i class="fr-badge" id="remBadge" hidden></i></button>
+      <button class="nav-item" data-page="tasks"><span>☑</span> काम र लक्ष्य</button>
+      <button class="nav-item" data-page="habits"><span>◎</span> बानी</button>
+      <button class="nav-item" data-page="album"><span>▣</span> एल्बम</button>
+      <button class="nav-item" data-page="people"><span>☺</span> मान्छेहरू</button>
       <button class="nav-item" data-page="friends"><span>♧</span> साथीहरू <i class="fr-badge" data-fr-badge hidden></i></button>
       <button class="nav-item" data-page="records"><span>⌖</span> मेरा पाइलाहरू</button>
       <button class="nav-item" data-page="calendar"><span>▦</span> नेपाली पात्रो</button>
@@ -245,6 +250,10 @@
       </section>
 
       <section class="page" id="page-sky"></section>
+      <section class="page" id="page-tasks"></section>
+      <section class="page" id="page-habits"></section>
+      <section class="page" id="page-album"></section>
+      <section class="page" id="page-people"></section>
 
       <section class="page" id="page-friends">
         <div class="page-heading"><div><p class="eyebrow">जोडिनुहोस्</p><h1>साथीहरू</h1><p class="muted">नाम, इमेल वा साथी कोडले खोजेर साथी बनाउनुहोस्; साथीहरूले साझा गरेका पानाहरू पढ्नुहोस्।</p></div></div>
@@ -524,5 +533,6 @@
   <script src="backup.js"></script>
   <script src="records.js"></script>
   <script src="features.js"></script>
+  <script src="features2.js"></script>
 </body>
 </html>
