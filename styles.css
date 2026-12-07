@@ -4982,3 +4982,9 @@ body:not(.dark) .context-simple span{background:#f3f3f3;border-color:#e2e2e2;col
 #editorDialog .cmp-step{justify-content:flex-start!important;gap:8px!important}
 #editorDialog .cmp-step-btn{width:28px!important;height:28px!important;font-size:16px!important;border-color:#333!important;background:transparent!important}
 #editorDialog #cmpSleepOut{min-width:70px!important;font-size:13px!important;font-weight:600!important}
+.mobile-nav{grid-template-columns:repeat(5,1fr)!important}
+.nav-item .fr-badge{margin-left:auto}
+#menuToggle{position:relative}
+#menuToggle .menu-badge{position:absolute;top:-4px;right:-4px;margin:0}
+.sidebar .nav-item:not(.active):not(.side-logout){color:var(--ink)!important}
+.sidebar .nav-item:not(.active):not(.side-logout) span{color:var(--muted)!important}
