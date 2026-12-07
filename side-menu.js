@@ -99,6 +99,10 @@
       document.body.classList.toggle("side-open", open); back.classList.toggle("on", open);
       if (open) { side.scrollTop = 0; stats(); place(); } else if (input.value) { input.value = ""; filterNow(); more.open = localStorage.getItem(OPEN_KEY) === "1"; }
     }).observe(side, { attributes: true, attributeFilter: ["class"] });
+    // safety: never leave the page locked if the menu closed some other way
+    const unlock = () => { if (!side.classList.contains("open")) { document.body.classList.remove("side-open"); back.classList.remove("on"); } };
+    ["touchstart", "wheel", "pointerdown"].forEach(ev => window.addEventListener(ev, unlock, { passive: true, capture: true }));
+    document.addEventListener("visibilitychange", unlock);
     window.MeroSide = { refresh: () => { place(); stats(); } };
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot); else boot();
