@@ -258,7 +258,7 @@
       $("#frIncoming").innerHTML = r.incoming.map(p => personRow(p, `<button class="btn primary sm" data-fr-accept="${p.friendship_id}">स्वीकार</button><button class="small-btn" data-fr-reject="${p.friendship_id}">अस्वीकार</button>`)).join("");
       $("#frCount").textContent = r.friends.length ? np(r.friends.length) : "";
       let unread = {}; try { unread = (await api("GET", "/api/messages/unread")).unread || {}; } catch {}
-      friendsCache = r.friends;
+      friendsCache = r.friends; try { localStorage.setItem("mero.friends.count", r.friends.length); } catch {}
       const demoBox = $("#frDemo"); if (demoBox) demoBox.hidden = r.friends.some(p => p.code === "KBJ-DEMOSA");
       renderBirthdays(r.friends);
       $("#frFriends").innerHTML = r.friends.length ? r.friends.map(p => personRow(p, `<button class="small-btn fr-msg-btn" data-fr-chat="${p.id}" data-name="${esc(p.name)}">सन्देश${unread[p.id] ? ` <i class="fr-badge">${np(unread[p.id])}</i>` : ""}</button><button class="small-btn" data-fr-remove="${p.friendship_id}" data-name="${esc(p.name)}">हटाउनुहोस्</button>`)).join("")
