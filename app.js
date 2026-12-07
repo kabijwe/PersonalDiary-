@@ -1118,7 +1118,7 @@ const stripEnd=v=>v==null?"":String(v).replace(/^\s*समाप्ति\s*[:·
   // Overlays (दिनपत्र, photo/video viewer) close with their buttons, a tap outside, Esc, or the phone's back button/gesture.
   function openOverlay(box){let closed=false;const pop=()=>close(true);const key=e=>{if(e.key==="Escape"){e.preventDefault();close()}};
     function close(fromPop){if(closed)return;closed=true;window.removeEventListener("popstate",pop);document.removeEventListener("keydown",key,true);box.querySelectorAll("video").forEach(v=>{try{v.pause()}catch{}});box.remove();if(!fromPop&&history.state&&history.state.mdOverlay)history.back()}
-    try{history.pushState({mdOverlay:true},"")}catch{}window.addEventListener("popstate",pop);document.addEventListener("keydown",key,true);box._close=close;($("#postViewDialog")||document.body).appendChild(box);return close}
+    try{history.pushState({mdOverlay:true},"")}catch{}window.addEventListener("popstate",pop);document.addEventListener("keydown",key,true);box._close=close;{const host=$("#postViewDialog");(host&&host.open?host:document.body).appendChild(box)}return close}
   document.addEventListener("cancel",e=>{const d=e.target;if(!(d instanceof HTMLDialogElement))return;const ov=[...d.querySelectorAll(".day-sheet,.book-lightbox")].pop();if(ov&&ov._close){e.preventDefault();ov._close()}},true);
   function openDaySheet(entry){if(!entry)return;const box=document.createElement("div");box.className="day-sheet";box.setAttribute("role","dialog");box.setAttribute("aria-modal","true");box.setAttribute("aria-label","दिनपत्र");
     box.innerHTML='<div class="day-sheet-panel"><div class="day-sheet-head"><button type="button" class="day-sheet-back" aria-label="फर्कनुहोस्"><span aria-hidden="true">‹</span> फर्कनुहोस्</button><div class="day-sheet-title"><p>दिनपत्र</p><h2>'+esc(entry.title||"आजको डायरी")+'</h2></div><button type="button" class="day-sheet-close" aria-label="बन्द गर्नुहोस्">×</button></div><nav class="ds-index" aria-label="खण्डहरू"></nav><div class="day-sheet-body">'+daySheetHTML(entry.context)+'</div><div class="day-sheet-foot"><button type="button" class="day-sheet-done">बन्द गर्नुहोस्</button></div></div>';
@@ -1257,6 +1257,7 @@ const stripEnd=v=>v==null?"":String(v).replace(/^\s*समाप्ति\s*[:·
     if(points.length){historyMap.fitBounds(historyLayer.getBounds().pad(.18));setTimeout(()=>historyMap.invalidateSize(),120)}
   }
   function renderLocationHistory(){
+    if(window.MeroRecords&&window.MeroApp){try{return window.MeroRecords.render()}catch(err){console.warn("records render",err)}}
     const list=$("#locationHistoryList");if(!list)return;
     const all=(state.locationHistory||[]).filter(h=>h.source==="gps");
     const rows=all.filter(h=>Number.isFinite(h.latitude)&&Number.isFinite(h.longitude)).slice().sort((a,b)=>b.timestamp-a.timestamp);
@@ -1448,6 +1449,7 @@ const stripEnd=v=>v==null?"":String(v).replace(/^\s*समाप्ति\s*[:·
   window.setInterval(renderReminders,60000);
   document.addEventListener("visibilitychange",()=>{if(!document.hidden){checkDueReminders();renderReminders()}});
 
+  window.MeroApp={state,persist,toast,openDaySheet:e=>openDaySheet(e),renderLocationHistory};
   window.setInterval(updateSolarPosition,1000);
   updateLetter();renderAll();
   if("serviceWorker" in navigator && location.protocol!=="file:")navigator.serviceWorker.register("./sw.js").catch(()=>{});
