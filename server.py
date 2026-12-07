@@ -29,6 +29,8 @@ def load_config():
         return os.environ.get(key, cfg.get(key, default))
     return {
         "port": int(get("MERO_PORT", 8080)),
+        # 0.0.0.0 = this phone's every address (WiFi, hotspot, localhost) so others on the same network can open it
+        "host": get("MERO_HOST", "0.0.0.0"),
         "db_host": get("MERO_DB_HOST", "127.0.0.1"),
         "db_port": int(get("MERO_DB_PORT", 5432)),
         "db_user": get("MERO_DB_USER", getpass.getuser()),
@@ -1037,6 +1039,7 @@ class Handler(SimpleHTTPRequestHandler):
     def _api(self, method):
         url = urlparse(self.path)
         if url.path.startswith("/api/track/"): return self._track(method, url)
+        if url.path == "/api/server/info": return self._json(200, server_info())
         if method == "GET" and url.path.startswith("/api/media/"):
             return self._media(url.path.rsplit("/", 1)[-1])
         raw_route = RAW_ROUTES.get((method, url.path))
@@ -1122,6 +1125,15 @@ article small{{color:#999}}h2{{margin:6px 0;font-size:1.1rem}}p{{line-height:1.7
         self._json(405, {"error": "Method not allowed"})
 
 
+SERVER_INFO = {"https_port": None}
+def server_info():
+    ips = _lan_ips()
+    try:
+        probe = socket.socket(socket.AF_INET, socket.SOCK_DGRAM); probe.connect(("8.8.8.8", 80)); ip = probe.getsockname()[0]; probe.close()
+        if ip and not ip.startswith("127.") and ip not in ips: ips.insert(0, ip)
+    except OSError: pass
+    return {"ips": ips, "port": CFG["port"], "https_port": SERVER_INFO["https_port"], "host": CFG["host"]}
+
 def _lan_ips():
     ips = set()
     try:
@@ -1150,10 +1162,11 @@ def start_https(lan):
             print("HTTPS प्रमाणपत्र बन्न सकेन:", e); return None
     try:
         ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER); ctx.load_cert_chain(cert, key)
-        hs = ThreadingHTTPServer(("0.0.0.0", port), Handler); hs.socket = ctx.wrap_socket(hs.socket, server_side=True)
+        hs = ThreadingHTTPServer((CFG["host"], port), Handler); hs.socket = ctx.wrap_socket(hs.socket, server_side=True)
         threading.Thread(target=hs.serve_forever, daemon=True).start()
     except Exception as e:
         print("HTTPS सुरु हुन सकेन:", e); return None
+    SERVER_INFO["https_port"] = port
     return "  ".join(f"https://{i}:{port}" for i in (dict.fromkeys(ips) or ["<फोनको-IP>"]))
 
 def main():
@@ -1166,7 +1179,7 @@ def main():
     except (ConnectionError, OSError) as e:
         print(f"\nPostgreSQL सँग जोडिन सकिएन ({CFG['db_host']}:{CFG['db_port']}): {e}")
         print("Termux मा सुरु गर्न:  pg_ctl -D $PREFIX/var/lib/postgresql start\n"); sys.exit(1)
-    httpd = ThreadingHTTPServer(("0.0.0.0", CFG["port"]), Handler)
+    httpd = ThreadingHTTPServer((CFG["host"], CFG["port"]), Handler)
     lan = "?"
     for target in ("8.8.8.8", "192.168.1.1", "10.255.255.255"):
         try:
@@ -1176,7 +1189,9 @@ def main():
                 lan = ip; break
         except OSError:
             pass
-    print(f"Mero Diary चल्यो → http://localhost:{CFG['port']}  (WiFi: http://{lan}:{CFG['port']})")
+    print(f"Mero Diary चल्यो → http://localhost:{CFG['port']}")
+    for ip in dict.fromkeys(([lan] if lan != "?" else []) + _lan_ips()):
+        print(f"  उही WiFi/hotspot मा अरूका लागि: http://{ip}:{CFG['port']}")
     https_url = start_https(lan)
     if https_url:
         print(f"अरूका लागि (GPS र install चल्ने): {https_url}")
