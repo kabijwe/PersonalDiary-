@@ -32,6 +32,7 @@
       </button>
       <div class="side-label">तपाईंको संसार</div>
       <button class="nav-item active" data-page="home"><span>⌂</span> गृहपृष्ठ</button>
+      <button class="nav-item" data-page="reminders"><span>⏰</span> रिमाइन्डर <i class="fr-badge" id="remBadge" hidden></i></button>
       <button class="nav-item" data-page="friends"><span>♧</span> साथीहरू <i class="fr-badge" data-fr-badge hidden></i></button>
       <button class="nav-item" data-page="records"><span>⌖</span> मेरा पाइलाहरू</button>
       <button class="nav-item" data-page="calendar"><span>▦</span> नेपाली पात्रो</button>
@@ -181,29 +182,28 @@
           <span class="diary-pages-arrow" aria-hidden="true">↗</span>
         </button>
 
-        <section class="reminder-manager" aria-labelledby="reminderHeading">
-          <div class="reminder-head">
-            <div><span class="eyebrow">स्थानीय सम्झना</span><h2 id="reminderHeading">रिमाइन्डर</h2><p class="muted">तपाईंको उपकरणमै सुरक्षित हुने सूचना र सम्झना।</p></div>
-            <button type="button" class="btn secondary" id="enableReminderNotifications">सूचना अनुमति दिनुहोस्</button>
-          </div>
+      </section>
+
+      <section class="page" id="page-reminders">
+        <div class="page-heading"><div><p class="eyebrow">स्थानीय सम्झना</p><h1>रिमाइन्डर</h1><p class="muted">औषधि, काम, भेटघाट, बिल, जन्मदिन — समयमै सम्झाउने। सबै तपाईंकै फोनमा रहन्छ।</p></div></div>
+        <div class="rem-wrap">
           <div id="reminderAlert" class="reminder-alert" role="alert" aria-live="assertive" hidden></div>
-          <form id="reminderForm" class="reminder-form">
-            <label>के सम्झनुपर्नेछ?<input id="reminderTitle" required maxlength="120" placeholder="औषधि, काम, भेटघाट..."></label>
-            <label>मिति र समय छान्नुहोस्<input id="reminderDueAt" type="datetime-local" required></label>
-            <button class="btn primary" type="submit">＋ रिमाइन्डर सुरक्षित गर्नुहोस्</button>
+          <div class="rem-perm"><span id="reminderPermState">—</span><button type="button" class="btn secondary" id="enableReminderNotifications" hidden>सूचना अनुमति दिनुहोस्</button></div>
+          <form id="reminderForm" class="rem-form">
+            <input id="reminderTitle" required maxlength="120" placeholder="के सम्झनुपर्ने? जस्तै: औषधि खाने" aria-label="के सम्झनुपर्ने" autocomplete="off">
+            <div class="rem-quick"><button type="button" data-remquick="1h">१ घण्टापछि</button><button type="button" data-remquick="eve">आज बेलुका ८</button><button type="button" data-remquick="tmr">भोलि बिहान ८</button><button type="button" data-remquick="week">एक हप्तापछि</button></div>
+            <div class="rem-row2">
+              <label><span>मिति</span><input id="reminderDate" type="date" required></label>
+              <label><span>समय</span><input id="reminderTime" type="time" required></label>
+            </div>
+            <label class="rem-field"><span>दोहोरिने</span><select id="reminderRepeat"><option value="none">एक पटक</option><option value="daily">हरेक दिन</option><option value="weekly">हरेक हप्ता</option><option value="monthly">हरेक महिना</option><option value="yearly">हरेक वर्ष</option></select></label>
+            <div class="rem-field"><span>प्रकार</span><div class="rem-cats"><button type="button" data-remcat="work">काम</button><button type="button" data-remcat="medicine">औषधि</button><button type="button" data-remcat="meeting">भेटघाट</button><button type="button" data-remcat="bill">बिल</button><button type="button" data-remcat="birthday">जन्मदिन</button><button type="button" data-remcat="other" class="on">अरू</button></div><input type="hidden" id="reminderCategory" value="other"></div>
+            <label class="rem-field"><span>टिप्पणी (चाहिए भने)</span><input id="reminderNote" maxlength="200" placeholder="जस्तै: खाना खाएपछि" autocomplete="off"></label>
+            <div class="rem-submit"><button class="btn primary" type="submit" id="reminderSubmit">＋ रिमाइन्डर थप्नुहोस्</button><button class="btn secondary" type="button" id="reminderCancel" hidden>रद्द</button></div>
           </form>
-          <div id="reminderList" class="reminder-list" aria-live="polite"></div>
-          <p class="reminder-note">सूचना अनुमति तपाईंले आफैँ दिनुपर्छ। एप बन्द वा उपकरणले background काम रोक्दा स्थानीय reminder ठ्याक्कै समयमा चल्ने ग्यारेन्टी हुँदैन; एप खुला हुँदा due reminder जाँच गरिन्छ।</p>
-        </section>
-        <div class="home-records-link"><button class="btn secondary" data-goto="records">मेरा पाइलाहरू खोल्नुहोस् →</button></div>
-        <div class="section-heading"><div><p class="eyebrow">सुरु गर्नुहोस्</p><h2>तपाईंको सिर्जनात्मक संसार</h2></div></div>
-        <div class="shortcut-grid">
-          <button class="shortcut" data-goto="sky"><span>✦</span><b>आकाश</b><small>ग्रह, राशि र नक्षत्र अहिले</small></button>
-          <button class="shortcut" data-goto="friends"><span>♧</span><b>साथीहरू</b><small>खोज्नुहोस्, कोडले थप्नुहोस्</small></button>
-          <button class="shortcut" data-goto="calendar"><span>▦</span><b>नेपाली पात्रो</b><small>मिति र व्यक्तिगत दिनहरू</small></button>
-          <button class="shortcut" data-goto="poetry"><span>✎</span><b>कविता लेख्नुहोस्</b><small>सार्वजनिक वा निजी सिर्जना</small></button>
-          <button class="shortcut" data-goto="letterpad"><span>▧</span><b>Letterpad Studio</b><small>आफ्नै शैलीमा सजाउनुहोस्</small></button>
-          <button class="shortcut" data-goto="memories"><span>◷</span><b>सम्झनाहरू</b><small>तस्बिर र यात्राका पाना</small></button>
+          <div class="rem-tabs" role="tablist"><button type="button" data-remtab="upcoming" class="on">आउँदा <b></b></button><button type="button" data-remtab="today">आज <b></b></button><button type="button" data-remtab="done">सकिएका <b></b></button></div>
+          <div id="reminderList" class="rem-list" aria-live="polite"></div>
+          <p class="rem-foot">एप खुला वा पृष्ठभूमिमा हुँदा समयमा सूचना आउँछ। फोनले एप पूरै बन्द गरेमा ठ्याक्कै समयमा नआउन सक्छ — एप खोल्नेबित्तिकै बाँकी रिमाइन्डर देखिन्छ।</p>
         </div>
       </section>
 
