@@ -258,3 +258,27 @@ body.side-open{overflow:hidden!important}
 .st-results b{font-weight:600;font-size:.92rem}.st-results small{color:#C40014;font-size:.75rem}
 .st-results p{margin:0;padding:12px 14px;opacity:.7;font-size:.88rem}
 .st-flash{animation:rcFlash 1.8s ease;outline:2px solid #C40014;outline-offset:2px;border-radius:10px}
+
+/* ── सूर्यचक्र (नयाँ) ── */
+.sun-card.sun-v2 .sun-visual,.sun-card.sun-v2 .sun-detail-grid{display:none!important}
+.sun2{color:#fff;margin-top:4px}
+.sun2-svg{display:block;width:100%;height:auto;overflow:visible}
+.sun2-hz{stroke:currentColor;stroke-opacity:.4;stroke-width:1.3;stroke-dasharray:3 4}
+.sun2-pt{fill:#000;stroke:currentColor;stroke-width:1.6}
+.sun2-lab{fill:currentColor}
+.sun2-time{font-size:22px;font-weight:600}
+.sun2-sub{font-size:12px;fill:#8a8a8a}
+.sun2-now{fill:#ff3b2f}
+.sun2-wait .sun2-now,.sun2-wait .sun2-pt,.sun2-wait .sun2-lab{visibility:hidden}
+.sun2-gp{text-align:center;margin-top:2px}
+.sun2-gp b{display:block;font-size:15px;font-weight:600;color:inherit!important}
+.sun2-gp small{display:block;font-size:11px;color:#8a8a8a!important;margin-top:2px}
+/* light theme: white card, dark curve */
+body:not(.dark) #page-home .sun-card.sun-v2{background:#fff!important;border-color:#e3e3e3!important;box-shadow:0 6px 18px rgba(0,0,0,.06)!important}
+body:not(.dark) #page-home .sun-card.sun-v2 *{color:#111}
+body:not(.dark) #page-home .sun-card.sun-v2 .sun-card-heading h2{color:#111!important}
+body:not(.dark) #page-home .sun-card.sun-v2 .sun-card-heading .eyebrow{color:#777!important}
+body:not(.dark) #page-home .sun-card.sun-v2 .sun-card-live{background:#f1f1f1!important;border-color:#e6e6e6!important;color:#333!important}
+body:not(.dark) .sun2{color:#111}
+body:not(.dark) .sun2-pt{fill:#fff}
+body:not(.dark) .sun2-sub,body:not(.dark) .sun2-gp small{fill:#777;color:#777!important}
