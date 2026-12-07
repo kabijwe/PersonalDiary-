@@ -97,3 +97,18 @@
 .rc-item.is-flash{animation:rcFlash 1.5s ease}
 @keyframes rcFlash{0%,60%{background:rgba(196,0,20,.12)}100%{background:transparent}}
 @media (max-width:600px){.rc-map{height:260px}}
+
+/* topbar: ☰ on the left, Mero diary on the right; side menu opens from the left */
+.topbar{flex-direction:row-reverse}
+.topbar .top-actions{flex-direction:row-reverse}
+.topbar .brand{flex-direction:row-reverse;text-align:right}
+.sidebar.open{left:8px!important;right:auto!important;animation:sideIn .18s ease-out}
+@keyframes sideIn{from{opacity:0;transform:translateX(-14px)}to{opacity:1;transform:none}}
+
+/* मेनु मिलाउनुहोस् */
+.nav-user-hidden{display:none!important}
+.nav-preview{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;border:1px solid var(--line);border-radius:14px;padding:8px 4px;background:var(--paper,#fff)}
+.nav-preview span{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:1.05rem;opacity:.55}
+.nav-preview span.on{opacity:1;color:#C40014}
+.nav-preview small{font-size:.62rem;text-align:center;line-height:1.2}
+.nav-sub{margin-top:8px;font-weight:700}
