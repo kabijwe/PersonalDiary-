@@ -31,7 +31,8 @@
     bar.innerHTML = `<button type="button" data-ft-prompt>✦ आजको प्रश्न</button>` + Object.keys(TEMPLATES).map(k => `<button type="button" data-ft-tpl="${k}">${k}</button>`).join("");
     body.parentElement.insertBefore(bar, body);
     bar.addEventListener("click", e => {
-      const b = e.target.closest("button"); if (!b) return;
+      // only this module's own chips; other chips in the same row (features2/3, writing tools) have their own handlers
+      const b = e.target.closest("[data-ft-prompt],[data-ft-tpl]"); if (!b) return;
       if (b.hasAttribute("data-ft-prompt")) {
         const q = PROMPTS[Math.floor(Math.random() * PROMPTS.length)];
         if (!title.value.trim()) title.value = q; else insertText("\n\n" + q + "\n");

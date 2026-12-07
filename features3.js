@@ -157,7 +157,7 @@
       }
     });
   }
-  function expensesOf(e) { let sum = 0; String(e.content || "").replace(/रु\.?\s*([\d०-९,]+(?:\.\d+)?)/g, (m, n) => { sum += +String(n).replace(/[०-९]/g, d => "०१२३४५६७८९".indexOf(d)).replace(/,/g, "") || 0; }); return sum; }
+  function expensesOf(e) { let sum = 0; String(e.content || "").split("\n").filter(l => !/आम्दानी|कमाइ|तलब|बचत|जम्मा|बाँकी/.test(l)).join("\n").replace(/रु\.?\s*([\d०-९,]+(?:\.\d+)?)/g, (m, n) => { sum += +String(n).replace(/[०-९]/g, d => "०१२३४५६७८९".indexOf(d)).replace(/,/g, "") || 0; }); return sum; }
   function renderExpense() {
     const host = $("#ftInsights"); if (!host) return;
     const month = today().slice(0, 7), list = st().entries.filter(e => (e.date || "").startsWith(month));
