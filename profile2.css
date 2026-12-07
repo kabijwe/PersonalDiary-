@@ -174,3 +174,14 @@ body:not(.dark) .context-simple{color:var(--ink,#222)}
 .wt-cats button.on{background:#C40014;border-color:#C40014;color:#fff}
 .entry-cat{color:#C40014;font-weight:600}
 .book-page .book-content .poem-stanza{color:inherit!important}
+.wt-find{width:100%;box-sizing:border-box;height:40px;border-radius:999px;border:1px solid #2a2a2a;background:#141414;color:#fff;padding:0 14px;font:inherit;font-size:14px;outline:none}
+.wt-find:focus{border-color:#C40014}
+.wt-tabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
+.wt-tabs::-webkit-scrollbar{display:none}
+.wt-tabs button{flex:none;border:1px solid #2a2a2a;background:#111;color:#bbb;border-radius:999px;padding:5px 11px;font:inherit;font-size:12.5px;cursor:pointer;min-height:32px}
+.wt-tabs button.on{background:#C40014;border-color:#C40014;color:#fff}
+.wt-group[hidden],.wt-grid button[hidden]{display:none!important}
+#editorDialog .ft-chips .wt-forms{display:none}
+#editorDialog.poem-mode .ft-chips .wt-forms{display:contents!important}
+#editorDialog.poem-mode .ft-chips .wt-forms button{display:inline-flex!important}
+#editorDialog.poem-mode .ft-chips .wt-forms button{align-items:center!important;justify-content:center;line-height:1.2!important;padding-top:0!important;padding-bottom:0!important}

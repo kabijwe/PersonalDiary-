@@ -15,14 +15,16 @@
   const ok = v => v != null && v !== "" && !/--|लोड|उपलब्ध छैन|गणना|अनुमति|पर्खँदै|^—$/.test(String(v));
   const hm = v => { const m = String(v || "").match(/(?:T|^)(\d{1,2}):(\d{2})/); if (!m) return ""; const h = +m[1]; return (h < 12 ? "बिहान " : h < 17 ? "दिउँसो " : "साँझ ") + np((h % 12 || 12) + ":" + m[2]); };
 
-  const CATS = [["diary", "दैनिकी"], ["poem", "कविता"], ["money", "हिसाब"], ["work", "काम"], ["travel", "यात्रा"], ["note", "विचार / नोट"], ["letter", "पत्र"]];
+  const CATS = [["diary", "दैनिकी"], ["poem", "कविता"], ["money", "हिसाब"], ["work", "काम"], ["health", "स्वास्थ्य"], ["travel", "यात्रा"], ["learn", "सिकाइ"], ["note", "विचार / नोट"], ["letter", "पत्र"]];
   const catName = k => (CATS.find(c => c[0] === k) || CATS[0])[1];
   function guess(title, content, type) {
     if (type === "poem") return "poem";
     const t = (title || "") + "\n" + (content || "");
     if (/आम्दानी|खर्च|हिसाब|रु\.?\s*[\d०-९]/.test(t)) return "money";
     if (/FTTH|साइट|बैठक|कार्यालय|अफिस|ग्राहक|meeting/i.test(t)) return "work";
+    if (/व्यायाम|workout|निद्रा|औषधि|डाक्टर|जिम|योग/i.test(t)) return "health";
     if (/यात्रा|घुम्न|ट्रेक|बाटो|गन्तव्य/.test(t)) return "travel";
+    if (/सिकाइ|सिकेँ|किताब|पढेको/.test(t)) return "learn";
     if (/प्रिय |भविष्यको म/.test(t)) return "letter";
     return "diary";
   }
@@ -74,33 +76,97 @@
     return "# यो महिनाको हिसाब\nजम्मा आम्दानी: " + f(inc) + "\nजम्मा खर्च: " + f(exp) + "\nबाँकी: " + f(inc - exp) + (top.length ? "\nसबैभन्दा धेरै खर्च:\n" + top.join("\n") : "");
   }
   function todayTasks() {
-    const t = (app()?.state.tasks || []).filter(x => x && !x.done).slice(0, 8);
-    return "# आजका काम\n" + (t.length ? t.map(x => "☐ " + (x.title || x.text || x.name || "")).join("\n") : "☐ \n☐ \n☐ ");
+    const T = app()?.state.tasks, items = Array.isArray(T) ? T : (T?.items || []);
+    const open = items.filter(x => x && !x.done).slice(0, 10), done = items.filter(x => x && x.done && (x.doneAt || 0) > Date.now() - 864e5).slice(0, 6);
+    return "# आजका काम\n" + (open.length ? open.map(x => "☐ " + (x.title || x.text || "")).join("\n") : "☐ \n☐ \n☐ ") + (done.length ? "\nसकिएका:\n" + done.map(x => "☑ " + x.title).join("\n") : "");
   }
+  function habitsToday() {
+    const H = app()?.state.habits; if (!H?.list?.length) return "# आजका बानी\n☐ पानी\n☐ हिँडाइ\n☐ पढाइ";
+    const d = new Date().toISOString().slice(0, 10), log = H.log?.[d] || [];
+    return "# आजका बानी\n" + H.list.map(h => (log.includes(h.id) ? "☑ " : "☐ ") + h.name).join("\n");
+  }
+  function moon() {
+    const age = (((Date.now() - 947182440000) / 864e5) % 29.530588 + 29.530588) % 29.530588;
+    const ill = Math.round((1 - Math.cos(2 * Math.PI * age / 29.530588)) / 2 * 100);
+    const name = age < 1.5 ? "औँसी नजिक" : age < 7 ? "बढ्दो जुन (शुक्ल)" : age < 8.5 ? "आधा जुन (शुक्ल अष्टमी नजिक)" : age < 14 ? "बढ्दो जुन, पूर्णिमातिर" : age < 16 ? "पूर्णिमा नजिक" : age < 22 ? "घट्दो जुन (कृष्ण)" : age < 23.5 ? "आधा जुन (कृष्ण अष्टमी नजिक)" : age < 28 ? "घट्दो जुन, औँसीतिर" : "औँसी नजिक";
+    const c = ctx();
+    return "# आजको जुन र आकाश\nचन्द्रमा " + name + ", करिब " + np(ill) + "% उज्यालो, उमेर " + np(age.toFixed(1)) + " दिन।" + (ok(c.moonRashi) ? " चन्द्रमा " + c.moonRashi + " राशिमा।" : "") + (ok(c.sunset) ? " सूर्यास्त " + hm(c.sunset) + "।" : "");
+  }
+  function planets() {
+    const pl = (ctx().planets || []).filter(g => g?.name);
+    return pl.length ? "# नवग्रह\n" + pl.map(g => "- " + g.name + ": " + [g.rashi, g.degreeText, g.retrograde ? "वक्री" : ""].filter(Boolean).join(" · ")).join("\n") : "";
+  }
+  function festival() {
+    try {
+      const P = window.MeroPatro; if (!P?.dayInfo) return "";
+      const ymd = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kathmandu" }).format(new Date());
+      const info = P.dayInfo(Date.parse(ymd + "T00:00:00Z")), names = (info.items || []).map(i => i.name + (i.holiday ? " (बिदा)" : ""));
+      return "# आजको दिन\n" + (ctx().bsDate || "") + (names.length ? "\nआज: " + names.join(", ") : "\nआज पात्रोमा कुनै पर्व छैन।");
+    } catch { return ""; }
+  }
+  function yearAgo() {
+    const md = new Date().toISOString().slice(5, 10), y = new Date().getFullYear();
+    const old = (app()?.state.entries || []).filter(e => (e.date || "").slice(5, 10) === md && +(e.date || "").slice(0, 4) < y).sort((a, b) => (b.date > a.date ? 1 : -1));
+    if (!old.length) return "# यही दिन पहिले\nपहिलेका वर्षमा यही दिन कुनै पाना लेखिएको छैन।";
+    return "# यही दिन पहिले\n" + old.slice(0, 3).map(e => "- " + np(e.date.slice(0, 4)) + ": " + (e.title || "") + (e.content ? " — " + String(e.content).replace(/\s+/g, " ").slice(0, 90) + "…" : "")).join("\n");
+  }
+  const T = (title, lines) => "# " + title + "\n" + lines.join("\n");
   const GEN = [
     ["दिनको विवरण", [
       ["day", "दिनको सारांश", "ऋतु, समय, पञ्चाङ्ग, ठाउँ, मौसम एकै अनुच्छेदमा", () => (app()?.introText?.() || "").trim()],
       ["panchang", "पञ्चाङ्ग सारांश", "तिथि, नक्षत्र, योग, राशि, सूर्योदय", panchang],
       ["weather", "मौसम", "तापक्रम, आर्द्रता, हावा, AQI", weather],
-      ["place", "स्थान", "ठाउँ, उचाइ, निर्देशाङ्क", place]]],
+      ["place", "स्थान", "ठाउँ, उचाइ, निर्देशाङ्क", place],
+      ["moon", "जुन र आकाश", "जुनको आकार, उज्यालो, राशि", moon],
+      ["planets", "नवग्रह", "ग्रहहरू कुन राशिमा", planets],
+      ["fest", "आजको पर्व", "पात्रोअनुसार आजको दिन", festival],
+      ["ago", "यही दिन पहिले", "अघिल्ला वर्षको यही दिनको पाना", yearAgo]]],
     ["हिसाब", [
-      ["money", "आम्दानी / खर्च", "आजको आम्दानी र खर्च लेख्ने ढाँचा", () => "# आम्दानी / खर्च\nआम्दानी: रु \nखर्च:\n- खाना: रु \n- यातायात: रु \n- अन्य: रु ", "money"],
-      ["month", "यो महिनाको हिसाब", "पानामा लेखेका रकमबाट आफैँ जोडेर", moneyMonth, "money"]]],
+      ["money", "आम्दानी / खर्च", "आजको आम्दानी र खर्च", () => T("आम्दानी / खर्च", ["आम्दानी: रु ", "खर्च:", "- खाना: रु ", "- यातायात: रु ", "- मोबाइल / इन्टरनेट: रु ", "- बजार: रु ", "- अन्य: रु "]), "money"],
+      ["month", "यो महिनाको हिसाब", "पानामा लेखेका रकमबाट आफैँ जोडेर", moneyMonth, "money"],
+      ["bills", "बिल भुक्तानी", "बिजुली, पानी, इन्टरनेट, भाडा", () => T("बिल भुक्तानी", ["☐ बिजुली: रु ", "☐ पानी: रु ", "☐ इन्टरनेट: रु ", "☐ घरभाडा: रु ", "☐ मोबाइल रिचार्ज: रु "]), "money"],
+      ["loan", "सापटी / ऋण", "कसलाई दिएँ, कसबाट लिएँ", () => T("सापटी", ["दिएको (पाउनुपर्ने):", "- नाम: रु  (मिति: )", "लिएको (तिर्नुपर्ने):", "- नाम: रु  (मिति: )"]), "money"],
+      ["save", "बचत लक्ष्य", "लक्ष्य, जम्मा, बाँकी", () => T("बचत लक्ष्य", ["लक्ष्य: ", "जम्मा गर्नुपर्ने: रु ", "यो महिना छुट्याएको: रु ", "अर्को कदम: "]), "money"]]],
     ["काम", [
-      ["tasks", "आजका काम", "बाँकी कामको चेकलिस्ट", todayTasks, "work"],
-      ["meet", "बैठक नोट", "विषय, सहभागी, निर्णय, अर्को काम", () => "# बैठक\nविषय: \nसहभागी: \nमुख्य कुरा:\n- \nनिर्णय:\n- \nअर्को काम:\n☐ ", "work"],
-      ["site", "FTTH साइट भ्रमण", "ग्राहक, काम, सामग्री, स्थिति", () => { $('[data-f3="site"]')?.click(); return null; }, "work"]]],
-    ["यात्रा र मन", [
-      ["trip", "यात्रा", "कहाँबाट कहाँ, साधन, खर्च, राम्रो क्षण", () => "# यात्रा\nकहाँबाट – कहाँसम्म: " + (ok(ctx().place) ? ctx().place : "") + "\nसाधन: \nखर्च: रु \nबाटोमा देखेको: \nसबैभन्दा राम्रो क्षण: ", "travel"],
-      ["dream", "सपना", "के देखेँ, कस्तो लाग्यो", () => "# सपना\nसपनामा के देखेँ: \nकस्तो महसुस भयो: \nयसले के सम्झायो: "],
+      ["tasks", "आजका काम", "बाँकी र सकिएका काम", todayTasks, "work"],
+      ["ftthday", "FTTH दैनिक रिपोर्ट", "जडान, मर्मत, टिकट, सामग्री", () => T("FTTH दैनिक रिपोर्ट", ["नयाँ जडान: ", "मर्मत / गुनासो समाधान: ", "बाँकी टिकट: ", "प्रयोग भएको सामग्री (ड्रप केबल, ONU, कनेक्टर): ", "समस्या: ", "भोलिको योजना: "]), "work"],
+      ["site", "FTTH साइट भ्रमण", "ग्राहक, काम, सामग्री, स्थिति", () => { $('[data-f3="site"]')?.click(); return null; }, "work"],
+      ["call", "ग्राहक कल नोट", "को, के समस्या, के गरियो", () => T("ग्राहक कल", ["ग्राहक / ID: ", "फोन: ", "समस्या: ", "के गरियो: ", "स्थिति: ☐ समाधान भयो", "फेरि सम्पर्क: "]), "work"],
+      ["meet", "बैठक नोट", "विषय, सहभागी, निर्णय, अर्को काम", () => T("बैठक", ["विषय: ", "सहभागी: ", "मुख्य कुरा:", "- ", "निर्णय:", "- ", "अर्को काम:", "☐ "]), "work"],
+      ["win", "आजको उपलब्धि", "के सकेँ, के सिकेँ", () => T("आजको उपलब्धि", ["आज सकेको काम: ", "राम्रो भएको कुरा: ", "अझ राम्रो गर्न सकिने: "]), "work"]]],
+    ["स्वास्थ्य", [
+      ["workout", "व्यायाम / Workout", "के गरेँ, कति बेर, कस्तो लाग्यो", () => T("व्यायाम", ["प्रकार: (हिँडाइ / दौड / योग / जिम)", "समय: ___ मिनेट", "दूरी / दोहोर्याइ: ", "कस्तो लाग्यो: ", "पानी: ___ गिलास"]), "health"],
+      ["habits", "आजका बानी", "बानी पेजबाट आजको स्थिति", habitsToday, "health"],
+      ["sleep", "निद्रा र खाना", "कति सुतेँ, के खाएँ", () => T("निद्रा र खाना", ["सुतेको: ___ घण्टा", "बिहान: ", "दिउँसो: ", "बेलुका: ", "शरीर कस्तो छ: "]), "health"],
+      ["med", "औषधि / जाँच", "औषधि, डाक्टर, जाँच", () => T("स्वास्थ्य नोट", ["औषधि: ", "समय: ", "डाक्टर / जाँच: ", "अर्को भेट: "]), "health"]]],
+    ["जीवन र मन", [
+      ["trip", "यात्रा", "कहाँबाट कहाँ, साधन, खर्च, राम्रो क्षण", () => T("यात्रा", ["कहाँबाट – कहाँसम्म: " + (ok(ctx().place) ? ctx().place : ""), "साधन: ", "खर्च: रु ", "बाटोमा देखेको: ", "सबैभन्दा राम्रो क्षण: "]), "travel"],
+      ["learn", "आजको सिकाइ", "नयाँ कुरा, कहाँबाट, कसरी प्रयोग", () => T("आजको सिकाइ", ["के सिकेँ: ", "कहाँबाट / कसबाट: ", "कसरी काममा लगाउने: "]), "learn"],
+      ["book", "पढेको / हेरेको", "किताब, फिल्म, मन परेको कुरा", () => T("पढेको / हेरेको", ["नाम: ", "लेखक / निर्देशक: ", "मन परेको भनाइ वा दृश्य: ", "मेरो विचार: ", "अङ्क: ★★★★☆"]), "learn"],
+      ["family", "परिवार", "घरका कुरा, बच्चा, आमाबुबा", () => T("परिवारसँग", ["आज घरमा: ", "कसको के खबर: ", "सँगै बिताएको क्षण: "]), "diary"],
+      ["farm", "खेती / बगैँचा", "रोपेको, फलेको, मल-पानी", () => T("खेती / बगैँचा", ["रोपेको / गोडेको: ", "मल / पानी: ", "फलेको / टिपेको: ", "अर्को काम: "]), "diary"],
+      ["recipe", "रेसिपी", "सामग्री र बनाउने तरिका", () => T("रेसिपी", ["नाम: ", "सामग्री:", "- ", "- ", "बनाउने तरिका:", "१. ", "२. "]), "note"],
+      ["dream", "सपना", "के देखेँ, कस्तो लाग्यो", () => T("सपना", ["सपनामा के देखेँ: ", "कस्तो महसुस भयो: ", "यसले के सम्झायो: "])],
       ["week", "हप्ताको समीक्षा", "राम्रो, सिकाइ, अर्को हप्ताको काम", () => { $('[data-f2c="week"]')?.click(); return null; }],
       ["letter", "भविष्यको पत्र", "तोकेको दिनमा मात्र खुल्ने", () => { $('[data-f2c="letter"]')?.click(); return null; }, "letter"],
-      ["q", "आजको प्रश्न", "लेख्न सुरु गर्ने एउटा प्रश्न", () => { $("[data-ft-prompt]")?.click(); return null; }]]]
+      ["q", "आजको प्रश्न", "लेख्न सुरु गर्ने एउटा प्रश्न", () => { $("[data-ft-prompt]")?.click(); return null; }]]],
+    ["सिर्जना", [
+      ["poem", "कविता", "शीर्षक र हरफ मात्र, सफा पाना", () => { setPoem(true); return null; }, "poem"],
+      ["gajal", "गजल", "मतला, शेरहरू, मक्ता (दुई-दुई हरफ)", () => { setPoem(true, true); return "मतला – पहिलो हरफ\nमतला – दोस्रो हरफ (काफिया, रदिफ)\n\nशेर – पहिलो हरफ\nशेर – दोस्रो हरफ\n\nमक्ता – पहिलो हरफ\nमक्ता – दोस्रो हरफ"; }, "poem"],
+      ["muktak", "मुक्तक", "चार हरफ, पहिलो-दोस्रो-चौथो मिल्ने", () => { setPoem(true, true); return "पहिलो हरफ\nदोस्रो हरफ\nतेस्रो हरफ\nचौथो हरफ"; }, "poem"],
+      ["haiku", "हाइकु", "५-७-५ अक्षर, तीन हरफ", () => { setPoem(true, true); return "(५ अक्षर)\n(७ अक्षर)\n(५ अक्षर)"; }, "poem"],
+      ["song", "गीत", "स्थायी र अन्तरा", () => { setPoem(true, true); return "स्थायी:\nपहिलो हरफ\nदोस्रो हरफ\n\nअन्तरा १:\nहरफ\nहरफ\n\nअन्तरा २:\nहरफ\nहरफ"; }, "poem"],
+      ["story", "सानो कथा", "सुरु, घटना, अन्त्य", () => T("कथा", ["सुरु: ", "", "घटना: ", "", "अन्त्य: "]), "note"]]]
   ];
+  const RECENT = "mero.write.recent";
+  const recent = () => { try { return JSON.parse(localStorage.getItem(RECENT) || "[]"); } catch { return []; } };
+  const remember = id => { try { localStorage.setItem(RECENT, JSON.stringify([id, ...recent().filter(x => x !== id)].slice(0, 4))); } catch {} };
   // title words → template (शीर्षकबाट)
   const TITLE_HINTS = [
     [/खर्च|आम्दानी|हिसाब|बजेट/, "money"], [/महिनाको हिसाब/, "month"], [/बैठक|meeting/i, "meet"], [/यात्रा|घुम्न|ट्रेक/, "trip"],
-    [/साइट|FTTH/i, "site"], [/पञ्चाङ्ग|तिथि/, "panchang"], [/मौसम/, "weather"], [/सपना/, "dream"], [/काम|todo/i, "tasks"], [/कविता|गजल|गीत|मुक्तक/, "poem"]
+    [/रिपोर्ट/, "ftthday"], [/साइट|FTTH/i, "site"], [/पञ्चाङ्ग|तिथि/, "panchang"], [/मौसम/, "weather"], [/सपना/, "dream"], [/काम|todo/i, "tasks"],
+    [/गजल/, "gajal"], [/मुक्तक/, "muktak"], [/हाइकु/, "haiku"], [/गीत/, "song"], [/कविता/, "poem"], [/व्यायाम|workout|जिम|दौड|योग/i, "workout"], [/बिल/, "bills"],
+    [/सापटी|ऋण/, "loan"], [/बचत/, "save"], [/सिकाइ|सिकेँ/, "learn"], [/किताब|फिल्म/, "book"], [/रेसिपी|परिकार/, "recipe"], [/खेती|बगैँचा/, "farm"], [/जुन|चन्द्र/, "moon"], [/कथा/, "story"]
   ];
   const genById = id => { for (const [, items] of GEN) { const g = items.find(x => x[0] === id); if (g) return g; } return null; };
 
@@ -114,9 +180,9 @@
   }
   function setCat(k) { const c = $("#entryCategory"); if (c && k && !c.value) c.value = k; }
   function runGen(id) {
-    if (id === "poem") return setPoem(true);
-    const g = genById(id); if (!g) return;
+    const g = genById(id); if (!g) return; remember(id);
     const text = g[3](); if (text === null) { setCat(g[4]); closePanel(); return; }
+    if ($("#editorDialog").classList.contains("poem-mode") && g[4] === "poem") { const body = $("#entryContent"); if (body && !body.value.trim()) { body.value = text; body.dispatchEvent(new Event("input", { bubbles: true })); body.focus(); body.setSelectionRange(0, 0); } closePanel(); toast(g[1] + "को ढाँचा राखियो। हरेक नमुना हरफको ठाउँमा आफ्नै हरफ लेख्नुहोस्।"); return; }
     if (!text) { toast("यसका लागि दिनको विवरण अझै आएको छैन।"); return; }
     insertBlock(text); setCat(g[4]);
     const ti = $("#entryTitle"); if (ti && !ti.value.trim() && /^# /.test(text)) ti.value = text.split("\n")[0].slice(2);
@@ -130,10 +196,25 @@
     if (panel) return closePanel();
     const host = $("#editorDialog .ft-chips"); if (!host) return;
     panel = document.createElement("div"); panel.className = "wt-panel";
-    panel.innerHTML = `<div class="wt-panel-head"><b>स्वतः लेख्नुहोस्</b><small>थिचेको मात्र पानामा थपिन्छ</small><button type="button" class="wt-x" aria-label="बन्द">×</button></div>` +
-      GEN.map(([g, items]) => `<div class="wt-group"><p>${g}</p><div class="wt-grid">${items.map(([id, name, sub]) => `<button type="button" data-gen="${id}"><b>${name}</b><small>${sub}</small></button>`).join("")}</div></div>`).join("");
+    const btn = ([id, name, sub]) => `<button type="button" data-gen="${id}" data-q="${(name + " " + sub).toLowerCase()}"><b>${name}</b><small>${sub}</small></button>`;
+    const rec = recent().map(genById).filter(Boolean);
+    panel.innerHTML = `<div class="wt-panel-head"><b>स्वतः लेख्नुहोस्</b><small>थिचेको मात्र पानामा थपिन्छ</small><button type="button" class="wt-x" aria-label="बन्द">×</button></div>
+      <input type="search" class="wt-find" placeholder="खोज्नुहोस्: खर्च, गजल, व्यायाम…" aria-label="ढाँचा खोज्नुहोस्">
+      <div class="wt-tabs">${["सबै", ...GEN.map(g => g[0])].map((g, i) => `<button type="button" data-tab="${i ? g : ""}" class="${i ? "" : "on"}">${g}</button>`).join("")}</div>` +
+      (rec.length ? `<div class="wt-group" data-group="__recent"><p>हालै प्रयोग गरेका</p><div class="wt-grid">${rec.map(btn).join("")}</div></div>` : "") +
+      GEN.map(([g, items]) => `<div class="wt-group" data-group="${g}"><p>${g}</p><div class="wt-grid">${items.map(btn).join("")}</div></div>`).join("");
     host.after(panel); $('[data-wt="gen"]')?.classList.add("on");
-    panel.addEventListener("click", e => { if (e.target.closest(".wt-x")) return closePanel(); const b = e.target.closest("[data-gen]"); if (b) runGen(b.dataset.gen); });
+    panel.addEventListener("click", e => {
+      if (e.target.closest(".wt-x")) return closePanel();
+      const t = e.target.closest("[data-tab]");
+      if (t) { panel.querySelectorAll("[data-tab]").forEach(x => x.classList.toggle("on", x === t)); const k = t.dataset.tab; panel.querySelector(".wt-find").value = ""; panel.querySelectorAll("[data-gen]").forEach(x => x.hidden = false); panel.querySelectorAll(".wt-group").forEach(gr => gr.hidden = !!k && gr.dataset.group !== k); return; }
+      const b = e.target.closest("[data-gen]"); if (b) runGen(b.dataset.gen);
+    });
+    panel.querySelector(".wt-find").addEventListener("input", e => {
+      const q = e.target.value.trim().toLowerCase();
+      panel.querySelectorAll("[data-tab]").forEach((x, i) => x.classList.toggle("on", !i));
+      panel.querySelectorAll(".wt-group").forEach(gr => { if (gr.dataset.group === "__recent") { gr.hidden = !!q; return; } let any = false; gr.querySelectorAll("[data-gen]").forEach(x => { const hit = !q || x.dataset.q.includes(q); x.hidden = !hit; if (hit) any = true; }); gr.hidden = !any; });
+    });
   }
 
   /* ---- poem mode ---- */
@@ -188,13 +269,14 @@
   function bootComposer() {
     const bar = $("#editorDialog .ft-chips"), dlg = $("#editorDialog"); if (!bar || bar.dataset.wt) return false;
     bar.dataset.wt = "1";
-    bar.insertAdjacentHTML("afterbegin", `<button type="button" data-wt="hint" class="wt-hint" hidden></button><button type="button" data-wt="gen" class="wt-keep">✦ स्वतः लेख</button><button type="button" data-wt="poem" class="wt-keep">✎ कविता</button>`);
+    bar.insertAdjacentHTML("afterbegin", `<button type="button" data-wt="hint" class="wt-hint" hidden></button><button type="button" data-wt="gen" class="wt-keep">✦ स्वतः लेख</button><button type="button" data-wt="poem" class="wt-keep">✎ कविता</button><span class="wt-forms wt-keep">${[["gajal", "गजल"], ["muktak", "मुक्तक"], ["haiku", "हाइकु"], ["song", "गीत"]].map(([k, l]) => `<button type="button" data-wt="form" data-gen="${k}" class="wt-keep">${l}</button>`).join("")}</span>`);
     // the templates now live inside the स्वतः लेख panel, so the chip row stays short
     bar.querySelectorAll('[data-ft-tpl],[data-ft-prompt],[data-f2c="week"],[data-f2c="letter"],[data-f3="site"]').forEach(b => b.classList.add("wt-moved"));
     bar.addEventListener("click", e => {
       const b = e.target.closest("[data-wt]"); if (!b) return;
       if (b.dataset.wt === "gen") openPanel();
       if (b.dataset.wt === "poem") setPoem(!dlg.classList.contains("poem-mode"));
+      if (b.dataset.wt === "form") runGen(b.dataset.gen);
       if (b.dataset.wt === "hint") { b.dataset.used = $("#entryTitle").value.trim(); b.hidden = true; runGen(b.dataset.gen); }
     });
     const ti = $("#entryTitle"), body = $("#entryContent");
