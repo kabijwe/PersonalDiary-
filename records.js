@@ -1,0 +1,256 @@
+/* Mero Diary · मेरा पाइलाहरू — manage GPS records.
+   Delete (one / selected / all), name + note, saved places, filters and search, day groups with route
+   and distance, full दिनपत्र details for every record (red dot), GPX / CSV export.
+   Uses window.MeroApp (state, persist, openDaySheet) exposed by app.js. */
+(function () {
+  "use strict";
+  const $ = s => document.querySelector(s);
+  const np = n => String(n).replace(/\d/g, d => "०१२३४५६७८९"[d]);
+  const esc = (s = "") => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const DAY = 864e5, WEEK = ["आइतबार", "सोमबार", "मङ्गलबार", "बुधबार", "बिहीबार", "शुक्रबार", "शनिबार"];
+  const COLORS = ["#C40014", "#1e88e5", "#2e7d32", "#f57c00", "#6a1b9a", "#00838f", "#ad1457", "#5d4037"];
+  let filter = "all", query = "", pickDay = "", selecting = false, selected = new Set(), map = null, layer = null, openDay = null;
+
+  const app = () => window.MeroApp;
+  const toast = m => (app()?.toast ? app().toast(m) : alert(m));
+  const npt = ms => { const p = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kathmandu", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(new Date(ms)); const g = t => p.find(x => x.type === t).value; return { date: `${g("year")}-${g("month")}-${g("day")}`, hh: +g("hour"), mm: +g("minute") }; };
+  const clock = ms => { const p = npt(ms), h = p.hh; return (h < 4 ? "राति" : h < 12 ? "बिहान" : h < 16 ? "दिउँसो" : h < 19 ? "बेलुका" : "राति") + " " + np((h % 12) || 12) + ":" + np(String(p.mm).padStart(2, "0")); };
+  const bsOf = ms => { try { const b = window.KabijwePanchang.bsEstimate(ms, 12); return `${np(b.day)} ${b.monthName} ${np(b.year)}`; } catch { return ""; } };
+  function km(a, b) {
+    const R = 6371, t = x => x * Math.PI / 180, dLat = t(b.latitude - a.latitude), dLon = t(b.longitude - a.longitude);
+    const h = Math.sin(dLat / 2) ** 2 + Math.cos(t(a.latitude)) * Math.cos(t(b.latitude)) * Math.sin(dLon / 2) ** 2;
+    return 2 * R * Math.asin(Math.sqrt(h));
+  }
+  const fmtKm = d => d < 1 ? np(Math.round(d * 1000)) + " मि." : np(d.toFixed(d < 10 ? 2 : 1)) + " कि.मि.";
+
+  function savedPlaces() { const s = app().state; s.settings ||= {}; s.settings.savedPlaces ||= []; return s.settings.savedPlaces; }
+  function placeFor(r) { return savedPlaces().find(p => km(p, r) * 1000 <= (p.radius || 150)); }
+  function nameOf(r) { return r.label || placeFor(r)?.name || r.place || "GPS स्थान"; }
+  function allRows() {
+    return (app().state.locationHistory || []).filter(h => h.source === "gps" && Number.isFinite(h.latitude) && Number.isFinite(h.longitude)).sort((a, b) => b.timestamp - a.timestamp);
+  }
+  function filtered() {
+    const now = npt(Date.now()).date, nowMs = Date.parse(now + "T00:00:00+05:45");
+    const q = query.trim().toLowerCase();
+    return allRows().filter(r => {
+      const d = npt(r.timestamp).date, dMs = Date.parse(d + "T00:00:00+05:45");
+      if (pickDay && d !== pickDay) return false;
+      if (!pickDay) {
+        if (filter === "today" && d !== now) return false;
+        if (filter === "week" && nowMs - dMs > 6 * DAY) return false;
+        if (filter === "month" && nowMs - dMs > 29 * DAY) return false;
+      }
+      if (q && ![nameOf(r), r.place, r.note, r.context?.bsDate].filter(Boolean).join(" ").toLowerCase().includes(q)) return false;
+      return true;
+    });
+  }
+  function groupByDay(rows) {
+    const map = new Map();
+    rows.forEach(r => { const d = npt(r.timestamp).date; if (!map.has(d)) map.set(d, []); map.get(d).push(r); });
+    return [...map.entries()].map(([date, list]) => {
+      const asc = list.slice().sort((a, b) => a.timestamp - b.timestamp);
+      let dist = 0; for (let i = 1; i < asc.length; i++) { const d = km(asc[i - 1], asc[i]); if (d < 300) dist += d; }
+      return { date, list, asc, dist };
+    });
+  }
+
+  /* ---------- page shell ---------- */
+  function shell() {
+    const page = $("#page-records"); if (!page || page.dataset.rec) return page;
+    page.dataset.rec = "1";
+    page.innerHTML = `
+      <div class="page-heading"><div><p class="eyebrow">GPS · स्थानका रेकर्ड</p><h1>मेरा पाइलाहरू</h1><p class="muted">तपाईं पुगेका ठाउँ, समय र त्यस क्षणको सम्पूर्ण विवरण।</p></div></div>
+      <div class="rc-wrap">
+        <div class="rc-stats" id="rcStats"></div>
+        <div class="rc-tools">
+          <input type="search" id="rcSearch" placeholder="ठाउँ, नाम वा टिप्पणी खोज्नुहोस्" autocomplete="off">
+          <div class="rc-chips" id="rcChips">
+            <button type="button" data-rcf="today">आज</button><button type="button" data-rcf="week">यो हप्ता</button><button type="button" data-rcf="month">यो महिना</button><button type="button" data-rcf="all" class="on">सबै</button>
+            <label class="rc-daypick"><span>मिति</span><input type="date" id="rcDay"></label>
+          </div>
+        </div>
+        <div class="rc-map-card"><div id="locationMap" class="rc-map" role="region" aria-label="GPS स्थान नक्सा"></div><p class="rc-map-note" id="rcMapNote"></p></div>
+        <div class="rc-actions">
+          <button type="button" class="small-btn" id="rcSelect">छान्नुहोस्</button>
+          <button type="button" class="small-btn rc-danger" id="rcDeleteSel" hidden>छानिएका मेटाउनुहोस्</button>
+          <span class="rc-spacer"></span>
+          <button type="button" class="small-btn" id="rcGpx">GPX</button><button type="button" class="small-btn" id="rcCsv">CSV</button>
+        </div>
+        <div id="rcList" class="rc-list"></div>
+        <details class="rc-saved"><summary>सुरक्षित ठाउँहरू <b id="rcSavedCount"></b></summary><div id="rcSavedList"></div><p class="rc-hint">कुनै रेकर्ड “सम्पादन” गरेर “यो ठाउँ सुरक्षित गर्नुहोस्” छान्दा त्यहाँ वरिपरि (१५० मिटरभित्र) का सबै रेकर्डमा त्यही नाम आफैँ देखिन्छ।</p></details>
+        <button type="button" class="rc-clear" id="rcClearAll">सबै GPS रेकर्ड मेटाउनुहोस्</button>
+      </div>`;
+    $("#rcSearch").addEventListener("input", e => { query = e.target.value; render(); });
+    page.querySelectorAll("[data-rcf]").forEach(b => b.addEventListener("click", () => { filter = b.dataset.rcf; pickDay = ""; $("#rcDay").value = ""; render(); }));
+    $("#rcDay").addEventListener("change", e => { pickDay = e.target.value; render(); });
+    $("#rcSelect").addEventListener("click", () => { selecting = !selecting; selected.clear(); render(); });
+    $("#rcDeleteSel").addEventListener("click", () => {
+      if (!selected.size || !confirm(`${np(selected.size)} वटा रेकर्ड मेटाउने?`)) return;
+      const s = app().state; s.locationHistory = s.locationHistory.filter(h => !selected.has(h.id));
+      app().persist(); toast(`${np(selected.size)} रेकर्ड मेटाइयो।`); selected.clear(); selecting = false; render();
+    });
+    $("#rcClearAll").addEventListener("click", () => {
+      const n = allRows().length; if (!n) return toast("मेटाउने रेकर्ड छैन।");
+      if (!confirm(`सबै ${np(n)} GPS रेकर्ड सधैँका लागि मेटाउने?`)) return;
+      const s = app().state; s.locationHistory = s.locationHistory.filter(h => h.source !== "gps"); app().persist(); toast("सबै GPS रेकर्ड मेटाइयो।"); render();
+    });
+    $("#rcGpx").addEventListener("click", () => exportFile("gpx"));
+    $("#rcCsv").addEventListener("click", () => exportFile("csv"));
+    $("#rcList").addEventListener("click", onListClick);
+    return page;
+  }
+
+  /* ---------- render ---------- */
+  function render() {
+    if (!app()) return;
+    const page = shell(); if (!page) return;
+    page.querySelectorAll("[data-rcf]").forEach(b => b.classList.toggle("on", !pickDay && b.dataset.rcf === filter));
+    $("#rcSelect").textContent = selecting ? "रद्द" : "छान्नुहोस्";
+    $("#rcDeleteSel").hidden = !selecting;
+    $("#rcDeleteSel").textContent = selected.size ? `छानिएका ${np(selected.size)} मेटाउनुहोस्` : "छानिएका मेटाउनुहोस्";
+    const rows = filtered(), groups = groupByDay(rows);
+    const total = groups.reduce((a, g) => a + g.dist, 0);
+    const high = rows.reduce((m, r) => Number.isFinite(r.altitudeM) && (!m || r.altitudeM > m.altitudeM) ? r : m, null);
+    $("#rcStats").innerHTML = [
+      ["रेकर्ड", np(rows.length)], ["दिन", np(groups.length)], ["कुल यात्रा", fmtKm(total)],
+      ["सबैभन्दा अग्लो", high ? np(Math.round(high.altitudeM)) + " मि." : "—"]
+    ].map(([k, v]) => `<div class="rc-stat"><small>${k}</small><b>${v}</b></div>`).join("");
+    $("#rcList").innerHTML = groups.length ? groups.map((g, gi) => dayHTML(g, gi)).join("") :
+      `<div class="rc-empty"><b>${allRows().length ? "यो छनोटमा कुनै रेकर्ड छैन।" : "अहिलेसम्म GPS रेकर्ड छैन।"}</b><span>${allRows().length ? "अर्को मिति वा “सबै” छान्नुहोस्।" : "गृहपृष्ठको “मेरो GPS स्थान लिनुहोस्” थिच्दा यहाँ सुरक्षित हुन्छ।"}</span></div>`;
+    renderSaved();
+    renderMap(groups);
+  }
+  function dayHTML(g, gi) {
+    const first = g.list[0], wd = WEEK[new Date(Date.parse(g.date + "T12:00:00+05:45")).getUTCDay()];
+    const color = COLORS[gi % COLORS.length];
+    return `<section class="rc-day"><header class="rc-day-head" style="--c:${color}">
+        <div><b>${esc(first.context?.bsDate || bsOf(first.timestamp))}</b><small>${wd} · ${np(g.date)}</small></div>
+        <span>${np(g.list.length)} ठाउँ${g.dist ? " · " + fmtKm(g.dist) : ""}</span></header>
+      ${g.list.map(r => itemHTML(r)).join("")}</section>`;
+  }
+  function itemHTML(r) {
+    const c = r.context || {}, saved = placeFor(r);
+    const meta = [Number.isFinite(r.altitudeM) ? "उचाइ " + np(Math.round(r.altitudeM)) + " मि." : "", Number.isFinite(r.accuracyM) ? "±" + np(Math.round(r.accuracyM)) + " मि." : "", c.weatherTemp && c.weatherCondition ? c.weatherTemp + " · " + c.weatherCondition : c.weatherTemp || ""].filter(Boolean).join(" · ");
+    return `<article class="rc-item${selected.has(r.id) ? " is-sel" : ""}" data-rc="${esc(r.id)}">
+      ${selecting ? `<button type="button" class="rc-pick" data-rc-pick="${esc(r.id)}" aria-label="छान्नुहोस्">${selected.has(r.id) ? "✓" : ""}</button>` : `<span class="rc-time">${clock(r.timestamp)}</span>`}
+      <div class="rc-body">
+        <b>${esc(nameOf(r))}${saved && !r.label ? ` <i class="rc-tag">सुरक्षित</i>` : ""}</b>
+        ${(r.label || saved) && r.place ? `<small class="rc-place">${esc(r.place)}</small>` : ""}
+        ${meta ? `<small>${esc(meta)}</small>` : ""}
+        ${r.note ? `<p class="rc-note">${esc(r.note)}</p>` : ""}
+        <small class="rc-coord">${r.latitude.toFixed(5)}, ${r.longitude.toFixed(5)}</small>
+      </div>
+      ${selecting ? "" : `<div class="rc-btns">
+        <button type="button" class="rc-dot" data-rc-full="${esc(r.id)}" aria-label="यस क्षणको सम्पूर्ण विवरण" title="सम्पूर्ण विवरण"></button>
+        <button type="button" class="rc-more" data-rc-edit="${esc(r.id)}" aria-label="सम्पादन">⋯</button>
+      </div>`}
+    </article>`;
+  }
+  function renderSaved() {
+    const list = savedPlaces();
+    $("#rcSavedCount").textContent = list.length ? np(list.length) : "";
+    $("#rcSavedList").innerHTML = list.length ? list.map(p => `<div class="rc-saved-row"><span><b>${esc(p.name)}</b><small>${p.lat.toFixed(4)}, ${p.lon.toFixed(4)} · ${np(allRows().filter(r => km(p, r) * 1000 <= (p.radius || 150)).length)} रेकर्ड</small></span><button type="button" class="small-btn rc-danger" data-rc-unsave="${esc(p.id)}">हटाउनुहोस्</button></div>`).join("") : `<p class="rc-hint">अझै कुनै ठाउँ सुरक्षित छैन।</p>`;
+    $("#rcSavedList").querySelectorAll("[data-rc-unsave]").forEach(b => b.onclick = () => {
+      const s = app().state; s.settings.savedPlaces = savedPlaces().filter(p => p.id !== b.dataset.rcUnsave); app().persist(); render();
+    });
+  }
+
+  function renderMap(groups) {
+    const el = $("#locationMap"), note = $("#rcMapNote");
+    if (!window.L) { el.innerHTML = `<div class="rc-map-off">नक्सा लोड हुन इन्टरनेट चाहिन्छ।</div>`; note.textContent = ""; return; }
+    if (!map || map.getContainer() !== el) {
+      el.innerHTML = "";
+      map = L.map(el, { zoomControl: true, attributionControl: true });
+      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "© OpenStreetMap" }).addTo(map);
+      layer = L.layerGroup().addTo(map);
+    }
+    layer.clearLayers();
+    const pts = [];
+    groups.forEach((g, gi) => {
+      const color = COLORS[gi % COLORS.length], line = g.asc.map(r => [r.latitude, r.longitude]);
+      if (line.length > 1) L.polyline(line, { color, weight: 3, opacity: .8 }).addTo(layer);
+      g.asc.forEach((r, i) => {
+        pts.push([r.latitude, r.longitude]);
+        const m = L.circleMarker([r.latitude, r.longitude], { radius: 7, color: "#fff", weight: 2, fillColor: color, fillOpacity: 1 }).addTo(layer);
+        m.bindPopup(`<b>${esc(nameOf(r))}</b><br>${esc((r.context?.bsDate || bsOf(r.timestamp)) + " · " + clock(r.timestamp))}<br><button type="button" class="rc-pop-btn" data-rc-full="${esc(r.id)}">● सम्पूर्ण विवरण</button>`);
+        m.on("popupopen", e => { e.popup.getElement()?.querySelector("[data-rc-full]")?.addEventListener("click", () => openFull(r.id)); });
+      });
+    });
+    if (pts.length) map.fitBounds(pts, { padding: [28, 28], maxZoom: 16 }); else map.setView([28.3, 84.1], 6);
+    setTimeout(() => map.invalidateSize(), 60);
+    note.textContent = pts.length ? "हरेक रङ एउटा दिन हो; रेखाले त्यो दिनको बाटो जोड्छ। थोप्ला थिच्दा विवरण आउँछ।" : "";
+  }
+
+  /* ---------- actions ---------- */
+  function onListClick(e) {
+    const full = e.target.closest("[data-rc-full]"), edit = e.target.closest("[data-rc-edit]"), pick = e.target.closest("[data-rc-pick]");
+    if (full) return openFull(full.dataset.rcFull);
+    if (edit) return openEdit(edit.dataset.rcEdit);
+    const id = pick?.dataset.rcPick || (selecting && e.target.closest("[data-rc]")?.dataset.rc);
+    if (id) { selected.has(id) ? selected.delete(id) : selected.add(id); render(); }
+  }
+  function openFull(id) {
+    const r = app().state.locationHistory.find(h => h.id === id); if (!r) return;
+    if (!r.context) return toast("यो पुरानो रेकर्डमा विस्तृत विवरण छैन।");
+    const ctx = Object.assign({}, r.context, { place: nameOf(r), latitude: r.latitude, longitude: r.longitude, altitudeM: r.altitudeM ?? r.context.altitudeM, accuracyM: r.accuracyM ?? r.context.accuracyM });
+    app().openDaySheet({ id: r.id, title: nameOf(r), date: npt(r.timestamp).date, created: r.timestamp, context: ctx });
+  }
+  function openEdit(id) {
+    const r = app().state.locationHistory.find(h => h.id === id); if (!r) return;
+    let d = $("#rcEditDialog");
+    if (!d) { d = document.createElement("dialog"); d.id = "rcEditDialog"; d.className = "rc-dialog"; document.body.appendChild(d); }
+    const saved = placeFor(r);
+    d.innerHTML = `<form method="dialog" class="rc-edit">
+      <header><b>रेकर्ड सम्पादन</b><button type="button" class="icon-btn" data-x aria-label="बन्द">×</button></header>
+      <p class="rc-edit-sub">${esc((r.context?.bsDate || bsOf(r.timestamp)) + " · " + clock(r.timestamp))}<br>${esc(r.place || "")}</p>
+      <label><span>नाम</span><input id="rcEName" maxlength="60" placeholder="जस्तै: घर, अफिस, बजार" value="${esc(r.label || "")}"></label>
+      <label><span>टिप्पणी</span><textarea id="rcENote" maxlength="300" rows="3" placeholder="यहाँ के गर्नुभयो, को भेटियो…">${esc(r.note || "")}</textarea></label>
+      <label class="rc-check"><input type="checkbox" id="rcESave" ${saved ? "checked disabled" : ""}><span>${saved ? `“${esc(saved.name)}” का रूपमा सुरक्षित छ` : "यो ठाउँ सुरक्षित गर्नुहोस् (वरिपरिका रेकर्डमा यही नाम)"}</span></label>
+      <div class="rc-edit-btns"><button type="button" class="btn secondary rc-danger" data-del>मेटाउनुहोस्</button><button type="submit" class="btn primary">सुरक्षित गर्नुहोस्</button></div>
+    </form>`;
+    d.querySelector("[data-x]").onclick = () => d.close();
+    d.querySelector("[data-del]").onclick = () => {
+      if (!confirm("यो रेकर्ड मेटाउने?")) return;
+      const s = app().state; s.locationHistory = s.locationHistory.filter(h => h.id !== id); app().persist(); d.close(); toast("रेकर्ड मेटाइयो।"); render();
+    };
+    d.querySelector("form").onsubmit = e => {
+      e.preventDefault();
+      r.label = d.querySelector("#rcEName").value.trim(); r.note = d.querySelector("#rcENote").value.trim();
+      const box = d.querySelector("#rcESave");
+      if (box.checked && !box.disabled) {
+        if (!r.label) { toast("ठाउँ सुरक्षित गर्न नाम लेख्नुहोस्।"); return; }
+        savedPlaces().push({ id: "p" + Date.now().toString(36), name: r.label, lat: r.latitude, lon: r.longitude, radius: 150 });
+      }
+      app().persist(); d.close(); toast("सुरक्षित भयो।"); render();
+    };
+    d.showModal();
+  }
+  function exportFile(kind) {
+    const rows = filtered().slice().sort((a, b) => a.timestamp - b.timestamp);
+    if (!rows.length) return toast("Export गर्ने रेकर्ड छैन।");
+    const x = s => String(s ?? "").replace(/[<>&"]/g, c => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;" }[c]));
+    let text, type, name;
+    if (kind === "gpx") {
+      const days = groupByDay(rows);
+      text = `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Mero Diary" xmlns="http://www.topografix.com/GPX/1/1">\n` +
+        rows.map(r => `  <wpt lat="${r.latitude}" lon="${r.longitude}">${Number.isFinite(r.altitudeM) ? `<ele>${r.altitudeM}</ele>` : ""}<time>${new Date(r.timestamp).toISOString()}</time><name>${x(nameOf(r))}</name>${r.note ? `<desc>${x(r.note)}</desc>` : ""}</wpt>`).join("\n") + "\n" +
+        days.map(g => `  <trk><name>${x(g.date)}</name><trkseg>\n` + g.asc.map(r => `    <trkpt lat="${r.latitude}" lon="${r.longitude}">${Number.isFinite(r.altitudeM) ? `<ele>${r.altitudeM}</ele>` : ""}<time>${new Date(r.timestamp).toISOString()}</time></trkpt>`).join("\n") + `\n  </trkseg></trk>`).join("\n") + "\n</gpx>\n";
+      type = "application/gpx+xml"; name = "mero-paila.gpx";
+    } else {
+      const q = v => `"${String(v ?? "").replace(/"/g, '""')}"`;
+      text = "﻿" + ["मिति (ई.सं.)", "वि.सं.", "समय", "नाम", "ठेगाना", "अक्षांश", "देशान्तर", "उचाइ (मि.)", "शुद्धता (मि.)", "तापक्रम", "मौसम", "टिप्पणी"].map(q).join(",") + "\n" +
+        rows.map(r => [npt(r.timestamp).date, r.context?.bsDate || bsOf(r.timestamp), clock(r.timestamp), nameOf(r), r.place, r.latitude, r.longitude, Number.isFinite(r.altitudeM) ? Math.round(r.altitudeM) : "", Number.isFinite(r.accuracyM) ? Math.round(r.accuracyM) : "", r.context?.weatherTemp || "", r.context?.weatherCondition || "", r.note || ""].map(q).join(",")).join("\n");
+      type = "text/csv;charset=utf-8"; name = "mero-paila.csv";
+    }
+    const url = URL.createObjectURL(new Blob([text], { type })), a = document.createElement("a");
+    a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000);
+    toast(`${np(rows.length)} रेकर्ड ${kind.toUpperCase()} मा तयार भयो।`);
+  }
+
+  window.MeroRecords = { render };
+  function boot() {
+    const page = $("#page-records"); if (!page) return;
+    new MutationObserver(() => { if (page.classList.contains("active")) { render(); setTimeout(() => map && map.invalidateSize(), 120); } }).observe(page, { attributes: true, attributeFilter: ["class"] });
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot); else boot();
+})();
