@@ -5086,3 +5086,6 @@ body:not(.dark) .context-simple span{background:#f3f3f3;border-color:#e2e2e2;col
 .patro-today-row{font-size:.8rem!important}
 .patro-today-row .small-btn{min-height:30px!important;padding:0 12px!important}
 #page-calendar .pt-pagehead{margin-top:-12px!important}
+.sky-events ul{margin:0;padding:0;list-style:none;display:grid;gap:6px}
+.sky-events li{font-size:.86rem;color:#d7dbe4;padding:6px 10px;border-radius:10px;background:#0f1320}
+.sky-events b{color:#ffd7a8;margin-right:4px}

@@ -69,3 +69,4 @@
 .rc-edit-btns .btn{flex:1}
 @media(max-width:360px){.rc-stats{grid-template-columns:repeat(2,1fr)}.rc-item{grid-template-columns:52px 1fr auto}}
 .rc-stat b{white-space:normal!important;font-size:.88rem!important;line-height:1.25}
+.rc-diary{border:0;background:transparent;color:var(--muted);font-size:1rem;cursor:pointer;padding:0 4px}

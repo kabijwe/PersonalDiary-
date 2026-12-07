@@ -138,7 +138,12 @@
           <strong id="frMyCode">${esc(me.code)}</strong>
           <div class="button-row"><button class="btn secondary" type="button" id="frCopy">कोड कपी</button><button class="btn secondary" type="button" id="frShare">लिङ्क सेयर</button></div>
         </div>
+        <div class="fr-extra">
+          <label class="fr-bday"><span>मेरो जन्मदिन (साथीहरूलाई सम्झाउन)</span><input type="date" id="frBday" value="${me.birthday ? "2000-" + esc(me.birthday) : ""}"></label>
+          <a class="fr-public" href="/u/${encodeURIComponent(me.code)}" target="_blank" rel="noopener">मेरो सार्वजनिक प्रोफाइल हेर्नुहोस् ↗</a>
+        </div>
       </div>
+      <div class="fr-card fr-bdays" id="frBdays" hidden></div>
       <div class="fr-card">
         <h3>साथी खोज्नुहोस्</h3>
         <input type="search" id="frSearch" placeholder="नाम, इमेल वा साथी कोड (KBJ-…)" autocomplete="off">
@@ -158,6 +163,10 @@
     };
     $("#frSearch").oninput = e => { clearTimeout(searchTimer); const v = e.target.value.trim(); searchTimer = setTimeout(() => search(v), 300); };
     $("#frSync").onclick = () => syncAll(false).then(loadFeed);
+    $("#frBday").onchange = async e => {
+      const v = e.target.value ? e.target.value.slice(5) : "";
+      try { const r = await api("POST", "/api/profile", { name: me.name, birthday: v }); setSession(token, r.user); toast(v ? "जन्मदिन सुरक्षित भयो।" : "जन्मदिन हटाइयो।"); } catch (err) { toast(err.message); }
+    };
     loadFriends(); loadFeed();
   }
 
@@ -194,7 +203,10 @@
       $("#frIncomingCard").hidden = !r.incoming.length;
       $("#frIncoming").innerHTML = r.incoming.map(p => personRow(p, `<button class="btn primary sm" data-fr-accept="${p.friendship_id}">स्वीकार</button><button class="small-btn" data-fr-reject="${p.friendship_id}">अस्वीकार</button>`)).join("");
       $("#frCount").textContent = r.friends.length ? np(r.friends.length) : "";
-      $("#frFriends").innerHTML = r.friends.length ? r.friends.map(p => personRow(p, `<button class="small-btn" data-fr-remove="${p.friendship_id}" data-name="${esc(p.name)}">हटाउनुहोस्</button>`)).join("")
+      let unread = {}; try { unread = (await api("GET", "/api/messages/unread")).unread || {}; } catch {}
+      friendsCache = r.friends;
+      renderBirthdays(r.friends);
+      $("#frFriends").innerHTML = r.friends.length ? r.friends.map(p => personRow(p, `<button class="small-btn fr-msg-btn" data-fr-chat="${p.id}" data-name="${esc(p.name)}">सन्देश${unread[p.id] ? ` <i class="fr-badge">${np(unread[p.id])}</i>` : ""}</button><button class="small-btn" data-fr-remove="${p.friendship_id}" data-name="${esc(p.name)}">हटाउनुहोस्</button>`)).join("")
         : `<p class="muted small">अझै साथी छैनन्। माथि खोज्नुहोस् वा आफ्नो कोड सेयर गर्नुहोस्।</p>`;
       $("#frOutgoingWrap").hidden = !r.outgoing.length;
       $("#frOutgoing").innerHTML = r.outgoing.map(p => personRow(p, `<button class="small-btn" data-fr-remove="${p.friendship_id}" data-cancel="1">रद्द</button>`)).join("");
@@ -204,7 +216,49 @@
     } catch (e) { toast(e.message); }
   }
 
+  /* ---------- जन्मदिन ---------- */
+  function renderBirthdays(friends) {
+    const box = $("#frBdays"); if (!box) return;
+    const today = new Date(new Date().toLocaleString("en-US", { timeZone: "Asia/Kathmandu" })), y = today.getFullYear();
+    const list = friends.filter(f => f.birthday).map(f => {
+      let d = new Date(`${y}-${f.birthday}T00:00:00`); if (d < new Date(today.getFullYear(), today.getMonth(), today.getDate())) d = new Date(`${y + 1}-${f.birthday}T00:00:00`);
+      return { f, days: Math.round((d - new Date(today.getFullYear(), today.getMonth(), today.getDate())) / 864e5) };
+    }).filter(x => x.days <= 30).sort((a, b) => a.days - b.days);
+    box.hidden = !list.length;
+    box.innerHTML = `<h3>नजिकै जन्मदिन</h3>` + list.map(x => `<div class="fr-row"><div class="fr-avatar sm">${esc(x.f.name.charAt(0))}</div><div class="fr-row-main"><b>${esc(x.f.name)}</b><small>${x.days === 0 ? "🎂 आज जन्मदिन!" : x.days === 1 ? "भोलि" : np(x.days) + " दिनपछि"}</small></div><div class="fr-actions"><button class="small-btn" data-fr-chat="${x.f.id}" data-name="${esc(x.f.name)}">शुभकामना</button></div></div>`).join("");
+    box.querySelectorAll("[data-fr-chat]").forEach(b => b.onclick = () => openChat(+b.dataset.frChat, b.dataset.name, b.textContent === "शुभकामना" ? "जन्मदिनको धेरै धेरै शुभकामना! 🎂" : ""));
+    const t = list.find(x => x.days === 0);
+    const key = "mero.bday.notified." + new Date().toISOString().slice(0, 10);
+    if (t && !localStorage.getItem(key)) { localStorage.setItem(key, "1"); toast(`आज ${t.f.name} को जन्मदिन! 🎂`); }
+  }
+
+  /* ---------- सन्देश (च्याट) ---------- */
+  let chatTimer = 0;
+  function openChat(id, name, preset = "") {
+    let d = $("#frChat");
+    if (!d) { d = document.createElement("dialog"); d.id = "frChat"; d.className = "fr-chat"; document.body.appendChild(d); }
+    d.innerHTML = `<header><div class="fr-avatar sm">${esc(name.charAt(0))}</div><b>${esc(name)}</b><button type="button" class="icon-btn" data-x aria-label="बन्द">×</button></header>
+      <div class="fr-chat-list" id="frChatList"><p class="muted small">लोड हुँदैछ…</p></div>
+      <form class="fr-chat-form"><input maxlength="2000" placeholder="सन्देश लेख्नुहोस्…" enterkeyhint="send" aria-label="सन्देश" value="${esc(preset)}"><button class="btn primary sm" type="submit">पठाउनुहोस्</button></form>`;
+    const list = d.querySelector("#frChatList"), input = d.querySelector("input");
+    const paint = msgs => {
+      const atBottom = list.scrollHeight - list.scrollTop - list.clientHeight < 60;
+      list.innerHTML = msgs.length ? msgs.map(m => `<div class="fr-bubble${m.mine ? " mine" : ""}"><span>${esc(m.body).replace(/\n/g, "<br>")}</span><small>${esc(String(m.created).slice(11, 16))}</small></div>`).join("") : `<p class="muted small">अहिलेसम्म सन्देश छैन। पहिलो सन्देश पठाउनुहोस्।</p>`;
+      if (atBottom || !list.dataset.init) { list.scrollTop = list.scrollHeight; list.dataset.init = "1"; }
+    };
+    const load = async () => { try { paint((await api("GET", "/api/messages?with=" + id)).messages); } catch (e) { list.innerHTML = `<p class="fr-msg">${esc(e.message)}</p>`; } };
+    d.querySelector("[data-x]").onclick = () => d.close();
+    d.querySelector("form").onsubmit = async e => {
+      e.preventDefault(); const v = input.value.trim(); if (!v) return; input.value = "";
+      try { paint((await api("POST", "/api/messages", { to: id, body: v })).messages); list.scrollTop = list.scrollHeight; } catch (err) { toast(err.message); input.value = v; }
+    };
+    d.addEventListener("close", () => { clearInterval(chatTimer); loadFriends(); }, { once: true });
+    d.showModal(); load(); clearInterval(chatTimer); chatTimer = setInterval(() => { if (!document.hidden && d.open) load(); }, 5000);
+    if (!preset) setTimeout(() => input.focus(), 50);
+  }
+
   function bindActions(el, after) {
+    el.querySelectorAll("[data-fr-chat]").forEach(b => b.onclick = () => openChat(+b.dataset.frChat, b.dataset.name));
     el.querySelectorAll("[data-fr-add]").forEach(b => b.onclick = () => act(() => api("POST", "/api/friends/request", { user_id: +b.dataset.frAdd }), after));
     el.querySelectorAll("[data-fr-accept]").forEach(b => b.onclick = () => act(() => api("POST", "/api/friends/respond", { id: +b.dataset.frAccept, accept: true }), after, "साथी थपियो।"));
     el.querySelectorAll("[data-fr-reject]").forEach(b => b.onclick = () => act(() => api("POST", "/api/friends/respond", { id: +b.dataset.frReject, accept: false }), after));

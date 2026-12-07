@@ -1,0 +1,328 @@
+/* Mero Diary · features.js — writing helpers, search, insights, PDF book, settings tools.
+   Everything here works on this phone; it reads/writes the diary through window.MeroApp. */
+(function () {
+  "use strict";
+  const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+  const np = n => String(n).replace(/\d/g, d => "०१२३४५६७८९"[d]);
+  const esc = (s = "") => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const app = () => window.MeroApp;
+  const toast = m => { if (app()?.toast) app().toast(m); };
+  const nptDate = (ms = Date.now()) => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kathmandu" }).format(new Date(ms));
+  const nptHM = (ms = Date.now()) => new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kathmandu", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(ms));
+  const ls = { get: (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v ?? d; } catch { return d; } }, set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
+  const entries = () => app()?.state?.entries || [];
+
+  /* ───────── 6 · बोलेर लेख्ने, 7 · ड्राफ्ट, 9 · दैनिक प्रश्न, 10 · टेम्प्लेट ───────── */
+  const PROMPTS = ["आज कुन क्षणले मुस्कान ल्यायो?", "आज के नयाँ सिकियो?", "कसलाई धन्यवाद भन्न मन छ?", "आज के गाह्रो लाग्यो, र कसरी पार गरियो?", "भोलि के गर्न चाहनुहुन्छ?", "आजको मौसमले मनलाई कस्तो बनायो?", "बाल्यकालको कुन सम्झना आज आयो?", "आज आफूलाई के भन्न चाहनुहुन्छ?", "आज कुन कुरामा गर्व लाग्यो?", "यो हप्ताको सबैभन्दा राम्रो पल कुन थियो?"];
+  const TEMPLATES = {
+    "यात्रा": "कहाँ गएँ: \nकोसँग: \nबाटोमा देखेको: \nसबैभन्दा राम्रो पल: \nफेरि जाने हो? ",
+    "कृतज्ञता": "आज म यी कुरामा कृतज्ञ छु:\n१. \n२. \n३. \nकिन: ",
+    "सपना": "सपनामा के देखेँ: \nकस्तो महसुस भयो: \nयसले के सम्झायो: ",
+    "बैठक": "बैठक: \nउपस्थित: \nमुख्य कुरा: \nनिर्णय: \nअर्को काम (को, कहिले): ",
+    "लक्ष्य": "यो हप्ताको लक्ष्य: \nआज के गरेँ: \nबाधा: \nभोलिको एउटा काम: "
+  };
+  const DRAFT = "mero.composer.draft";
+  function bootComposer() {
+    const dlg = $("#editorDialog"), body = $("#entryContent"), title = $("#entryTitle"), tools = $("#editorDialog .cmp-tools");
+    if (!dlg || !body || !tools || dlg.dataset.feat) return;
+    dlg.dataset.feat = "1";
+    // prompt + template chips above the text box
+    const bar = document.createElement("div"); bar.className = "ft-chips"; bar.setAttribute("aria-label", "लेख्न सहयोग");
+    bar.innerHTML = `<button type="button" data-ft-prompt>✦ आजको प्रश्न</button>` + Object.keys(TEMPLATES).map(k => `<button type="button" data-ft-tpl="${k}">${k}</button>`).join("");
+    body.parentElement.insertBefore(bar, body);
+    bar.addEventListener("click", e => {
+      const b = e.target.closest("button"); if (!b) return;
+      if (b.hasAttribute("data-ft-prompt")) {
+        const q = PROMPTS[Math.floor(Math.random() * PROMPTS.length)];
+        if (!title.value.trim()) title.value = q; else insertText("\n\n" + q + "\n");
+      } else insertText((body.value.trim() ? "\n\n" : "") + TEMPLATES[b.dataset.ftTpl]);
+      body.dispatchEvent(new Event("input", { bubbles: true })); body.focus();
+    });
+    function insertText(t) { const s = body.selectionStart ?? body.value.length, e2 = body.selectionEnd ?? s; body.value = body.value.slice(0, s) + t + body.value.slice(e2); body.selectionStart = body.selectionEnd = s + t.length; }
+    // dictation
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    const mic = document.createElement("button"); mic.type = "button"; mic.className = "cmp-tool ft-dict"; mic.title = "बोलेर लेख्नुहोस्"; mic.setAttribute("aria-label", "बोलेर लेख्नुहोस्");
+    mic.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h2M8 8v8M12 5v14M16 8v8M20 12h-2"/></svg>`;
+    tools.insertBefore(mic, $("#cmpCount"));
+    let rec = null;
+    mic.onclick = () => {
+      if (!SR) return toast("यो browser मा बोलेर लेख्ने सुविधा छैन (Chrome मा चल्छ)।");
+      if (rec) { rec.stop(); return; }
+      rec = new SR(); rec.lang = "ne-NP"; rec.interimResults = true; rec.continuous = true;
+      let base = body.value; const start = base && !/\s$/.test(base) ? base + " " : base;
+      rec.onresult = ev => { let fin = "", tmp = ""; for (let i = 0; i < ev.results.length; i++) { const r = ev.results[i]; (r.isFinal ? (fin += r[0].transcript) : (tmp += r[0].transcript)); } body.value = start + fin + tmp; body.dispatchEvent(new Event("input", { bubbles: true })); };
+      rec.onerror = ev => { toast(ev.error === "not-allowed" ? "माइक्रोफोन अनुमति दिनुहोस्।" : "बोलेको बुझ्न सकिएन।"); };
+      rec.onend = () => { rec = null; mic.classList.remove("on"); };
+      try { rec.start(); mic.classList.add("on"); toast("बोल्नुहोस्… फेरि थिच्दा रोकिन्छ।"); } catch { rec = null; }
+    };
+    // draft autosave for new posts
+    const save = () => { if (!dlg.open || $("#entryId").value) return; const d = { title: title.value, content: body.value, at: Date.now() }; if (d.title.trim() || d.content.trim().length > 20) ls.set(DRAFT, d); };
+    let t = 0; [title, body].forEach(el => el.addEventListener("input", () => { clearTimeout(t); t = setTimeout(save, 600); }));
+    window.addEventListener("mero:entry-saved", () => { clearTimeout(t); localStorage.removeItem(DRAFT); });
+    new MutationObserver(() => {
+      if (!dlg.open) { if (rec) rec.stop(); return; }
+      const d = ls.get(DRAFT, null), old = dlg.querySelector(".ft-draft"); if (old) old.remove();
+      if (!d || $("#entryId").value || Date.now() - d.at > 7 * 864e5 || d.content === body.value) return;
+      const n = document.createElement("div"); n.className = "ft-draft";
+      n.innerHTML = `<span>अघिल्लो नसकेको पाना छ (${esc((d.title || d.content).slice(0, 30))}…)</span><button type="button" data-r>फर्काउनुहोस्</button><button type="button" data-x>हटाउनुहोस्</button>`;
+      bar.parentElement.insertBefore(n, bar);
+      n.querySelector("[data-r]").onclick = () => { title.value = d.title; body.value = d.content; body.dispatchEvent(new Event("input", { bubbles: true })); n.remove(); };
+      n.querySelector("[data-x]").onclick = () => { localStorage.removeItem(DRAFT); n.remove(); };
+    }).observe(dlg, { attributes: true, attributeFilter: ["open"] });
+  }
+
+  /* ───────── 8 · ट्याग, 12 · गहिरो खोज (डायरी सूची) ───────── */
+  const filt = { tag: "", mood: "", media: "", from: "", to: "" };
+  function bootDiaryFilters() {
+    const list = $("#diaryList"), search = $("#diarySearch"); if (!list || !search || $("#ftFilters")) return;
+    const box = document.createElement("div"); box.id = "ftFilters"; box.className = "ft-filters";
+    box.innerHTML = `<div class="ft-tags" id="ftTags"></div>
+      <div class="ft-row"><select id="ftMood" aria-label="मूड"><option value="">सबै मूड</option><option>शान्त</option><option>खुसी</option><option>उत्साहित</option><option>सोचमग्न</option><option>उदास</option><option>कृतज्ञ</option></select>
+      <select id="ftMedia" aria-label="मिडिया"><option value="">सबै पाना</option><option value="image">तस्बिर भएका</option><option value="video">भिडियो भएका</option><option value="audio">आवाज भएका</option><option value="none">शब्द मात्र</option></select></div>
+      <div class="ft-row"><label>देखि<input type="date" id="ftFrom"></label><label>सम्म<input type="date" id="ftTo"></label><button type="button" class="small-btn" id="ftReset">सफा</button></div>
+      <p class="ft-count" id="ftCount"></p>`;
+    list.parentElement.insertBefore(box, list);
+    $("#ftMood").onchange = e => { filt.mood = e.target.value; apply(); };
+    $("#ftMedia").onchange = e => { filt.media = e.target.value; apply(); };
+    $("#ftFrom").onchange = e => { filt.from = e.target.value; apply(); };
+    $("#ftTo").onchange = e => { filt.to = e.target.value; apply(); };
+    $("#ftReset").onclick = () => { Object.keys(filt).forEach(k => filt[k] = ""); ["ftMood", "ftMedia", "ftFrom", "ftTo"].forEach(id => $("#" + id).value = ""); search.value = ""; search.dispatchEvent(new Event("input")); apply(); };
+    new MutationObserver(() => apply()).observe(list, { childList: true });
+    apply();
+  }
+  function tagsOf(e) { return String(e.tags || "").split(/[,#،]/).map(t => t.trim()).filter(Boolean); }
+  function apply() {
+    const list = $("#diaryList"); if (!list) return;
+    const all = entries(), counts = {};
+    all.forEach(e => tagsOf(e).forEach(t => counts[t] = (counts[t] || 0) + 1));
+    const tags = Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, 14);
+    const tb = $("#ftTags"); if (tb) tb.innerHTML = tags.length ? tags.map(([t, n]) => `<button type="button" class="${filt.tag === t ? "on" : ""}" data-tag="${esc(t)}">#${esc(t)} <small>${np(n)}</small></button>`).join("") : `<small class="ft-hint">पानामा “थप विकल्प → ट्याग” राख्दा यहाँ ट्याग देखिन्छ।</small>`;
+    tb?.querySelectorAll("[data-tag]").forEach(b => b.onclick = () => { filt.tag = filt.tag === b.dataset.tag ? "" : b.dataset.tag; apply(); });
+    let shown = 0, total = 0;
+    list.querySelectorAll("[data-entry-open]").forEach(row => {
+      const e = all.find(x => x.id === row.dataset.entryOpen); if (!e) return; total++;
+      const types = (e.media || []).map(m => (m.type || "").split("/")[0]);
+      const ok = (!filt.tag || tagsOf(e).includes(filt.tag)) && (!filt.mood || e.mood === filt.mood) &&
+        (!filt.media || (filt.media === "none" ? !types.length : types.includes(filt.media))) &&
+        (!filt.from || e.date >= filt.from) && (!filt.to || e.date <= filt.to);
+      row.hidden = !ok; if (ok) shown++;
+    });
+    const any = Object.values(filt).some(Boolean), c = $("#ftCount"); if (c) c.textContent = any ? `${np(shown)} / ${np(total)} पाना` : "";
+  }
+
+  /* ───────── 14 · मूड/ऊर्जा ग्राफ, 15 · वर्षको सारांश, 13 · यही दिन ───────── */
+  const MOOD_SCORE = { "उत्साहित": 5, "खुसी": 4, "कृतज्ञ": 4, "शान्त": 3, "सोचमग्न": 2.5, "उदास": 1 };
+  function renderInsights2() {
+    const host = $("#diaryInsights"); if (!host) return;
+    let box = $("#ftInsights"); if (!box) { box = document.createElement("section"); box.id = "ftInsights"; box.className = "ft-insights"; host.after(box); }
+    const all = entries(); if (!all.length) { box.innerHTML = ""; return; }
+    const today = nptDate(), days = [];
+    for (let i = 29; i >= 0; i--) days.push(nptDate(Date.now() - i * 864e5));
+    const byDay = d => all.filter(e => e.date === d);
+    const W = 320, H = 90, step = W / 29;
+    const pt = (vals, k) => vals.map((v, i) => v == null ? null : [i * step, H - 8 - (v - 1) / 4 * (H - 20)]).map((p, i, a) => p ? `${a.slice(0, i).some(Boolean) && a[i - 1] ? "L" : "M"}${p[0].toFixed(1)},${p[1].toFixed(1)}` : "").join("");
+    const avg = (arr, f) => { const v = arr.map(f).filter(x => Number.isFinite(x)); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
+    const mood = days.map(d => avg(byDay(d), e => MOOD_SCORE[e.mood])), energy = days.map(d => avg(byDay(d), e => e.energy)), stress = days.map(d => avg(byDay(d), e => e.stress));
+    const dots = (vals, color) => vals.map((v, i) => v == null ? "" : `<circle cx="${(i * step).toFixed(1)}" cy="${(H - 8 - (v - 1) / 4 * (H - 20)).toFixed(1)}" r="2.4" fill="${color}"/>`).join("");
+    const moodCount = {}; all.filter(e => days.includes(e.date)).forEach(e => moodCount[e.mood] = (moodCount[e.mood] || 0) + 1);
+    const topMood = Object.entries(moodCount).sort((a, b) => b[1] - a[1])[0];
+    // year summary
+    const yr = today.slice(0, 4), inYear = all.filter(e => (e.date || "").startsWith(yr));
+    const words = inYear.reduce((a, e) => a + String(e.content || "").split(/\s+/).filter(Boolean).length, 0);
+    const media = inYear.reduce((a, e) => a + (e.media || []).length, 0);
+    const places = new Set(((app().state.locationHistory) || []).filter(h => h.source === "gps" && String(new Date(h.timestamp).getFullYear()) === yr).map(h => h.label || h.place).filter(Boolean)).size;
+    const best = inYear.filter(e => e.energy).sort((a, b) => (b.energy - (b.stress || 0)) - (a.energy - (a.stress || 0)))[0];
+    // this day earlier years (also months ago)
+    const md = today.slice(5), past = all.filter(e => e.date && e.date.slice(5) === md && e.date < today).sort((a, b) => b.date.localeCompare(a.date));
+    box.innerHTML = `
+      <div class="ft-card"><div class="ft-card-head"><b>पछिल्लो ३० दिन</b><span>${topMood ? "धेरैजसो “" + esc(topMood[0]) + "”" : ""}</span></div>
+        <svg viewBox="-4 0 ${W + 8} ${H}" class="ft-chart" role="img" aria-label="मूड, ऊर्जा र तनावको ग्राफ">
+          ${[1, 3, 5].map(v => `<line x1="0" x2="${W}" y1="${H - 8 - (v - 1) / 4 * (H - 20)}" y2="${H - 8 - (v - 1) / 4 * (H - 20)}" class="ft-grid"/>`).join("")}
+          <path d="${pt(mood)}" class="ft-l mood"/><path d="${pt(energy)}" class="ft-l energy"/><path d="${pt(stress)}" class="ft-l stress"/>
+          ${dots(mood, "#C40014")}${dots(energy, "#2e7d32")}${dots(stress, "#f57c00")}
+        </svg>
+        <div class="ft-legend"><span><i style="background:#C40014"></i>मूड</span><span><i style="background:#2e7d32"></i>ऊर्जा</span><span><i style="background:#f57c00"></i>तनाव</span><span class="ft-muted">${np(days.filter(d => byDay(d).length).length)} दिन लेखियो</span></div></div>
+      <div class="ft-card"><div class="ft-card-head"><b>${np(yr)} को सारांश</b></div>
+        <div class="ft-year"><span><b>${np(inYear.length)}</b><small>पाना</small></span><span><b>${np(words)}</b><small>शब्द</small></span><span><b>${np(media)}</b><small>तस्बिर/भिडियो</small></span><span><b>${np(places)}</b><small>ठाउँ</small></span></div>
+        ${best ? `<button type="button" class="ft-best" data-open="${esc(best.id)}">सबैभन्दा ऊर्जावान दिन: <b>${esc(best.title || best.date)}</b> · ${np(best.date)}</button>` : ""}</div>
+      ${past.length ? `<div class="ft-card"><div class="ft-card-head"><b>यही दिन, पहिले</b></div>${past.slice(0, 3).map(e => `<button type="button" class="ft-past" data-open="${esc(e.id)}"><small>${np(e.date.slice(0, 4))}</small><b>${esc(e.title || "पाना")}</b><span>${esc(String(e.content || "").slice(0, 70))}</span></button>`).join("")}</div>` : ""}`;
+    box.querySelectorAll("[data-open]").forEach(b => b.onclick = () => app().openPostView(all.find(e => e.id === b.dataset.open)));
+  }
+
+  /* ───────── 16 · डायरी किताब (PDF) ───────── */
+  async function makeBook() {
+    const all = entries().slice().sort((a, b) => (a.date || "").localeCompare(b.date || "") || a.created - b.created);
+    if (!all.length) return toast("किताब बनाउन पाना छैन।");
+    const w = window.open("", "_blank"); if (!w) return toast("नयाँ ट्याब खोल्न दिनुहोस् (popup अनुमति)।");
+    w.document.write("<p style='font-family:sans-serif;padding:20px'>किताब तयार हुँदैछ…</p>");
+    const urls = new Map();
+    const idbGet = id => new Promise(res => { try { const r = indexedDB.open("mero-diary-media", 1); r.onsuccess = () => { try { const g = r.result.transaction("files").objectStore("files").get(id); g.onsuccess = () => res(g.result || null); g.onerror = () => res(null); } catch { res(null); } }; r.onerror = () => res(null); } catch { res(null); } });
+    const toData = b => new Promise(r => { const f = new FileReader(); f.onload = () => r(f.result); f.onerror = () => r(""); f.readAsDataURL(b); });
+    for (const e of all) for (const m of (e.media || []).filter(m => (m.type || "").startsWith("image/"))) {
+      if (m.data) urls.set(m, m.data); else if (m.id) { const b = await idbGet(m.id); if (b) urls.set(m, await toData(b)); }
+    }
+    const name = app().state.settings?.brand || "Mero Diary", sign = app().state.settings?.signature || "";
+    const pages = all.map(e => `<section class="pg"><div class="meta">${esc(e.context?.bsDate || e.date || "")}${e.context?.tithi ? " · " + esc(e.context.tithi) : ""}${e.context?.place ? " · " + esc(e.context.place) : ""}</div>
+      <h2>${esc(e.title || "")}</h2><div class="txt">${esc(e.content || "").replace(/\n/g, "<br>")}</div>
+      ${(e.media || []).filter(m => urls.get(m)).map(m => `<img src="${urls.get(m)}" alt="">`).join("")}
+      ${e.gratitude?.length ? `<p class="grat">कृतज्ञता: ${e.gratitude.map(esc).join(" · ")}</p>` : ""}${e.mood ? `<p class="mood">मूड: ${esc(e.mood)}</p>` : ""}</section>`).join("");
+    w.document.open();
+    w.document.write(`<!doctype html><html lang="ne"><head><meta charset="utf-8"><title>${esc(name)} · डायरी किताब</title><style>
+      @page{size:A5;margin:16mm 14mm}body{font-family:"Mukta","Noto Sans Devanagari",serif;color:#111;margin:0}
+      .cover{height:90vh;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;page-break-after:always}
+      .cover h1{font-size:34px;margin:0;color:#C40014}.cover p{color:#555}
+      .pg{page-break-after:always}.meta{font-size:11px;color:#C40014;border-bottom:1px solid #C40014;padding-bottom:4px;margin-bottom:10px}
+      h2{font-size:20px;margin:6px 0}.txt{font-size:13.5px;line-height:1.75}img{max-width:100%;max-height:60vh;display:block;margin:10px auto;border-radius:6px}
+      .grat,.mood{font-size:12px;color:#444}.bar{position:sticky;top:0;background:#fff;padding:10px;border-bottom:1px solid #ddd;text-align:center}
+      .bar button{font-size:16px;padding:8px 18px;border-radius:20px;border:0;background:#C40014;color:#fff}@media print{.bar{display:none}}</style></head>
+      <body><div class="bar"><button onclick="print()">PDF बनाउनुहोस् / छाप्नुहोस्</button></div>
+      <div class="cover"><h1>${esc(name)}</h1><p>${np(all.length)} पाना · ${esc(all[0].date || "")} – ${esc(all[all.length - 1].date || "")}</p><p>${esc(sign)}</p></div>${pages}</body></html>`);
+    w.document.close();
+  }
+
+  /* ───────── settings: 26 औँठाछाप, 29 नयाँ फोन, 30 install, 31 बिहानको सूचना, 33 थिम, 36 सर्भर, 37 सफाइ, 1 आफैँ GPS ───────── */
+  let installEvt = null;
+  window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); installEvt = e; const b = $("#ftInstall"); if (b) b.hidden = false; });
+  const THEMES = {
+    "रातो-कालो (मूल)": { theme: "dark", accent: "#c40014", darkBg: "#000000", darkCard: "#111111", diaryBg: "#000000", diaryText: "#ffffff", diaryBold: "#e53935" },
+    "रात्रि नीलो": { theme: "dark", accent: "#1e88e5", darkBg: "#070b14", darkCard: "#111a2b", diaryBg: "#0b1220", diaryText: "#e8eefc", diaryBold: "#64b5f6" },
+    "हिमाल सेतो": { theme: "light", accent: "#153b66", lightBg: "#f5f5f3", lightCard: "#ffffff", diaryBg: "#fbf8f1", diaryText: "#1a1a1a", diaryBold: "#b71c1c" },
+    "वन हरियो": { theme: "light", accent: "#2e7d32", lightBg: "#f1f6f0", lightCard: "#ffffff", diaryBg: "#f6fbf4", diaryText: "#1b2a1b", diaryBold: "#2e7d32" }
+  };
+  function bootSettings() {
+    const anchor = $("#exportData")?.closest(".st-group"); if (!anchor || $("#ftSettings")) return;
+    const wrap = document.createElement("div"); wrap.id = "ftSettings"; wrap.className = "st-wrap ft-settings";
+    wrap.innerHTML = `
+      <h4 class="st-title">तयार थिम</h4>
+      <div class="st-group"><div class="ft-themes">${Object.keys(THEMES).map(k => `<button type="button" data-theme-preset="${k}" style="--a:${THEMES[k].accent};--b:${THEMES[k].darkBg || THEMES[k].lightBg}"><i></i>${k}</button>`).join("")}</div></div>
+      <h4 class="st-title">थप सुरक्षा</h4>
+      <div class="st-group">
+        <label class="st-row st-toggle"><span>औँठाछाप / फेस अनलक</span><input type="checkbox" id="ftBio"><b class="st-switch" aria-hidden="true"></b></label>
+        <p class="st-note" id="ftBioNote">पासवर्डको सट्टा यही फोनको औँठाछापले डायरी खोल्नुहोस्।</p>
+      </div>
+      <h4 class="st-title">एप र सूचना</h4>
+      <div class="st-group">
+        <button class="st-row" type="button" id="ftInstall" hidden><span>होम स्क्रिनमा राख्नुहोस् (install)</span><i>＋</i></button>
+        <label class="st-row st-toggle"><span>बिहान आजको तिथि र मौसमको सूचना</span><input type="checkbox" id="ftMorning"><b class="st-switch" aria-hidden="true"></b></label>
+        <label class="st-color"><span>सूचनाको समय</span><input type="time" id="ftMorningTime" value="06:30" class="st-time"></label>
+        <label class="st-color"><span>आफैँ GPS रेकर्ड (एप खुला हुँदा)</span><select id="ftAutoGps"><option value="0">बन्द</option><option value="15">हरेक १५ मिनेट</option><option value="30">हरेक ३० मिनेट</option><option value="60">हरेक घण्टा</option></select></label>
+      </div>
+      <h4 class="st-title">किताब र फोन बदल्दा</h4>
+      <div class="st-group">
+        <button class="st-row" type="button" id="ftBook"><span>डायरी किताब बनाउनुहोस् (PDF / छाप्न)</span><i>▤</i></button>
+        <details class="st-more"><summary>नयाँ फोनमा सबै कसरी फर्काउने?</summary>
+          <ol class="ft-steps"><li>पुरानो फोनमा: सेटिङ → सर्भर backup → “अहिले backup गर्नुहोस्” (वा Export फाइल राख्नुहोस्)।</li><li>नयाँ फोनमा एप खोलेर उही नाम/पासवर्डले खाता बनाउनुहोस्।</li><li>साथीहरू पेजमा उही इमेलले लगइन गर्नुहोस्।</li><li>सेटिङ → “सर्भरबाट फर्काउनुहोस्” मा backup पासवर्ड लेख्नुहोस् (वा Import मा Export फाइल छान्नुहोस्)।</li><li>तस्बिर/भिडियोसहित सबै पाना, पाइला, रिमाइन्डर फर्किन्छन्।</li></ol></details>
+      </div>
+      <h4 class="st-title">भण्डारण र सफाइ</h4>
+      <div class="st-group"><p class="st-note" id="ftStorage">हिसाब गर्दै…</p>
+        <button class="st-row" type="button" id="ftDupes"><span>दोहोरिएका पाना खोज्नुहोस्</span><i>⌕</i></button>
+        <div id="ftBig" class="ft-big"></div>
+      </div>
+      <div id="ftServerWrap" hidden><h4 class="st-title">सर्भर (मालिक मात्र)</h4><div class="st-group"><p class="st-note" id="ftServer">—</p></div></div>`;
+    anchor.after(wrap);
+    wrap.querySelectorAll("[data-theme-preset]").forEach(b => b.onclick = () => applyTheme(THEMES[b.dataset.themePreset], b.dataset.themePreset));
+    const bio = $("#ftBio");
+    (async () => {
+      const sup = await window.MeroAuth?.bio?.supported?.(); bio.checked = !!window.MeroAuth?.bio?.enabled?.();
+      if (!sup) { bio.disabled = true; $("#ftBioNote").textContent = "यो फोन/browser मा औँठाछाप अनलक उपलब्ध छैन (HTTPS वा localhost र स्क्रिन लक चाहिन्छ)।"; }
+    })();
+    bio.onchange = async () => {
+      if (bio.checked) { try { await window.MeroAuth.bio.register(); toast("औँठाछाप अनलक सक्रिय भयो।"); } catch (e) { bio.checked = false; toast(e.message || "सक्रिय गर्न सकिएन।"); } }
+      else { window.MeroAuth.bio.disable(); toast("औँठाछाप अनलक बन्द भयो।"); }
+    };
+    $("#ftInstall").hidden = !installEvt;
+    $("#ftInstall").onclick = async () => { if (!installEvt) return; installEvt.prompt(); await installEvt.userChoice.catch(() => {}); installEvt = null; $("#ftInstall").hidden = true; };
+    const mo = ls.get("mero.morning", { on: false, time: "06:30", last: "" });
+    $("#ftMorning").checked = mo.on; $("#ftMorningTime").value = mo.time;
+    $("#ftMorning").onchange = async () => { const m = ls.get("mero.morning", mo); m.on = $("#ftMorning").checked; if (m.on && "Notification" in window && Notification.permission === "default") { try { await Notification.requestPermission(); } catch {} } ls.set("mero.morning", m); toast(m.on ? "हरेक बिहान आजको तिथि र मौसम सूचना आउनेछ।" : "बिहानको सूचना बन्द भयो।"); };
+    $("#ftMorningTime").onchange = () => { const m = ls.get("mero.morning", mo); m.time = $("#ftMorningTime").value || "06:30"; m.last = ""; ls.set("mero.morning", m); };
+    $("#ftAutoGps").value = String(ls.get("mero.autogps", 0));
+    $("#ftAutoGps").onchange = e => { ls.set("mero.autogps", +e.target.value); setupAutoGps(); toast(+e.target.value ? "एप खुला हुँदा आफैँ GPS रेकर्ड हुनेछ (ब्याट्री बढी खान सक्छ)।" : "आफैँ GPS बन्द भयो।"); };
+    $("#ftBook").onclick = makeBook;
+    $("#ftDupes").onclick = findDupes;
+    const page = $("#page-settings");
+    if (page) new MutationObserver(() => { if (page.classList.contains("active")) { renderStorage(); renderServerStats(); } }).observe(page, { attributes: true, attributeFilter: ["class"] });
+  }
+  function applyTheme(t, name) {
+    const set = (id, v) => { const el = $("#" + id); if (el && v) { el.value = v; el.dispatchEvent(new Event("input", { bubbles: true })); } };
+    set("settingTheme", t.theme); set("settingAccent", t.accent); set("settingLightBg", t.lightBg); set("settingLightCard", t.lightCard); set("settingDarkBg", t.darkBg); set("settingDarkCard", t.darkCard);
+    $("#applyTheme")?.click();
+    set("settingDiaryBg", t.diaryBg); set("settingDiaryText", t.diaryText); set("settingDiaryBold", t.diaryBold);
+    $("#applyDiaryColors")?.click();
+    document.querySelectorAll('[data-seg-for="settingTheme"] button').forEach(b => b.classList.toggle("on", b.dataset.v === t.theme));
+    toast(`“${name}” थिम लागू भयो।`);
+  }
+  async function renderStorage() {
+    const el = $("#ftStorage"); if (!el) return;
+    let lsBytes = 0; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); lsBytes += (k.length + (localStorage.getItem(k) || "").length) * 2; }
+    const items = [];
+    await new Promise(res => { try { const r = indexedDB.open("mero-diary-media", 1); r.onupgradeneeded = () => r.result.createObjectStore("files"); r.onsuccess = () => { const cur = r.result.transaction("files").objectStore("files").openCursor(); cur.onsuccess = () => { const c = cur.result; if (!c) return res(); items.push({ id: c.key, size: c.value?.size || 0, type: c.value?.type || "" }); c.continue(); }; cur.onerror = () => res(); }; r.onerror = () => res(); } catch { res(); } });
+    const mb = b => np((b / 1048576).toFixed(1)) + " MB", total = items.reduce((a, b) => a + b.size, 0);
+    let quota = ""; try { const est = await navigator.storage?.estimate?.(); if (est?.quota) quota = ` · फोनले दिएको ठाउँ ${mb(est.quota)} मध्ये ${mb(est.usage || 0)} प्रयोग`; } catch {}
+    const used = new Set(entries().flatMap(e => (e.media || []).map(m => m.id)).filter(Boolean));
+    const orphans = items.filter(i => !used.has(i.id));
+    el.textContent = `पाना र सेटिङ: ${mb(lsBytes)} · तस्बिर/भिडियो: ${np(items.length)} फाइल, ${mb(total)}${quota}`;
+    const big = items.filter(i => used.has(i.id)).sort((a, b) => b.size - a.size).slice(0, 4);
+    $("#ftBig").innerHTML = (orphans.length ? `<button class="st-row" type="button" id="ftOrphans"><span>कुनै पानामा नजोडिएका ${np(orphans.length)} फाइल (${mb(orphans.reduce((a, b) => a + b.size, 0))}) हटाउनुहोस्</span><i>✕</i></button>` : "") +
+      (big.length ? `<p class="st-note">सबैभन्दा ठूला: ${big.map(b => { const e = entries().find(x => (x.media || []).some(m => m.id === b.id)); return `${esc(e?.title || "पाना")} (${mb(b.size)})`; }).join(" · ")}</p>` : "");
+    const o = $("#ftOrphans"); if (o) o.onclick = () => {
+      if (!confirm("यी फाइलहरू कुनै पानामा छैनन्। हटाउने?")) return;
+      const r = indexedDB.open("mero-diary-media", 1); r.onsuccess = () => { const st = r.result.transaction("files", "readwrite").objectStore("files"); orphans.forEach(x => st.delete(x.id)); st.transaction.oncomplete = () => { toast("हटाइयो।"); renderStorage(); }; };
+    };
+  }
+  function findDupes() {
+    const seen = new Map(), dup = [];
+    entries().forEach(e => { const k = [e.date, (e.title || "").trim(), (e.content || "").trim()].join("|"); if (seen.has(k)) dup.push(e); else seen.set(k, e); });
+    if (!dup.length) return toast("दोहोरिएका पाना भेटिएनन्।");
+    if (!confirm(`${np(dup.length)} वटा ठ्याक्कै दोहोरिएका पाना भेटिए। पछिल्ला प्रति हटाउने?`)) return;
+    const ids = new Set(dup.map(e => e.id)); const s = app().state; s.entries = s.entries.filter(e => !ids.has(e.id)); app().persist(); app().renderAll(); toast(`${np(dup.length)} पाना हटाइयो।`);
+  }
+  async function renderServerStats() {
+    const tok = localStorage.getItem("mero.server.token"); if (!tok) return;
+    try {
+      const r = await fetch("/api/admin/stats", { headers: { Authorization: "Bearer " + tok } }); if (!r.ok) return;
+      const s = await r.json(), mb = b => np((b / 1048576).toFixed(1)) + " MB";
+      $("#ftServerWrap").hidden = false;
+      $("#ftServer").textContent = `प्रयोगकर्ता ${np(s.users)} · साथी जोडी ${np(s.friendships)} · साझा पाना ${np(s.posts)} · मिडिया ${np(s.media)} (${mb(s.uploads_bytes)}) · कमेन्ट ${np(s.comments)} · सन्देश ${np(s.messages)} · backup ${np(s.backups)} · database ${mb(s.db_bytes)}`;
+    } catch {}
+  }
+
+  /* 1 · auto GPS while the app is open */
+  let gpsTimer = 0;
+  function setupAutoGps() {
+    clearInterval(gpsTimer); const min = +ls.get("mero.autogps", 0); if (!min) return;
+    gpsTimer = setInterval(() => { if (document.hidden) return; const b = $("#timeLocationBtn"); if (b && !b.disabled) b.click(); }, min * 60000);
+  }
+  /* 31 · morning notification */
+  async function checkMorning() {
+    const m = ls.get("mero.morning", null); if (!m?.on) return;
+    const d = nptDate(); if (m.last === d || nptHM() < m.time) return;
+    m.last = d; ls.set("mero.morning", m);
+    let body = "";
+    try { const P = window.KabijwePanchang, b = P.bsEstimate(Date.now(), 12), pc = P.panchang(Date.now()); body = `${np(b.day)} ${b.monthName} ${np(b.year)} · ${pc.tithi.paksha} ${pc.tithi.name}`; } catch {}
+    try { const w = JSON.parse(localStorage.getItem("kabijwe.weather") || "null"); if (w && Number.isFinite(w.temp)) body += ` · ${np(Math.round(w.temp))}°C`; } catch {}
+    try {
+      const reg = "Notification" in window && Notification.permission === "granted" && await navigator.serviceWorker?.getRegistration();
+      if (reg) return reg.showNotification("आज · Mero Diary", { body, tag: "mero-morning", icon: "icons/icon.svg" });
+    } catch {}
+    toast("आज: " + body);
+  }
+
+  /* 34 · accessibility: skip link and labelled icon buttons */
+  function bootA11y() {
+    if (!$(".ft-skip")) { const a = document.createElement("a"); a.href = "#"; a.className = "ft-skip"; a.textContent = "मुख्य सामग्रीमा जानुहोस्"; a.onclick = e => { e.preventDefault(); const m = document.querySelector(".page.active"); if (m) { m.setAttribute("tabindex", "-1"); m.focus(); } }; document.body.prepend(a); }
+    $$("button.icon-btn:not([aria-label])").forEach(b => { const t = b.textContent.trim(); b.setAttribute("aria-label", t === "‹" ? "अघिल्लो" : t === "›" ? "अर्को" : t === "×" ? "बन्द" : t || "बटन"); });
+  }
+
+  function boot() {
+    if (!app()) return setTimeout(boot, 300);
+    bootComposer(); bootDiaryFilters(); bootSettings(); bootA11y(); setupAutoGps();
+    renderInsights2();
+    const home = $("#page-home"); if (home) new MutationObserver(() => { if (home.classList.contains("active")) renderInsights2(); }).observe(home, { attributes: true, attributeFilter: ["class"] });
+    window.addEventListener("mero:entry-saved", () => setTimeout(renderInsights2, 100));
+    setTimeout(checkMorning, 5000); setInterval(checkMorning, 60000);
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) checkMorning(); });
+  }
+  window.MeroFeatures = { makeBook, renderInsights2 };
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot); else boot();
+})();

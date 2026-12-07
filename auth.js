@@ -116,8 +116,11 @@
       ${pw("li-pass", "पासवर्ड", "current-password")}
       <p class="auth-err" role="alert"></p>
       <button class="auth-btn" type="submit">खोल्नुहोस्</button>
+      ${bioId() ? `<button class="auth-link auth-bio" type="button" id="li-bio">औँठाछाप / फेस अनलकले खोल्नुहोस्</button>` : ""}
       <button class="auth-link" type="button" id="li-forgot">पासवर्ड बिर्सनुभयो?</button>
     </form>`);
+    const bioBtn = b.querySelector("#li-bio");
+    if (bioBtn) { bioBtn.onclick = () => bioUnlock().catch(() => err("औँठाछापले खोल्न सकिएन। पासवर्ड प्रयोग गर्नुहोस्।")); setTimeout(() => bioUnlock().catch(() => {}), 350); }
     b.querySelector("form").onsubmit = async e => {
       e.preventDefault(); err("");
       if (Date.now() < waitUntil) return err(`धेरै पटक गलत भयो। ${Math.ceil((waitUntil - Date.now()) / 1000)} सेकेन्डपछि फेरि प्रयास गर्नुहोस्।`);
@@ -164,7 +167,30 @@
     else if (load() && hiddenAt && Date.now() - hiddenAt > IDLE_MS) { sessionStorage.removeItem(SESSION); showLogin(); }
   });
 
+  /* ---- औँठाछाप / फेस अनलक (WebAuthn, यही फोनमा मात्र) ---- */
+  const BIO = "mero.auth.bio";
+  const b64u = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  const unb64u = s => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((s.length + 3) % 4)), c => c.charCodeAt(0));
+  function bioId() { try { return localStorage.getItem(BIO) || ""; } catch { return ""; } }
+  async function bioSupported() { try { return !!(window.PublicKeyCredential && await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable()); } catch { return false; } }
+  async function bioRegister() {
+    const a = load(); if (!a) throw new Error("पहिले खाता बनाउनुहोस्।");
+    if (!(await bioSupported())) throw new Error("यो फोन वा browser मा औँठाछाप अनलक उपलब्ध छैन।");
+    const cred = await navigator.credentials.create({ publicKey: {
+      challenge: crypto.getRandomValues(new Uint8Array(32)), rp: { name: "Mero Diary" },
+      user: { id: new TextEncoder().encode(a.user || "me"), name: a.user || "me", displayName: a.name || "Mero Diary" },
+      pubKeyCredParams: [{ type: "public-key", alg: -7 }, { type: "public-key", alg: -257 }],
+      authenticatorSelection: { authenticatorAttachment: "platform", userVerification: "required", residentKey: "discouraged" }, timeout: 60000 } });
+    localStorage.setItem(BIO, b64u(cred.rawId));
+  }
+  async function bioUnlock() {
+    const id = bioId(); if (!id) throw new Error("no credential");
+    await navigator.credentials.get({ publicKey: { challenge: crypto.getRandomValues(new Uint8Array(32)), allowCredentials: [{ type: "public-key", id: unb64u(id) }], userVerification: "required", timeout: 60000 } });
+    unlock();
+  }
+
   window.MeroAuth = {
+    bio: { supported: bioSupported, enabled: () => !!bioId(), register: bioRegister, disable: () => localStorage.removeItem(BIO) },
     account: () => { const a = load(); return a ? { name: a.name, user: a.user, dob: a.dob, tob: a.tob, created: a.created } : null; },
     lock: () => { if (load()) { sessionStorage.removeItem(SESSION); showLogin(); } },
     signOut: () => { sessionStorage.removeItem(SESSION); location.reload(); },
