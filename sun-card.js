@@ -1,0 +1,67 @@
+/* Mero Diary · सूर्यचक्र (नयाँ): one smooth faded curve across the full card width, the dashed horizon lower down,
+   sunrise/sunset written on one line at their exact horizon points (outward), a red dot for now,
+   and only the day's घडी · पला underneath. Follows the dark / light theme. The old graph stays in the
+   page (hidden) so all existing calculations keep working; this reads their results. */
+(function () {
+  "use strict";
+  const NS = "http://www.w3.org/2000/svg";
+  const np = s => String(s).replace(/\d/g, d => "०१२३४५६७८९"[d]);
+  const W = 360, H = 124;
+  const clock12 = m => { m = ((m % 1440) + 1440) % 1440; const h = Math.floor(m / 60), mm = Math.floor(m % 60); return np((h % 12 || 12) + ":" + String(mm).padStart(2, "0")); };
+  const nowMins = () => { const p = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kathmandu", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" }).formatToParts(new Date()); const g = t => +p.find(x => x.type === t).value; return g("hour") * 60 + g("minute") + g("second") / 60; };
+  let box, svg;
+
+  function build() {
+    const card = document.querySelector(".sun-card"), vis = card?.querySelector(".sun-visual"); if (!vis || card.dataset.v2) return !!card?.dataset.v2;
+    card.dataset.v2 = "1"; card.classList.add("sun-v2");
+    box = document.createElement("div"); box.className = "sun2";
+    box.innerHTML = `<svg class="sun2-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="आजको सूर्यचक्र: सूर्योदय, सूर्यास्त र अहिलेको समय">
+      <defs><linearGradient id="sun2Fade" x1="0" x2="${W}" y1="0" y2="0" gradientUnits="userSpaceOnUse">
+        <stop offset="0" stop-color="currentColor" stop-opacity=".08"/><stop offset=".22" stop-color="currentColor" stop-opacity=".45"/>
+        <stop offset=".5" stop-color="currentColor" stop-opacity=".95"/><stop offset=".8" stop-color="currentColor" stop-opacity=".75"/>
+        <stop offset="1" stop-color="currentColor" stop-opacity=".12"/></linearGradient></defs>
+      <line class="sun2-hz" x1="0" x2="${W}"/>
+      <path class="sun2-path" fill="none" stroke="url(#sun2Fade)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle class="sun2-pt sun2-rise" r="3.2"/><circle class="sun2-pt sun2-set" r="3.2"/>
+      <text class="sun2-lab sun2-rise-t" text-anchor="end"><tspan class="sun2-sub">सूर्योदय </tspan><tspan class="sun2-time"></tspan></text>
+      <text class="sun2-lab sun2-set-t" text-anchor="start"><tspan class="sun2-time"></tspan><tspan class="sun2-sub"> सूर्यास्त</tspan></text>
+      <circle class="sun2-now" r="8.5"/>
+    </svg>
+    <div class="sun2-gp"><b id="sun2Ghadi">—</b><small>सूर्योदयदेखि बितेको समय</small></div>`;
+    vis.after(box); svg = box.querySelector("svg");
+    const g = document.getElementById("sunGhadiDetail");
+    if (g) new MutationObserver(draw).observe(g, { childList: true, characterData: true, subtree: true });
+    return true;
+  }
+  function draw() {
+    if (!svg) return;
+    const info = window.MeroApp?.solarInfo?.();
+    const gh = document.getElementById("sunGhadiDetail")?.textContent?.trim();
+    const ghEl = document.getElementById("sun2Ghadi"); if (ghEl) ghEl.textContent = gh && !/गणना/.test(gh) ? gh : "—";
+    if (!info) { box.classList.add("sun2-wait"); return; }
+    box.classList.remove("sun2-wait");
+    const sr = info.sunriseMins / 60, ss = info.sunsetMins / 60, noon = (sr + ss) / 2;
+    const f = t => Math.cos(2 * Math.PI * (t - noon) / 24) - Math.cos(2 * Math.PI * (sr - noon) / 24);
+    const g = v => (Math.exp(1.1 * v) - 1) / 1.1;               // smooth everywhere: taller day arc, shallow night
+    const top = g(f(noon)), bot = g(f(noon + 12)), k = Math.min(60 / top, (H - 62) / (top - bot)), hz = H - 14 + bot * k;
+    const X = t => t / 24 * W, Y = t => hz - g(f(t)) * k;
+    let d = ""; for (let i = 0; i <= 480; i++) { const t = i / 20; d += (i ? "L" : "M") + X(t).toFixed(2) + " " + Y(t).toFixed(2); }
+    svg.querySelector(".sun2-path").setAttribute("d", d);
+    const hzL = svg.querySelector(".sun2-hz"); hzL.setAttribute("y1", hz.toFixed(2)); hzL.setAttribute("y2", hz.toFixed(2));
+    const put = (sel, x, y) => { const el = svg.querySelector(sel); el.setAttribute("cx", x.toFixed(2)); el.setAttribute("cy", y.toFixed(2)); };
+    put(".sun2-rise", X(sr), hz); put(".sun2-set", X(ss), hz);
+    const rt = svg.querySelector(".sun2-rise-t"), st = svg.querySelector(".sun2-set-t");
+    rt.setAttribute("x", (X(sr) - 9).toFixed(2)); rt.setAttribute("y", (hz - 7).toFixed(2)); rt.querySelector(".sun2-time").textContent = clock12(info.sunriseMins);
+    st.setAttribute("x", (X(ss) + 9).toFixed(2)); st.setAttribute("y", (hz - 7).toFixed(2)); st.querySelector(".sun2-time").textContent = clock12(info.sunsetMins);
+    const n = nowMins() / 60; put(".sun2-now", X(n), Y(n));
+  }
+  function boot() {
+    const tryB = () => { if (!build()) return setTimeout(tryB, 500); draw(); };
+    tryB();
+    setInterval(draw, 30000);
+    window.addEventListener("focus", draw);
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) draw(); });
+    setTimeout(draw, 1500); setTimeout(draw, 5000);
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot); else boot();
+})();
