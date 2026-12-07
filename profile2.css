@@ -117,3 +117,11 @@
 .leaflet-container{position:relative;z-index:0;isolation:isolate}
 /* दिनपत्र: the place's map first, details below it */
 .ds-map.ds-map-top{height:210px;margin:12px 0 6px}
+
+/* दिनको सानो विवरण: box होइन, एउटै लाइनमा सादा अक्षर — "२१ मंसिर २०८३ · मंसिर कृष्ण पक्ष चतुर्दशी · …" */
+.context-simple,#editorDialog .context-simple{display:block!important;font-size:13px;line-height:1.7;color:#fff}
+body:not(.dark) .context-simple{color:var(--ink,#222)}
+#editorDialog .context-simple{color:#fff!important}
+.context-simple span,body:not(.dark) .context-simple span,#editorDialog .context-simple span,#editorDialog .cmp-context .context-simple span{display:inline!important;background:none!important;border:0!important;padding:0!important;margin:0!important;border-radius:0!important;color:inherit!important;font-size:inherit!important}
+.context-simple .ctx-place,#editorDialog .context-simple .ctx-place{color:inherit!important}
+.context-simple .ctx-sep{font-style:normal;opacity:.55}
