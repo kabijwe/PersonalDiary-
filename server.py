@@ -311,6 +311,9 @@ CREATE TABLE IF NOT EXISTS messages (
 );
 CREATE INDEX IF NOT EXISTS messages_pair ON messages(sender, receiver, created_at);
 ALTER TABLE users ADD COLUMN IF NOT EXISTS birthday TEXT NOT NULL DEFAULT '';
+ALTER TABLE users ADD COLUMN IF NOT EXISTS phone TEXT NOT NULL DEFAULT '';
+ALTER TABLE users ADD COLUMN IF NOT EXISTS avatar TEXT NOT NULL DEFAULT '';
+ALTER TABLE users ADD COLUMN IF NOT EXISTS cover TEXT NOT NULL DEFAULT '';
 CREATE TABLE IF NOT EXISTS backup_versions (
   id         SERIAL PRIMARY KEY,
   user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -366,10 +369,24 @@ def new_session(user_id):
     return token
 
 def public_user(u):
-    return {"id": u["id"], "name": u["name"], "code": u["friend_code"], "bio": u.get("bio", ""), "birthday": u.get("birthday", "") or ""}
+    return {"id": u["id"], "name": u["name"], "code": u["friend_code"], "bio": u.get("bio", ""), "birthday": u.get("birthday", "") or "",
+            "avatar": u.get("avatar", "") or ""}
 
 def me_payload(u):
-    d = public_user(u); d["email"] = u["email"]; return d
+    d = public_user(u); d["email"] = u["email"]; d["phone"] = u.get("phone", "") or ""; d["cover"] = u.get("cover", "") or ""; return d
+
+PHONE_RE = re.compile(r"^\+?[0-9]{7,15}$")
+def norm_phone(p):
+    p = re.sub(r"[\s\-()]", "", p or "")
+    if p and not PHONE_RE.match(p): raise ApiError(400, "फोन नम्बर मिलेन (७–१५ अङ्क)।")
+    return p
+
+def clean_image(v, limit, label):
+    v = v or ""
+    if not v: return ""
+    if not re.match(r"^data:image/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$", v): raise ApiError(400, label + " मिलेन।")
+    if len(v) > limit: raise ApiError(413, label + " धेरै ठूलो भयो।")
+    return v
 
 def relation(me_id, other_id):
     r = q1("SELECT id,requester,status FROM friendships WHERE (requester=$1 AND addressee=$2) OR (requester=$2 AND addressee=$1)", me_id, other_id)
@@ -413,9 +430,12 @@ def api_signup(body, user):
     if not EMAIL_RE.match(email): raise ApiError(400, "इमेल ठेगाना मिलेन।")
     if len(name) < 2: raise ApiError(400, "नाम कम्तीमा २ अक्षरको हुनुपर्छ।")
     if len(pw) < 6: raise ApiError(400, "पासवर्ड कम्तीमा ६ अक्षरको हुनुपर्छ।")
+    phone = norm_phone(body.get("phone"))
+    bday = body.get("birthday") or ""
+    if bday and not re.match(r"^\d{2}-\d{2}$", bday): bday = ""
     if q1("SELECT 1 AS x FROM users WHERE email=$1", email): raise ApiError(409, "यो इमेलमा खाता पहिल्यै छ। लगइन गर्नुहोस्।")
     h, salt = hash_password(pw)
-    u = q1("INSERT INTO users(email,name,friend_code,pass_hash,pass_salt) VALUES($1,$2,$3,$4,$5) RETURNING *", email, name, new_friend_code(), h, salt)
+    u = q1("INSERT INTO users(email,name,friend_code,pass_hash,pass_salt,phone,birthday) VALUES($1,$2,$3,$4,$5,$6,$7) RETURNING *", email, name, new_friend_code(), h, salt, phone, bday)
     return {"token": new_session(u["id"]), "user": me_payload(u)}
 
 _fails = {}
@@ -445,7 +465,10 @@ def api_profile(body, user):
     bday = body.get("birthday", user.get("birthday", "")) or ""
     if bday and not re.match(r"^\d{2}-\d{2}$", bday): raise ApiError(400, "जन्मदिन MM-DD ढाँचामा।")
     if len(name) < 2: raise ApiError(400, "नाम कम्तीमा २ अक्षरको हुनुपर्छ।")
-    u = q1("UPDATE users SET name=$1, bio=$2, birthday=$3 WHERE id=$4 RETURNING *", name, bio, bday, user["id"])
+    phone = norm_phone(body["phone"]) if "phone" in body else (user.get("phone") or "")
+    avatar = clean_image(body["avatar"], 90_000, "प्रोफाइल तस्बिर") if "avatar" in body else (user.get("avatar") or "")
+    cover = clean_image(body["cover"], 190_000, "कभर फोटो") if "cover" in body else (user.get("cover") or "")
+    u = q1("UPDATE users SET name=$1, bio=$2, birthday=$3, phone=$4, avatar=$5, cover=$6 WHERE id=$7 RETURNING *", name, bio, bday, phone, avatar, cover, user["id"])
     return {"user": me_payload(u)}
 
 def api_change_password(body, user):
@@ -495,17 +518,24 @@ def api_search(body, user, qs=None):
     term = ((qs or {}).get("q", [""])[0]).strip()
     if len(term) < 2: return {"results": []}
     code = norm_code(term)
+    uid = user["id"] if user else 0
     rows = []
     if code:
-        rows = q("SELECT * FROM users WHERE friend_code=$1 AND id<>$2", code, user["id"])
-    if not rows and EMAIL_RE.match(term.lower()):
-        rows = q("SELECT * FROM users WHERE email=$1 AND id<>$2", term.lower(), user["id"])
+        rows = q("SELECT * FROM users WHERE friend_code=$1 AND id<>$2", code, uid)
+    # exact e-mail / phone lookups only for signed-in users, so strangers cannot probe who has an account
+    if not rows and user and EMAIL_RE.match(term.lower()):
+        rows = q("SELECT * FROM users WHERE email=$1 AND id<>$2", term.lower(), uid)
+    digits = re.sub(r"[\s\-()]", "", term)
+    if not rows and user and PHONE_RE.match(digits):
+        rows = q("SELECT * FROM users WHERE phone<>'' AND (phone=$1 OR right(phone,10)=right($1,10)) AND id<>$2", digits, uid)
     if not rows:
         like = "%" + term.lower().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
-        rows = q("SELECT * FROM users WHERE lower(name) LIKE $1 AND id<>$2 ORDER BY name LIMIT 20", like, user["id"])
+        rows = q("SELECT * FROM users WHERE lower(name) LIKE $1 AND id<>$2 ORDER BY name LIMIT 20", like, uid)
     out = []
     for u in rows:
-        d = public_user(u); d["relation"], d["friendship_id"] = relation(user["id"], u["id"]); out.append(d)
+        d = public_user(u)
+        d["relation"], d["friendship_id"] = relation(uid, u["id"]) if user else ("none", None)
+        out.append(d)
     return {"results": out}
 
 def api_friend_request(body, user):
@@ -779,7 +809,7 @@ ROUTES = {
     ("POST", "/api/password"): (api_change_password, True),
     ("POST", "/api/reset/request"): (api_reset_request, False),
     ("POST", "/api/reset/confirm"): (api_reset_confirm, False),
-    ("GET", "/api/users/search"): (api_search, True),
+    ("GET", "/api/users/search"): (api_search, False),
     ("GET", "/api/friends"): (api_friends, True),
     ("POST", "/api/friends/request"): (api_friend_request, True),
     ("POST", "/api/friends/respond"): (api_friend_respond, True),
@@ -931,7 +961,7 @@ class Handler(SimpleHTTPRequestHandler):
 header{{padding:28px 18px;background:linear-gradient(135deg,#1b1b1b,#3a0007)}}h1{{margin:0;font-size:1.5rem}}header p{{margin:6px 0 0;opacity:.8}}
 main{{max-width:680px;margin:0 auto;padding:14px;display:grid;gap:12px}}article{{background:#151515;border:1px solid #222;border-radius:16px;padding:14px}}
 article small{{color:#999}}h2{{margin:6px 0;font-size:1.1rem}}p{{line-height:1.7;margin:6px 0 0}}.code{{display:inline-block;margin-top:10px;padding:4px 12px;border-radius:999px;background:#C40014;font-weight:700;letter-spacing:.08em}}</style></head>
-<body><header><h1>{H.escape(u['name'])}</h1>{('<p>' + H.escape(u['bio']) + '</p>') if u.get('bio') else ''}<span class="code">{H.escape(u['friend_code'])}</span></header>
+<body><header style="{('background:linear-gradient(rgba(0,0,0,.35),rgba(0,0,0,.75)),url(' + u['cover'] + ') center/cover') if u.get('cover') else ''}">{('<img src="' + u['avatar'] + '" alt="" style="width:72px;height:72px;border-radius:50%;object-fit:cover;border:3px solid #C40014;display:block;margin-bottom:10px">') if u.get('avatar') else ''}<h1>{H.escape(u['name'])}</h1>{('<p>' + H.escape(u['bio']) + '</p>') if u.get('bio') else ''}<span class="code">{H.escape(u['friend_code'])}</span></header>
 <main>{items or '<p style="color:#999">अहिलेसम्म सार्वजनिक पाना छैन।</p>'}</main></body></html>"""
         raw = page.encode()
         self.send_response(200); self.send_header("Content-Type", "text/html; charset=utf-8"); self.send_header("Content-Length", str(len(raw)))

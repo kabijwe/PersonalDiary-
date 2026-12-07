@@ -6,10 +6,12 @@
   const esc = (s = "") => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const toast = msg => { const el = $("#toast"); if (!el) return alert(msg); el.textContent = msg; el.classList.add("show"); setTimeout(() => el.classList.remove("show"), 2600); };
   const np = n => String(n).replace(/\d/g, d => "०१२३४५६७८९"[d]);
+  const safeImg = v => /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(v || "") ? v : "";
+  const avatar = (p, cls = "sm") => { const src = safeImg(p?.avatar); return `<div class="fr-avatar ${cls}${src ? " has-photo" : ""}">${src ? `<img src="${src}" alt="">` : esc((p?.name || "?").trim().charAt(0))}</div>`; };
 
   let token = localStorage.getItem(TOKEN_KEY) || "";
   let me = null; try { me = JSON.parse(localStorage.getItem(USER_KEY) || "null"); } catch { me = null; }
-  let serverOk = null, authTab = "login", resetEmail = "", searchTimer = 0;
+  let serverOk = null, authTab = localStorage.getItem("mero.server.email") ? "login" : "signup", resetEmail = "", searchTimer = 0;
 
   async function api(method, path, body) {
     const res = await fetch(path, {
@@ -33,7 +35,30 @@
     token = t || ""; me = u || null;
     if (token) localStorage.setItem(TOKEN_KEY, token); else localStorage.removeItem(TOKEN_KEY);
     if (me) localStorage.setItem(USER_KEY, JSON.stringify(me)); else localStorage.removeItem(USER_KEY);
+    if (me?.email) localStorage.setItem("mero.server.email", me.email);
   }
+  const acct = () => window.MeroAuth?.account?.() || {};
+  // after joining, copy the photo and cover from this phone if the online account has none yet
+  function afterConnect(r) {
+    setSession(r.token, r.user);
+    const m = window.MeroProfile?.media?.() || {};
+    if ((m.avatar && !r.user.avatar) || (m.cover && !r.user.cover)) window.MeroProfile?.syncOnline?.();
+    syncAll(true);
+  }
+  // one password for both: the diary's sign-up / login also signs in to the online account when an e-mail is saved
+  async function autoConnect(password, create) {
+    const a = acct(); if (token || !a.email || !password) return;
+    try {
+      if (create) {
+        try { return afterConnect(await api("POST", "/api/signup", { name: a.name, email: a.email, password, phone: a.phone, birthday: a.dob ? a.dob.slice(5) : "" })); }
+        catch (e) { if (e.status !== 409) return; }
+      }
+      afterConnect(await api("POST", "/api/login", { email: a.email, password }));
+      if ($("#page-friends")?.classList.contains("active")) render();
+    } catch {}
+  }
+  window.addEventListener("mero:auth-signup", e => setTimeout(() => autoConnect(e.detail?.password, true), 600));
+  window.addEventListener("mero:auth-login", e => autoConnect(e.detail?.password, false));
 
   /* ---------- rendering ---------- */
   const root = () => $("#friendsRoot");
@@ -66,20 +91,24 @@
 
   function renderAuth() {
     if (serverOk === false) return renderNoServer(false);
-    const tabs = [["login", "लगइन"], ["signup", "नयाँ खाता"], ["forgot", "पासवर्ड बिर्सनुभयो?"]];
+    const A = acct();
+    const tabs = [["signup", "नयाँ खाता"], ["login", "खाता छ, लगइन"], ["forgot", "पासवर्ड बिर्सें"]];
+    const star = `<em class="fr-req">*</em>`, optl = `<span class="fr-opt">ऐच्छिक</span>`;
     let form = "";
     if (authTab === "login") form = `
-      <label>इमेल<input type="email" id="frEmail" autocomplete="email" required></label>
-      <label>पासवर्ड<input type="password" id="frPass" autocomplete="current-password" required></label>
+      <label><span>इमेल ${star}</span><input type="email" id="frEmail" autocomplete="email" autocapitalize="none" required value="${esc(localStorage.getItem("mero.server.email") || A.email || "")}"></label>
+      <label><span>पासवर्ड ${star}</span><input type="password" id="frPass" autocomplete="current-password" required></label>
       <button class="btn primary" type="submit">लगइन गर्नुहोस्</button>`;
     else if (authTab === "signup") form = `
-      <label>नाम (साथीहरूले देख्ने)<input id="frName" maxlength="60" required value="${esc(window.MeroAuth?.account?.()?.name || "")}"></label>
-      <label>इमेल<input type="email" id="frEmail" autocomplete="email" required></label>
-      <label>पासवर्ड (कम्तीमा ६ अक्षर)<input type="password" id="frPass" autocomplete="new-password" minlength="6" required></label>
+      <label><span>नाम (साथीहरूले देख्ने) ${star}</span><input id="frName" maxlength="60" required value="${esc(A.name || "")}"></label>
+      <label><span>इमेल ${star}</span><input type="email" id="frEmail" autocomplete="email" autocapitalize="none" required value="${esc(A.email || "")}"><small>पासवर्ड बिर्सिएमा कोड यहीँ आउँछ।</small></label>
+      <label><span>पासवर्ड ${star}</span><input type="password" id="frPass" autocomplete="new-password" minlength="6" required><small>डायरीकै पासवर्ड राखे अर्को पटकदेखि आफैँ लगइन हुन्छ।</small></label>
+      <label><span>फोन नम्बर ${optl}</span><input type="tel" id="frPhone" inputmode="tel" autocomplete="tel" value="${esc(A.phone || "")}"><small>साथीहरूले फोन नम्बरले पनि खोज्न सक्छन्।</small></label>
+      <p class="fr-share-note">${A.dob ? "जन्मदिन (महिना र गते मात्र) साथीहरूलाई सम्झाउन जान्छ। " : ""}जन्म समय, स्थान, उचाइ, तौल र रक्त समूह यही फोनमा मात्र रहन्छन्।</p>
       <button class="btn primary" type="submit">खाता बनाउनुहोस्</button>`;
     else if (!resetEmail) form = `
       <p class="muted small">खाता बनाउँदा राखेको इमेल लेख्नुहोस्। त्यहाँ ६ अङ्कको कोड आउँछ।</p>
-      <label>इमेल<input type="email" id="frEmail" autocomplete="email" required></label>
+      <label><span>इमेल ${star}</span><input type="email" id="frEmail" autocomplete="email" required value="${esc(localStorage.getItem("mero.server.email") || A.email || "")}"></label>
       <button class="btn primary" type="submit">कोड पठाउनुहोस्</button>`;
     else form = `
       <p class="muted small"><b>${esc(resetEmail)}</b> मा पठाइएको कोड र नयाँ पासवर्ड लेख्नुहोस्।</p>
@@ -87,12 +116,21 @@
       <label>नयाँ पासवर्ड<input type="password" id="frPass" autocomplete="new-password" minlength="6" required></label>
       <button class="btn primary" type="submit">पासवर्ड बदल्नुहोस्</button>
       <button class="btn secondary" type="button" id="frResend">कोड फेरि पठाउनुहोस्</button>`;
-    root().innerHTML = `<div class="fr-card">
-      <div class="fr-tabs">${tabs.map(([k, l]) => `<button type="button" data-frtab="${k}" class="${k === authTab ? "on" : ""}">${l}</button>`).join("")}</div>
-      <form id="frAuthForm" class="fr-form">${form}<p class="fr-msg" id="frMsg" role="status"></p></form>
-      <p class="tiny muted">${localUser() ? `यो अनलाइन खाता यस फोनको @${esc(localUser())} खातासँग जोडिन्छ: एक पटक लगइन गरेपछि ६० दिनसम्म फेरि माग्दैन, र डायरीबाट लगआउट गर्दा यो पनि बन्द हुन्छ। ` : ""}यो खाता साथीहरूसँग जोडिनका लागि हो। डायरी पहिलेजस्तै यही फोनमा निजी रहन्छ; “साथीहरू”, “छानिएका साथी” वा “सार्वजनिक” छानेका पाना मात्र सर्भरमा जान्छन्।</p></div>`;
-    root().querySelectorAll("[data-frtab]").forEach(b => b.onclick = () => { authTab = b.dataset.frtab; resetEmail = ""; renderAuth(); });
+    root().innerHTML = `
+      <div class="fr-card fr-search-card">
+        <h3>साथी खोज्नुहोस्</h3>
+        <div class="fr-searchbox"><span aria-hidden="true">⌕</span><input type="search" id="frSearch" placeholder="नाम वा साथी कोड (KBJ-…)" autocomplete="off"></div>
+        <div id="frResults" class="fr-list"></div>
+      </div>
+      <div class="fr-card fr-connect" id="frConnect">
+        <div class="fr-connect-head"><h3>अनलाइन खाता जोड्नुहोस्</h3>
+          <details class="fr-why"><summary>किन चाहिन्छ?</summary><p>खोज्न खाता चाहिँदैन। तर साथी थप्न, अनुरोध स्वीकार्न, सन्देश पठाउन र पाना साझा गर्न सर्भरले तपाईं को हो भनेर चिन्नुपर्छ, त्यसैले एक पटक खाता जोड्नुपर्छ। डायरी पहिलेजस्तै यही फोनमा निजी रहन्छ; “साथीहरू”, “छानिएका साथी” वा “सार्वजनिक” छानेका पाना मात्र सर्भरमा जान्छन्।${localUser() ? ` एक पटक जोडेपछि ६० दिनसम्म फेरि माग्दैन, र डायरीमा इमेल राखेको छ भने डायरी खोल्दा आफैँ जोडिन्छ।` : ""}</p></details></div>
+        <div class="fr-tabs">${tabs.map(([k, l]) => `<button type="button" data-frtab="${k}" class="${k === authTab ? "on" : ""}">${l}</button>`).join("")}</div>
+        <form id="frAuthForm" class="fr-form" novalidate>${form}<p class="fr-msg" id="frMsg" role="status"></p></form>
+      </div>`;
+    root().querySelectorAll("[data-frtab]").forEach(b => b.onclick = () => { authTab = b.dataset.frtab; resetEmail = ""; const v = $("#frSearch").value; renderAuth(); $("#frSearch").value = v; });
     $("#frAuthForm").onsubmit = onAuthSubmit;
+    $("#frSearch").oninput = e => { clearTimeout(searchTimer); const v = e.target.value.trim(); searchTimer = setTimeout(() => search(v), 300); };
     const resend = $("#frResend"); if (resend) resend.onclick = () => sendReset(resetEmail);
   }
 
@@ -103,10 +141,11 @@
     try {
       if (authTab === "login") {
         const r = await api("POST", "/api/login", { email: $("#frEmail").value, password: $("#frPass").value });
-        setSession(r.token, r.user); toast(`स्वागत छ, ${r.user.name}!`); render(); syncAll(true);
+        afterConnect(r); toast(`स्वागत छ, ${r.user.name}!`); render();
       } else if (authTab === "signup") {
-        const r = await api("POST", "/api/signup", { name: $("#frName").value, email: $("#frEmail").value, password: $("#frPass").value });
-        setSession(r.token, r.user); toast("खाता बन्यो · तपाईंको साथी कोड " + r.user.code); render(); syncAll(true);
+        const A = acct();
+        const r = await api("POST", "/api/signup", { name: $("#frName").value, email: $("#frEmail").value, password: $("#frPass").value, phone: $("#frPhone").value, birthday: A.dob ? A.dob.slice(5) : "" });
+        afterConnect(r); toast("खाता बन्यो · तपाईंको साथी कोड " + r.user.code); render();
       } else if (!resetEmail) {
         await sendReset($("#frEmail").value.trim());
       } else {
@@ -129,8 +168,8 @@
   function renderHome() {
     const link = `${location.origin}${location.pathname}?add=${encodeURIComponent(me.code)}`;
     root().innerHTML = `
-      <div class="fr-card fr-me">
-        <div class="fr-avatar">${esc((me.name || "?").trim().charAt(0))}</div>
+      <div class="fr-card fr-me${safeImg(me.cover) ? " has-cover" : ""}"${safeImg(me.cover) ? ` style="--fr-cover:url('${safeImg(me.cover)}')"` : ""}>
+        ${avatar(me, "")}
         <div class="fr-me-main"><b>${esc(me.name)}</b><small>${esc(me.email || "")}</small></div>
         <button class="small-btn" type="button" id="frLogout">लगआउट</button>
         <div class="fr-code-box">
@@ -144,9 +183,9 @@
         </div>
       </div>
       <div class="fr-card fr-bdays" id="frBdays" hidden></div>
-      <div class="fr-card">
+      <div class="fr-card fr-search-card">
         <h3>साथी खोज्नुहोस्</h3>
-        <input type="search" id="frSearch" placeholder="नाम, इमेल वा साथी कोड (KBJ-…)" autocomplete="off">
+        <div class="fr-searchbox"><span aria-hidden="true">⌕</span><input type="search" id="frSearch" placeholder="नाम, फोन, इमेल वा साथी कोड" autocomplete="off"></div>
         <div id="frResults" class="fr-list"></div>
       </div>
       <div class="fr-card" id="frIncomingCard" hidden><h3>साथी अनुरोधहरू</h3><div id="frIncoming" class="fr-list"></div></div>
@@ -175,7 +214,7 @@
   }
 
   function personRow(p, actions) {
-    return `<div class="fr-row"><div class="fr-avatar sm">${esc((p.name || "?").trim().charAt(0))}</div>
+    return `<div class="fr-row">${avatar(p)}
       <div class="fr-row-main"><b>${esc(p.name)}</b><small>${esc(p.code)}${p.bio ? " · " + esc(p.bio) : ""}</small></div>
       <div class="fr-actions">${actions}</div></div>`;
   }
@@ -192,6 +231,15 @@
     out.innerHTML = `<p class="muted small">खोज्दै…</p>`;
     try {
       const r = await api("GET", "/api/users/search?q=" + encodeURIComponent(term));
+      if (!token) {
+        out.innerHTML = r.results.length ? r.results.map(p => personRow(p, `<button class="btn primary sm" data-fr-anon="${esc(p.code)}" data-name="${esc(p.name)}">＋ साथी</button>`)).join("") : `<p class="muted small">कोही भेटिएन। साथीसँग उसको कोड (KBJ-…) माग्नुहोस्।</p>`;
+        out.querySelectorAll("[data-fr-anon]").forEach(b => b.onclick = () => {
+          localStorage.setItem(PENDING_ADD, b.dataset.frAnon);
+          toast(`${b.dataset.name} लाई अनुरोध पठाउन पहिले खाता जोड्नुहोस्; जोडेपछि आफैँ सोधिन्छ।`);
+          $("#frConnect")?.scrollIntoView({ behavior: "smooth", block: "start" }); setTimeout(() => $("#frAuthForm input:not([value]), #frAuthForm input")?.focus(), 400);
+        });
+        return;
+      }
       out.innerHTML = r.results.length ? r.results.map(p => personRow(p, relationButton(p))).join("") : `<p class="muted small">कोही भेटिएन। साथीसँग उसको कोड माग्नुहोस्।</p>`;
       bindActions(out, () => search(term));
     } catch (e) { out.innerHTML = `<p class="fr-msg">${esc(e.message)}</p>`; }
@@ -225,7 +273,7 @@
       return { f, days: Math.round((d - new Date(today.getFullYear(), today.getMonth(), today.getDate())) / 864e5) };
     }).filter(x => x.days <= 30).sort((a, b) => a.days - b.days);
     box.hidden = !list.length;
-    box.innerHTML = `<h3>नजिकै जन्मदिन</h3>` + list.map(x => `<div class="fr-row"><div class="fr-avatar sm">${esc(x.f.name.charAt(0))}</div><div class="fr-row-main"><b>${esc(x.f.name)}</b><small>${x.days === 0 ? "🎂 आज जन्मदिन!" : x.days === 1 ? "भोलि" : np(x.days) + " दिनपछि"}</small></div><div class="fr-actions"><button class="small-btn" data-fr-chat="${x.f.id}" data-name="${esc(x.f.name)}">शुभकामना</button></div></div>`).join("");
+    box.innerHTML = `<h3>नजिकै जन्मदिन</h3>` + list.map(x => `<div class="fr-row">${avatar(x.f)}<div class="fr-row-main"><b>${esc(x.f.name)}</b><small>${x.days === 0 ? "🎂 आज जन्मदिन!" : x.days === 1 ? "भोलि" : np(x.days) + " दिनपछि"}</small></div><div class="fr-actions"><button class="small-btn" data-fr-chat="${x.f.id}" data-name="${esc(x.f.name)}">शुभकामना</button></div></div>`).join("");
     box.querySelectorAll("[data-fr-chat]").forEach(b => b.onclick = () => openChat(+b.dataset.frChat, b.dataset.name, b.textContent === "शुभकामना" ? "जन्मदिनको धेरै धेरै शुभकामना! 🎂" : ""));
     const t = list.find(x => x.days === 0);
     const key = "mero.bday.notified." + new Date().toISOString().slice(0, 10);

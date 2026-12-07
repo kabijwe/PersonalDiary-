@@ -71,6 +71,7 @@ const go = (page, n) => page.evaluate(n => document.querySelector(`.nav-item[dat
   // settings
   await go(page, "settings"); await page.waitForTimeout(500);
   ok("profile card shows local name", (await page.locator("#profName").innerText()) === "परीक्षक");
+  await page.evaluate(() => { const d = document.querySelector(".st-sec[data-sec=look]"); if (d) d.open = true; });
   await page.click('[data-seg-for="settingFontScale"] [data-v="large"]');
   ok("font size segment applies", await page.evaluate(() => document.querySelector("#settingFontScale").value) === "large");
   await page.click('[data-seg-for="settingFontScale"] [data-v="normal"]');

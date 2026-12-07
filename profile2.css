@@ -1,0 +1,79 @@
+/* Mero Diary · profile photo + cover, richer profile form, friends page polish */
+.side-avatar,.st-avatar,.st-media-av,.fr-avatar{overflow:hidden}
+.side-avatar.has-photo,.st-avatar.has-photo,.st-media-av.has-photo,.fr-avatar.has-photo{background:#111}
+.side-avatar img,.st-avatar img,.st-media-av img,.fr-avatar img{width:100%;height:100%;object-fit:cover;display:block}
+.st-profile-top.has-cover{min-height:150px;align-items:flex-end}
+.st-profile-top.has-cover .st-avatar{border-color:#C40014}
+.side-profile.has-cover{background-size:cover;background-position:center;color:#fff;border-color:transparent}
+.side-profile.has-cover small{color:rgba(255,255,255,.8)}
+.st-facts{display:block;font-size:.8rem;opacity:.85;margin:2px 0 4px}
+
+.st-media-edit{display:grid;gap:10px;margin-bottom:6px}
+.st-media-prev{position:relative;height:110px;border-radius:14px;background:linear-gradient(135deg,#1b1b1b,#3a0007);background-size:cover;background-position:center;border:1px solid var(--line)}
+.st-media-av{position:absolute;left:14px;bottom:-22px;width:64px;height:64px;border-radius:50%;display:grid;place-items:center;background:#C40014;color:#fff;font-weight:700;font-size:1.6rem;border:3px solid var(--paper,#fff)}
+.st-media-btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:22px}
+.st-pick{display:flex;align-items:center;justify-content:center;text-align:center;min-height:44px;font-size:.88rem;cursor:pointer}
+.st-media-rm{display:flex;gap:14px;flex-wrap:wrap}
+.st-linkbtn{background:none;border:0;color:var(--accent,#C40014);font:inherit;font-size:.85rem;padding:6px 0;cursor:pointer}
+.st-req{color:#C40014;font-style:normal;font-weight:700}
+.st-perr{color:#C40014;min-height:1em;margin:0}
+/* the shared detail fields (same markup as sign-up) inside the light settings card */
+.st-details{display:grid;gap:12px}
+.st-details label{display:flex;flex-direction:column;gap:6px;font-size:.86rem;font-weight:600;color:var(--muted,#555);min-width:0}
+.st-details input,.st-details select{height:46px;border-radius:12px;border:1px solid var(--line);background:var(--paper,#fff);color:var(--ink);padding:0 12px;font:inherit;font-size:1rem;width:100%;box-sizing:border-box;min-width:0}
+.st-details .auth-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.st-details .auth-row3{grid-template-columns:1fr 1fr 1fr}
+.st-details .auth-opt{font-size:.72rem;font-weight:500;opacity:.7;margin-left:4px}
+.st-details .auth-sub{font-size:.85rem;font-weight:700;color:var(--accent,#C40014);border-top:1px solid var(--line);padding-top:12px;margin-top:2px}
+.st-details .auth-sub small{color:var(--muted,#777);font-weight:400;margin-left:6px}
+.st-details .auth-bs{font-weight:500;color:var(--accent,#C40014);font-size:.78rem;min-height:1em}
+
+/* friends */
+.fr-searchbox{display:flex;align-items:center;gap:8px;border:1.5px solid var(--line);border-radius:999px;padding:0 6px 0 14px;background:var(--paper,#fff)}
+.fr-searchbox:focus-within{border-color:var(--accent,#C40014)}
+.fr-searchbox span{font-size:1.2rem;opacity:.6}
+.fr-searchbox input{flex:1;border:0!important;background:transparent!important;height:48px;font:inherit;font-size:1rem;outline:none;color:inherit;min-width:0;box-shadow:none!important}
+.fr-search-card h3,.fr-connect h3{margin:0}
+.fr-connect-head{display:grid;gap:6px}
+.fr-why summary{cursor:pointer;color:var(--accent,#C40014);font-size:.88rem;font-weight:600;list-style:none}
+.fr-why summary::-webkit-details-marker{display:none}
+.fr-why summary::after{content:" ›"}
+.fr-why[open] summary::after{content:" ˅"}
+.fr-why p{margin:6px 0 0;font-size:.86rem;line-height:1.65;opacity:.85}
+.fr-form label small{font-size:.76rem;opacity:.65;font-weight:400}
+.fr-req{color:#C40014;font-style:normal;font-weight:700}
+.fr-opt{font-size:.72rem;opacity:.6;margin-left:4px}
+.fr-share-note{font-size:.8rem;opacity:.7;margin:0;line-height:1.55}
+.fr-me.has-cover{background:linear-gradient(180deg,rgba(0,0,0,.35),rgba(20,0,3,.88)),var(--fr-cover) center/cover;color:#fff;border-color:transparent}
+.fr-me.has-cover small,.fr-me.has-cover .eyebrow{color:rgba(255,255,255,.8)}
+.fr-me .fr-avatar:not(.sm){width:56px;height:56px;font-size:1.5rem;border:2px solid #C40014}
+
+/* पात्रो tabs */
+.pt-tabs-wrap{margin-top:12px;display:grid;gap:10px}
+.pt-tabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:2px;position:sticky;top:0;z-index:3;background:var(--bg,transparent)}
+.pt-tabs::-webkit-scrollbar{display:none}
+.pt-tabs button{flex:none;border:1px solid var(--line);background:var(--paper,#fff);color:var(--ink);border-radius:999px;padding:8px 14px;font:inherit;font-size:.9rem;font-weight:600;cursor:pointer;min-height:40px}
+.pt-tabs button.on{background:#C40014;border-color:#C40014;color:#fff}
+.pt-tabpanel{display:grid;gap:10px}
+.pt-tabpanel .patro-upcoming,.pt-tabpanel .calendar-live-details{margin:0}
+.pt-tabpanel .patro-conv{border:1px solid var(--line);border-radius:16px;padding:12px;background:var(--paper,#fff)}
+.pt-mine-head{margin:0!important}
+.pt-season{border:1px solid var(--line);border-radius:16px;background:var(--paper,#fff);overflow:hidden}
+.pt-season>summary{list-style:none;cursor:pointer;padding:14px 16px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.pt-season>summary::-webkit-details-marker{display:none}
+.pt-season-now{font-weight:700}
+.pt-season>summary small{color:#C40014;font-weight:600;white-space:nowrap}
+.pt-season .season-strip{margin:0;border-radius:0}
+.pt-tab-note{font-size:.78rem;opacity:.65;margin:0;line-height:1.55}
+
+/* side menu groups */
+.side-filter{margin:0 0 6px}
+.side-filter input{width:100%;box-sizing:border-box;height:40px;border-radius:999px;border:1px solid var(--line);background:var(--paper,#fff);color:var(--ink);padding:0 14px;font:inherit;font-size:.92rem;outline:none}
+.side-filter input:focus{border-color:#C40014}
+#sidebar .side-label{margin-top:12px}
+#sidebar [hidden],.pt-tabpanel[hidden],.st-linkbtn[hidden],#profFacts[hidden]{display:none!important}
+.pt-tabs{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;overflow:visible}
+.pt-tabs button{padding:8px 2px;font-size:.8rem;min-width:0;white-space:nowrap}
+.patro-legend .pt-vrat{flex-direction:row;align-items:center;gap:6px;white-space:nowrap}
+.fr-me.has-cover label,.fr-me.has-cover label span{color:rgba(255,255,255,.88)}
+.fr-me.has-cover .fr-public{color:#ff9a90}
