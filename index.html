@@ -504,10 +504,13 @@
             </div>
           </div>
           <div class="cmp-mind-block cmp-grat">
-            <span class="cmp-label">कृतज्ञताका ३ कुरा</span>
-            <label class="cmp-grat-row"><span>१</span><input id="grat1" placeholder="आज धन्यवाद दिन मन लागेको…" maxlength="120" enterkeyhint="next" autocomplete="off"></label>
-            <label class="cmp-grat-row"><span>२</span><input id="grat2" placeholder="कुनै सानो खुसी…" maxlength="120" enterkeyhint="next" autocomplete="off"></label>
-            <label class="cmp-grat-row"><span>३</span><input id="grat3" placeholder="कुनै मान्छे वा क्षण…" maxlength="120" enterkeyhint="done" autocomplete="off"></label>
+            <div class="cmp-grat-head"><span class="cmp-label">कृतज्ञताका ३ कुरा</span><small class="cmp-grat-count" id="gratCount">०/३</small></div>
+            <div class="cmp-grat-ideas" aria-label="छिटो सुरु गर्न">
+              <button type="button" data-grat-idea="परिवार">परिवार</button><button type="button" data-grat-idea="स्वास्थ्य">स्वास्थ्य</button><button type="button" data-grat-idea="साथी">साथी</button><button type="button" data-grat-idea="काम">काम</button><button type="button" data-grat-idea="प्रकृति">प्रकृति</button><button type="button" data-grat-idea="खाना">खाना</button>
+            </div>
+            <label class="cmp-grat-row"><span>१</span><textarea id="grat1" rows="1" placeholder="आज धन्यवाद दिन मन लागेको…" maxlength="200" enterkeyhint="next" autocomplete="off"></textarea></label>
+            <label class="cmp-grat-row"><span>२</span><textarea id="grat2" rows="1" placeholder="कुनै सानो खुसी…" maxlength="200" enterkeyhint="next" autocomplete="off"></textarea></label>
+            <label class="cmp-grat-row"><span>३</span><textarea id="grat3" rows="1" placeholder="कुनै मान्छे वा क्षण…" maxlength="200" enterkeyhint="done" autocomplete="off"></textarea></label>
           </div>
         </section>
         <details class="cmp-more"><summary>थप विकल्प · मिति, प्रकार, ट्याग</summary>
@@ -552,5 +555,6 @@
   <script src="side-menu.js"></script>
   <script src="nav-custom.js"></script>
   <script src="voice-player.js"></script>
+  <script src="gratitude.js"></script>
 </body>
 </html>
