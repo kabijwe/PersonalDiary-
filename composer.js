@@ -33,7 +33,7 @@
       const b = document.createElement("button");
       b.type = "button";
       b.className = "cmp-mood" + (opt.value === moodSelect.value ? " is-on" : "");
-      b.innerHTML = `<i aria-hidden="true">${MOOD_EMOJI[opt.value] || "•"}</i><span>${opt.textContent}</span>`;
+      b.textContent = opt.textContent;
       b.setAttribute("role", "radio");
       b.setAttribute("aria-checked", opt.value === moodSelect.value ? "true" : "false");
       b.addEventListener("click", () => {
