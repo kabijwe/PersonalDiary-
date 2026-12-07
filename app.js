@@ -132,11 +132,12 @@ const stripEnd=v=>v==null?"":String(v).replace(/^\s*समाप्ति\s*[:·
   // Simple context: only date, tithi, nakshatra, weather and place (full data stays saved in the entry).
   function simpleContextParts(ctx){if(!ctx)return [];const ok=v=>v!=null&&v!==""&&v!=="—"&&!/लोड|उपलब्ध छैन|गणना|अनुमति|पर्खँदै/.test(String(v));const p=[];
     const date=ok(ctx.bsDate)?ctx.bsDate:(ok(ctx.adDate)?ctx.adDate:"");if(date)p.push({k:"date",t:date});
-    if(ok(ctx.tithi))p.push({k:"tithi",t:"तिथि "+ctx.tithi+(ok(ctx.paksha)?" · "+ctx.paksha:"")});
-    if(ok(ctx.nakshatra))p.push({k:"nakshatra",t:"नक्षत्र "+ctx.nakshatra});
+    // "मंसिर कृष्ण पक्ष चतुर्दशी" — month from the BS date, then paksha and tithi, read as one phrase
+    if(ok(ctx.tithi)){const mon=ok(ctx.bsDate)?(String(ctx.bsDate).trim().split(/\s+/)[1]||""):"";const pk=ok(ctx.paksha)?String(ctx.paksha).replace(/\s*पक्ष$/,"")+" पक्ष":"";p.push({k:"tithi",t:[mon,pk,ctx.tithi].filter(Boolean).join(" ")})}
+    if(ok(ctx.nakshatra))p.push({k:"nakshatra",t:ctx.nakshatra+" नक्षत्र"});
     const temp=ok(ctx.weatherTemp)&&!/--/.test(ctx.weatherTemp)?ctx.weatherTemp:"",cond=ok(ctx.weatherCondition)&&!/स्थान|सेवा/.test(ctx.weatherCondition)?ctx.weatherCondition:"";if(temp||cond)p.push({k:"weather",t:[temp,cond].filter(Boolean).join(" ")});
     if(ok(ctx.place))p.push({k:"place",t:ctx.place});return p}
-  function contextStampHTML(ctx){const p=simpleContextParts(ctx);return p.length?'<div class="context-simple">'+p.map(x=>'<span class="ctx-'+x.k+'">'+esc(x.t)+'</span>').join("")+'</div>':""}
+  function contextStampHTML(ctx){const p=simpleContextParts(ctx);return p.length?'<div class="context-simple">'+p.map(x=>'<span class="ctx-'+x.k+'">'+esc(x.t)+'</span>').join('<i class="ctx-sep" aria-hidden="true"> · </i>')+'</div>':""}
   function formatContextLine(ctx){return simpleContextParts(ctx).map(x=>x.t).join(" · ")}
   function contextDetailsHTML(){return ""}
   // Opening paragraph for a new post: season, time of day, panchang, place, weather and a short reading of the day.
