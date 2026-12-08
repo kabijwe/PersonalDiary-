@@ -338,6 +338,19 @@ CREATE TABLE IF NOT EXISTS track_points (
   weather  TEXT NOT NULL DEFAULT ''
 );
 CREATE INDEX IF NOT EXISTS track_points_t ON track_points(t);
+CREATE SEQUENCE IF NOT EXISTS diary_rev;
+CREATE TABLE IF NOT EXISTS diary_items (
+  user_id  INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  kind     TEXT NOT NULL,
+  item_id  TEXT NOT NULL,
+  data     TEXT NOT NULL DEFAULT '',
+  updated  BIGINT NOT NULL DEFAULT 0,
+  deleted  BOOLEAN NOT NULL DEFAULT false,
+  rev      BIGINT NOT NULL DEFAULT nextval('diary_rev'),
+  device   TEXT NOT NULL DEFAULT '',
+  PRIMARY KEY (user_id, kind, item_id)
+);
+CREATE INDEX IF NOT EXISTS diary_items_rev ON diary_items(user_id, rev);
 CREATE TABLE IF NOT EXISTS backups (
   user_id    INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
   data       TEXT NOT NULL,
@@ -860,6 +873,38 @@ def api_backup_put(raw, user, qs, headers):
          (SELECT id FROM backup_versions WHERE user_id=$1 ORDER BY created_at DESC LIMIT 7)""", user["id"])
     return {"ok": True, "size": len(raw)}
 
+SYNC_KINDS = {"entries", "events", "memories", "templates", "reminders", "expenses", "locationHistory", "habits", "tasks", "trips"}
+SYNC_LIMIT = 40 * 1024 * 1024
+def api_sync(raw, user, qs, headers):
+    """केन्द्रीय डाटाबेससँग दुईतर्फी sync: फोन/PC का पाना यहीँ (PostgreSQL diary_items) बस्छन्।
+    पठाइएका item मध्ये नयाँ (updated ठूलो) मात्र राखिन्छ; त्यसपछि यो डिभाइसले नदेखेका (rev > since) फर्काइन्छ।"""
+    try: body = json.loads(raw or b"{}")
+    except ValueError: raise ApiError(400, "sync डाटा मिलेन।")
+    since = int(body.get("since") or 0); device = str(body.get("device") or "")[:40]
+    taken = 0
+    for it in (body.get("items") or [])[:5000]:
+        kind, iid = str(it.get("kind") or ""), str(it.get("id") or "")[:120]
+        if kind not in SYNC_KINDS or not iid: continue
+        data = "" if it.get("deleted") else json.dumps(it.get("data"), ensure_ascii=False)
+        upd = int(it.get("updated") or 0)
+        r = q1("""INSERT INTO diary_items(user_id,kind,item_id,data,updated,deleted,device) VALUES($1,$2,$3,$4,$5,$6,$7)
+                  ON CONFLICT (user_id,kind,item_id) DO UPDATE SET data=EXCLUDED.data, updated=EXCLUDED.updated,
+                  deleted=EXCLUDED.deleted, device=EXCLUDED.device, rev=nextval('diary_rev')
+                  WHERE diary_items.updated < EXCLUDED.updated RETURNING rev""",
+               user["id"], kind, iid, data, upd, bool(it.get("deleted")), device)
+        if r: taken += 1
+    rows = q("SELECT kind,item_id,data,updated,deleted,rev,device FROM diary_items WHERE user_id=$1 AND rev>$2 ORDER BY rev LIMIT 3000", user["id"], since)
+    out = [{"kind": r["kind"], "id": r["item_id"], "updated": int(r["updated"]), "deleted": r["deleted"] in (True, "t", "true"),
+            "data": None if r["deleted"] in (True, "t", "true") or not r["data"] else json.loads(r["data"]), "device": r["device"]} for r in rows]
+    top = q1("SELECT coalesce(max(rev),0) AS m FROM diary_items WHERE user_id=$1", user["id"])
+    cursor = int(rows[-1]["rev"]) if len(rows) == 3000 else int(top["m"])
+    return {"items": out, "cursor": cursor, "taken": taken, "more": len(rows) == 3000}
+
+def api_sync_info(body, user):
+    rows = q("SELECT kind, count(*) FILTER (WHERE NOT deleted) AS n, max(updated) AS last FROM diary_items WHERE user_id=$1 GROUP BY kind", user["id"])
+    return {"kinds": {r["kind"]: int(r["n"]) for r in rows}, "last": max([int(r["last"] or 0) for r in rows] or [0]),
+            "db": f"{CFG['db_host']}:{CFG['db_port']}/{CFG['db_name']}"}
+
 def api_backup_versions(body, user):
     rows = q("SELECT id, size, entries, created_at FROM backup_versions WHERE user_id=$1 ORDER BY created_at DESC", user["id"])
     return {"versions": [{"id": r["id"], "size": r["size"], "entries": r["entries"], "created": r["created_at"]} for r in rows]}
@@ -943,6 +988,7 @@ ROUTES = {
     ("POST", "/api/posts/comment"): (api_comment_add, True),
     ("POST", "/api/posts/comment/delete"): (api_comment_delete, True),
     ("GET", "/api/backup/info"): (api_backup_info, True),
+    ("GET", "/api/sync/info"): (api_sync_info, True),
     ("GET", "/api/backup"): (api_backup_get, True),
     ("GET", "/api/messages"): (api_messages, True),
     ("POST", "/api/messages"): (api_message_send, True),
@@ -954,6 +1000,7 @@ ROUTES = {
 RAW_ROUTES = {
     ("POST", "/api/posts/media"): (api_media_upload, MEDIA_LIMIT),
     ("POST", "/api/backup"): (api_backup_put, BACKUP_LIMIT),
+    ("POST", "/api/sync"): (api_sync, SYNC_LIMIT),
 }
 
 
