@@ -966,6 +966,9 @@ class Handler(SimpleHTTPRequestHandler):
     def end_headers(self):
         if self.path.startswith("/api/"):
             self.send_header("Cache-Control", "no-store")
+        else:
+            # always ask the server (cheap 304 if unchanged) so a git pull shows up without clearing the browser
+            self.send_header("Cache-Control", "no-cache")
         super().end_headers()
 
     def _json(self, status, data):
