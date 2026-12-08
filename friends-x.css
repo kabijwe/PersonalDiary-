@@ -39,3 +39,6 @@ body:not(.dark) #page-friends{--fx-bg:#fff;--fx-bg2:#f4f4f2;--fx-line:#e4e4e0;--
 #page-friends .fr-demo{background:var(--fx-bg2);border:1px dashed var(--fx-line);border-radius:14px;padding:12px;color:var(--fx-mute)}
 #page-friends .fr-code-box{border-color:var(--fx-acc)!important;background:var(--fx-bg2)}
 #page-friends .small-btn,#page-friends .btn.secondary{color:var(--fx-ink)}
+
+.fr-excerpt{margin:4px 0 8px;line-height:1.6}
+.fr-more-btn{background:none;border:0;padding:0;color:var(--theme-accent,#C40014);font:inherit;font-size:13px;cursor:pointer}

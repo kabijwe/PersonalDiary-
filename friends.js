@@ -327,7 +327,6 @@
     after && after(); if (after !== loadFriends) loadFriends(); loadFeed();
   }
 
-  const VIS_LABEL = { public: "सार्वजनिक", friends: "साथीहरू", selected: "छानिएका साथी" };
   function mediaHTML(list) {
     if (!list?.length) return "";
     const src = m => `/api/media/${m.id}?t=${encodeURIComponent(token)}`;
@@ -335,18 +334,32 @@
     return (imgs.length ? `<div class="fr-media n${Math.min(imgs.length, 4)}">${imgs.slice(0, 4).map((m, i) => `<img loading="lazy" src="${src(m)}" alt="" data-fr-full="${src(m)}">${i === 3 && imgs.length > 4 ? `<span class="fr-more">+${np(imgs.length - 4)}</span>` : ""}`).join("")}</div>` : "") +
       other.map(m => m.kind === "video" ? `<video class="fr-video" controls preload="metadata" playsinline src="${src(m)}"></video>` : `<audio class="fr-audio" controls preload="none" src="${src(m)}"></audio>`).join("");
   }
+  const EXCERPT_LEN = 120, feedBodies = new Map();
+  function wordCount(t) { const x = String(t || "").trim(); return x ? x.split(/\s+/).length : 0; }
   async function loadFeed() {
     const box = $("#frFeed"); if (!box) return;
     try {
       const r = await api("GET", "/api/feed");
-      box.innerHTML = r.posts.length ? r.posts.map(p => `<article class="fr-post" data-post="${p.id}">
-          <header><div class="fr-avatar sm">${esc(p.author.charAt(0))}</div><div><b>${esc(p.author)}${p.mine ? " <span class=\"fr-tag\">· म</span>" : ""}</b><small>${esc(p.date || "")}${p.place ? " · " + esc(p.place) : ""} · ${VIS_LABEL[p.visibility] || ""}</small></div><span class="fr-mood">${esc(p.mood || "")}</span></header>
-          ${p.title ? `<h4>${esc(p.title)}</h4>` : ""}${p.content ? `<p>${esc(p.content).replace(/\n/g, "<br>")}</p>` : ""}
+      feedBodies.clear();
+      box.innerHTML = r.posts.length ? r.posts.map(p => {
+        const body = p.content || "", long = body.length > EXCERPT_LEN, wc = wordCount(body);
+        feedBodies.set(String(p.id), body);
+        return `<article class="fr-post" data-post="${p.id}">
+          <header><div class="fr-avatar sm">${esc(p.author.charAt(0))}</div><div><b>${esc(p.author)}${p.mine ? " <span class=\"fr-tag\">· म</span>" : ""}</b><small>${esc(p.date || "")}${p.place ? " · " + esc(p.place) : ""} · ${np(wc)} शब्द</small></div><span class="fr-mood">${esc(p.mood || "")}</span></header>
+          ${p.title ? `<h4>${esc(p.title)}</h4>` : ""}
+          ${body ? `<p class="fr-excerpt">${esc(long ? body.slice(0, EXCERPT_LEN) + "…" : body).replace(/\n/g, "<br>")}</p>${long ? `<button type="button" class="fr-more-btn" data-more="${p.id}">पूरा पढ्नुहोस्</button>` : ""}` : ""}
           ${mediaHTML(p.media)}
           <div class="fr-react"><button type="button" class="fr-like${p.liked ? " on" : ""}" data-like="${p.id}">${p.liked ? "♥" : "♡"} मन पर्‍यो <b>${p.likes ? np(p.likes) : ""}</b></button>
             <button type="button" class="fr-cbtn" data-cmt="${p.id}">कमेन्ट <b>${p.comments ? np(p.comments) : ""}</b></button></div>
-          <div class="fr-comments" id="frc${p.id}" hidden></div></article>`).join("")
-        : `<p class="muted small">साथीहरूले “साथीहरू”, “छानिएका साथी” वा “सार्वजनिक” गरी लेखेका पानाहरू यहाँ देखिन्छन्।</p>`;
+          <div class="fr-comments" id="frc${p.id}" hidden></div></article>`;
+      }).join("")
+        : `<p class="muted small">साथीहरूले “साथी-मात्र” गरी साझा गरेका पानाहरू यहाँ देखिन्छन्। लक गरिएका पाना कहिल्यै देखिँदैनन्।</p>`;
+      box.querySelectorAll("[data-more]").forEach(b => b.onclick = () => {
+        const ex = b.previousElementSibling, full = feedBodies.get(b.dataset.more) || "";
+        const open = b.dataset.open === "1";
+        ex.innerHTML = esc(open ? full.slice(0, EXCERPT_LEN) + "…" : full).replace(/\n/g, "<br>");
+        b.dataset.open = open ? "0" : "1"; b.textContent = open ? "पूरा पढ्नुहोस्" : "कम देखाउनुहोस्";
+      });
       box.querySelectorAll("[data-like]").forEach(b => b.onclick = async () => {
         try { const x = await api("POST", "/api/posts/like", { post_id: +b.dataset.like }); b.classList.toggle("on", x.liked); b.innerHTML = `${x.liked ? "♥" : "♡"} मन पर्‍यो <b>${x.likes ? np(x.likes) : ""}</b>`; } catch (e) { toast(e.message); }
       });
@@ -435,7 +448,7 @@
   function postPayload(entry) {
     const place = entry.context?.place || entry.context?.address?.short || "";
     return {
-      local_id: entry.id, title: entry.title || "", content: entry.content || "", mood: entry.mood || "", visibility: entry.visibility,
+      local_id: entry.id, title: entry.title || "", content: entry.content || "", mood: entry.mood || "", visibility: (entry.visibility === "friends" && !entry.locked) ? "friends" : "private",
       date: entry.date || "", place: typeof place === "string" ? place : "",
       audience: (entry.sharedWith || []).map(f => f.id).filter(Boolean),
       media_keys: (entry.media || []).map(mediaKey).filter(Boolean).slice(0, 12)
@@ -486,7 +499,7 @@
     if (!token) return;
     let entries = [];
     try { entries = (JSON.parse(localStorage.getItem("kabijwe.v1") || localStorage.getItem(findStateKey()) || "{}").entries) || []; } catch {}
-    const shared = entries.filter(e => ["friends", "public", "selected"].includes(e.visibility));
+    const shared = entries.filter(e => e.visibility === "friends" && !e.locked);
     for (const e of shared) await syncEntry(e, true);
     if (!quiet) toast(shared.length ? `${np(shared.length)} साझा पाना सिंक भयो।` : "साझा गर्न मिल्ने पाना छैन।");
   }

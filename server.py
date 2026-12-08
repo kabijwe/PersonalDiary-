@@ -452,7 +452,7 @@ def ensure_demo():
         u = q1("INSERT INTO users(email,name,friend_code,pass_hash,pass_salt,bio,birthday) VALUES($1,$2,$3,$4,$5,$6,$7) RETURNING *",
                DEMO_EMAIL, "डेमो साथी", DEMO_CODE, h, salt, "म परीक्षणका लागि बनाइएको साथी हुँ। अनुरोध पठाउनुहोस्, म तुरुन्तै स्वीकार्छु र च्याटमा जवाफ दिन्छु।", "01-01")
     if not q1("SELECT 1 AS x FROM shared_posts WHERE user_id=$1", u["id"]):
-        q("""INSERT INTO shared_posts(user_id,local_id,title,content,mood,visibility,entry_date,place) VALUES($1,'demo-1',$2,$3,'खुसी','public',$4,'डडेल्धुरा')""",
+        q("""INSERT INTO shared_posts(user_id,local_id,title,content,mood,visibility,entry_date,place) VALUES($1,'demo-1',$2,$3,'खुसी','friends',$4,'डडेल्धुरा')""",
           u["id"], "डेमो पाना: डडेल्धुराको बिहान", "आज बिहान कुहिरो लागेको थियो, घाम झुल्किँदा पूरै डाँडा सुनौलो भयो। यो डेमो साथीको नमुना पाना हो।", time.strftime("%Y-%m-%d"))
     return u
 def is_demo(u): return bool(u) and u.get("email") == DEMO_EMAIL
@@ -734,7 +734,7 @@ def api_post_sync(body, user):
     local_id = str(body.get("local_id") or "")[:80]
     vis = body.get("visibility")
     if not local_id: raise ApiError(400, "local_id चाहिन्छ।")
-    if vis not in ("friends", "public", "selected"):
+    if vis != "friends":
         old = q1("SELECT id FROM shared_posts WHERE user_id=$1 AND local_id=$2", user["id"], local_id)
         if old:
             drop_media_files(q("SELECT path FROM post_media WHERE post_id=$1", old["id"]))
@@ -952,10 +952,9 @@ def api_feed(body, user):
                   EXISTS (SELECT 1 FROM reactions r WHERE r.post_id=p.id AND r.user_id=$1) AS liked,
                   (SELECT count(*)::int FROM comments c WHERE c.post_id=p.id) AS ncomments
                 FROM shared_posts p JOIN users u ON u.id=p.user_id
-                WHERE p.user_id = $1 OR p.visibility='public' OR (EXISTS (
+                WHERE p.user_id = $1 OR (p.visibility='friends' AND EXISTS (
                   SELECT 1 FROM friendships f WHERE f.status='accepted' AND
-                  ((f.requester=$1 AND f.addressee=p.user_id) OR (f.addressee=$1 AND f.requester=p.user_id)))
-                  AND (p.visibility='friends' OR EXISTS (SELECT 1 FROM post_audience a WHERE a.post_id=p.id AND a.user_id=$1)))
+                  ((f.requester=$1 AND f.addressee=p.user_id) OR (f.addressee=$1 AND f.requester=p.user_id))))
                 ORDER BY p.updated_at DESC LIMIT 60""", user["id"])
     out = []
     for r in rows:
@@ -1147,7 +1146,7 @@ class Handler(SimpleHTTPRequestHandler):
         u = q1("SELECT * FROM users WHERE friend_code=$1", norm_code(code) or "")
         if not u:
             return self._json(404, {"error": "प्रोफाइल भेटिएन।"})
-        posts = q("SELECT * FROM shared_posts WHERE user_id=$1 AND visibility='public' ORDER BY updated_at DESC LIMIT 50", u["id"])
+        posts = []  # साथी-मात्र नीति: सार्वजनिक प्रोफाइलमा पाना देखाइँदैन
         items = "".join(f"<article><small>{H.escape(p['entry_date'])}{(' · ' + H.escape(p['place'])) if p['place'] else ''}</small>"
                         f"{('<h2>' + H.escape(p['title']) + '</h2>') if p['title'] else ''}<p>{H.escape(p['content']).replace(chr(10), '<br>')}</p></article>" for p in posts)
         page = f"""<!doctype html><html lang="ne"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
