@@ -522,6 +522,11 @@
     box.querySelectorAll(".fr-tabs button:not(.on)").forEach(b => { b.style.setProperty("background", "transparent", "important"); b.style.setProperty("color", ink, "important"); });
     const acc = bs.getPropertyValue("--theme-accent").trim() || (dark ? "#ff3024" : "#C40014");
     box.querySelectorAll(".fr-tabs button.on").forEach(b => { b.style.setProperty("background", acc, "important"); b.style.setProperty("border-color", acc, "important"); b.style.setProperty("color", "#fff", "important"); });
+    if (!paintCards.sent && box.classList.contains("active")) {
+      const c = box.querySelector(".fr-card");
+      if (c) { paintCards.sent = 1; const cs = getComputedStyle(c);
+        fetch("/api/log", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ msg: `ui-check v40 dark=${dark} card=${cs.backgroundColor} text=${cs.color} paper=${paper} url=${location.host} ua=${navigator.userAgent.slice(0, 120)}` }) }).catch(() => {}); }
+    }
     box.querySelectorAll(".fr-warn pre").forEach(p => { p.style.setProperty("background", dark ? "#151515" : "rgba(0,0,0,.06)", "important"); p.style.setProperty("color", ink, "important"); });
   }
   let paintQ = 0;
