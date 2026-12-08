@@ -4644,9 +4644,9 @@ body:not(.dark) .context-simple span{background:#f3f3f3;border-color:#e2e2e2;col
 
 /* ───── साथीहरू ───── */
 .friends-root{display:grid;gap:14px;max-width:720px}
-.fr-card{background:var(--card,#fff);border:1px solid var(--line,rgba(0,0,0,.1));border-radius:18px;padding:16px;display:grid;gap:10px}
+.fr-card{background:var(--paper,#fff);color:var(--ink);border:1px solid var(--line,rgba(0,0,0,.1));border-radius:18px;padding:16px;display:grid;gap:10px}
 .fr-card h3{margin:0;font-size:1.05rem}
-.fr-warn pre{background:rgba(0,0,0,.06);padding:10px 12px;border-radius:10px;overflow:auto;font-size:.85rem;margin:0}
+.fr-warn pre{background:var(--soft,rgba(0,0,0,.06));color:var(--ink);white-space:pre-wrap;padding:10px 12px;border-radius:10px;overflow:auto;font-size:.85rem;margin:0}
 .fr-tabs{display:flex;gap:6px;flex-wrap:wrap}
 .fr-tabs button{border:1px solid var(--line,rgba(0,0,0,.15));background:transparent;color:inherit;border-radius:999px;padding:7px 12px;font:inherit;font-size:.9rem;cursor:pointer}
 .fr-tabs button.on{background:var(--accent,#c62828);border-color:var(--accent,#c62828);color:#fff}
