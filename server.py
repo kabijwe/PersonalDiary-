@@ -866,6 +866,8 @@ def api_backup_versions(body, user):
 
 LOG_PATH = os.path.join(HERE, "logs", "client-errors.log")
 def api_log(body, user):
+    if str(body.get("msg", "")).startswith("ui-check"):
+        print("रङ जाँच:", str(body.get("msg", ""))[9:400], flush=True)
     os.makedirs(os.path.dirname(LOG_PATH), exist_ok=True)
     try:
         if os.path.exists(LOG_PATH) and os.path.getsize(LOG_PATH) > 2_000_000:
@@ -1133,6 +1135,7 @@ article small{{color:#999}}h2{{margin:6px 0;font-size:1.1rem}}p{{line-height:1.7
             except OSError: return m.group(0)
         page = re.sub(r'(href|src)="([\w\-./]+\.(?:css|js))"', ver, page)
         raw = page.encode()
+        print(f"{time.strftime('%H:%M:%S')} एप पठाइयो → {self.client_address[0]} (styles.css संस्करण {int(os.path.getmtime(os.path.join(HERE, 'styles.css')))})", flush=True)
         self.send_response(200); self.send_header("Content-Type", "text/html; charset=utf-8"); self.send_header("Content-Length", str(len(raw)))
         self.end_headers(); self.wfile.write(raw)
 
