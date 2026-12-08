@@ -960,11 +960,12 @@ class Handler(SimpleHTTPRequestHandler):
         super().__init__(*a, directory=HERE, **kw)
 
     def log_message(self, fmt, *args):
-        if self.path.startswith("/api/"):
+        # a broken request (e.g. https:// typed for the http port) has no path yet: just skip it
+        if getattr(self, "path", "").startswith("/api/"):
             sys.stderr.write("%s %s\n" % (self.log_date_time_string(), fmt % args))
 
     def end_headers(self):
-        if self.path.startswith("/api/"):
+        if getattr(self, "path", "").startswith("/api/"):
             self.send_header("Cache-Control", "no-store")
         else:
             # always ask the server (cheap 304 if unchanged) so a git pull shows up without clearing the browser
