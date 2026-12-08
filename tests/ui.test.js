@@ -59,7 +59,7 @@ const go = (page, n) => page.evaluate(n => document.querySelector(`.nav-item[dat
 
   // sky
   await go(page, "sky"); await page.waitForTimeout(600);
-  ok("solar system drawn (8 planets)", await page.locator("#skySvg .sky-pl").count() === 8);
+  ok("solar system drawn (9 planets incl. Pluto)", await page.locator("#skySvg .sky-pl").count() === 9);
   await page.click('[data-skytab="chakra"]'); await page.waitForTimeout(300);
   ok("chakra drawn with lagna and 9 grahas", await page.locator("#skySvg .sky-gl").count() === 9 && await page.locator(".sky-lagna").count() === 1);
   ok("graha table has 10 rows (lagna + 9)", await page.locator("#skyTable tbody tr").count() === 10);
