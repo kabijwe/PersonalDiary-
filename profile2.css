@@ -386,3 +386,4 @@ body:has(#page-settings.active) main{padding-top:8px!important}
 .sv-row span{flex:1;min-width:0;display:grid}
 .sv-row b{font-size:.9rem;word-break:break-all;font-family:ui-monospace,monospace}
 .sv-row small{font-size:.74rem;opacity:.7}
+.fr-card{background:var(--paper,#fff);color:var(--ink)}.fr-warn pre{background:var(--soft);color:var(--ink)}

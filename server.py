@@ -1119,7 +1119,21 @@ article small{{color:#999}}h2{{margin:6px 0;font-size:1.1rem}}p{{line-height:1.7
             except (PgError, ConnectionError, OSError): return self._json(503, {"error": "डाटाबेस उपलब्ध छैन।"})
         if urlparse(self.path).path.lower().startswith(self.BLOCKED):
             return self._json(404, {"error": "भेटिएन।"})
+        if urlparse(self.path).path in ("/", "/index.html"):
+            return self._index()
         return super().do_GET()
+
+    def _index(self):
+        # every css/js link gets ?v=<file time>, so after a git pull the browser must fetch the new file
+        with open(os.path.join(HERE, "index.html"), encoding="utf-8") as f: page = f.read()
+        def ver(m):
+            fp = os.path.join(HERE, m.group(2))
+            try: return f'{m.group(1)}="{m.group(2)}?v={int(os.path.getmtime(fp))}"'
+            except OSError: return m.group(0)
+        page = re.sub(r'(href|src)="([\w\-./]+\.(?:css|js))"', ver, page)
+        raw = page.encode()
+        self.send_response(200); self.send_header("Content-Type", "text/html; charset=utf-8"); self.send_header("Content-Length", str(len(raw)))
+        self.end_headers(); self.wfile.write(raw)
 
     def do_HEAD(self):
         if urlparse(self.path).path.lower().startswith(self.BLOCKED + ("/api/",)):
