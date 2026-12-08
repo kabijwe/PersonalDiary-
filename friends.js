@@ -80,7 +80,7 @@
   }
 
   function renderNoServer(dbDown) {
-    root().innerHTML = `<div class="fr-card fr-warn">
+    root().innerHTML = `<div class="fx-card fr-warn">
       <h3>${dbDown ? "PostgreSQL चलेको छैन" : "सर्भर चलेको छैन"}</h3>
       <p>साथी खोज्न, थप्न र इमेलबाट पासवर्ड रिसेट गर्न एप <b>server.py</b> बाट खोल्नुपर्छ।</p>
       <pre>${dbDown ? "pg_ctl -D $PREFIX/var/lib/postgresql start" : "cd ~/kabijwe\npython server.py"}</pre>
@@ -117,15 +117,15 @@
       <button class="btn primary" type="submit">पासवर्ड बदल्नुहोस्</button>
       <button class="btn secondary" type="button" id="frResend">कोड फेरि पठाउनुहोस्</button>`;
     root().innerHTML = `
-      <div class="fr-card fr-search-card">
+      <div class="fx-card fr-search-card">
         <h3>साथी खोज्नुहोस्</h3>
         <div class="fr-searchbox"><span aria-hidden="true">⌕</span><input type="search" id="frSearch" placeholder="नाम वा साथी कोड (KBJ-…)" autocomplete="off"></div>
         <div id="frResults" class="fr-list"></div>
       </div>
-      <div class="fr-card fr-connect" id="frConnect">
+      <div class="fx-card fr-connect" id="frConnect">
         <div class="fr-connect-head"><h3>अनलाइन खाता जोड्नुहोस्</h3>
           <details class="fr-why"><summary>किन चाहिन्छ?</summary><p>खोज्न खाता चाहिँदैन। तर साथी थप्न, अनुरोध स्वीकार्न, सन्देश पठाउन र पाना साझा गर्न सर्भरले तपाईं को हो भनेर चिन्नुपर्छ, त्यसैले एक पटक खाता जोड्नुपर्छ। डायरी पहिलेजस्तै यही फोनमा निजी रहन्छ; “साथीहरू”, “छानिएका साथी” वा “सार्वजनिक” छानेका पाना मात्र सर्भरमा जान्छन्।${localUser() ? ` एक पटक जोडेपछि ६० दिनसम्म फेरि माग्दैन, र डायरीमा इमेल राखेको छ भने डायरी खोल्दा आफैँ जोडिन्छ।` : ""}</p></details></div>
-        <div class="fr-tabs">${tabs.map(([k, l]) => `<button type="button" data-frtab="${k}" class="${k === authTab ? "on" : ""}">${l}</button>`).join("")}</div>
+        <div class="fx-tabs">${tabs.map(([k, l]) => `<button type="button" data-frtab="${k}" class="${k === authTab ? "on" : ""}">${l}</button>`).join("")}</div>
         <form id="frAuthForm" class="fr-form" novalidate>${form}<p class="fr-msg" id="frMsg" role="status"></p></form>
       </div>`;
     root().querySelectorAll("[data-frtab]").forEach(b => b.onclick = () => { authTab = b.dataset.frtab; resetEmail = ""; const v = $("#frSearch").value; renderAuth(); $("#frSearch").value = v; });
@@ -168,7 +168,7 @@
   function renderHome() {
     const link = `${location.origin}${location.pathname}?add=${encodeURIComponent(me.code)}`;
     root().innerHTML = `
-      <div class="fr-card fr-me${safeImg(me.cover) ? " has-cover" : ""}"${safeImg(me.cover) ? ` style="--fr-cover:url('${safeImg(me.cover)}')"` : ""}>
+      <div class="fx-card fr-me${safeImg(me.cover) ? " has-cover" : ""}"${safeImg(me.cover) ? ` style="--fr-cover:url('${safeImg(me.cover)}')"` : ""}>
         ${avatar(me, "")}
         <div class="fr-me-main"><b>${esc(me.name)}</b><small>${esc(me.email || "")}</small></div>
         <button class="small-btn" type="button" id="frLogout">लगआउट</button>
@@ -182,17 +182,17 @@
           <a class="fr-public" href="/u/${encodeURIComponent(me.code)}" target="_blank" rel="noopener">मेरो सार्वजनिक प्रोफाइल हेर्नुहोस् ↗</a>
         </div>
       </div>
-      <div class="fr-card fr-bdays" id="frBdays" hidden></div>
-      <div class="fr-card fr-search-card">
+      <div class="fx-card fr-bdays" id="frBdays" hidden></div>
+      <div class="fx-card fr-search-card">
         <h3>साथी खोज्नुहोस्</h3>
         <div class="fr-searchbox"><span aria-hidden="true">⌕</span><input type="search" id="frSearch" placeholder="नाम, फोन, इमेल वा साथी कोड" autocomplete="off"></div>
         <div id="frResults" class="fr-list"></div>
         <div class="fr-demo" id="frDemo"><span><b>परीक्षण गर्न:</b> डेमो साथी (KBJ-DEMOSA) अनुरोध तुरुन्तै स्वीकार्छ र च्याटमा जवाफ दिन्छ।</span><button type="button" class="btn secondary sm" id="frDemoAdd">डेमो साथी थप्नुहोस्</button></div>
       </div>
-      <div class="fr-card" id="frIncomingCard" hidden><h3>साथी अनुरोधहरू</h3><div id="frIncoming" class="fr-list"></div></div>
-      <div class="fr-card"><h3>मेरा साथीहरू <span class="fr-count" id="frCount"></span></h3><div id="frFriends" class="fr-list"></div>
+      <div class="fx-card" id="frIncomingCard" hidden><h3>साथी अनुरोधहरू</h3><div id="frIncoming" class="fr-list"></div></div>
+      <div class="fx-card"><h3>मेरा साथीहरू <span class="fr-count" id="frCount"></span></h3><div id="frFriends" class="fr-list"></div>
         <div id="frOutgoingWrap" hidden><p class="eyebrow fr-sub">पठाइएका अनुरोध</p><div id="frOutgoing" class="fr-list"></div></div></div>
-      <div class="fr-card"><div class="fr-feed-head"><h3>साथीहरूका पानाहरू</h3><button class="small-btn" type="button" id="frSync">⟳ सिंक</button></div>
+      <div class="fx-card"><div class="fr-feed-head"><h3>साथीहरूका पानाहरू</h3><button class="small-btn" type="button" id="frSync">⟳ सिंक</button></div>
         <div id="frFeed" class="fr-feed"><p class="muted small">लोड हुँदैछ…</p></div></div>`;
     $("#frLogout").onclick = async () => { try { await api("POST", "/api/logout"); } catch {} setSession("", null); authTab = "login"; render(); };
     $("#frCopy").onclick = () => copy(me.code, "साथी कोड कपी भयो।");
@@ -508,6 +508,12 @@
   }
 
   /* कार्डको रङ: कुनै पुरानो cache वा अरू CSS ले जे भने पनि, थिमअनुसार (dark = कालो, light = सेतो) सिधै लगाउने */
+  function sendCheck(box, dark, paper, fixed) {
+    if (sendCheck.sent || !box.classList.contains("active")) return;
+    const c = box.querySelector(".fx-card"); if (!c) return;
+    sendCheck.sent = 1; const cs = getComputedStyle(c);
+    fetch("/api/log", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ msg: `ui-check v43 dark=${dark} card=${cs.backgroundColor} text=${cs.color} ${fixed ? "(JS ले मिलायो)" : "(CSS ठिक)"} url=${location.host} ua=${navigator.userAgent.slice(0, 120)}` }) }).catch(() => {});
+  }
   function paintCards() {
     const box = document.getElementById("page-friends"); if (!box) return;
     const dark = document.body.classList.contains("dark");
@@ -517,16 +523,17 @@
     if (dark && lum(paper) > 0.5) paper = "#000000"; if (!dark && lum(paper) < 0.5) paper = "#ffffff";
     if (dark && lum(ink) < 0.5) ink = "#ffffff"; if (!dark && lum(ink) > 0.5) ink = "#000000";
     const line = dark ? "#2e2e2e" : "rgba(0,0,0,.12)";
-    box.querySelectorAll(".fr-card").forEach(c => { c.style.setProperty("background", paper, "important"); c.style.setProperty("color", ink, "important"); c.style.setProperty("border-color", line, "important"); });
-    box.querySelectorAll(".fr-card h3, .fr-card h4").forEach(h => h.style.setProperty("color", ink, "important"));
-    box.querySelectorAll(".fr-tabs button:not(.on)").forEach(b => { b.style.setProperty("background", "transparent", "important"); b.style.setProperty("color", ink, "important"); });
+    // नयाँ friends-x.css ठिकसँग लागेको छ भने केही नगर्ने; रङ उल्टो देखिए मात्र सिधै लगाउने
+    const first = box.querySelector(".fx-card");
+    const rgbLum = v => { const m = (v || "").match(/\d+(\.\d+)?/g); return m ? (m[0] * 0.3 + m[1] * 0.59 + m[2] * 0.11) / 255 : 0.5; };
+    const wrong = first && (dark ? rgbLum(getComputedStyle(first).backgroundColor) > 0.5 : rgbLum(getComputedStyle(first).backgroundColor) < 0.5);
+    if (!wrong) { sendCheck(box, dark, paper); return; }
+    box.querySelectorAll(".fx-card").forEach(c => { c.style.setProperty("background", paper, "important"); c.style.setProperty("color", ink, "important"); c.style.setProperty("border-color", line, "important"); });
+    box.querySelectorAll(".fx-card h3, .fx-card h4").forEach(h => h.style.setProperty("color", ink, "important"));
+    box.querySelectorAll(".fx-tabs button:not(.on)").forEach(b => { b.style.setProperty("background", "transparent", "important"); b.style.setProperty("color", ink, "important"); });
     const acc = bs.getPropertyValue("--theme-accent").trim() || (dark ? "#ff3024" : "#C40014");
-    box.querySelectorAll(".fr-tabs button.on").forEach(b => { b.style.setProperty("background", acc, "important"); b.style.setProperty("border-color", acc, "important"); b.style.setProperty("color", "#fff", "important"); });
-    if (!paintCards.sent && box.classList.contains("active")) {
-      const c = box.querySelector(".fr-card");
-      if (c) { paintCards.sent = 1; const cs = getComputedStyle(c);
-        fetch("/api/log", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ msg: `ui-check v40 dark=${dark} card=${cs.backgroundColor} text=${cs.color} paper=${paper} url=${location.host} ua=${navigator.userAgent.slice(0, 120)}` }) }).catch(() => {}); }
-    }
+    box.querySelectorAll(".fx-tabs button.on").forEach(b => { b.style.setProperty("background", acc, "important"); b.style.setProperty("border-color", acc, "important"); b.style.setProperty("color", "#fff", "important"); });
+    sendCheck(box, dark, paper, true);
     box.querySelectorAll(".fr-warn pre").forEach(p => { p.style.setProperty("background", dark ? "#151515" : "rgba(0,0,0,.06)", "important"); p.style.setProperty("color", ink, "important"); });
   }
   let paintQ = 0;

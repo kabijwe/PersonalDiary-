@@ -1,0 +1,41 @@
+/* Mero Diary · साथीहरू पाना (नयाँ डिजाइन) — कालो-रातो हस्ताक्षर, light थिममा सेतो।
+   नयाँ class (fx-*) ले पुराना .fr-card नियम कतैबाट पनि लाग्दैनन्। */
+#page-friends{--fx-bg:#0a0a0a;--fx-bg2:#121212;--fx-line:#242424;--fx-ink:#fff;--fx-mute:#a8a8a8;--fx-acc:var(--theme-accent,#e0141e);padding-bottom:96px}
+body:not(.dark) #page-friends{--fx-bg:#fff;--fx-bg2:#f4f4f2;--fx-line:#e4e4e0;--fx-ink:#111;--fx-mute:#6b6b6b;--fx-acc:var(--theme-accent,#C40014)}
+#page-friends #friendsRoot{display:grid;gap:14px;max-width:760px}
+#page-friends .fx-card{background:var(--fx-bg)!important;color:var(--fx-ink)!important;border:1px solid var(--fx-line)!important;border-radius:22px;padding:18px;display:grid;gap:12px;box-shadow:none}
+#page-friends .fx-card[hidden],#page-friends #frOutgoingWrap[hidden]{display:none}
+#page-friends .fx-card h3{margin:0;font-size:1.06rem;font-weight:700;color:var(--fx-ink)!important;display:flex;align-items:center;gap:9px}
+#page-friends .fx-card h3::before{content:"";width:4px;height:18px;border-radius:2px;background:var(--fx-acc);flex:none}
+#page-friends .fx-card p,#page-friends .fx-card small,#page-friends .fx-card .muted{color:var(--fx-mute)}
+/* खोज */
+#page-friends .fr-searchbox{background:var(--fx-bg2)!important;border:1px solid var(--fx-line)!important;border-radius:999px;padding:0 8px 0 16px;display:flex;align-items:center;gap:10px}
+#page-friends .fr-searchbox:focus-within{border-color:var(--fx-acc)!important}
+#page-friends .fr-searchbox span{color:var(--fx-mute);opacity:1}
+#page-friends .fr-searchbox input{color:var(--fx-ink)!important;background:transparent!important}
+/* जोड्ने कार्ड */
+#page-friends .fr-connect-head{display:grid;gap:4px}
+#page-friends .fr-why summary{color:var(--fx-acc);font-weight:600;font-size:.9rem;cursor:pointer;list-style:none}
+#page-friends .fr-why summary::-webkit-details-marker{display:none}
+#page-friends .fr-why p{font-size:.88rem;line-height:1.65;margin:8px 0 0;padding:12px;border-radius:14px;background:var(--fx-bg2)}
+#page-friends .fx-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:4px;border-radius:999px;background:var(--fx-bg2);border:1px solid var(--fx-line)}
+#page-friends .fx-tabs button{border:0!important;background:transparent!important;color:var(--fx-mute)!important;border-radius:999px;padding:9px 6px;font:inherit;font-size:.9rem;font-weight:600;cursor:pointer;white-space:nowrap}
+#page-friends .fx-tabs button.on{background:var(--fx-acc)!important;color:#fff!important}
+#page-friends .fr-form{display:grid;gap:12px}
+#page-friends .fr-form label{display:grid;gap:6px;font-size:.88rem;font-weight:600;color:var(--fx-ink)!important}
+#page-friends .fr-form label>span{display:flex;align-items:center;gap:6px}
+#page-friends .fr-form small{font-weight:400;font-size:.78rem;color:var(--fx-mute)}
+#page-friends .fr-req{color:var(--fx-acc);font-style:normal}
+#page-friends .fr-opt{font-size:.72rem;font-weight:500;color:var(--fx-mute);border:1px solid var(--fx-line);border-radius:999px;padding:1px 8px}
+#page-friends .fx-card input:not([type=checkbox]):not([type=radio]):not([type=search]){background:var(--fx-bg2)!important;color:var(--fx-ink)!important;border:1px solid var(--fx-line)!important;border-radius:14px;min-height:48px;padding:0 14px;font:inherit;font-size:1rem;width:100%;box-sizing:border-box;outline:none}
+#page-friends .fx-card input:focus{border-color:var(--fx-acc)!important}
+#page-friends .fr-share-note{font-size:.8rem;margin:0;padding:10px 12px;border-radius:12px;background:var(--fx-bg2);color:var(--fx-mute)}
+#page-friends .fr-form .btn.primary{background:var(--fx-acc)!important;color:#fff!important;border:0!important;border-radius:999px;min-height:50px;font-size:1rem;font-weight:700}
+#page-friends .fr-form .btn.secondary{background:transparent!important;color:var(--fx-ink)!important;border:1px solid var(--fx-line)!important;border-radius:999px;min-height:46px}
+#page-friends .fr-msg{margin:0;min-height:1em;color:var(--fx-acc);font-size:.88rem}
+#page-friends .fr-warn pre{background:var(--fx-bg2)!important;color:var(--fx-ink)!important;border-radius:12px;padding:12px;white-space:pre-wrap;margin:0}
+/* सूची, पङ्क्ति, फिड */
+#page-friends .fr-row{border-color:var(--fx-line)!important}
+#page-friends .fr-demo{background:var(--fx-bg2);border:1px dashed var(--fx-line);border-radius:14px;padding:12px;color:var(--fx-mute)}
+#page-friends .fr-code-box{border-color:var(--fx-acc)!important;background:var(--fx-bg2)}
+#page-friends .small-btn,#page-friends .btn.secondary{color:var(--fx-ink)}
