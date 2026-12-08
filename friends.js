@@ -506,6 +506,33 @@
     if (wantsAdd) setTimeout(() => document.querySelector('[data-page="friends"]')?.click(), 400);
     if (token) api("GET", "/api/friends").then(r => document.querySelectorAll("[data-fr-badge]").forEach(b => { b.textContent = r.incoming.length ? np(r.incoming.length) : ""; b.hidden = !r.incoming.length; })).catch(() => {});
   }
+
+  /* कार्डको रङ: कुनै पुरानो cache वा अरू CSS ले जे भने पनि, थिमअनुसार (dark = कालो, light = सेतो) सिधै लगाउने */
+  function paintCards() {
+    const box = document.getElementById("page-friends"); if (!box) return;
+    const dark = document.body.classList.contains("dark");
+    const bs = getComputedStyle(document.body);
+    let paper = bs.getPropertyValue("--paper").trim(), ink = bs.getPropertyValue("--ink").trim();
+    const lum = c => { const m = /^#?([0-9a-f]{6})$/i.exec(c); if (!m) return dark ? 0 : 1; const n = parseInt(m[1], 16); return ((n >> 16) * 0.3 + ((n >> 8) & 255) * 0.59 + (n & 255) * 0.11) / 255; };
+    if (dark && lum(paper) > 0.5) paper = "#000000"; if (!dark && lum(paper) < 0.5) paper = "#ffffff";
+    if (dark && lum(ink) < 0.5) ink = "#ffffff"; if (!dark && lum(ink) > 0.5) ink = "#000000";
+    const line = dark ? "#2e2e2e" : "rgba(0,0,0,.12)";
+    box.querySelectorAll(".fr-card").forEach(c => { c.style.setProperty("background", paper, "important"); c.style.setProperty("color", ink, "important"); c.style.setProperty("border-color", line, "important"); });
+    box.querySelectorAll(".fr-card h3, .fr-card h4").forEach(h => h.style.setProperty("color", ink, "important"));
+    box.querySelectorAll(".fr-tabs button:not(.on)").forEach(b => { b.style.setProperty("background", "transparent", "important"); b.style.setProperty("color", ink, "important"); });
+    const acc = bs.getPropertyValue("--theme-accent").trim() || (dark ? "#ff3024" : "#C40014");
+    box.querySelectorAll(".fr-tabs button.on").forEach(b => { b.style.setProperty("background", acc, "important"); b.style.setProperty("border-color", acc, "important"); b.style.setProperty("color", "#fff", "important"); });
+    box.querySelectorAll(".fr-warn pre").forEach(p => { p.style.setProperty("background", dark ? "#151515" : "rgba(0,0,0,.06)", "important"); p.style.setProperty("color", ink, "important"); });
+  }
+  let paintQ = 0;
+  const schedulePaint = () => { if (paintQ) return; paintQ = requestAnimationFrame(() => { paintQ = 0; paintCards(); }); };
+  function bootPaint() {
+    const page = document.getElementById("page-friends"); if (!page) return setTimeout(bootPaint, 300);
+    new MutationObserver(m => { if (m.some(x => x.type === "childList" || x.attributeName === "class")) schedulePaint(); }).observe(page, { childList: true, subtree: true, attributes: true, attributeFilter: ["class"] });
+    new MutationObserver(schedulePaint).observe(document.body, { attributes: true, attributeFilter: ["class"] });
+    paintCards();
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", bootPaint); else bootPaint();
   window.MeroFriends = { render, syncAll, api, get token() { return token; }, get user() { return me; } };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot); else boot();
 })();
