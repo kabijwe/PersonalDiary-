@@ -121,7 +121,9 @@
       </details>
       <p class="auth-err" role="alert"></p>
       <button class="auth-btn" type="submit">खाता बनाउनुहोस्</button>
+      <button class="auth-link" type="button" id="su-login">पहिले नै खाता छ? लगइन गर्नुहोस्</button>
     </form>`);
+    b.querySelector("#su-login").onclick = showOnlineLogin;
     bindDetails(b, "su");
     b.querySelector("#su-pass").addEventListener("input", e => b.querySelector(".auth-strength i").style.width = strength(e.target.value) + "%");
     b.querySelector("form").onsubmit = async e => {
@@ -143,7 +145,55 @@
     };
   }
 
-  function showRecovery(code) {
+  // अर्को फोन/ब्राउजरमा: अनलाइन खाता (server.py) बाट लगइन गरेर यहाँ पनि खाता बनाउने, backup भए फर्काउने
+  function showOnlineLogin() {
+    const b = mount(`<form class="auth-card" novalidate>
+      <div class="auth-logo" aria-hidden="true">बि</div>
+      <h1>लगइन गर्नुहोस्</h1>
+      <p class="sub">खाता बनाउँदा राखेको इमेल वा फोन नम्बर र पासवर्ड लेख्नुहोस्।</p>
+      <label>इमेल वा फोन नम्बर<input id="ol-id" autocomplete="username" autocapitalize="none" inputmode="email"></label>
+      ${pw("ol-pass", "पासवर्ड", "current-password")}
+      <p class="auth-err" role="alert"></p>
+      <button class="auth-btn" type="submit">लगइन गर्नुहोस्</button>
+      <p class="auth-note">लगइन server.py चलिरहेको फोनमार्फत हुन्छ। खाता बनाउँदा इमेल राखेको भए मात्र अनलाइन खाता बनेको हुन्छ। सर्भरमा backup छ भने डायरीका पाना पनि यहाँ फर्किन्छन्।</p>
+      <button class="auth-link" type="button" id="ol-back">‹ नयाँ खाता बनाउनुहोस्</button>
+    </form>`);
+    b.querySelector("#ol-back").onclick = showSignup;
+    b.querySelector("form").onsubmit = async e => {
+      e.preventDefault(); err("");
+      const id = b.querySelector("#ol-id").value.trim(), password = b.querySelector("#ol-pass").value;
+      if (!id || !password) return err("इमेल/फोन र पासवर्ड दुवै लेख्नुहोस्।");
+      const btn = b.querySelector(".auth-btn"); btn.disabled = true; btn.textContent = "जाँच्दैछ…";
+      try {
+        let r, d;
+        try { r = await fetch("/api/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: id, password }) }); d = await r.json(); }
+        catch { throw new Error("सर्भर भेटिएन। server.py चलिरहेको फोनको ठेगाना (https://IP:8443) बाट खोल्नुहोस्।"); }
+        if (!r.ok) throw new Error(d.error || "लगइन भएन।");
+        const u = d.user || {};
+        localStorage.setItem("mero.server.token", d.token); localStorage.setItem("mero.server.user", JSON.stringify(u));
+        let user = String(u.email || "").split("@")[0].toLowerCase().replace(/[^a-z0-9._]/g, "").slice(0, 30);
+        if (user.length < 3) user = "user" + String(u.id || "").slice(0, 6);
+        const salt = randHex(16), code = recoveryCode(), rsalt = randHex(16);
+        save({ v: 1, name: u.name || user, user, salt, hash: await hash(password, salt), rsalt, rhash: await hash(code.replace(/-/g, ""), rsalt), email: u.email || "", phone: u.phone || "", created: Date.now() });
+        let bk = null;
+        try { const x = await fetch("/api/backup/info", { headers: { Authorization: "Bearer " + d.token } }); if (x.ok) bk = (await x.json()).backup; } catch {}
+        window.dispatchEvent(new CustomEvent("mero:auth-login", { detail: { password } }));
+        showRecovery(code, bk ? () => restoreAfter(password) : null);
+      } catch (x) { err(x.message); btn.disabled = false; btn.textContent = "लगइन गर्नुहोस्"; }
+    };
+  }
+  function restoreAfter(password) {
+    let tries = 0;
+    (function go() {
+      if (!(window.MeroBackup && document.getElementById("importData"))) { if (++tries < 40) setTimeout(go, 250); return; }
+      window.MeroBackup.restore(password).catch(() => {
+        const t = document.getElementById("toast");
+        if (t) { t.textContent = "सर्भरमा backup छ तर backup पासवर्ड फरक रहेछ। सेटिङ → डाटा → Backup बाट फर्काउनुहोस्।"; t.classList.add("show"); setTimeout(() => t.classList.remove("show"), 7000); }
+      });
+    })();
+  }
+
+  function showRecovery(code, after) {
     const b = mount(`<div class="auth-card">
       <div class="auth-logo" aria-hidden="true">बि</div>
       <h1>पुनः प्राप्ति कोड</h1>
@@ -153,7 +203,7 @@
       <button class="auth-link" type="button" id="rc-done">मैले कोड राखेँ, डायरी खोल्नुहोस्</button>
     </div>`);
     b.querySelector("#rc-copy").onclick = async () => { try { await navigator.clipboard.writeText(code); b.querySelector("#rc-copy").textContent = "कपी भयो ✓"; } catch { b.querySelector("#rc-copy").textContent = "कपी भएन, हातले लेख्नुहोस्"; } };
-    b.querySelector("#rc-done").onclick = unlock;
+    b.querySelector("#rc-done").onclick = () => { unlock(); if (after) after(); };
   }
 
   let fails = 0, waitUntil = 0;
