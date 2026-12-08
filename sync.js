@@ -1,0 +1,151 @@
+/* Mero Diary · केन्द्रीय डाटाबेस sync.
+   डायरीका पाना, खर्च, रिमाइन्डर, पाइला आदि server.py को PostgreSQL (diary_items तालिका) मा बस्छन्।
+   फोन, PC वा जुनसुकै browser बाट उही अनलाइन खाताले खोल्दा सबै उही देखिन्छ।
+   हरेक item को छाप (hash) सम्झिन्छ: बदलिएका मात्र पठाउँछ, अरूले बदलेका मात्र ल्याउँछ। */
+(function () {
+  "use strict";
+  const KINDS = ["entries", "events", "memories", "templates", "reminders", "expenses", "locationHistory", "habits", "tasks", "trips"];
+  const MAP_KEY = "mero.sync.map", CUR_KEY = "mero.sync.cursor", DEV_KEY = "mero.sync.device", ON_KEY = "mero.sync.on", LAST_KEY = "mero.sync.last";
+  const STATE_KEY = "kabijwe.v1", CHUNK = 800, MEDIA_INLINE_MAX = 1500000;
+  const np = s => String(s).replace(/\d/g, d => "०१२३४५६७८९"[d]);
+  const app = () => window.MeroApp, st = () => app()?.state;
+  const tok = () => localStorage.getItem("mero.server.token") || "";
+  const ls = { get(k, d) { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
+  const on = () => localStorage.getItem(ON_KEY) !== "0";
+  function device() {
+    let d = localStorage.getItem(DEV_KEY);
+    if (!d) { d = (/Android|iPhone/i.test(navigator.userAgent) ? "phone-" : "pc-") + Math.random().toString(36).slice(2, 8); localStorage.setItem(DEV_KEY, d); }
+    return d;
+  }
+  function hash(str) { let h = 0x811c9dc5; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 0x01000193); } return (h >>> 0).toString(36) + "." + str.length.toString(36); }
+  const idOf = it => it && it.id != null && it.id !== "" ? String(it.id) : "h" + hash(JSON.stringify(it));
+  // ठूलो इनलाइन मिडिया (data:…) पठाउँदा हटाउने; IndexedDB का मिडिया यही डिभाइसमा रहन्छन्
+  function slim(kind, it) {
+    if (kind !== "entries" || !Array.isArray(it.media) || !it.media.some(m => m && m.data && m.data.length > MEDIA_INLINE_MAX)) return it;
+    return Object.assign({}, it, { media: it.media.map(m => m && m.data && m.data.length > MEDIA_INLINE_MAX ? Object.assign({}, m, { data: undefined, tooBig: true }) : m) });
+  }
+
+  let busy = false, again = false, status = "", lastErr = "";
+  function setStatus(t) { status = t; const el = document.getElementById("sySt"); if (el) el.textContent = t; }
+
+  async function post(body) {
+    const r = await fetch("/api/sync", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + tok() }, body: JSON.stringify(body) });
+    let d = {}; try { d = await r.json(); } catch {}
+    if (!r.ok) { const e = new Error(d.error || ("sync भएन (" + r.status + ")")); e.status = r.status; throw e; }
+    return d;
+  }
+
+  async function sync(manual) {
+    if (!st() || !tok() || (!on() && !manual)) { if (manual && !tok()) setStatus("पहिले “साथीहरू” पानामा अनलाइन खाता जोड्नुहोस्।"); return false; }
+    if (busy) { again = true; return false; }
+    busy = true; lastErr = "";
+    const s = st(), map = ls.get(MAP_KEY, {}), dev = device();
+    try {
+      // १. यो डिभाइसमा बदलिएका item छुट्याउने
+      const items = [], seen = new Set(), now = Date.now();
+      for (const kind of KINDS) {
+        const arr = Array.isArray(s[kind]) ? s[kind] : null; if (!arr) continue;
+        for (const it of arr) {
+          if (!it || typeof it !== "object") continue;
+          const id = idOf(it), key = kind + "|" + id, data = slim(kind, it), h = hash(JSON.stringify(data));
+          seen.add(key);
+          if (map[key] === h) continue;
+          // पहिलो पटक: आफ्नै मिति; पछि बदलिएको भए: अहिलेको समय (नयाँ बदलाव जित्छ)
+          const upd = key in map ? Math.max(now, +it.updated || 0) : (+it.updated || +it.updatedAt || +it.created || 1);
+          items.push({ kind, id, data, updated: upd, h });
+        }
+      }
+      for (const key of Object.keys(map)) if (!seen.has(key)) { const [kind, ...rest] = key.split("|"); items.push({ kind, id: rest.join("|"), deleted: true, updated: now }); }
+      // २. पठाउने र ल्याउने (टुक्रा टुक्रा गरेर)
+      let cursor = +localStorage.getItem(CUR_KEY) || 0, changed = false, pushed = 0, pulled = 0, first = true;
+      const pushedH = new Map(items.map(i => [i.kind + "|" + i.id, i.deleted ? null : i.h]));
+      while (first || items.length) {
+        first = false;
+        const part = items.splice(0, CHUNK).map(({ h, ...rest }) => rest);
+        let r = await post({ since: cursor, device: dev, items: part }); pushed += part.length;
+        for (;;) {
+          for (const it of r.items || []) {
+            const key = it.kind + "|" + it.id;
+            if (!KINDS.includes(it.kind)) continue;
+            const arr = Array.isArray(s[it.kind]) ? s[it.kind] : (s[it.kind] = []);
+            const idx = arr.findIndex(x => x && idOf(x) === it.id);
+            if (it.device === dev && pushedH.has(key)) { // आफैँले पठाएको फर्केर आयो
+              if (it.deleted) delete map[key]; else map[key] = pushedH.get(key) || hash(JSON.stringify(it.data));
+              continue;
+            }
+            if (it.deleted) { if (idx >= 0) { arr.splice(idx, 1); changed = true; pulled++; } delete map[key]; continue; }
+            if (!it.data || typeof it.data !== "object") continue;
+            if (idx >= 0) { const cur = arr[idx]; if (cur.media && it.data.media) it.data.media = it.data.media.map(m => { const local = (cur.media || []).find(x => x && m && x.id === m.id); return local && local.store === "idb" ? local : m; }); arr[idx] = it.data; }
+            else arr.push(it.data);
+            map[key] = hash(JSON.stringify(slim(it.kind, it.data))); changed = true; pulled++;
+          }
+          cursor = Math.max(cursor, +r.cursor || 0);
+          if (!r.more) break;
+          r = await post({ since: cursor, device: dev, items: [] });
+        }
+      }
+      ls.set(MAP_KEY, map); localStorage.setItem(CUR_KEY, String(cursor)); localStorage.setItem(LAST_KEY, String(Date.now()));
+      if (changed) {
+        if (Array.isArray(s.entries)) s.entries.sort((a, b) => String(a.date || "").localeCompare(String(b.date || "")) || (+a.created || 0) - (+b.created || 0));
+        try { app().persist ? app().persist() : localStorage.setItem(STATE_KEY, JSON.stringify(s)); } catch {}
+        try { app().renderAll?.(); } catch {}
+      }
+      setStatus(`अन्तिम sync: ${np(new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }))}` + (pushedH.size || pulled ? ` · पठाइयो ${np(pushedH.size)}, आयो ${np(pulled)}` : " · सबै मिलेको छ"));
+      if (manual) app()?.toast?.(pulled ? `${np(pulled)} वटा नयाँ/बदलिएका कुरा आए।` : "सबै डिभाइस मिलेका छन्।");
+      return true;
+    } catch (e) {
+      lastErr = e.message;
+      if (e.status === 401) setStatus("अनलाइन खाताको लगइन सकियो। “साथीहरू” पानामा फेरि लगइन गर्नुहोस्।");
+      else setStatus("sync भएन: " + (e.message || "सर्भर भेटिएन") + " · पछि आफैँ फेरि प्रयास हुन्छ।");
+      if (manual) app()?.toast?.("sync भएन: " + e.message);
+      return false;
+    } finally {
+      busy = false; lastSnap = snap();
+      if (again) { again = false; setTimeout(() => sync(false), 1500); }
+    }
+  }
+
+  /* ---- सेटिङ → डाटा मा "केन्द्रीय डाटाबेस sync" ---- */
+  async function renderBox(box) {
+    let info = null;
+    if (tok()) { try { const r = await fetch("/api/sync/info", { headers: { Authorization: "Bearer " + tok() } }); if (r.ok) info = await r.json(); } catch {} }
+    const k = info?.kinds || {}, total = Object.values(k).reduce((a, b) => a + b, 0);
+    box.innerHTML = `
+      <p class="st-note">डायरीका पाना, खर्च, रिमाइन्डर र पाइला केन्द्रीय डाटाबेस (PostgreSQL) मा बस्छन्। फोन, PC वा अर्को browser बाट उही अनलाइन खाताले खोल्दा सबै उही देखिन्छ।</p>
+      <label class="st-row st-toggle"><span>आफैँ sync (लेख्दा, मेटाउँदा र हरेक मिनेट)</span><input type="checkbox" id="syOn" ${on() ? "checked" : ""}><b class="st-switch" aria-hidden="true"></b></label>
+      <div class="sy-row"><span><b>${tok() ? "डाटाबेसमा: " + np(k.entries || 0) + " पाना · कुल " + np(total) : "अनलाइन खाता जोडिएको छैन"}</b><small id="sySt">${status || (tok() ? "तयार" : "“साथीहरू” पानामा अनलाइन खाता जोडेपछि sync सुरु हुन्छ।")}</small></span><button type="button" class="btn secondary sm" id="syNow">अहिले sync</button></div>
+      ${info?.db ? `<p class="st-note">डाटाबेस: <b>${info.db}</b> · यो डिभाइस: ${device()}</p>` : ""}
+      <p class="st-note">ठूला फोटो/भिडियो अहिले लेखिएकै डिभाइसमा रहन्छन्; पाठ, मिति, मूड, स्थान र सानो मिडिया sync हुन्छ।</p>`;
+    box.querySelector("#syOn").onchange = e => { localStorage.setItem(ON_KEY, e.target.checked ? "1" : "0"); if (e.target.checked) sync(true); };
+    box.querySelector("#syNow").onclick = async () => { const b = box.querySelector("#syNow"); b.disabled = true; b.textContent = "sync हुँदैछ…"; await sync(true); renderBox(box); };
+  }
+  function mount() {
+    const body = document.querySelector('.st-sec[data-sec="data"] .st-sec-body'); if (!body) return false;
+    if (document.getElementById("sySync")) return true;
+    body.insertAdjacentHTML("afterbegin", `<h4 class="st-title">केन्द्रीय डाटाबेस sync</h4><div class="st-group sy-group" id="sySync"><p class="st-note">जाँच्दैछ…</p></div>`);
+    const box = document.getElementById("sySync"); renderBox(box);
+    body.closest(".st-sec")?.addEventListener("toggle", e => { if (e.target.open) renderBox(box); });
+    return true;
+  }
+
+  /* ---- कहिले sync गर्ने ---- */
+  let lastSnap = "", timer = 0;
+  const snap = () => { try { return hash(localStorage.getItem(STATE_KEY) || ""); } catch { return ""; } };
+  function watch() {
+    // हरेक ४ सेकेन्डमा डायरी बदलियो कि हेर्ने; बदलिए ३ सेकेन्डपछि पठाउने। हरेक ६० सेकेन्डमा अरूका बदलाव ल्याउने।
+    setInterval(() => { if (document.hidden) return; const s = snap(); if (s !== lastSnap) { lastSnap = s; clearTimeout(timer); timer = setTimeout(() => sync(false), 3000); } }, 4000);
+    setInterval(() => { if (!document.hidden) sync(false); }, 60000);
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) sync(false); });
+    window.addEventListener("online", () => sync(false));
+    window.addEventListener("mero:unlocked", () => setTimeout(() => sync(false), 800));
+    window.addEventListener("mero:entry-deleted", () => setTimeout(() => sync(false), 500));
+  }
+  function boot() {
+    if (!st()) return setTimeout(boot, 400);
+    lastSnap = snap(); watch();
+    const t = () => { if (!mount()) setTimeout(t, 600); }; t();
+    setTimeout(() => sync(false), 1500);
+  }
+  window.MeroSync = { sync: () => sync(true), status: () => ({ status, lastErr, device: device(), on: on() }) };
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot); else boot();
+})();

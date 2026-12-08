@@ -221,3 +221,21 @@ Browser ले GPS, क्यामेरा र "Install app" HTTPS मा म�
 खोल्दा "सुरक्षित छैन" देखिन्छ → Advanced → Proceed (आफ्नै फोनको प्रमाणपत्र भएकाले)।
 हरेक व्यक्तिको डायरी उसकै फोनमा रहन्छ; साथी, च्याट र साझा पाना सर्भरमार्फत चल्छन्।
 यात्रा रेकर्ड (`/api/track`) भने तपाईंको फोनबाट मात्र चल्छ। HTTPS बन्द गर्न: `MERO_HTTPS=0 python server.py`
+
+## केन्द्रीय डाटाबेस र sync (फोन + PC + अरू browser)
+
+डायरीका पाना, खर्च, रिमाइन्डर, पाइला आदि PostgreSQL को `diary_items` तालिकामा बस्छन् (DBeaver मा सिधै हेर्न मिल्छ)।
+उही अनलाइन खाताले जुनसुकै डिभाइसबाट खोल्दा सबै उही देखिन्छ। सेटिङ → डाटा → **केन्द्रीय डाटाबेस sync**।
+
+एउटै डाटाबेस सबैका लागि (PC मा राख्ने):
+
+```bash
+# PC: PostgreSQL लाई आफ्नै WiFi बाट जोडिन दिने (एकपटक); 192.168.1.0/24 को सट्टा आफ्नो नेटवर्क
+sudo sed -i "s/^#\?listen_addresses.*/listen_addresses = '*'/" /etc/postgresql/*/main/postgresql.conf
+echo "host merodiary <db-user> 192.168.1.0/24 scram-sha-256" | sudo tee -a /etc/postgresql/*/main/pg_hba.conf
+sudo service postgresql restart
+```
+
+फोन (Termux) को `server_config.json` (git मा जाँदैन) मा PC को IP, प्रयोगकर्ता र पासवर्ड राख्नुहोस्:
+`{"MERO_DB_HOST": "<PC-IP>", "MERO_DB_USER": "<db-user>", "MERO_DB_PASSWORD": "<db-password>"}`
+त्यसपछि `python server.py` ले `PostgreSQL: <db-user>@<PC-IP>:5432/merodiary` देखाउनुपर्छ।
