@@ -553,10 +553,14 @@ def api_login(body, user):
     pw = body.get("password") or ""
     n, until = _fails.get(email, (0, 0))
     if until > time.time(): raise ApiError(429, f"धेरै पटक गलत भयो। {int(until - time.time()) + 1} सेकेन्डपछि प्रयास गर्नुहोस्।")
-    u = q1("SELECT * FROM users WHERE email=$1", email)
+    if "@" in email:
+        u = q1("SELECT * FROM users WHERE email=$1", email)
+    else:
+        digits = re.sub(r"[\s\-()]", "", email)
+        u = q1("SELECT * FROM users WHERE phone<>'' AND (phone=$1 OR right(phone,10)=right($1,10)) ORDER BY id LIMIT 1", digits) if PHONE_RE.match(digits) else None
     if not u or not hmac.compare_digest(hash_password(pw, u["pass_salt"])[0], u["pass_hash"]):
         n += 1; _fails[email] = (n, time.time() + 30 if n >= 5 else 0)
-        raise ApiError(401, "इमेल वा पासवर्ड मिलेन।")
+        raise ApiError(401, "इमेल/फोन वा पासवर्ड मिलेन।")
     _fails.pop(email, None)
     return {"token": new_session(u["id"]), "user": me_payload(u)}
 
