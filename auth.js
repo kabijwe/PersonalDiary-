@@ -91,7 +91,7 @@
   }
   function bindDetails(root, p) {
     const dob = root.querySelector(`#${p}-dob`), out = root.querySelector(`#${p}-dobbs`);
-    const show = () => { try { const r = dob.value && window.MeroPatro?.adToBs?.(Date.parse(dob.value + "T00:00:00Z")); out.textContent = r ? `वि.सं. ${String(r.day).replace(/\d/g, d => "०१२३४५६७८९"[d])} ${r.monthName} ${String(r.year).replace(/\d/g, d => "०१२३४५६७८९"[d])}` : ""; } catch { out.textContent = ""; } };
+    const show = () => { try { const ms = dob.value ? Date.parse(dob.value + "T00:00:00Z") : NaN; let r = ms ? window.MeroPatro?.adToBs?.(ms) : null, approx = false; if (!r && ms && window.KabijwePanchang?.bsEstimate) { r = window.KabijwePanchang.bsEstimate(ms); approx = true; } out.textContent = r ? `${approx ? "≈ " : ""}वि.सं. ${String(r.day).replace(/\d/g, d => "०१२३४५६७८९"[d])} ${r.monthName} ${String(r.year).replace(/\d/g, d => "०१२३४५६७८९"[d])}` : ""; } catch { out.textContent = ""; } };
     if (dob && out) { dob.addEventListener("input", show); show(); }
   }
   function readDetails(root, p) {
