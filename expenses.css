@@ -45,3 +45,7 @@
 #page-expenses .ex-amount{flex-direction:row!important;align-items:center!important}
 #page-expenses .ex-diary{display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:space-between!important;text-align:left!important;gap:12px}
 #page-expenses label{margin:0}
+.ex-fin-sum{margin-top:4px}
+.fin-item{align-items:flex-start}
+.fin-act{display:flex;flex-wrap:wrap;gap:4px;justify-content:flex-end;align-items:center;margin-left:auto}
+.fin-pay{width:88px;height:32px;padding:4px 8px}

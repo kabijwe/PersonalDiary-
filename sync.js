@@ -4,7 +4,7 @@
    हरेक item को छाप (hash) सम्झिन्छ: बदलिएका मात्र पठाउँछ, अरूले बदलेका मात्र ल्याउँछ। */
 (function () {
   "use strict";
-  const KINDS = ["entries", "events", "memories", "templates", "reminders", "expenses", "locationHistory", "habits", "tasks", "trips"];
+  const KINDS = ["entries", "events", "memories", "templates", "reminders", "expenses", "loans", "assets", "locationHistory", "habits", "tasks", "trips"];
   const MAP_KEY = "mero.sync.map", CUR_KEY = "mero.sync.cursor", DEV_KEY = "mero.sync.device", ON_KEY = "mero.sync.on", LAST_KEY = "mero.sync.last";
   const STATE_KEY = "kabijwe.v1", CHUNK = 800, MEDIA_INLINE_MAX = 1500000;
   const np = s => String(s).replace(/\d/g, d => "०१२३४५६७८९"[d]);

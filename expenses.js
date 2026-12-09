@@ -12,8 +12,8 @@
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const ymd = (t = Date.now()) => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kathmandu" }).format(new Date(t));
   const dayMs = d => Date.parse(d + "T00:00:00Z");
-  const CATS = [["food", "खाना", "◒"], ["travel", "यातायात", "⇄"], ["market", "बजार", "▤"], ["net", "मोबाइल / इन्टरनेट", "◉"], ["bill", "बिल", "≡"], ["health", "स्वास्थ्य", "✚"], ["edu", "शिक्षा", "✎"], ["home", "घर", "⌂"], ["fun", "मनोरञ्जन", "♪"], ["work", "कामको सामग्री", "⚒"], ["gift", "उपहार / सहयोग", "❖"], ["other", "अन्य", "•"]];
-  const INC = [["salary", "तलब", "◆"], ["business", "व्यापार", "▲"], ["commission", "कमिसन", "%"], ["gift", "उपहार", "❖"], ["other", "अन्य", "•"]];
+  const CATS = [["food", "खाना", "◒"], ["market", "बजार / किनमेल", "▤"], ["fuel", "इन्धन / पेट्रोल", "⊙"], ["travel", "यातायात", "⇄"], ["vehicle", "सवारी मर्मत", "⚙"], ["rent", "घर भाडा", "⌂"], ["home", "घरायसी सामान", "⊞"], ["util", "बिजुली / पानी", "ϟ"], ["net", "मोबाइल / इन्टरनेट", "◉"], ["bill", "अन्य बिल", "≡"], ["insurance", "बीमा", "◈"], ["tax", "कर / शुल्क", "§"], ["interest", "ब्याज / किस्ता", "%"], ["health", "स्वास्थ्य", "✚"], ["edu", "शिक्षा", "✎"], ["clothes", "पोसाक / जुत्ता", "◊"], ["personal", "व्यक्तिगत हेरचाह", "✂"], ["social", "सामाजिक / पाहुना", "☰"], ["fun", "मनोरञ्जन", "♪"], ["work", "कामको सामग्री", "⚒"], ["gift", "उपहार / सहयोग", "❖"], ["other", "अन्य", "•"]];
+  const INC = [["salary", "तलब", "◆"], ["business", "व्यापार", "▲"], ["commission", "कमिसन", "%"], ["rent", "भाडा आम्दानी", "⌂"], ["interest", "ब्याज आम्दानी", "◎"], ["bonus", "बोनस", "★"], ["side", "अतिरिक्त काम", "⚒"], ["gift", "उपहार", "❖"], ["other", "अन्य", "•"]];
   const PAY = ["नगद", "eSewa / Khalti", "बैंक", "कार्ड"];
   const catInfo = (type, k) => (type === "income" ? INC : CATS).find(c => c[0] === k) || ["other", "अन्य", "•"];
   let view = "month", formType = "expense", formCat = "food", formPay = PAY[0], editing = null;
@@ -50,6 +50,74 @@
     else for (let i = 5; i >= 0; i--) { const d = new Date(t); d.setUTCDate(1); d.setUTCMonth(d.getUTCMonth() - i); const m = d.toISOString().slice(0, 7); cols.push([i ? np(+m.slice(5)) + " महिना" : "यो महिना", sum(items.filter(x => x.date.slice(0, 7) === m))]); }
     const max = Math.max(...cols.map(c => c[1]), 1);
     return `<div class="ex-bars">${cols.map(([l, v]) => `<div class="ex-bar"><em>${v ? np(Math.round(v / (v >= 1000 ? 1000 : 1))) + (v >= 1000 ? "k" : "") : ""}</em><i style="height:${Math.max(3, v / max * 100)}%"></i><small>${l}</small></div>`).join("")}</div>`;
+  }
+
+  /* ───── ऋण र सम्पत्ति: दैनिक खर्चबाट छुट्टै राखिन्छ (कुल खर्च/आम्दानीमा गनिँदैन) ───── */
+  const FIN_TYPES = [["borrowed", "ऋण लिएँ"], ["lent", "ऋण दिएँ"], ["asset", "सम्पत्ति"]];
+  const ASSET_CATS = ["जग्गा", "घर / फ्ल्याट", "सुन / चाँदी", "गाडी / मोटरसाइकल", "बैंक / बचत", "लगानी / शेयर", "अन्य"];
+  let finType = "borrowed", finAsset = ASSET_CATS[0];
+  const loansArr = () => (S().loans ||= []), assetsArr = () => (S().assets ||= []);
+  const loanBal = l => Math.max(0, (+l.amount || 0) - (l.repaid || []).reduce((a, r) => a + (+r.amount || 0), 0));
+  function finTotals() {
+    const borrowed = loansArr().filter(l => l.dir === "borrowed").reduce((a, l) => a + loanBal(l), 0);
+    const lent = loansArr().filter(l => l.dir === "lent").reduce((a, l) => a + loanBal(l), 0);
+    const assets = assetsArr().reduce((a, x) => a + (+x.value || 0), 0);
+    return { borrowed, lent, assets, net: assets + lent - borrowed };
+  }
+  const byDate = (a, b) => (b.date + (b.created || 0) > a.date + (a.created || 0) ? 1 : -1);
+  function financeHTML() {
+    const t = finTotals(), loans = loansArr().slice().sort(byDate), assets = assetsArr().slice().sort(byDate);
+    const nameHint = finType === "asset" ? "सम्पत्तिको नाम (जस्तै: बाइक)" : "कसबाट / कसलाई (जस्तै: बैंक, साथी)";
+    return `<div class="ex-card ex-fin">
+          <div class="ex-listhead"><h3 class="ex-h">ऋण र सम्पत्ति</h3></div>
+          <div class="ex-sum ex-fin-sum">
+            <div><small>सम्पत्ति</small><b>${rs(t.assets)}</b></div>
+            <div><small>ऋण लिएको बाँकी</small><b class="ex-neg">${rs(t.borrowed)}</b></div>
+            <div><small>ऋण दिएको बाँकी</small><b class="ex-inc">${rs(t.lent)}</b></div>
+            <div><small>खुद सम्पत्ति</small><b class="${t.net < 0 ? "ex-neg" : ""}">${rs(t.net)}</b></div>
+          </div>
+          <form class="ex-form ex-finform" id="finForm" novalidate>
+            <div class="ex-type">${FIN_TYPES.map(([k, l]) => `<button type="button" data-fin-type="${k}" class="${k === finType ? "on" : ""}">${l}</button>`).join("")}</div>
+            <input id="finName" class="ex-in" maxlength="80" placeholder="${nameHint}" autocomplete="off">
+            <label class="ex-amount"><span>रु</span><input id="finAmount" type="number" inputmode="decimal" min="0" step="any" placeholder="०" required></label>
+            ${finType === "asset" ? `<div class="ex-cats">${ASSET_CATS.map(c => `<button type="button" data-fin-asset="${esc(c)}" class="${c === finAsset ? "on" : ""}">${esc(c)}</button>`).join("")}</div>` : ""}
+            <div class="ex-row"><input id="finDate" class="ex-in" type="date" value="${ymd()}" max="${ymd()}"><input id="finNote" class="ex-in" maxlength="80" placeholder="विवरण (ऐच्छिक)" autocomplete="off"></div>
+            <button class="btn primary ex-save" type="submit">${finType === "asset" ? "सम्पत्ति थप्नुहोस्" : "ऋण थप्नुहोस्"}</button>
+          </form>
+          <h3 class="ex-h">ऋण (${np(loans.length)})</h3>
+          ${loans.length ? loans.map(l => { const b = loanBal(l), lent = l.dir === "lent"; return `<div class="ex-item fin-item"><span class="ex-ic">${lent ? "⇪" : "⇩"}</span><span class="ex-txt"><b>${esc(l.party)}</b><small>${lent ? "ऋण दिएको" : "ऋण लिएको"} · ${bs(l.date)}${l.note ? " · " + esc(l.note) : ""}</small><small>जम्मा ${rs(l.amount)} · बाँकी ${rs(b)}</small></span><span class="fin-act"><input class="ex-in fin-pay" type="number" inputmode="decimal" min="0" step="any" placeholder="रकम" aria-label="रकम" data-fin-pay-amt="${esc(l.id)}"><button type="button" class="small-btn" data-fin-pay="${esc(l.id)}" ${b <= 0 ? "disabled" : ""}>${lent ? "फिर्ता पाएँ" : "तिरेँ"}</button><button type="button" class="small-btn" data-fin-del="loan:${esc(l.id)}" aria-label="मेटाउनुहोस्">×</button></span></div>`; }).join("") : `<p class="ex-empty">कुनै ऋण छैन।</p>`}
+          <h3 class="ex-h">सम्पत्ति (${np(assets.length)})</h3>
+          ${assets.length ? assets.map(x => `<div class="ex-item fin-item"><span class="ex-ic">◧</span><span class="ex-txt"><b>${esc(x.name)}</b><small>${esc(x.cat || "अन्य")} · ${bs(x.date)}${x.note ? " · " + esc(x.note) : ""}</small><small>मूल्य ${rs(x.value)}</small></span><span class="fin-act"><button type="button" class="small-btn" data-fin-del="asset:${esc(x.id)}" aria-label="मेटाउनुहोस्">×</button></span></div>`).join("") : `<p class="ex-empty">कुनै सम्पत्ति थपिएको छैन।</p>`}
+        </div>`;
+  }
+  function bindFinance(page) {
+    const keep = () => { const v = id => $("#" + id)?.value; const h = { name: v("finName"), amt: v("finAmount"), note: v("finNote"), date: v("finDate") }; return () => { if (h.name) $("#finName").value = h.name; if (h.amt) $("#finAmount").value = h.amt; if (h.note) $("#finNote").value = h.note; if (h.date) $("#finDate").value = h.date; }; };
+    page.querySelectorAll("[data-fin-type]").forEach(b => b.onclick = () => { finType = b.dataset.finType; const restore = keep(); render(); restore(); });
+    page.querySelectorAll("[data-fin-asset]").forEach(b => b.onclick = () => { finAsset = b.dataset.finAsset; page.querySelectorAll("[data-fin-asset]").forEach(x => x.classList.toggle("on", x === b)); });
+    $("#finForm").onsubmit = e => {
+      e.preventDefault();
+      const amount = +$("#finAmount").value, name = $("#finName").value.trim();
+      if (!(amount > 0)) { toast("रकम लेख्नुहोस्।"); $("#finAmount").focus(); return; }
+      if (!name) { toast(finType === "asset" ? "सम्पत्तिको नाम लेख्नुहोस्।" : "कसबाट / कसलाई लेख्नुहोस्।"); $("#finName").focus(); return; }
+      const rec = { id: "f" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), date: $("#finDate").value || ymd(), note: $("#finNote").value.trim(), created: Date.now(), updated: Date.now() };
+      if (finType === "asset") assetsArr().push({ ...rec, name, cat: finAsset, value: amount });
+      else loansArr().push({ ...rec, dir: finType, party: name, amount, repaid: [] });
+      app().persist(); toast("सुरक्षित भयो।"); render();
+    };
+    page.querySelectorAll("[data-fin-pay]").forEach(b => b.onclick = () => {
+      const l = loansArr().find(x => x.id === b.dataset.finPay); if (!l) return;
+      const v = +page.querySelector(`[data-fin-pay-amt="${b.dataset.finPay}"]`).value, bal = loanBal(l);
+      if (!(v > 0)) { toast("रकम लेख्नुहोस्।"); return; }
+      const amt = Math.min(v, bal);
+      (l.repaid ||= []).push({ amount: amt, date: ymd(), at: Date.now() }); l.updated = Date.now();
+      app().persist(); toast(rs(amt) + (l.dir === "lent" ? " फिर्ता पाइयो।" : " तिरियो।") + (v > bal ? " (बाँकी मात्र तिरिएको)" : "")); render();
+    });
+    page.querySelectorAll("[data-fin-del]").forEach(b => b.onclick = () => {
+      const [kind, id] = b.dataset.finDel.split(":");
+      if (!confirm("यो हटाउने हो?")) return;
+      if (kind === "loan") S().loans = loansArr().filter(x => x.id !== id); else S().assets = assetsArr().filter(x => x.id !== id);
+      app().persist(); render();
+    });
   }
 
   function render() {
@@ -89,6 +157,7 @@
           ${catRows.length ? catRows.map(([k, v]) => { const c = catInfo("expense", k); return `<div class="ex-catrow"><span>${c[2]} ${c[1]}</span><b>${rs(v)}</b><i><s style="width:${v / exp * 100}%"></s></i><em>${np(Math.round(v / exp * 100))}%</em></div>`; }).join("") : `<p class="ex-empty">${label} कुनै खर्च छैन।</p>`}
           ${Object.keys(byPay).length ? `<p class="ex-pay">${Object.entries(byPay).map(([k, v]) => k + ": " + rs(v)).join(" · ")}</p>` : ""}
         </div>
+        ${financeHTML()}
         <div class="ex-card">
           <div class="ex-listhead"><h3 class="ex-h">सबै हिसाब</h3><button type="button" class="btn secondary sm" id="exCsv">CSV</button></div>
           <label class="st-row st-toggle ex-diary"><span>डायरीका पानामा लेखेका “रु” रकम पनि गन्ने</span><input type="checkbox" id="exDiary" ${opt("diary", false) ? "checked" : ""}><b class="st-switch" aria-hidden="true"></b></label>
@@ -104,6 +173,7 @@
     $("#exPay").onchange = e => formPay = e.target.value;
     $("#exDiary").onchange = e => { setOpt("diary", e.target.checked); keepAmount(render); };
     $("#exCsv").onclick = csv;
+    bindFinance(page);
     $("#exCancel")?.addEventListener("click", () => { editing = null; render(); });
     page.querySelectorAll("[data-ex-del]").forEach(b => b.onclick = e => {
       e.stopPropagation(); const i = list().findIndex(x => x.id === b.dataset.exDel); if (i < 0) return;

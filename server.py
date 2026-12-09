@@ -873,7 +873,7 @@ def api_backup_put(raw, user, qs, headers):
          (SELECT id FROM backup_versions WHERE user_id=$1 ORDER BY created_at DESC LIMIT 7)""", user["id"])
     return {"ok": True, "size": len(raw)}
 
-SYNC_KINDS = {"entries", "events", "memories", "templates", "reminders", "expenses", "locationHistory", "habits", "tasks", "trips"}
+SYNC_KINDS = {"entries", "events", "memories", "templates", "reminders", "expenses", "loans", "assets", "locationHistory", "habits", "tasks", "trips"}
 SYNC_LIMIT = 40 * 1024 * 1024
 def api_sync(raw, user, qs, headers):
     """केन्द्रीय डाटाबेससँग दुईतर्फी sync: फोन/PC का पाना यहीँ (PostgreSQL diary_items) बस्छन्।
