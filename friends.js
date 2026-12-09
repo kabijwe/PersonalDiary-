@@ -117,6 +117,8 @@
       <button class="btn primary" type="submit">पासवर्ड बदल्नुहोस्</button>
       <button class="btn secondary" type="button" id="frResend">कोड फेरि पठाउनुहोस्</button>`;
     root().innerHTML = `
+      <div class="fx-card"><div class="fr-feed-head"><h3>साथीहरूका पानाहरू</h3><button class="small-btn" type="button" id="frSync">⟳ सिंक</button></div>
+        <div id="frFeed" class="fr-feed"><p class="muted small">लोड हुँदैछ…</p></div></div>
       <div class="fx-card fr-search-card">
         <h3>साथी खोज्नुहोस्</h3>
         <div class="fr-searchbox"><span aria-hidden="true">⌕</span><input type="search" id="frSearch" placeholder="नाम वा साथी कोड (KBJ-…)" autocomplete="off"></div>
@@ -192,8 +194,7 @@
       <div class="fx-card" id="frIncomingCard" hidden><h3>साथी अनुरोधहरू</h3><div id="frIncoming" class="fr-list"></div></div>
       <div class="fx-card"><h3>मेरा साथीहरू <span class="fr-count" id="frCount"></span></h3><div id="frFriends" class="fr-list"></div>
         <div id="frOutgoingWrap" hidden><p class="eyebrow fr-sub">पठाइएका अनुरोध</p><div id="frOutgoing" class="fr-list"></div></div></div>
-      <div class="fx-card"><div class="fr-feed-head"><h3>साथीहरूका पानाहरू</h3><button class="small-btn" type="button" id="frSync">⟳ सिंक</button></div>
-        <div id="frFeed" class="fr-feed"><p class="muted small">लोड हुँदैछ…</p></div></div>`;
+`;
     $("#frLogout").onclick = async () => { try { await api("POST", "/api/logout"); } catch {} setSession("", null); authTab = "login"; render(); };
     $("#frCopy").onclick = () => copy(me.code, "साथी कोड कपी भयो।");
     $("#frShare").onclick = async () => {
