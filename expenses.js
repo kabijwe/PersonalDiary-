@@ -198,7 +198,15 @@
   function csv() {
     const q = v => `"${String(v ?? "").replace(/"/g, '""')}"`;
     const rows = all().sort((a, b) => (a.date > b.date ? 1 : -1)).map(x => [x.date, x.type === "income" ? "आम्दानी" : "खर्च", catInfo(x.type, x.cat)[1], x.note, x.pay, x.amount, x.fromDiary ? "डायरी" : ""].map(q).join(","));
-    const blob = new Blob(["﻿" + ["मिति", "प्रकार", "वर्ग", "विवरण", "भुक्तानी", "रकम", "स्रोत"].map(q).join(",") + "\n" + rows.join("\n")], { type: "text/csv" });
+    const loanRows = [];
+    (S().loans || []).slice().sort((x, y) => (x.date > y.date ? 1 : -1)).forEach(l => {
+      const lent = l.dir === "lent";
+      loanRows.push([l.date, lent ? "ऋण दिएको" : "ऋण लिएको", l.party, l.note, "", l.amount, "ऋण"].map(q).join(","));
+      (l.repaid || []).forEach(r => loanRows.push([r.date, lent ? "फिर्ता पाएको" : "तिरेको", l.party, "", "", r.amount, "ऋण"].map(q).join(",")));
+    });
+    (S().assets || []).slice().sort((x, y) => (x.date > y.date ? 1 : -1)).forEach(x => loanRows.push([x.date, "सम्पत्ति", x.cat || "अन्य", x.name + (x.note ? " · " + x.note : ""), "", x.value, "सम्पत्ति"].map(q).join(",")));
+    const allRows = rows.concat(loanRows);
+    const blob = new Blob(["﻿" + ["मिति", "प्रकार", "वर्ग", "विवरण", "भुक्तानी", "रकम", "स्रोत"].map(q).join(",") + "\n" + allRows.join("\n")], { type: "text/csv" });
     const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "mero-kharcha-" + ymd() + ".csv"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
   }
   window.MeroExpenses = { render, monthTotal: () => sum(list().filter(x => x.date.slice(0, 7) === ymd().slice(0, 7))) };
