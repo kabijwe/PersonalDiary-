@@ -29,6 +29,9 @@
     therm: '<path d="M14 14V5a2 2 0 00-4 0v9a4 4 0 104 0z"/>',
     leaf: '<path d="M5 19c8 0 14-6 14-14-8 0-14 6-14 14z"/><path d="M5 19l7-7"/>',
     globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 010 18M12 3a14 14 0 000 18"/>',
+    bell: '<path d="M6 16V11a6 6 0 0112 0v5l2 2H4z"/><path d="M10 20a2 2 0 004 0"/>',
+    cal: '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>',
+    star: '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>',
     eye: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
     umb: '<path d="M3 12a9 9 0 0118 0z"/><path d="M12 12v7a2 2 0 004 0"/>',
     gust: '<path d="M3 7h9a2.5 2.5 0 10-2.5-2.5M3 12h14a2.5 2.5 0 11-2.5 2.5M3 17h5M12 17h3"/>',
@@ -92,6 +95,21 @@
     out += picked.join(", ") + "।";
     return out.trim();
   }
+  // आउँदा कुरा: रिमाइन्डर, आफ्ना विशेष दिन र पात्रोका पर्व (नजिकका २ वटा)
+  function upcoming() {
+    const S = window.MeroApp?.state || {}, now = Date.now(), DAY = 864e5, out = [];
+    const nptDay = ms => Date.parse(new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kathmandu" }).format(new Date(ms)) + "T00:00:00Z");
+    const today = nptDay(now), rel = ms => { const dd = Math.round((nptDay(ms) - today) / DAY); return dd === 0 ? "आज" : dd === 1 ? "भोलि" : np(dd) + " दिनमा"; };
+    const part = ms => { const h = +new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kathmandu", hour: "2-digit", hourCycle: "h23" }).format(new Date(ms)); return h < 4 ? "राति " : h < 12 ? "बिहान " : h < 16 ? "दिउँसो " : h < 19 ? "बेलुका " : "राति "; };
+    const clock = ms => { const p = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kathmandu", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(ms)).split(":").map(Number); return np((p[0] % 12 || 12) + ":" + String(p[1]).padStart(2, "0")); };
+    (S.reminders || []).filter(r => !r.done && !(r.dismissed && !r.repeat) && Number.isFinite(+new Date(r.dueAt)) && +new Date(r.dueAt) >= now - 36e5 && +new Date(r.dueAt) < now + 30 * DAY)
+      .forEach(r => { const t = +new Date(r.dueAt), CAT = { work: "काम", medicine: "औषधि", meeting: "भेटघाट", bill: "बिल", birthday: "जन्मदिन", other: "रिमाइन्डर" }, REP = { daily: "हरेक दिन", weekly: "हरेक हप्ता", monthly: "हरेक महिना", yearly: "हरेक वर्ष" };
+        const m = Math.round((t - now) / 60000), left = m <= 0 ? "अहिले" : m < 60 ? np(m) + " मिनेटपछि" : m < 1440 ? np(Math.round(m / 60)) + " घण्टापछि" : np(Math.round(m / 1440)) + " दिनपछि";
+        out.push({ t, icon: "bell", title: r.title || "रिमाइन्डर", when: [rel(t) + " " + part(t) + clock(t) + " (" + left + ")", CAT[r.cat] || "रिमाइन्डर", REP[r.repeat], (r.note || "").trim()].filter(Boolean).join(" · "), page: "reminders" }); });
+    (S.events || []).forEach(e => { const t = Date.parse((e.date || "") + "T00:00:00Z"); if (Number.isFinite(t) && t >= today && t < today + 60 * DAY) out.push({ t: t + 6 * 36e5, icon: "cal", title: e.title || "विशेष दिन", when: rel(t) + " · विशेष दिन", page: "calendar" }); });
+    try { const M = window.MeroPatro; if (M?.dayInfo) for (let i = 0, found = 0; i < 30 && found < 2; i++) { const u = today + i * DAY, items = (M.dayInfo(u).items || []).filter(x => x.kind !== "intl" || x.holiday); if (items.length) { found++; out.push({ t: u + 7 * 36e5, icon: "star", title: items[0].name, when: rel(u) + " · " + (items[0].holiday ? "बिदा" : "पर्व"), page: "calendar" }); } } } catch {}
+    return out.sort((a, b) => a.t - b.t).slice(0, 1);
+  }
   let block = null, last = "";
   function paint() {
     if (!block) return;
@@ -111,11 +129,11 @@
     const gust = w && Number.isFinite(w.gust) ? "झोक्का " + n1(w.gust) : "";
     const minmax = w && Number.isFinite(w.tempMin) && Number.isFinite(w.tempMax) ? np(Math.round(w.tempMin)) + "°/" + np(Math.round(w.tempMax)) + "°" : "";
     const tempOk = ok(tTxt) && Number.isFinite(t);
-    const key = [txt("pNakshatra"), moonPhase().toFixed(3), w?.visibility, w?.apparent, w?.rainProbability, w?.cloud, w?.gust, weekday, gate, monthYear, ad, tTxt, cond, minmax, txt("timeTithi"), txt("placeName"), alt, acc, coords, speed, wind, w?.hum, season, isNight(w)].join("|");
+    const key = [JSON.stringify(upcoming()), txt("pNakshatra"), moonPhase().toFixed(3), w?.visibility, w?.apparent, w?.rainProbability, w?.cloud, w?.gust, weekday, gate, monthYear, ad, tTxt, cond, minmax, txt("timeTithi"), txt("placeName"), alt, acc, coords, speed, wind, w?.hum, season, isNight(w)].join("|");
     const clk = block.querySelector(".hc-clock"); if (clk && clk.textContent !== clock) clk.textContent = clock;
     if (key === last) return; last = key;
     const item = (k, v, strong) => v ? `<span>${ic(k)}${strong ? `<b>${esc(v)}</b>` : esc(v)}</span>` : "";
-    const ms = moonStatus();
+    const ms = moonStatus(), ups = upcoming();
     const tp = tip(season, Number.isFinite(t) ? t : NaN, cond, w);
     block.innerHTML = `
       <div class="hc-top">
@@ -124,6 +142,7 @@
         <div class="hc-clock" aria-live="off">${esc(clock)}</div>
         <div class="hc-cond">${ok(cond) ? `<span>${esc(cond)}</span>` : ""}${w && Number.isFinite(w.tempMax) && Number.isFinite(w.tempMin) ? `<span class="hc-hl"><b>↑${esc(np(Math.round(w.tempMax)))}°</b> ↓${esc(np(Math.round(w.tempMin)))}°</span>` : ""}</div>
       </div>
+      ${ups.length ? `<div class="hc-up hc-upline">${ups.map(u => `<button type="button" class="hc-upi" data-hc-page="${u.page}">${ic(u.icon)}<span class="hc-upt">${esc(u.title.split(/\s+/).slice(0, 3).join(" "))}</span><small>${esc(u.when)}</small></button>`).join("")}</div>` : ""}
       <div class="hc-row"><span>${esc(monthYear)}${ad ? " · " + esc(ad) : ""}</span></div>
       ${ok(txt("timeTithi")) ? `<div class="hc-tithi">${ic("moon")}${esc(txt("timeTithi"))}${ok(txt("pNakshatra")) && txt("pNakshatra") !== "—" ? " · " + esc(txt("pNakshatra").replace(/\s*नक्षत्र$/, "")) + " नक्षत्र" : ""}</div>` : ""}
       <div class="hc-items">${item("pin", txt("placeName"), true)}${item("mount", alt ? alt + " मि." : "")}${item("target", acc ? acc + " मि." : "")}${item("walk", speed)}${item("therm", w && Number.isFinite(w.apparent) ? "महसुस " + np(Math.round(w.apparent)) + "°" : "")}${item("wind", wind)}${item("gust", gust)}${item("umb", w && Number.isFinite(w.rainProbability) ? "वर्षा " + np(Math.round(w.rainProbability)) + "%" : "")}${item("cloud", w && Number.isFinite(w.cloud) ? "बादल " + np(Math.round(w.cloud)) + "%" : "")}${item("drop", w && Number.isFinite(w.hum) ? "आर्द्रता " + np(Math.round(w.hum)) + "%" : "")}${item("eye", w && Number.isFinite(w.visibility) ? "दृश्यता " + (w.visibility >= 1000 ? np(Math.round(w.visibility / 1000)) + " कि.मि." : np(Math.round(w.visibility)) + " मि.") : "")}${item("globe", coords && ok(coords) ? coords + " · Asia/Kathmandu" : "")}</div>
@@ -134,6 +153,7 @@
     const card = $("#timeCard"), grid = $("#timeCard .time-overview-grid"); if (!card || !grid || !$("#clock")) return setTimeout(boot, 300);
     if (!$("#hcBlock")) { block = document.createElement("div"); block.id = "hcBlock"; block.className = "hc5"; grid.prepend(block); } else block = $("#hcBlock");
     card.classList.add("hc5-on");
+    block.addEventListener("click", e => { const b = e.target.closest("[data-hc-page]"); if (b) document.querySelector(`.nav-item[data-page="${b.dataset.hcPage}"]`)?.click(); });
     paint(); setInterval(paint, 1000);
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot); else boot();
