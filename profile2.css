@@ -391,3 +391,28 @@ body:has(#page-settings.active) main{padding-top:8px!important}
 /* गृहपृष्ठ GPS बटन: रातो पृष्ठभूमि, सेतो चिन्ह र अक्षर (उज्यालो र अँध्यारो दुवैमा) */
 html body #page-home button#timeLocationBtn.location-button{background:var(--theme-accent,#C40014)!important;border:1px solid var(--theme-accent,#C40014)!important;color:#fff!important}
 html body #page-home button#timeLocationBtn.location-button *,html body #page-home button#timeLocationBtn.location-button .loc-icon{color:#fff!important}
+/* ===== गृहपृष्ठ समय कार्ड: स्वीकृत ढाँचा ५ (बाकस/रेखा बिना) ===== */
+html body #page-home #timeCard.hc5-on .time-overview-main,html body #page-home #timeCard.hc5-on .season-line{display:none!important}
+html body #page-home #timeCard #hcBlock{display:grid;gap:4px;font-family:"Mukta","Noto Sans Devanagari",sans-serif;font-size:12.5px;line-height:1.5;color:inherit}
+#hcBlock .hc-top{display:flex;justify-content:space-between;align-items:flex-end;gap:10px}
+#hcBlock .hc-l1{display:flex;align-items:baseline;gap:10px;line-height:1.05}
+#hcBlock .hc-gate{color:var(--theme-accent,#ff3024);font-size:34px;font-weight:800}
+#hcBlock .hc-day{font-size:28px;font-weight:700;color:#fff}
+body:not(.dark) #hcBlock .hc-day{color:var(--ink,#111)}
+#hcBlock .hc-clock{font-size:31px;font-weight:800;line-height:1.15;font-variant-numeric:tabular-nums;letter-spacing:.01em}
+#hcBlock .hc-temp{display:flex;align-items:center;gap:4px;flex:0 0 auto}
+#hcBlock .hc-wi{width:24px;height:24px;color:var(--theme-accent,#ff3024)}
+#hcBlock .hc-tn{font-size:34px;font-weight:800;line-height:1}
+#hcBlock .hc-tu{font-size:15px;font-weight:600;align-self:flex-start;margin-top:2px}
+#hcBlock .hc-row{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;opacity:.8;margin-top:4px}
+#hcBlock .hc-tithi{opacity:.8}
+#hcBlock .hc-i{width:13px;height:13px;color:var(--theme-accent,#ff3024);vertical-align:-2px;margin-right:4px;flex:0 0 auto}
+#hcBlock .hc-items{display:flex;flex-wrap:wrap;gap:3px 14px;margin-top:8px;opacity:.85}
+#hcBlock .hc-items b{font-weight:600;opacity:1}
+#hcBlock .hc-coords{font-size:11px;opacity:.6}
+#hcBlock .hc-ritu{margin-top:8px}
+#hcBlock .hc-rl{color:var(--theme-accent,#ff6a60);font-weight:600}
+@media(max-width:360px){#hcBlock .hc-gate,#hcBlock .hc-tn{font-size:30px}#hcBlock .hc-day{font-size:24px}#hcBlock .hc-clock{font-size:27px}}
+html body #page-home #timeCard #hcBlock svg.hc-i,html body #page-home #timeCard #hcBlock svg.hc-wi{stroke:var(--theme-accent,#ff3024)!important;color:var(--theme-accent,#ff3024)!important;fill:none!important}
+html body #page-home #timeCard #hcBlock .hc-gate{color:var(--theme-accent,#ff3024)!important;-webkit-text-fill-color:var(--theme-accent,#ff3024)!important}
+html body #page-home #timeCard #hcBlock .hc-rl{color:var(--theme-accent,#ff6a60)!important;-webkit-text-fill-color:var(--theme-accent,#ff6a60)!important}
