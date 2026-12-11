@@ -89,3 +89,29 @@
 .wt-ai-btn{min-height:44px;border-radius:12px;border:1px solid var(--theme-accent,#C40014);background:var(--theme-accent,#C40014);color:#fff;font:inherit;font-weight:600;cursor:pointer}
 .wt-ai-btn:disabled{opacity:.7}
 .wt-ai-note{font-size:.78rem;opacity:.75}
+/* ===== मेरो सिर्जना: सानो र मिलाइएको ढाँचा ===== */
+#page-poetry.srj .page-heading{flex-direction:row!important;align-items:center!important;margin-bottom:12px}
+#page-poetry.srj .page-heading .eyebrow,#page-poetry.srj .page-heading .muted,#page-poetry.srj .creation-intro,#page-poetry.srj .ft-hint{display:none!important}
+#page-poetry.srj .page-heading h1{font-size:clamp(22px,6vw,30px);margin:0}
+.srj-write{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 16px;border:0;border-radius:22px;background:var(--theme-accent,#C40014);color:#fff;font:inherit;font-weight:600;white-space:nowrap;cursor:pointer;flex:0 0 auto}
+#page-poetry.srj .toolbar{flex-direction:row!important;gap:8px;margin-bottom:8px}
+#page-poetry.srj .toolbar input{flex:1;min-height:44px}
+.srj-fbtn{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:12px;background:transparent;color:var(--ink);font:inherit;cursor:pointer;flex:0 0 auto}
+.srj-fbtn b{min-width:20px;height:20px;border-radius:10px;background:var(--theme-accent,#C40014);color:#fff;font-size:12px;display:inline-grid;place-items:center;padding:0 5px}
+.srj-filters{display:grid;gap:8px;margin:0 0 8px;padding:10px;border:1px solid var(--line);border-radius:14px}
+.srj-filters .ft-row{display:flex;gap:8px;flex-wrap:wrap;align-items:end}
+.srj-filters select,.srj-filters input{flex:1;min-width:0}
+#page-poetry.srj .wt-cats{margin:0 0 6px;flex-wrap:nowrap;overflow-x:auto}
+#page-poetry.srj .ft-filters{margin:0 0 8px;padding:0;border:0;background:transparent}
+#page-poetry.srj .ft-tags{display:flex;gap:6px;flex-wrap:nowrap;overflow-x:auto;padding-bottom:2px}
+#page-poetry.srj .ft-tags:empty{display:none}
+#page-poetry.srj .ft-count:empty{display:none}
+.srj-period{display:flex;border:1px solid var(--line);border-radius:12px;overflow:hidden;margin:0 0 8px}
+.srj-period button{flex:1;min-height:40px;border:0;background:transparent;color:var(--ink);font:inherit;cursor:pointer}
+.srj-period button.on{background:var(--theme-accent,#C40014);color:#fff;font-weight:600}
+.srj-sum{display:grid;gap:2px;margin:0 0 10px;padding:8px 12px;border:1px solid var(--line);border-left:3px solid var(--theme-accent,#C40014);border-radius:0 12px 12px 0}
+.srj-sum b{font-size:.9rem}.srj-sum span{font-size:.82rem;opacity:.8}
+.srj-group{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:10px 2px 2px;flex-wrap:wrap}
+.srj-group b{font-size:.88rem}.srj-group small{font-size:.76rem;opacity:.7}
+.srj-group:first-child{margin-top:0}
+.srj-filters[hidden],.srj-fbtn b[hidden],.srj-sum[hidden]{display:none!important}
