@@ -461,3 +461,52 @@ html body #page-home #timeCard #hcBlock .hc-moon-f .hc-moon-edge{fill:none!impor
 .sun2-moon{fill:#ff3b2f;stroke:#ff3b2f}
 .sun2-moon .hc-moon-edge{fill:none!important;stroke:#ff3b2f}
 .sun2-moon path:not(.hc-moon-edge),.sun2-moon circle{stroke:none}
+/* समय कार्ड: घडीकै पङ्क्तिभित्र आउँदा कुरा (अरू मिलान नछोई) */
+#hcBlock .hc-top .hc-crow{grid-column:1;grid-row:2;display:flex;align-items:center;gap:10px;min-width:0}
+#hcBlock .hc-crow .hc-clock{flex:0 0 auto}
+#hcBlock .hc-up{flex:1 1 auto;min-width:0;display:grid;gap:1px}
+#hcBlock .hc-up:empty{display:none}
+#hcBlock .hc-upi{display:flex;align-items:center;gap:3px;min-width:0;background:none;border:0;padding:0;color:inherit;font:inherit;cursor:pointer;text-align:left}
+#hcBlock .hc-upt{font-size:11px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:0 1 auto}
+#hcBlock .hc-upi small{font-size:10px;opacity:.7;white-space:nowrap;flex:0 0 auto}
+#hcBlock .hc-upi{display:grid!important;grid-template-columns:auto minmax(0,1fr);column-gap:4px;align-items:center}
+#hcBlock .hc-upi .hc-i{grid-row:1/3;width:14px!important;height:14px!important}
+#hcBlock .hc-upt{font-size:12px!important;line-height:1.25}
+#hcBlock .hc-upi small{grid-column:2;font-size:10.5px!important;line-height:1.2}
+#hcBlock .hc-upt{white-space:normal!important;overflow:visible!important;text-overflow:clip!important;line-height:1.15!important;font-size:11.5px!important}
+/* आउँदा कुरा: ठूलो रातो चिन्ह, बोल्ड ठूलो शीर्षक एक लाइन, मुनि सानो विवरण */
+html body #page-home #timeCard #hcBlock .hc-upi svg.hc-i{width:22px!important;height:22px!important;stroke-width:2.4;margin-right:5px!important}
+#hcBlock .hc-upt{white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;font-size:14px!important;font-weight:800!important;line-height:1.2!important}
+#hcBlock .hc-upi small{font-size:10px!important;opacity:.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* आउँदा कुरा: घडीमुनि आफ्नै पूरा-चौडाइ लाइन */
+#hcBlock .hc-upline{display:block!important;margin:6px 0 2px}
+#hcBlock .hc-upline .hc-upi{display:grid!important;grid-template-columns:auto minmax(0,1fr);column-gap:8px;align-items:center;width:100%}
+#hcBlock .hc-upline .hc-upi svg.hc-i{grid-row:1/3}
+#hcBlock .hc-upline .hc-upt{font-size:16px!important}
+#hcBlock .hc-upline small{grid-column:2;font-size:11px!important}
+/* आउँदा कुरा: मूल ढाँचा नछोई, गते-बार-घडीमुनि दुई लाइन; चिन्ह दुवै लाइनको उचाइ */
+#hcBlock .hc-upline{margin:4px 0 0!important}
+#hcBlock .hc-upline .hc-upi{column-gap:7px!important;align-items:center}
+html body #page-home #timeCard #hcBlock .hc-upline .hc-upi svg.hc-i{width:28px!important;height:28px!important;stroke-width:2.2;margin:0!important}
+#hcBlock .hc-upline .hc-upt{font-size:14px!important;line-height:1.25!important}
+#hcBlock .hc-upline small{font-size:10.5px!important;line-height:1.25!important}
+/* गते-बार र घडीबीच, अनि तापक्रम र मौसम अवस्थाबीच खाली ठाउँ घटाइयो */
+#hcBlock .hc-top{row-gap:0!important}
+#hcBlock .hc-top .hc-l1{align-self:end;line-height:1!important}
+#hcBlock .hc-top .hc-l1 .hc-gate,#hcBlock .hc-top .hc-l1 .hc-day{line-height:1!important}
+#hcBlock .hc-top .hc-clock{align-self:start;line-height:1.02!important;margin-top:1px}
+#hcBlock .hc-top .hc-temp{align-self:end;line-height:1}
+#hcBlock .hc-top .hc-tn{line-height:.9!important}
+#hcBlock .hc-top .hc-cond{align-self:start!important;line-height:1.15!important;margin-top:1px}
+/* आउँदा कुरा: एकै लाइनमा — अक्षरजत्रै रातो चिन्ह, बोल्ड शीर्षक, छेउमा सानो विवरण */
+#hcBlock .hc-upline .hc-upi{display:flex!important;align-items:baseline;gap:6px!important;flex-wrap:nowrap;min-width:0}
+html body #page-home #timeCard #hcBlock .hc-upline .hc-upi svg.hc-i{width:16px!important;height:16px!important;stroke-width:2.3;align-self:center;flex:0 0 auto}
+#hcBlock .hc-upline .hc-upt{font-size:14px!important;flex:0 1 auto;min-width:0}
+#hcBlock .hc-upline small{font-size:11px!important;flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* आउँदा कुरा: पूरा चौडाइमा थप विवरण (दुई लाइनसम्म) */
+#hcBlock .hc-upline .hc-upi{flex-wrap:wrap!important;row-gap:0}
+#hcBlock .hc-upline small{white-space:normal!important;overflow:visible!important;text-overflow:clip!important;flex:1 1 auto}
+/* आउँदा कुरा: सधैँ एकै लाइनमा; लामो विवरण अन्त्यमा … */
+#hcBlock .hc-upline .hc-upi{flex-wrap:nowrap!important;overflow:hidden}
+#hcBlock .hc-upline .hc-upt{flex:0 0 auto!important;white-space:nowrap!important}
+#hcBlock .hc-upline small{flex:1 1 0!important;min-width:0!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
