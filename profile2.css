@@ -457,3 +457,7 @@ html body #page-home #timeCard #hcBlock svg.hc-mi{width:26px!important;height:26
 #hcBlock .hc-items>span{flex:0 0 auto}
 #hcBlock .hc-items{justify-content:flex-start!important}
 html body #page-home #timeCard #hcBlock .hc-moon-f .hc-moon-edge{fill:none!important;stroke:var(--theme-accent,#ff3024)!important}
+/* सूर्यचक्र: रातिको जून */
+.sun2-moon{fill:#ff3b2f;stroke:#ff3b2f}
+.sun2-moon .hc-moon-edge{fill:none!important;stroke:#ff3b2f}
+.sun2-moon path:not(.hc-moon-edge),.sun2-moon circle{stroke:none}

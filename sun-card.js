@@ -26,6 +26,7 @@
       <text class="sun2-lab sun2-rise-t" text-anchor="end"><tspan class="sun2-sub">सूर्योदय </tspan><tspan class="sun2-time"></tspan></text>
       <text class="sun2-lab sun2-set-t" text-anchor="start"><tspan class="sun2-time"></tspan><tspan class="sun2-sub"> सूर्यास्त</tspan></text>
       <circle class="sun2-now" r="8.5"/>
+      <g class="sun2-moon" hidden></g>
     </svg>
     <div class="sun2-gp"><b id="sun2Ghadi">—</b><small>सूर्योदयदेखि बितेको समय</small></div>`;
     vis.after(box); svg = box.querySelector("svg");
@@ -43,6 +44,15 @@
   function fromText() {
     const a = parseNe(document.getElementById("sunriseDetail")?.textContent), b = parseNe(document.getElementById("sunsetDetail")?.textContent);
     return a != null && b != null && b > a ? { sunriseMins: a, sunsetMins: b } : null;
+  }
+  // चन्द्र-उमेरबाट चरण (०=औँसी, ०.५=पूर्णिमा); बाहिरी रेखा बिना उज्यालो भाग मात्र
+  const moonPhase = () => ((((Date.now() - 947182440000) / 864e5) % 29.530588 + 29.530588) % 29.530588) / 29.530588;
+  function moonShape(p, r) {
+    if (window.MeroMoonShape) return window.MeroMoonShape(p, r);
+    if (p < 0.034 || p > 0.966) return `<path d="M0 ${-r}A${r} ${r} 0 0 ${p < 0.5 ? 1 : 0} 0 ${r}" fill="none" stroke-width="2" stroke-linecap="round" class="hc-moon-edge"/>`;
+    if (Math.abs(p - 0.5) < 0.017) return `<circle r="${r}"/>`;
+    const q = p < 0.5 ? Math.max(p, 0.06) : Math.min(p, 0.94), rx = (r * Math.abs(Math.cos(2 * Math.PI * q))).toFixed(2);
+    return q < 0.5 ? `<path d="M0 ${-r}A${r} ${r} 0 0 1 0 ${r}A${rx} ${r} 0 0 ${q < 0.25 ? 0 : 1} 0 ${-r}z"/>` : `<path d="M0 ${-r}A${r} ${r} 0 0 0 0 ${r}A${rx} ${r} 0 0 ${q < 0.75 ? 0 : 1} 0 ${-r}z"/>`;
   }
   function draw() {
     if (!svg) return;
@@ -65,6 +75,10 @@
     rt.setAttribute("x", (X(sr) - 9).toFixed(2)); rt.setAttribute("y", (hz - 7).toFixed(2)); rt.querySelector(".sun2-time").textContent = clock12(info.sunriseMins);
     st.setAttribute("x", (X(ss) + 9).toFixed(2)); st.setAttribute("y", (hz - 7).toFixed(2)); st.querySelector(".sun2-time").textContent = clock12(info.sunsetMins);
     const n = nowMins() / 60; put(".sun2-now", X(n), Y(n));
+    // सूर्यास्तपछि र सूर्योदयअघि रातो थोप्लाको सट्टा आजको तिथिअनुसारको जून
+    const night = n < sr || n >= ss, dot = svg.querySelector(".sun2-now"), moon = svg.querySelector(".sun2-moon");
+    dot.style.display = night ? "none" : ""; moon.hidden = !night;
+    if (night) { const mx = Math.min(W - 12, Math.max(12, X(n))); moon.setAttribute("transform", `translate(${mx.toFixed(2)},${Y(n).toFixed(2)})`); moon.innerHTML = moonShape(moonPhase(), 10); }
   }
   function boot() {
     const tryB = () => { if (!build()) return setTimeout(tryB, 500); draw(); };
