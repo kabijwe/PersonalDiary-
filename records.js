@@ -64,6 +64,12 @@
       <h1 class="st-sr">मेरा पाइलाहरू</h1>
       <div class="rc-wrap">
         <div class="rc-map-card"><div id="locationMap" class="rc-map" role="region" aria-label="GPS स्थान नक्सा"></div><p class="rc-map-note" id="rcMapNote"></p></div>
+        <div class="rc-tabs" role="tablist" aria-label="यात्रा वा पाइलाहरू">
+          <button type="button" role="tab" id="rcTabTrips" data-rctab="trips" aria-controls="rcTripsPane">यात्रा</button>
+          <button type="button" role="tab" id="rcTabSteps" data-rctab="steps" aria-controls="rcStepsPane">पाइलाहरू</button>
+        </div>
+        <div id="rcTripsPane" role="tabpanel" aria-labelledby="rcTabTrips"><div id="rcTrips"></div></div>
+        <div id="rcStepsPane" class="rc-pane" role="tabpanel" aria-labelledby="rcTabSteps">
         <div class="rc-picked" id="rcPicked" hidden aria-live="polite"></div>
         <div class="rc-tools">
           <div class="rc-chips" id="rcChips">
@@ -73,7 +79,6 @@
           <div class="rc-range" id="rcRange" hidden></div>
         </div>
         <div class="rc-stats" id="rcStats"></div>
-        <div id="rcTrips"></div>
         <input type="search" id="rcSearch" class="rc-search" placeholder="ठाउँ, नाम वा टिप्पणी खोज्नुहोस्" autocomplete="off">
         <div class="rc-actions">
           <button type="button" class="small-btn" id="rcSelect">छान्नुहोस्</button>
@@ -84,7 +89,19 @@
         <div id="rcList" class="rc-list"></div>
         <details class="rc-saved"><summary>सुरक्षित ठाउँहरू <b id="rcSavedCount"></b></summary><div id="rcSavedList"></div><p class="rc-hint">कुनै रेकर्ड “सम्पादन” गरेर “यो ठाउँ सुरक्षित गर्नुहोस्” छान्दा त्यहाँ वरिपरि (१५० मिटरभित्र) का सबै रेकर्डमा त्यही नाम आफैँ देखिन्छ।</p></details>
         <button type="button" class="rc-clear" id="rcClearAll">सबै GPS रेकर्ड मेटाउनुहोस्</button>
+        </div>
       </div>`;
+    // ट्याब: यात्रा चलिरहेको भए यात्रा, नत्र पछिल्लो पटक खोलेको
+    const setTab = t => {
+      page.dataset.tab = t; try { localStorage.setItem("mero.rc.tab", t); } catch {}
+      page.querySelectorAll("[data-rctab]").forEach(b => { const on = b.dataset.rctab === t; b.classList.toggle("on", on); b.setAttribute("aria-selected", on ? "true" : "false"); b.tabIndex = on ? 0 : -1; });
+      $("#rcTripsPane").hidden = t !== "trips"; $("#rcStepsPane").hidden = t !== "steps";
+    };
+    page.querySelectorAll("[data-rctab]").forEach(b => b.addEventListener("click", () => setTab(b.dataset.rctab)));
+    const activeTrip = (window.MeroApp?.state?.trips || []).some(t => !t.end);
+    let saved = ""; try { saved = localStorage.getItem("mero.rc.tab") || ""; } catch {}
+    setTab(activeTrip ? "trips" : (saved === "trips" ? "trips" : "steps"));
+    window.MeroRecordsTab = setTab;
     $("#rcSearch").addEventListener("input", e => { query = e.target.value; render(); });
     page.querySelectorAll("[data-rcf]").forEach(b => b.addEventListener("click", () => { filter = b.dataset.rcf; pickDay = ""; range = null; $("#rcDay").value = ""; render(); }));
     $("#rcDay").addEventListener("change", e => { pickDay = e.target.value; range = null; render(); });
