@@ -27,9 +27,31 @@
     wind: '<path d="M3 8h10a3 3 0 10-3-3M3 12h15a3 3 0 11-3 3M3 16h7"/>',
     walk: '<circle cx="13" cy="4" r="2"/><path d="M10 21l2-6 3 3v3M9 12l2-4 4 2 2 3M11 8l-2 4"/>',
     therm: '<path d="M14 14V5a2 2 0 00-4 0v9a4 4 0 104 0z"/>',
-    leaf: '<path d="M5 19c8 0 14-6 14-14-8 0-14 6-14 14z"/><path d="M5 19l7-7"/>'
+    leaf: '<path d="M5 19c8 0 14-6 14-14-8 0-14 6-14 14z"/><path d="M5 19l7-7"/>',
+    umb: '<path d="M3 12a9 9 0 0118 0z"/><path d="M12 12v7a2 2 0 004 0"/>',
+    gust: '<path d="M3 7h9a2.5 2.5 0 10-2.5-2.5M3 12h14a2.5 2.5 0 11-2.5 2.5M3 17h5M12 17h3"/>',
+    stars: '<path d="M12 3l1.6 4.4L18 9l-4.4 1.6L12 15l-1.6-4.4L6 9l4.4-1.6z"/><path d="M19 15l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z"/>'
   };
-  const ic = (k, cls = "hc-i") => `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[k]}</svg>`;
+  // रातिको मौसम चिन्ह: आजको चन्द्र-उमेरअनुसार भरिँदै जाने जून (औँसी खाली, पूर्णिमा पूरा)
+  function moonPhase() { const age = (((Date.now() - 947182440000) / 864e5) % 29.530588 + 29.530588) % 29.530588; return age / 29.530588; }
+  // जून: बाहिरी गोलो रेखा छैन, उज्यालो भाग मात्र। औँसीमा छेउमा पातलो रातो धर्का, अर्धचन्द्रमा आधा गोलो, पूर्णिमामा पूरा गोलो।
+  function moonShape(p, r) {
+    if (p < 0.034 || p > 0.966) return `<path d="M0 ${-r}A${r} ${r} 0 0 ${p < 0.5 ? 1 : 0} 0 ${r}" fill="none" stroke-width="1.8" stroke-linecap="round" class="hc-moon-edge"/>`;
+    if (Math.abs(p - 0.5) < 0.017) return `<circle r="${r}"/>`;
+    const q = p < 0.5 ? Math.max(p, 0.06) : Math.min(p, 0.94);     // पातलो जून पनि देखियोस्
+    const rx = (r * Math.abs(Math.cos(2 * Math.PI * q))).toFixed(2);
+    return q < 0.5 ? `<path d="M0 ${-r}A${r} ${r} 0 0 1 0 ${r}A${rx} ${r} 0 0 ${q < 0.25 ? 0 : 1} 0 ${-r}z"/>` : `<path d="M0 ${-r}A${r} ${r} 0 0 0 0 ${r}A${rx} ${r} 0 0 ${q < 0.75 ? 0 : 1} 0 ${-r}z"/>`;
+  }
+  function moonSvg(cls) {
+    return `<svg class="${cls} hc-moon" viewBox="-12 -12 24 24" aria-hidden="true"><g class="hc-moon-f">${moonShape(moonPhase(), 9)}</g></svg>`;
+  }
+  window.MeroMoonShape = moonShape;
+  function moonStatus() {
+    const p = moonPhase(), ill = Math.round((1 - Math.cos(2 * Math.PI * p)) / 2 * 100);
+    const name = p < 0.034 || p > 0.966 ? "औँसी" : p < 0.22 ? "बढ्दो पातलो जून" : p < 0.28 ? "अर्धचन्द्र (बढ्दो)" : p < 0.47 ? "बढ्दो जून" : p < 0.53 ? "पूर्णिमा" : p < 0.72 ? "घट्दो जून" : p < 0.78 ? "अर्धचन्द्र (घट्दो)" : "घट्दो पातलो जून";
+    return { name, ill };
+  }
+  const ic = (k, cls = "hc-i") => k === "moonphase" ? moonSvg(cls) : `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[k]}</svg>`;
   const isNight = w => { const now = Date.now(), sr = w?.sunrise ? Date.parse(w.sunrise + "+05:45") : NaN, ss = w?.sunset ? Date.parse(w.sunset + "+05:45") : NaN; if (Number.isFinite(sr) && Number.isFinite(ss)) { const d = new Date(now), base = Date.parse(new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kathmandu" }).format(d) + "T00:00:00+05:45"), off = x => (x - Date.parse(new Date(x).toISOString().slice(0, 10) + "T00:00:00+05:45")); return now - base < off(sr) || now - base > off(ss); } const h = +new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kathmandu", hour: "2-digit", hourCycle: "h23" }).format(new Date()); return h >= 18 || h < 6; };
   function wxIcon(w, cond) {
     const c = w?.code, n = isNight(w);
@@ -37,8 +59,8 @@
     if ((c >= 71 && c <= 77) || c === 85 || c === 86 || /हिउँ/.test(cond)) return "snow";
     if ((c >= 51 && c <= 67) || (c >= 80 && c <= 82) || /वर्षा|झरी|बौछार/.test(cond)) return "rain";
     if (c === 45 || c === 48 || /कुहिरो/.test(cond)) return "fog";
-    if (c === 2 || c === 3 || /बादल/.test(cond)) return n && c === 2 ? "moon" : "cloud";
-    return n ? "moon" : "sun";
+    if (c === 2 || c === 3 || /बादल/.test(cond)) return "cloud";
+    return n ? "stars" : "sun";
   }
 
   const SEASON = { "वसन्त": "न धेरै जाडो न गर्मी, रमाइलो समय", "ग्रीष्म": "चर्को घाम र गर्मीको समय", "वर्षा": "झरी, पहिरो र बाढीको समय",
@@ -77,26 +99,32 @@
     const tTxt = txt("weatherTemp"), cond = txt("weatherCondition"), t = Number.isFinite(w?.temp) ? w.temp : parseFloat(toEn(tTxt).replace(/[^\d.-]/g, ""));
     const season = txt("seasonName").replace(/^ऋतु\s*[·:：]?\s*/, "").trim();
     const alt = (txt("locationAltitude").match(/[0-9०-९][0-9०-९.,]*/) || [""])[0], acc = (txt("locationAccuracy").match(/±\s*[0-9०-९][0-9०-९.,]*/) || [""])[0];
-    const coords = txt("locationCoordinates").replace(/^निर्देशा[ङ्]+क[:\s]*/, ""), speed = (txt("locationMotion").match(/मेरो गति[^·]*/) || [""])[0].replace("मेरो गति", "गति").trim();
+    const coords = txt("locationCoordinates").replace(/^निर्देशा[ङ्]+क[:\s]*/, "");
+    // GPS गति: app.js को पाठबाट, नभए पछिल्लो GPS fix बाट, नभए "—"
+    let speed = (txt("locationMotion").match(/मेरो गति\s*([^·(]*)/) || [])[1] || "";
+    if (!speed.trim()) { try { const f = JSON.parse(localStorage.getItem("kabijwe.location.fix") || "null"); if (f && Number.isFinite(f.speed)) speed = np((f.speed * 3.6).toFixed(1)).replace(/\.०$/, "") + " km/h"; } catch {} }
+    speed = "गति " + (speed.trim() || "—");
     const n1 = v => np(Number(v).toFixed(1)).replace(/\.०$/, ""), DIRS = ["उत्तर", "उत्तर-पूर्व", "पूर्व", "दक्षिण-पूर्व", "दक्षिण", "दक्षिण-पश्चिम", "पश्चिम", "उत्तर-पश्चिम"];
-    const wind = w && Number.isFinite(w.wind) ? n1(w.wind) + " km/h" + (Number.isFinite(w.windDirection) ? " " + DIRS[Math.round(w.windDirection / 45) % 8] + "बाट" : "") + (Number.isFinite(w.gust) && w.gust > w.wind + 3 ? " · झोक्का " + n1(w.gust) : "") : "";
+    const wind = w && Number.isFinite(w.wind) ? n1(w.wind) + " km/h" : "";
+    const gust = w && Number.isFinite(w.gust) ? "झोक्का " + n1(w.gust) : "";
     const minmax = w && Number.isFinite(w.tempMin) && Number.isFinite(w.tempMax) ? np(Math.round(w.tempMin)) + "°/" + np(Math.round(w.tempMax)) + "°" : "";
     const tempOk = ok(tTxt) && Number.isFinite(t);
-    const key = [weekday, gate, monthYear, ad, tTxt, cond, minmax, txt("timeTithi"), txt("placeName"), alt, acc, coords, speed, wind, w?.hum, season, isNight(w)].join("|");
+    const key = [moonPhase().toFixed(3), w?.apparent, w?.rainProbability, w?.cloud, w?.gust, weekday, gate, monthYear, ad, tTxt, cond, minmax, txt("timeTithi"), txt("placeName"), alt, acc, coords, speed, wind, w?.hum, season, isNight(w)].join("|");
     const clk = block.querySelector(".hc-clock"); if (clk && clk.textContent !== clock) clk.textContent = clock;
     if (key === last) return; last = key;
     const item = (k, v, strong) => v ? `<span>${ic(k)}${strong ? `<b>${esc(v)}</b>` : esc(v)}</span>` : "";
+    const ms = moonStatus();
     const tp = tip(season, Number.isFinite(t) ? t : NaN, cond, w);
     block.innerHTML = `
       <div class="hc-top">
         <div class="hc-l1"><span class="hc-gate">${esc(gate)}</span><span class="hc-day">${esc(weekday)}</span></div>
-        ${tempOk ? `<div class="hc-temp">${ic(wxIcon(w, cond), "hc-wi")}<span class="hc-tn">${esc(np(Math.round(t)))}</span><span class="hc-tu">°C</span></div>` : "<span></span>"}
+        ${tempOk ? `<div class="hc-temp">${ic("moonphase", "hc-wi hc-mi")}${ic(wxIcon(w, cond), "hc-wi")}<span class="hc-tn">${esc(np(Math.round(t)))}</span><span class="hc-tu">°C</span></div>` : "<span></span>"}
         <div class="hc-clock" aria-live="off">${esc(clock)}</div>
         <div class="hc-cond">${ok(cond) ? `<span>${esc(cond)}</span>` : ""}${w && Number.isFinite(w.tempMax) && Number.isFinite(w.tempMin) ? `<span class="hc-hl"><b>↑${esc(np(Math.round(w.tempMax)))}°</b> ↓${esc(np(Math.round(w.tempMin)))}°</span>` : ""}</div>
       </div>
       <div class="hc-row"><span>${esc(monthYear)}${ad ? " · " + esc(ad) : ""}</span></div>
       ${ok(txt("timeTithi")) ? `<div class="hc-tithi">${ic("moon")}${esc(txt("timeTithi"))}</div>` : ""}
-      <div class="hc-items">${item("pin", txt("placeName"), true)}${item("mount", alt ? alt + " मि." : "")}${item("target", acc ? acc + " मि." : "")}${item("drop", w && Number.isFinite(w.hum) ? np(Math.round(w.hum)) + "%" : "")}${item("wind", wind)}${item("walk", speed)}</div>
+      <div class="hc-items">${item("pin", txt("placeName"), true)}${item("mount", alt ? alt + " मि." : "")}${item("target", acc ? acc + " मि." : "")}${item("walk", speed)}${item("therm", w && Number.isFinite(w.apparent) ? "महसुस " + np(Math.round(w.apparent)) + "°" : "")}${item("drop", w && Number.isFinite(w.hum) ? np(Math.round(w.hum)) + "%" : "")}${item("wind", wind)}${item("gust", gust)}${item("umb", w && Number.isFinite(w.rainProbability) ? "वर्षा " + np(Math.round(w.rainProbability)) + "%" : "")}${item("cloud", w && Number.isFinite(w.cloud) ? "बादल " + np(Math.round(w.cloud)) + "%" : "")}</div>
       ${coords && ok(coords) ? `<div class="hc-coords">${esc(coords)} · Asia/Kathmandu</div>` : ""}
       ${season || tp ? `<div class="hc-ritu"><span class="hc-rl">${ic(Number.isFinite(t) && t < 12 ? "snow" : Number.isFinite(t) && t > 27 ? "therm" : "leaf")}ऋतु विचार${season ? " · " + esc(season) : ""}</span> ${esc(tp)}</div>` : ""}`;
   }
