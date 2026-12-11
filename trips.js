@@ -104,8 +104,22 @@
     else toast("यात्रा सुरु भयो। एप खुला हुँदा हरेक " + label(t.interval) + " रेकर्ड हुन्छ।");
     render(); setTimeout(() => { importPoints(); bgStatus(); }, 8000);
   }
+  // यात्रा सकाउनु अघि एउटा ताजा GPS लिन्छ र त्यो आएसम्म (अधिकतम २५ सेकेन्ड) पर्खन्छ
+  async function finalFix() {
+    const before = new Set(gps().map(h => h.id)), t0 = Date.now();
+    if (!captureNow(true)) return false;
+    const until = t0 + 25000;
+    while (Date.now() < until) {
+      await new Promise(r => setTimeout(r, 800));
+      if (gps().some(h => !before.has(h.id) && h.timestamp >= t0)) return true;
+    }
+    return false;
+  }
   async function stop() {
     const t = active(); if (!t) return; if (!confirm(`“${t.name}” यात्रा सकाउने?`)) return;
+    toast("अन्तिम GPS लिँदैछ…");
+    let fixed = false; try { fixed = await finalFix(); } catch {}
+    if (!fixed) toast("अन्तिम GPS आएन। यात्रा भने सकिन्छ।");
     t.end = Date.now(); app().persist(); wakeOff();
     try { await api("stop", {}); } catch {}
     try { await importPoints(); } catch {}
