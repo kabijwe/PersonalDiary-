@@ -141,16 +141,17 @@
     const rows = filtered(), groups = groupByDay(rows);
     const total = groups.reduce((a, g) => a + g.dist, 0);
     const high = rows.reduce((m, r) => Number.isFinite(r.altitudeM) && (!m || r.altitudeM > m.altitudeM) ? r : m, null);
+    const low = rows.reduce((m, r) => Number.isFinite(r.altitudeM) && (!m || r.altitudeM < m.altitudeM) ? r : m, null);
     $("#rcStats").innerHTML = [
-      ["रेकर्ड", np(rows.length)], ["दिन", np(groups.length)], ["कुल यात्रा", fmtKm(total)],
+      ["रेकर्ड", np(rows.length)], ["दिन", np(groups.length)],
       ["सबैभन्दा अग्लो", high ? np(Math.round(high.altitudeM)) + " मि." : "—"],
-      ["जिल्ला", (() => { const k = new Set(rows.map(districtOf).filter(Boolean)).size, miss = rows.some(r => !districtOf(r)); return k ? np(k) + (miss ? "+" : "") : (rows.length ? "…" : "—"); })()]
+      ["सबैभन्दा होचो", low ? np(Math.round(low.altitudeM)) + " मि." : "—"]
     ].map(([k, v]) => `<div class="rc-stat"><small>${k}</small><b>${v}</b></div>`).join("");
     $("#rcList").innerHTML = groups.length ? groups.map((g, gi) => dayHTML(g, gi)).join("") :
       `<div class="rc-empty"><b>${allRows().length ? "यो छनोटमा कुनै रेकर्ड छैन।" : "अहिलेसम्म GPS रेकर्ड छैन।"}</b><span>${allRows().length ? "अर्को मिति वा “सबै” छान्नुहोस्।" : "गृहपृष्ठको “मेरो GPS स्थान लिनुहोस्” थिच्दा यहाँ सुरक्षित हुन्छ।"}</span></div>`;
     renderSaved();
     renderMap(groups);
-    if (rows.some(r => !districtOf(r))) backfill();
+    // जिल्लाको अनुमान गलत आउने भएकाले देखाइँदैन र खोजिँदैन
   }
 
   /* ---------- जिल्ला: ठेगाना नभएका रेकर्डको जिल्ला BigDataCloud बाट खोजेर रेकर्डमै राख्ने ---------- */
@@ -188,7 +189,7 @@
     const color = COLORS[gi % COLORS.length];
     return `<section class="rc-day"><header class="rc-day-head" style="--c:${color}">
         <div><b>${esc(first.context?.bsDate || bsOf(first.timestamp))}</b><small>${wd} · ${np(g.date)}</small></div>
-        <span>${np(g.list.length)} ठाउँ${g.dist ? " · " + fmtKm(g.dist) : ""}${spark(g.asc)}</span></header>
+        <span>${np(g.list.length)} ठाउँ${spark(g.asc)}</span></header>
       ${daySummary(g)}
       ${g.list.map(r => itemHTML(r)).join("")}</section>`;
   }
