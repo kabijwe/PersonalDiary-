@@ -200,11 +200,28 @@
     const bgTxt = !t.bgWanted && !bg.on ? "पृष्ठभूमि: छानिएको छैन" : bg.on ? `पृष्ठभूमि: चालु (Termux${bg.last ? " · पछिल्लो " + hm(bg.last) : ""})` : bg.available === false ? (bg.offline ? "पृष्ठभूमि: सर्भर भेटिएन" : "पृष्ठभूमि: Termux:API छैन") : t.bgWanted ? "पृष्ठभूमि: बन्द" : "पृष्ठभूमि: छानिएको छैन";
     el.innerHTML = `<span>पछिल्लो रेकर्ड ${last ? hm(last) : "—"}</span><span>${next > 0 ? "अर्को करिब " + np(Math.ceil(next / 60000)) + " मिनेटमा" : "अर्को: अहिले"}</span><span>${esc(bgTxt)}</span>${t.wake ? `<span>स्क्रिन: ${wake ? "खुला राखिएको" : "सामान्य"}</span>` : ""}`;
   }
+  /* पूरा दैनिक विवरण: हरेक GPS बिन्दु, त्यस दिनका पाना र खर्च (सारांश मा देखिँदैन) */
+  let openDay = null;
+  function dayDetail(t, r) {
+    const ents = (st().entries || []).filter(e => (e.created || 0) >= t.start && ymd(e.created) === r.d).sort((a, b) => a.created - b.created);
+    const ex = (st().expenses || []).filter(x => x.type !== "income" && x.date === r.d && (x.tripId === t.id || !x.tripId));
+    const ptsHtml = r.list.length ? r.list.slice().sort((a, b) => a.timestamp - b.timestamp).map(p => {
+      const c = p.context || {}, w = [c.weatherTemp, c.weatherCondition].filter(Boolean).join(" · ");
+      return `<div class="tr-pt"><b>${hm(p.timestamp)}</b><small>${esc(p.place || p.label || "ठाउँ उल्लेख छैन")} · ${np(p.latitude.toFixed(5))}, ${np(p.longitude.toFixed(5))}</small>
+        <small>${Number.isFinite(p.altitudeM) ? "उचाइ " + np(Math.round(p.altitudeM)) + " मि. · " : ""}${Number.isFinite(p.accuracyM) ? "शुद्धता ±" + np(Math.round(p.accuracyM)) + " मि." : ""}${w ? " · " + esc(w) : ""}</small></div>`;
+    }).join("") : `<p class="tr-empty">यो दिनको GPS रेकर्ड छैन।</p>`;
+    const entHtml = ents.length ? ents.map(e => `<div class="tr-pt"><b>${hm(e.created)} · ${esc(e.title || "शीर्षकविहीन")}</b>${(e.content || "").trim() ? `<small class="tr-txt">${esc(e.content.trim().slice(0, 400))}</small>` : ""}${(e.media || []).length ? `<small>${np(e.media.length)} वटा मिडिया</small>` : ""}</div>`).join("") : `<p class="tr-empty">यो दिनमा पाना छैन।</p>`;
+    const exHtml = ex.length ? ex.map(x => `<div class="tr-pt"><b>रु ${np(Math.round(+x.amount || 0).toLocaleString("en-IN"))}</b><small>${esc(x.note || "खर्च")}</small></div>`).join("") : `<p class="tr-empty">यो दिनको खर्च छैन।</p>`;
+    return `<div class="tr-detail">
+      <p class="tr-sub">GPS रेकर्ड (${np(r.list.length)})</p>${ptsHtml}
+      <p class="tr-sub">पाना (${np(ents.length)})</p>${entHtml}
+      <p class="tr-sub">खर्च (${np(ex.length)})</p>${exHtml}</div>`;
+  }
   function dayList(t, s) {
     return `<div class="tr-days">${s.dayRows.map((r, i) => `<div class="tr-dayw"><button type="button" class="tr-day" data-tr-day="${r.d}"><b>दिन ${np(i + 1)} · ${bs(Date.parse(r.d + "T12:00:00+05:45"))}</b>
       <small>${np(r.list.length)} GPS रेकर्ड · ${fmtKm(r.dist)}${r.hi != null ? " · उचाइ " + np(Math.round(r.lo)) + "–" + np(Math.round(r.hi)) + " मि." : ""}</small>
       ${r.pages || r.spentDay ? `<small>${r.pages ? np(r.pages) + " पाना" : ""}${r.pages && r.spentDay ? " · " : ""}${r.spentDay ? "खर्च रु " + np(Math.round(r.spentDay).toLocaleString("en-IN")) : ""}</small>` : ""}
-      ${r.names.length ? `<small>${esc(r.names.slice(0, 4).join(" → "))}${r.names.length > 4 ? " …" : ""}</small>` : ""}</button>${updatesList(t, r.d)}</div>`).join("") ||`<p class="tr-empty">अहिलेसम्म कुनै GPS रेकर्ड छैन।</p>`}</div>`;
+      ${r.names.length ? `<small>${esc(r.names.slice(0, 4).join(" → "))}${r.names.length > 4 ? " …" : ""}</small>` : ""}</button>${updatesList(t, r.d)}<button type="button" class="tr-dtl" data-tr-dtl="${t.id}|${r.d}">${openDay === t.id + "|" + r.d ? "विवरण बन्द गर्नुहोस् ▴" : "पूरा विवरण हेर्नुहोस् ▾"}</button>${openDay === t.id + "|" + r.d ? dayDetail(t, r) : ""}</div>`).join("") ||`<p class="tr-empty">अहिलेसम्म कुनै GPS रेकर्ड छैन।</p>`}</div>`;
   }
   function render() {
     const host = document.getElementById("rcTrips"); if (!host || !app()) return;
@@ -250,6 +267,7 @@
     host.querySelectorAll("[data-tr-open]").forEach(b => b.onclick = () => { openTrip = openTrip === b.dataset.trOpen ? null : b.dataset.trOpen; render(); });
     host.querySelectorAll("[data-tr-map]").forEach(b => b.onclick = () => { const t = trips().find(x => x.id === b.dataset.trMap); window.MeroRecords?.setRange(t.start, t.end || Date.now(), t.name); });
     host.querySelectorAll("[data-tr-del]").forEach(b => b.onclick = () => { const t = trips().find(x => x.id === b.dataset.trDel); if (!t || !confirm(`“${t.name}” यात्रा सूचीबाट हटाउने? (GPS रेकर्ड रहन्छन्)`)) return; st().trips = trips().filter(x => x !== t); app().persist(); render(); });
+    host.querySelectorAll("[data-tr-dtl]").forEach(b => b.onclick = () => { const k = b.dataset.trDtl; openDay = openDay === k ? null : k; render(); });
     host.querySelectorAll("[data-tr-day]").forEach(b => b.onclick = () => { const d = b.dataset.trDay, s = Date.parse(d + "T00:00:00+05:45"); window.MeroRecords?.setRange(s, s + DAY - 1, bs(s)); });
   }
 
