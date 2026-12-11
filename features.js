@@ -91,12 +91,17 @@
     new MutationObserver(() => apply()).observe(list, { childList: true });
     apply();
   }
-  function tagsOf(e) { return String(e.tags || "").split(/[,#،]/).map(t => t.trim()).filter(Boolean); }
+  // ट्याग फिल्ड र पानाभित्र लेखिएका #ह्यासट्याग दुवै (एउटै पानामा एउटा ट्याग एक पटक मात्र गनिन्छ)
+  function tagsOf(e) {
+    const a = String(e.tags || "").split(/[,#،]/).map(t => t.trim()).filter(Boolean);
+    const b = [...String(e.content || "").matchAll(/(^|\s)#([^\s#.,।!?;:()"']+)/g)].map(m => m[2]);
+    return [...new Set([...a, ...b])];
+  }
   function apply() {
     const list = $("#diaryList"); if (!list) return;
     const all = entries(), counts = {};
     all.forEach(e => tagsOf(e).forEach(t => counts[t] = (counts[t] || 0) + 1));
-    const tags = Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, 14);
+    const tags = Object.entries(counts).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 20);
     const tb = $("#ftTags"); if (tb) tb.innerHTML = tags.length ? tags.map(([t, n]) => `<button type="button" class="${filt.tag === t ? "on" : ""}" data-tag="${esc(t)}">#${esc(t)} <small>${np(n)}</small></button>`).join("") : `<small class="ft-hint">पानामा “थप विकल्प → ट्याग” राख्दा यहाँ ट्याग देखिन्छ।</small>`;
     tb?.querySelectorAll("[data-tag]").forEach(b => b.onclick = () => { filt.tag = filt.tag === b.dataset.tag ? "" : b.dataset.tag; apply(); });
     let shown = 0, total = 0;
