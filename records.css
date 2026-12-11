@@ -165,3 +165,35 @@
 .rc-tabs button.on{background:var(--theme-accent,#C40014);color:#fff}
 .rc-pane{display:grid;gap:12px}
 .rc-pane[hidden],#rcTripsPane[hidden]{display:none!important}
+/* यात्रा v2: प्रकार, योजना, स्टपवाच, लेख्ने बटन, सारांश, पूरा विवरण */
+.tr-fl{display:grid;gap:6px;font-size:.84rem;font-weight:600}
+.tr-types{display:flex;flex-wrap:wrap;gap:6px}
+.tr-type{min-height:36px;padding:0 12px;border-radius:18px;border:1px solid var(--line);background:transparent;color:var(--ink);font:inherit;font-size:.85rem;font-weight:500;cursor:pointer}
+.tr-type.on{background:var(--theme-accent,#C40014);border-color:var(--theme-accent,#C40014);color:#fff}
+.tr-plan{display:grid;gap:4px}
+.tr-plan-i{display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:500}
+.tr-plan-add{display:flex;gap:6px}
+.tr-plan-add input{flex:1;height:40px;border-radius:12px;border:1px solid var(--line);background:transparent;color:var(--ink);padding:0 12px;font:inherit}
+.tr-x.sm{width:28px;height:28px;font-size:1rem}
+.tr-ty{font-weight:500;opacity:.75;font-size:.8em}
+.tr-watch{text-align:center;margin:6px 0 2px}
+.tr-watch b{display:block;font-size:2rem;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:.02em}
+.tr-watch small{font-size:.75rem;opacity:.7}
+.tr-line{margin:4px 0;font-size:.82rem;opacity:.9}
+.tr-red{color:var(--theme-accent,#ff3024)}
+.tr-plan-live{margin:6px 0}
+.tr-plan-live .done{text-decoration:line-through;opacity:.6}
+.tr-writerow{display:flex;align-items:center;justify-content:flex-end;gap:10px;margin:8px 0}
+.tr-writerow small{font-size:.72rem;opacity:.7;text-align:right}
+.tr-write{width:52px;height:52px;border-radius:26px;border:0;background:var(--theme-accent,#C40014);color:#fff;display:grid;place-items:center;cursor:pointer;flex:0 0 auto}
+.tr-tag{font-style:normal;font-size:.7rem;color:var(--theme-accent,#ff3024);font-weight:600}
+.tr-sum{margin:6px 0 8px}
+.tr-week{margin:2px 0 8px;font-size:.82rem}
+.tr-full{display:grid;gap:6px;margin-top:6px}
+.tr-mapbox{height:240px;border-radius:14px;overflow:hidden;border:1px solid var(--line)}
+.tr-mapnote{margin:0;font-size:.72rem;opacity:.75}
+.tr-elev small{font-size:.72rem;opacity:.75}
+.tr-elev svg{display:block;width:100%;height:56px;color:var(--ink);opacity:.85}
+.tr-day{cursor:default}
+.tr-plan-live .tr-check{display:flex!important;flex-direction:row!important;align-items:center;gap:10px;font-size:.9rem;font-weight:500;margin:0}
+.tr-plan-live .tr-check input{width:20px;height:20px;flex:0 0 auto;accent-color:var(--theme-accent,#C40014)}
