@@ -159,3 +159,9 @@
 /* यात्रा: सानो हटाउने बटन */
 .tr-actrow{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px}
 .tr-x{width:34px;height:34px;border-radius:17px;border:1px solid var(--line);background:transparent;color:var(--ink);font-size:1.1rem;line-height:1;cursor:pointer;padding:0;flex:0 0 auto}
+/* यात्रा / पाइलाहरू ट्याब */
+.rc-tabs{display:flex;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.rc-tabs button{flex:1;min-height:44px;border:0;background:transparent;color:var(--ink);font:inherit;font-weight:600;cursor:pointer}
+.rc-tabs button.on{background:var(--theme-accent,#C40014);color:#fff}
+.rc-pane{display:grid;gap:12px}
+.rc-pane[hidden],#rcTripsPane[hidden]{display:none!important}
