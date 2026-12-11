@@ -156,3 +156,6 @@
 .tr-pt b{font-size:.9rem}
 .tr-pt small{font-size:.8rem;opacity:.8}
 .tr-txt{white-space:pre-wrap;opacity:.9}
+/* यात्रा: सानो हटाउने बटन */
+.tr-actrow{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px}
+.tr-x{width:34px;height:34px;border-radius:17px;border:1px solid var(--line);background:transparent;color:var(--ink);font-size:1.1rem;line-height:1;cursor:pointer;padding:0;flex:0 0 auto}
