@@ -324,7 +324,7 @@
     const ll = pts.map(p => [p.latitude, p.longitude]);
     let line = L.polyline(ll, { color: "#ff3024", weight: 3, opacity: .55, dashArray: "6 6" }).addTo(map);
     pts.forEach((p, i) => L.circleMarker([p.latitude, p.longitude], { radius: i === 0 || i === pts.length - 1 ? 6 : 4, color: "#ff3024", weight: 2, fillColor: "#fff", fillOpacity: 1 }).addTo(map)
-      .bindPopup(`<b>${hm(p.timestamp)}</b>${p.place ? " · " + esc(p.place) : ""}${Number.isFinite(p.altitudeM) ? "<br>उचाइ " + np(Math.round(p.altitudeM)) + " मि." : ""}<br><button type="button" class="tr-popbtn" data-tr-rec="${p.id}"><i class="tr-popdot"></i> सम्पूर्ण विवरण</button>`));
+      .bindPopup(`<b>${hm(p.timestamp)}</b>${p.place ? " · " + esc(p.place) : ""}${Number.isFinite(p.altitudeM) ? "<br>उचाइ " + np(Math.round(p.altitudeM)) + " मि." : ""}<button type="button" class="rc-dot tr-popdot-only" data-tr-rec="${p.id}" aria-label="यस क्षणको सम्पूर्ण विवरण" title="सम्पूर्ण विवरण"></button>`));
     s.ents.filter(e => Number.isFinite(e.context?.latitude)).forEach(e => L.circleMarker([e.context.latitude, e.context.longitude], { radius: 7, color: "#fff", weight: 2, fillColor: "#ff3024", fillOpacity: 1 }).addTo(map).bindPopup(`<b>${esc(e.title || "पाना")}</b><br>${hm(e.created)}${(e.media || []).some(m => (m.type || "").startsWith("image/")) ? " · तस्बिर" : ""}`));
     map.fitBounds(line.getBounds().pad(0.15)); setTimeout(() => map.invalidateSize(), 150);
     if (note) note.textContent = "बाटो मिलाउँदै…";
@@ -481,28 +481,53 @@
     drawMap(t, s, "pop-" + t.id);
   }
 
-  /* ---------- रातो थोप्लाको सम्पूर्ण विवरणमा "यात्रा" शीर्षक ---------- */
+  /* ---------- रातो थोप्लाको सम्पूर्ण विवरणमा "यात्रा" शीर्षक (यात्राको सबै विवरण) ---------- */
   function tripSec(ts) {
     ts = Number(ts); if (!Number.isFinite(ts)) return "";
     const t = trips().find(x => ts >= x.start && ts <= (x.end || Date.now())); if (!t) return "";
-    const s = summary(t), upto = metrics(s.pts.filter(p => p.timestamp <= ts)), all = s.all, ty = typeOf(t.type);
-    const idx = s.pts.findIndex(p => p.timestamp >= ts), dayN = Math.floor((ts - t.start) / DAY) + 1;
-    const ago = ts - t.start, hm = ms => { const m = Math.round(ms / 6e4); return (m >= 60 ? np(Math.floor(m / 60)) + " घण्टा " : "") + np(m % 60) + " मिनेट"; };
-    const row = (k, v) => v == null || v === "" ? "" : `<div class="ds-row"><dt>${esc(k)}</dt><dd>${esc(String(v))}</dd></div>`;
-    const first = upto.alt.length ? upto.alt[0] : null, here = upto.cur;
-    return `<section class="ds-sec ds-trip" data-title="यात्रा"><h3>यात्रा</h3><dl>
-      ${row("यात्रा", t.name + (ty ? " · " + ty[1] : ""))}
-      ${row("अवस्था", t.end ? "सकिएको" : "चलिरहेको")}
-      ${row("यात्राको दिन", "दिन " + np(dayN) + (t.plannedDays ? " / " + np(t.plannedDays) : ""))}
-      ${row("यो रेकर्ड", idx >= 0 ? np(idx + 1) + " / " + np(s.pts.length) : "")}
-      ${row("सुरु भएदेखि समय", hm(ago))}
-      ${row("यहाँसम्म दूरी", fmtKm(upto.dist))}
-      ${row("सुरुदेखि उचाइ फरक", upto.alt.length > 1 && first != null && here != null ? (here - first >= 0 ? "↑" : "↓") + np(Math.abs(Math.round(here - first))) + " मि." : "")}
-      ${row("यहाँसम्म चढाइ / ओरालो", upto.alt.length > 1 ? "↑" + np(Math.round(upto.up)) + " मि. · ↓" + np(Math.round(upto.down)) + " मि." : "")}
-      ${row("यात्राको कुल दूरी", fmtKm(all.dist))}
-      ${row("यात्राको उचाइ दायरा", all.lo != null ? np(Math.round(all.lo)) + "–" + np(Math.round(all.hi)) + " मि." : "")}
-      ${row("यात्राको खर्च", s.spent ? rs(s.spent) : "")}
-    </dl><button type="button" class="btn secondary sm ds-trip-open" data-trip="${t.id}">पूरा यात्रा विवरण हेर्नुहोस्</button></section>`;
+    const s = summary(t), a = s.all, ty = typeOf(t.type), plan = t.plan || [], done = plan.filter(p => p.done).length;
+    const upPts = s.pts.filter(p => p.timestamp <= ts), upto = metrics(upPts), idx = upPts.length;
+    const end = t.end || Date.now(), dur = (end - t.start) / 36e5, dayN = Math.floor((ts - t.start) / DAY) + 1;
+    const R = (k, v) => v == null || v === "" || v === false ? "" : `<div class="ds-row"><dt>${esc(k)}</dt><dd>${v}</dd></div>`;
+    const H = (title, rows) => rows.trim() ? `<h4 class="ds-trh">${esc(title)}</h4><dl>${rows}</dl>` : "";
+    const m = v => np(Math.round(v)) + " मि.";
+    const byCat = {}; s.ex.forEach(x => { const k = CATN[x.cat] || x.note || "अन्य"; byCat[k] = (byCat[k] || 0) + (+x.amount || 0); });
+    const cats = Object.entries(byCat).sort((x, y) => y[1] - x[1]);
+    const first = upto.alt.length ? upto.alt[0] : null;
+    const recRows = R("रेकर्ड क्रम", np(idx) + " / " + np(s.pts.length))
+      + R("यात्राको दिन", "दिन " + np(dayN) + (t.plannedDays ? " / " + np(t.plannedDays) : ""))
+      + R("सुरु भएदेखि", durText((ts - t.start) / 36e5))
+      + R("यहाँसम्म दूरी", fmtKm(upto.dist))
+      + R("यहाँसम्म चढाइ / ओरालो", upto.alt.length > 1 ? "↑" + m(upto.up) + " · ↓" + m(upto.down) : "")
+      + R("सुरुदेखि उचाइ फरक", upto.alt.length > 1 ? (upto.cur - first >= 0 ? "↑" : "↓") + m(Math.abs(upto.cur - first)) : "");
+    const infoRows = R("नाम", esc(t.name)) + R("प्रकार", ty ? ty[1] : "")
+      + R("अवस्था", t.end ? "सकिएको" : "चलिरहेको")
+      + R("सुरु", bs(t.start) + " · " + hm(t.start))
+      + R("अन्त्य", t.end ? bs(t.end) + " · " + hm(t.end) : "")
+      + R("योजना गरेको", t.plannedDays ? np(t.plannedDays) + " दिन" : "")
+      + R("GPS अन्तराल", t.interval ? "हरेक " + np(t.interval) + " मिनेट" : "");
+    const sumRows = R("कुल दूरी", fmtKm(a.dist)) + R("कुल समय", durText(dur))
+      + R("हिँडेको / रोकिएको", durText(a.moving) + " · " + durText(Math.max(0, dur - a.moving)))
+      + R("औसत गति", a.dist > 0.05 && a.moving > 0.05 ? np((a.dist / a.moving).toFixed(1)) + " km/h" : "")
+      + R("चढाइ / ओरालो", a.alt.length > 1 ? "↑" + m(a.up) + " · ↓" + m(a.down) : "")
+      + R("सबैभन्दा माथि", a.hi != null ? m(a.hi) + (a.hiPlace ? " · " + esc(a.hiPlace) : "") : "")
+      + R("सबैभन्दा तल", a.lo != null ? m(a.lo) : "")
+      + R("GPS रेकर्ड", np(s.pts.length)) + R("पाना / तस्बिर", np(s.es) + " / " + np(s.photos || 0));
+    const exRows = R("कुल खर्च", s.spent ? rs(s.spent) : "—")
+      + R("अनुमान", t.budget ? rs(t.budget) + (s.spent > t.budget ? ` <span class="ds-red">(${rs(s.spent - t.budget)} बढी)</span>` : " (बाँकी " + rs(t.budget - s.spent) + ")") : "")
+      + cats.map(([k, v]) => R("· " + k, rs(v))).join("")
+      + s.ex.slice().sort((x, y) => (x.date > y.date ? 1 : -1)).map(x => R(bs(Date.parse(x.date + "T12:00:00+05:45")), rs(x.amount) + " · " + esc(CATN[x.cat] || x.cat || "अन्य") + (x.note ? " · " + esc(x.note) : "") + (x.pay ? " · " + esc(x.pay) : ""))).join("");
+    const planRows = plan.map(p => R(p.done ? "☑ पूरा" : "☐ बाँकी", esc(p.text))).join("");
+    const dayRows = s.dayRows.map((r, i) => R("दिन " + np(i + 1) + " · " + bs(Date.parse(r.d + "T12:00:00+05:45")),
+      [r.list.length ? fmtKm(r.dist) : "", r.hi != null ? "उचाइ " + np(Math.round(r.lo)) + "–" + m(r.hi) : "", r.list.length ? np(r.list.length) + " रेकर्ड" : "", r.pages ? np(r.pages) + " पाना" : "", r.spentDay ? rs(r.spentDay) : ""].filter(Boolean).join(" · ")
+      + (r.names.length ? `<small class="ds-sub">${esc(r.names.join(" → "))}</small>` : "")
+      + r.dayUps.filter(u => u.text).map(u => `<small class="ds-sub">${hm(u.created)} · ${esc(u.text)}</small>`).join(""))).join("");
+    const pageRows = s.ents.slice().sort((x, y) => x.created - y.created).map(e => R(bs(e.created) + " · " + hm(e.created), esc(e.title || "शीर्षकविहीन") + (e.tripNote ? " · यात्राको पाना" : ""))).join("");
+    return `<section class="ds-sec ds-trip" data-title="यात्रा"><h3>यात्रा</h3>
+      ${H("यो रेकर्ड यात्रामा", recRows)}${H("यात्राको जानकारी", infoRows)}${H("सारांश", sumRows)}
+      ${H("खर्च", exRows)}${H("योजना (" + np(done) + "/" + np(plan.length) + ")", planRows)}
+      ${H("दिनअनुसार", dayRows)}${H("पानाहरू", pageRows)}
+      <button type="button" class="btn secondary sm ds-trip-open" data-trip="${t.id}">यात्रा विवरण (नक्सा र तस्बिर)</button></section>`;
   }
   window.MeroTripsOpenRec = openFullRec;
 

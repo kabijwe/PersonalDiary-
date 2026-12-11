@@ -279,7 +279,7 @@
     const c = r.context || {};
     box.innerHTML = `<div class="rc-picked-head"><span><b>${esc(c.bsDate || bsOf(r.timestamp))}</b> · ${clock(r.timestamp)}</span><button type="button" class="rc-picked-x" data-rc-close aria-label="बन्द">×</button></div>
       ${itemHTML(r)}
-      <div class="rc-picked-foot">${r.context ? `<button type="button" class="btn primary" data-rc-full="${esc(r.id)}">सम्पूर्ण विवरण</button>` : ""}<button type="button" class="btn secondary" data-rc-go="${esc(r.id)}">सूचीमा हेर्नुहोस्</button></div>`;
+      <div class="rc-picked-foot"><button type="button" class="btn secondary" data-rc-go="${esc(r.id)}">सूचीमा हेर्नुहोस्</button></div>`;
     box.hidden = false;
     document.querySelector(`#rcList [data-rc="${CSS.escape(id)}"]`)?.classList.add("is-picked");
     if (!quiet) requestAnimationFrame(() => { const b = box.getBoundingClientRect(); if (b.bottom > window.innerHeight - 70) box.scrollIntoView({ behavior: "smooth", block: "end" }); });
