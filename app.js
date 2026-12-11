@@ -198,7 +198,7 @@ const stripEnd=v=>v==null?"":String(v).replace(/^\s*समाप्ति\s*[:·
     if(name==="diary")name="poetry";
     const target=$("#page-"+name);
     if(!target){toast("यो मेनु उपलब्ध छैन।");return}
-    const diaryFab=$("#homeDiaryFab");if(diaryFab)diaryFab.hidden=name!=="home";
+    const diaryFab=$("#homeDiaryFab");if(diaryFab)diaryFab.hidden=name!=="home"&&name!=="poetry";
     $$(".page").forEach(p=>p.classList.toggle("active",p===target));
     $$("[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===name));
     const sidebar=$("#sidebar");sidebar.classList.remove("open");sidebar.style.display="";
@@ -369,7 +369,7 @@ const stripEnd=v=>v==null?"":String(v).replace(/^\s*समाप्ति\s*[:·
       setServiceState("bsServiceStatus","वि.सं. सेवा असफल · "+(e.message||"नेटवर्क समस्या")+" · अनुमानित मिति","warning");
       if(!bs||bs.source==="estimate"){
         const est=PX.bsEstimate(now,12);
-        bs=est?{year:est.year,month:est.month,day:est.day,source:"estimate"}:null;
+        bs=est?{year:est.year,month:est.month,day:est.day,source:est.estimated===false?"table":"estimate"}:null;
       }
       bsFailed=true;
     }
