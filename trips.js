@@ -418,12 +418,21 @@
 
   /* ---------- छिटो खर्च: मिति बिना (अहिलेको समय), श्रेणी, के मा, भुक्तानी ---------- */
   function sheet(html, cls = "") {
-    document.querySelector(".tr-modal")?.remove();
+    const old = document.querySelector(".tr-modal"), reuse = !!(old && history.state && history.state.trPop);
+    if (old) { old._close ? old._close("replace") : old.remove(); }
     const box = document.createElement("div"); box.className = "tr-modal " + cls; box.setAttribute("role", "dialog"); box.setAttribute("aria-modal", "true");
-    box.innerHTML = `<div class="tr-modal-panel">${html}</div>`; document.body.appendChild(box);
-    const close = () => { box.remove(); document.removeEventListener("keydown", key); Object.keys(maps).forEach(k => { if (k.startsWith("pop-")) { try { maps[k].remove(); } catch {} delete maps[k]; } }); };
+    box.innerHTML = `<div class="tr-modal-panel">${html}${cls === "tr-pop" ? `<div class="tr-mfoot"><button type="button" class="btn primary" data-tr-close>बन्द गर्नुहोस्</button></div>` : ""}</div>`; document.body.appendChild(box);
+    const hid = Date.now() + Math.random();
+    try { reuse ? history.replaceState({ trPop: hid }, "") : history.pushState({ trPop: hid }, ""); } catch {}
+    let done = false;
+    const close = how => {
+      if (done) return; done = true; box.remove(); document.removeEventListener("keydown", key); window.removeEventListener("popstate", onPop);
+      Object.keys(maps).forEach(k => { if (k.startsWith("pop-")) { try { maps[k].remove(); } catch {} delete maps[k]; } });
+      if (how !== "pop" && how !== "replace" && history.state && history.state.trPop === hid) { try { history.back(); } catch {} }
+    };
+    const onPop = () => { if (!(history.state && history.state.trPop === hid)) close("pop"); };
     const key = e => { if (e.key === "Escape" && !document.querySelector(".day-sheet")) close(); };
-    document.addEventListener("keydown", key);
+    document.addEventListener("keydown", key); window.addEventListener("popstate", onPop);
     box.addEventListener("click", e => { if (e.target === box || e.target.closest("[data-tr-close]")) close(); });
     box._close = close; return box;
   }
@@ -459,10 +468,10 @@
     const photos = s.ents.flatMap(e => (e.media || []).filter(m => (m.type || "").startsWith("image/")).map(m => ({ m, e })));
     const A = app(), src = m => A.mediaSrcAttr ? A.mediaSrcAttr(m) : (m.data ? `src="${m.data}"` : "");
     const recs = s.pts.slice().sort((x, y) => x.timestamp - y.timestamp);
-    const box = sheet(`<div class="tr-mhead"><b>यात्रा विवरण</b><small>${esc(t.name)}${ty ? " · " + ty[1] : ""} · ${bs(t.start)}${s.nDays > 1 ? " – " + bs(t.end || Date.now()) : ""}${t.end ? "" : " · चलिरहेको"}</small><button type="button" class="tr-x" data-tr-close aria-label="बन्द गर्नुहोस्">×</button></div>
+    const box = sheet(`<div class="tr-mhead"><button type="button" class="tr-back" data-tr-close aria-label="फर्कनुहोस्">‹ फर्कनुहोस्</button><b>यात्रा विवरण</b><small>${esc(t.name)}${ty ? " · " + ty[1] : ""} · ${bs(t.start)}${s.nDays > 1 ? " – " + bs(t.end || Date.now()) : ""}${t.end ? "" : " · चलिरहेको"}</small><button type="button" class="tr-x" data-tr-close aria-label="बन्द गर्नुहोस्">×</button></div>
       <div class="tr-mbody">
-        <h3 class="tr-h">सारांश</h3>${summaryBlock(t, s)}
         <h3 class="tr-h">नक्सा: बाटो, GPS बिन्दु र तस्बिर</h3><div class="tr-mapbox" id="trMapBox-${t.id}" role="region" aria-label="यात्राको बाटो नक्सामा"></div><p class="tr-mapnote" id="trMapNote-${t.id}"></p>${elevSvg(a)}
+        <h3 class="tr-h">सारांश</h3>${summaryBlock(t, s)}
         ${photos.length ? `<h3 class="tr-h">तस्बिरहरू (${np(photos.length)})</h3><div class="tr-photos">${photos.map(({ m, e }) => `<button type="button" class="tr-ph" data-tr-ent="${e.id}" aria-label="${esc(e.title || "तस्बिर")}"><img ${src(m)} alt="${esc(e.title || "यात्राको तस्बिर")}" loading="lazy"></button>`).join("")}</div>` : ""}
         ${plan.length ? `<h3 class="tr-h">योजना (${np(plan.filter(p => p.done).length)}/${np(plan.length)})</h3><div class="tr-plan">${plan.map(p => `<div>${p.done ? "☑" : "☐"} ${esc(p.text)}</div>`).join("")}</div>` : ""}
         <h3 class="tr-h">खर्च (${s.ex.length ? rs(s.spent) : "—"})</h3>${s.ex.length ? s.ex.slice().sort((x, y) => (x.date > y.date ? 1 : -1)).map(x => `<div class="tr-pt"><b>${rs(x.amount)} · ${esc(CATN[x.cat] || x.cat || "अन्य")}</b><small>${bs(Date.parse(x.date + "T12:00:00+05:45"))}${x.note ? " · " + esc(x.note) : ""}${x.pay ? " · " + esc(x.pay) : ""}</small></div>`).join("") : `<p class="tr-empty">खर्च छैन।</p>`}
