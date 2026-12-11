@@ -143,7 +143,7 @@
     t.end = Date.now(); app().persist(); wakeOff();
     try { await api("stop", {}); } catch {}
     try { await importPoints(); } catch {}
-    bg.on = false; toast("यात्रा सकियो। तल यसको दिन-दिनको सारांश छ।"); openTrip = t.id; render();
+    bg.on = false; toast("यात्रा सकियो। यसको सम्पूर्ण विवरण खुल्दैछ।"); render(); setTimeout(() => openTripPop(t.id), 150);
   }
   const label = m => m >= 60 ? np(m / 60) + " घण्टामा" : np(m) + " मिनेटमा";
 
@@ -312,22 +312,24 @@
     } catch { return null; }
   }
   const maps = {};
-  async function drawMap(t, s) {
+  async function drawMap(t, s, mkey) {
+    const K = mkey || t.id;
     const box = document.getElementById("trMapBox-" + t.id), note = document.getElementById("trMapNote-" + t.id); if (!box) return;
     if (!window.L) { box.hidden = true; if (note) note.textContent = "नक्सा लोड हुन इन्टरनेट चाहिन्छ।"; return; }
     const pts = s.all.pts; if (!pts.length) { box.hidden = true; if (note) note.textContent = "यो यात्रामा GPS रेकर्ड छैन।"; return; }
-    try { maps[t.id]?.remove(); } catch {}
-    const map = L.map(box, { zoomControl: true, attributionControl: true }); maps[t.id] = map;
+    try { maps[K]?.remove(); } catch {}
+    const map = L.map(box, { zoomControl: true, attributionControl: true }); maps[K] = map;
+    map.on("popupopen", e => e.popup.getElement()?.querySelectorAll("[data-tr-rec]").forEach(b => b.onclick = () => openFullRec(b.dataset.trRec)));
     L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "© OpenStreetMap" }).addTo(map);
     const ll = pts.map(p => [p.latitude, p.longitude]);
     let line = L.polyline(ll, { color: "#ff3024", weight: 3, opacity: .55, dashArray: "6 6" }).addTo(map);
     pts.forEach((p, i) => L.circleMarker([p.latitude, p.longitude], { radius: i === 0 || i === pts.length - 1 ? 6 : 4, color: "#ff3024", weight: 2, fillColor: "#fff", fillOpacity: 1 }).addTo(map)
-      .bindPopup(`${hm(p.timestamp)}${p.place ? " · " + esc(p.place) : ""}${Number.isFinite(p.altitudeM) ? "<br>उचाइ " + np(Math.round(p.altitudeM)) + " मि." : ""}`));
+      .bindPopup(`<b>${hm(p.timestamp)}</b>${p.place ? " · " + esc(p.place) : ""}${Number.isFinite(p.altitudeM) ? "<br>उचाइ " + np(Math.round(p.altitudeM)) + " मि." : ""}<br><button type="button" class="tr-popbtn" data-tr-rec="${p.id}"><i class="tr-popdot"></i> सम्पूर्ण विवरण</button>`));
     s.ents.filter(e => Number.isFinite(e.context?.latitude)).forEach(e => L.circleMarker([e.context.latitude, e.context.longitude], { radius: 7, color: "#fff", weight: 2, fillColor: "#ff3024", fillOpacity: 1 }).addTo(map).bindPopup(`<b>${esc(e.title || "पाना")}</b><br>${hm(e.created)}${(e.media || []).some(m => (m.type || "").startsWith("image/")) ? " · तस्बिर" : ""}`));
     map.fitBounds(line.getBounds().pad(0.15)); setTimeout(() => map.invalidateSize(), 150);
     if (note) note.textContent = "बाटो मिलाउँदै…";
     const snapped = await snapRoute(t, pts);
-    if (snapped && maps[t.id] === map) { line.remove(); line = L.polyline(snapped, { color: "#ff3024", weight: 4, opacity: .9 }).addTo(map); if (note) note.textContent = "रातो रेखा: सडक/बाटोमा मिलाइएको हिँडेको बाटो · सेता थोप्ला: GPS रेकर्ड · रातो थोप्ला: पाना"; }
+    if (snapped && maps[K] === map) { line.remove(); line = L.polyline(snapped, { color: "#ff3024", weight: 4, opacity: .9 }).addTo(map); if (note) note.textContent = "रातो रेखा: सडक/बाटोमा मिलाइएको हिँडेको बाटो · सेता थोप्ला: GPS रेकर्ड · रातो थोप्ला: पाना"; }
     else if (note) note.textContent = "बाटो सडकमा मिलाउन सकिएन (इन्टरनेट नभएको हुन सक्छ); GPS बिन्दुहरू सिधा रेखाले जोडिएका छन्।";
   }
   function gpx(t) {
@@ -363,7 +365,7 @@
     if (t) {
       const s = summary(t), a = s.all, dayN = Math.floor((Date.now() - t.start) / DAY) + 1, over = t.plannedDays && Date.now() > t.start + t.plannedDays * DAY, ty = typeOf(t.type);
       const hrs = a.moving > 0.05 ? a.moving : (Date.now() - t.start) / 36e5, avg = hrs > 0 ? a.dist / hrs : 0;
-      html += `<div class="tr-active"><div class="tr-live"><i></i><b>${esc(t.name)}${ty ? ` <small class="tr-ty">· ${ty[1]}</small>` : ""}</b><span>दिन ${np(dayN)}${t.plannedDays ? " / " + np(t.plannedDays) : ""}</span></div>
+      html += `<div class="tr-active"><div class="tr-live"><i></i><b>${esc(t.name)}${ty ? ` <small class="tr-ty">· ${ty[1]}</small>` : ""}</b><span>दिन ${np(dayN)}${t.plannedDays ? " / " + np(t.plannedDays) : ""}</span><button type="button" class="rc-dot tr-dot" data-tr-pop="${t.id}" aria-label="यात्रा विवरण" title="यात्रा विवरण"></button></div>
         <div class="tr-watch"><b id="trWatch">${watchText(Date.now() - t.start)}</b><small>यात्रा सुरु भएदेखि</small></div>
         <div class="tr-stats"><div><small>दूरी</small><b>${fmtKm(a.dist)}</b></div><div><small>उचाइ</small><b>${a.cur != null ? np(Math.round(a.cur)) + " मि." : "—"}</b></div><div><small>चढाइ</small><b>${a.up ? "↑" + np(Math.round(a.up)) + " मि." : "—"}</b></div><div><small>औसत गति</small><b>${a.dist > 0.05 ? n1(avg) + " km/h" : "—"}</b></div></div>
         <p class="tr-line">${np(s.pts.length)} GPS रेकर्ड · ${np(s.es)} पाना · खर्च ${s.spent ? rs(s.spent) : "—"}${t.budget ? " / अनुमान " + rs(t.budget) : ""}</p>
@@ -374,21 +376,17 @@
         <div class="tr-btns tr-btns4"><button type="button" class="btn secondary" id="trNow">अहिले रेकर्ड</button><button type="button" class="btn secondary" id="trExp">＋ खर्च</button><button type="button" class="btn secondary" id="trMap">नक्सामा</button><button type="button" class="btn primary" id="trStop">यात्रा सकियो</button></div>
         ${updOpen === t.id ? updateForm(t) : ""}
         <div class="tr-writerow"><small>यहाँ लेखेको पाना यात्रामा मात्र देखिन्छ, डायरीका पानामा होइन</small><button type="button" class="tr-write" id="trWrite" aria-label="यात्राको पाना लेख्नुहोस्"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/></svg></button></div>
-        ${dayList(t, s)}
-        <button type="button" class="tr-dtl" data-tr-full="${t.id}">${openDetail === t.id ? "विवरण बन्द गर्नुहोस् ▴" : "पूरा विवरण ▾"}</button>${openDetail === t.id ? tripDetail(t, s) : ""}</div>`;
+        ${dayList(t, s)}</div>`;
     }
     const past = trips().filter(x => x.end).sort((a, b) => b.start - a.start);
     if (past.length) html += `<div class="tr-past"><p class="tr-sub">पुराना यात्रा</p>${weekBlock()}${past.map(p => {
-      const s = summary(p), open = openTrip === p.id, ty = typeOf(p.type);
-      return `<div class="tr-item${open ? " open" : ""}"><button type="button" class="tr-item-head" data-tr-open="${p.id}"><b>${esc(p.name)}${ty ? ` <small class="tr-ty">· ${ty[1]}</small>` : ""}</b>
-        <small>${bs(p.start)}${s.nDays > 1 ? " – " + bs(p.end) : ""} · ${np(s.nDays)} दिन · ${fmtKm(s.dist)} · ${np(s.pts.length)} रेकर्ड · ${np(s.es)} पाना${s.photos ? " · " + np(s.photos) + " तस्बिर" : ""}${s.spent ? " · खर्च " + rs(s.spent) : ""}</small></button>
-        ${open ? `${summaryBlock(p, s)}${dayList(p, s)}<button type="button" class="tr-dtl" data-tr-full="${p.id}">${openDetail === p.id ? "विवरण बन्द गर्नुहोस् ▴" : "पूरा विवरण ▾"}</button>${openDetail === p.id ? tripDetail(p, s) : ""}
-          <div class="tr-actrow"><span></span><button type="button" class="tr-x" data-tr-del="${p.id}" title="यात्रा हटाउनुहोस्" aria-label="यात्रा हटाउनुहोस्">×</button></div>` : ""}</div>`;
+      const s = summary(p), ty = typeOf(p.type);
+      return `<div class="tr-item"><button type="button" class="tr-item-head" data-tr-pop="${p.id}"><span class="tr-ih"><b>${esc(p.name)}${ty ? ` <small class="tr-ty">· ${ty[1]}</small>` : ""}</b><i class="rc-dot tr-dot" aria-hidden="true"></i></span>
+        <small>${bs(p.start)}${s.nDays > 1 ? " – " + bs(p.end) : ""} · ${np(s.nDays)} दिन · ${fmtKm(s.dist)}${s.all.hi != null ? " · उचाइ " + np(Math.round(s.all.lo)) + "–" + np(Math.round(s.all.hi)) + " मि." : ""} · ${np(s.pts.length)} रेकर्ड${s.photos ? " · " + np(s.photos) + " तस्बिर" : ""}${s.spent ? " · खर्च " + rs(s.spent) : ""}</small></button></div>`;
     }).join("")}</div>`;
     host.innerHTML = html + `</section>`;
     bind(host); bindUpdate(host, t || null); renderActiveMeta();
     if (t) runWatch();
-    const dt = openDetail && trips().find(x => x.id === openDetail); if (dt) drawMap(dt, summary(dt));
   }
   function bind(host) {
     host.querySelector("#trNew")?.addEventListener("click", () => { formOpen = !formOpen; formType = ""; formPlan = []; render(); if (formOpen) setTimeout(() => $("#trName")?.focus(), 50); });
@@ -403,7 +401,8 @@
     host.querySelector("#trNow")?.addEventListener("click", () => { if (!captureNow()) toast("GPS बटन तयार छैन, गृहपृष्ठ एक पटक खोल्नुहोस्।"); });
     host.querySelector("#trStop")?.addEventListener("click", stop);
     host.querySelector("#trWrite")?.addEventListener("click", () => { const t = active(); if (t) writeNote(t); });
-    host.querySelector("#trExp")?.addEventListener("click", () => { window.MeroApp?.showPage("expenses"); setTimeout(() => document.getElementById("exAmount")?.focus(), 300); toast("यहाँ थपेको खर्च “" + active().name + "” यात्रामा आफैँ जोडिन्छ।"); });
+    host.querySelector("#trExp")?.addEventListener("click", () => { const t = active(); if (t) quickExpense(t, false); });
+    host.querySelectorAll("[data-tr-pop]").forEach(b => b.onclick = () => openTripPop(b.dataset.trPop));
     host.querySelector("#trMap")?.addEventListener("click", () => { const t = active(); window.MeroRecords?.setRange(t.start, Date.now(), t.name); });
     host.querySelectorAll("[data-tr-open]").forEach(b => b.onclick = () => { openTrip = openTrip === b.dataset.trOpen ? null : b.dataset.trOpen; render(); });
     host.querySelectorAll("[data-tr-full]").forEach(b => b.onclick = () => { openDetail = openDetail === b.dataset.trFull ? null : b.dataset.trFull; render(); });
@@ -412,7 +411,73 @@
     host.querySelectorAll("[data-tr-del]").forEach(b => b.onclick = () => { const t = trips().find(x => x.id === b.dataset.trDel); if (!t || !confirm(`“${t.name}” यात्रा सूचीबाट हटाउने? (GPS रेकर्ड रहन्छन्)`)) return; st().trips = trips().filter(x => x !== t); app().persist(); render(); });
   }
 
-  window.MeroTrips = { render, captureNow, importPoints, metrics };
+  /* ---------- छिटो खर्च: मिति बिना (अहिलेको समय), श्रेणी, के मा, भुक्तानी ---------- */
+  function sheet(html, cls = "") {
+    document.querySelector(".tr-modal")?.remove();
+    const box = document.createElement("div"); box.className = "tr-modal " + cls; box.setAttribute("role", "dialog"); box.setAttribute("aria-modal", "true");
+    box.innerHTML = `<div class="tr-modal-panel">${html}</div>`; document.body.appendChild(box);
+    const close = () => { box.remove(); document.removeEventListener("keydown", key); Object.keys(maps).forEach(k => { if (k.startsWith("pop-")) { try { maps[k].remove(); } catch {} delete maps[k]; } }); };
+    const key = e => { if (e.key === "Escape" && !document.querySelector(".day-sheet")) close(); };
+    document.addEventListener("keydown", key);
+    box.addEventListener("click", e => { if (e.target === box || e.target.closest("[data-tr-close]")) close(); });
+    box._close = close; return box;
+  }
+  function quickExpense(t, withDate) {
+    const E = window.MeroExpenses || {}, CATS = E.CATS || [["other", "अन्य", "•"]], PAY = E.PAY || ["नगद"];
+    let cat = "food"; const today = ymd(Date.now()), d0 = ymd(t.start), d1 = ymd(t.end || Date.now());
+    const box = sheet(`<div class="tr-mhead"><b>खर्च थप्नुहोस्</b><small>${esc(t.name)}</small><button type="button" class="tr-x" data-tr-close aria-label="बन्द गर्नुहोस्">×</button></div>
+      <label class="tr-qamt"><span>रु</span><input id="trQAmt" type="number" inputmode="decimal" min="0" step="any" placeholder="०" aria-label="रकम"></label>
+      <div class="tr-qcats" role="radiogroup" aria-label="श्रेणी">${CATS.map(c => `<button type="button" role="radio" class="tr-qcat${c[0] === cat ? " on" : ""}" data-qcat="${c[0]}" aria-checked="${c[0] === cat}"><i aria-hidden="true">${c[2]}</i>${esc(c[1])}</button>`).join("")}</div>
+      <label class="tr-qf"><span>के मा?</span><input id="trQNote" maxlength="80" placeholder="जस्तै: बिहानको चिया"></label>
+      <div class="tr-row">${withDate ? `<label class="tr-qf"><span>मिति</span><input id="trQDate" type="date" min="${d0}" max="${d1}" value="${d1}"></label>` : ""}<label class="tr-qf"><span>भुक्तानी</span><select id="trQPay">${PAY.map(p => `<option>${esc(p)}</option>`).join("")}</select></label></div>
+      <button type="button" class="btn primary tr-qsave" id="trQSave">खर्च थप्नुहोस्</button>`, "tr-sheet");
+    setTimeout(() => box.querySelector("#trQAmt")?.focus(), 50);
+    box.querySelectorAll("[data-qcat]").forEach(b => b.onclick = () => { cat = b.dataset.qcat; box.querySelectorAll("[data-qcat]").forEach(x => { const on = x === b; x.classList.toggle("on", on); x.setAttribute("aria-checked", on); }); });
+    box.querySelector("#trQSave").onclick = () => {
+      const amount = +box.querySelector("#trQAmt").value; if (!(amount > 0)) { toast("रकम लेख्नुहोस्।"); box.querySelector("#trQAmt").focus(); return; }
+      const date = withDate ? (box.querySelector("#trQDate").value || d1) : today;
+      (st().expenses ||= []).push({ id: "x" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), created: Date.now(), type: "expense", cat, amount, note: box.querySelector("#trQNote").value.trim(), date, pay: box.querySelector("#trQPay").value, tripId: t.id });
+      app().persist(); box._close(); toast("खर्च " + rs(amount) + " यात्रामा थपियो।");
+      render(); if (withDate) openTripPop(t.id);
+    };
+  }
+
+  /* ---------- यात्रा विवरण (रातो थोप्ला/कार्ड थिच्दा खुल्ने पप-अप) ---------- */
+  function openFullRec(id) {
+    const r = (st().locationHistory || []).find(h => h.id === id); if (!r) return;
+    const ctx = Object.assign({}, r.context || {}, { place: r.place || r.label || r.context?.place || "GPS स्थान", latitude: r.latitude, longitude: r.longitude, altitudeM: r.altitudeM ?? r.context?.altitudeM, accuracyM: r.accuracyM ?? r.context?.accuracyM });
+    app().openDaySheet?.({ id: r.id, title: ctx.place, date: ymd(r.timestamp), created: r.timestamp, context: ctx });
+  }
+  function openTripPop(id) {
+    const t = trips().find(x => x.id === id); if (!t) return;
+    const s = summary(t), a = s.all, ty = typeOf(t.type), plan = t.plan || [];
+    const photos = s.ents.flatMap(e => (e.media || []).filter(m => (m.type || "").startsWith("image/")).map(m => ({ m, e })));
+    const A = app(), src = m => A.mediaSrcAttr ? A.mediaSrcAttr(m) : (m.data ? `src="${m.data}"` : "");
+    const recs = s.pts.slice().sort((x, y) => x.timestamp - y.timestamp);
+    const box = sheet(`<div class="tr-mhead"><b>यात्रा विवरण</b><small>${esc(t.name)}${ty ? " · " + ty[1] : ""} · ${bs(t.start)}${s.nDays > 1 ? " – " + bs(t.end || Date.now()) : ""}${t.end ? "" : " · चलिरहेको"}</small><button type="button" class="tr-x" data-tr-close aria-label="बन्द गर्नुहोस्">×</button></div>
+      <div class="tr-mbody">
+        <h3 class="tr-h">सारांश</h3>${summaryBlock(t, s)}
+        <h3 class="tr-h">नक्सा: बाटो, GPS बिन्दु र तस्बिर</h3><div class="tr-mapbox" id="trMapBox-${t.id}" role="region" aria-label="यात्राको बाटो नक्सामा"></div><p class="tr-mapnote" id="trMapNote-${t.id}"></p>${elevSvg(a)}
+        ${photos.length ? `<h3 class="tr-h">तस्बिरहरू (${np(photos.length)})</h3><div class="tr-photos">${photos.map(({ m, e }) => `<button type="button" class="tr-ph" data-tr-ent="${e.id}" aria-label="${esc(e.title || "तस्बिर")}"><img ${src(m)} alt="${esc(e.title || "यात्राको तस्बिर")}" loading="lazy"></button>`).join("")}</div>` : ""}
+        ${plan.length ? `<h3 class="tr-h">योजना (${np(plan.filter(p => p.done).length)}/${np(plan.length)})</h3><div class="tr-plan">${plan.map(p => `<div>${p.done ? "☑" : "☐"} ${esc(p.text)}</div>`).join("")}</div>` : ""}
+        <h3 class="tr-h">खर्च (${s.ex.length ? rs(s.spent) : "—"})</h3>${s.ex.length ? s.ex.slice().sort((x, y) => (x.date > y.date ? 1 : -1)).map(x => `<div class="tr-pt"><b>${rs(x.amount)} · ${esc(CATN[x.cat] || x.cat || "अन्य")}</b><small>${bs(Date.parse(x.date + "T12:00:00+05:45"))}${x.note ? " · " + esc(x.note) : ""}${x.pay ? " · " + esc(x.pay) : ""}</small></div>`).join("") : `<p class="tr-empty">खर्च छैन।</p>`}
+        <button type="button" class="btn secondary sm" id="trPopExp">＋ खर्च थप्नुहोस्${t.end ? " (मितिसहित)" : ""}</button>
+        <h3 class="tr-h">पानाहरू (${np(s.ents.length)})</h3>${s.ents.length ? s.ents.slice().sort((x, y) => x.created - y.created).map(e => `<button type="button" class="tr-pt tr-entbtn" data-tr-ent="${e.id}"><b>${hm(e.created)} · ${esc(e.title || "शीर्षकविहीन")}${e.tripNote ? ' <i class="tr-tag">यात्राको पाना</i>' : ""}</b>${(e.content || "").trim() ? `<small class="tr-txt">${esc(e.content.trim().slice(0, 200))}</small>` : ""}</button>`).join("") : `<p class="tr-empty">पाना छैन।</p>`}
+        <h3 class="tr-h">GPS रेकर्ड (${np(recs.length)}) · रातो थोप्लामा सम्पूर्ण विवरण</h3>
+        ${recs.length ? recs.map(p => { const c = p.context || {}, w = [c.weatherTemp, c.weatherCondition].filter(Boolean).join(" "); return `<div class="tr-rec"><button type="button" class="rc-dot tr-recdot" data-tr-rec="${p.id}" aria-label="यस क्षणको सम्पूर्ण विवरण"></button><div><b>${bs(p.timestamp)} · ${hm(p.timestamp)}</b><small>${esc(p.place || p.label || "GPS स्थान")}${Number.isFinite(p.altitudeM) ? " · उचाइ " + np(Math.round(p.altitudeM)) + " मि." : ""}${Number.isFinite(p.accuracyM) ? " · ±" + np(Math.round(p.accuracyM)) + " मि." : ""}${w ? " · " + esc(w) : ""}${p.background ? " · पृष्ठभूमि" : ""}</small></div></div>`; }).join("") : `<p class="tr-empty">GPS रेकर्ड छैन।</p>`}
+        <div class="tr-actrow"><button type="button" class="btn secondary sm" data-tr-gpx="${t.id}">GPX फाइल</button>${t.end ? `<button type="button" class="tr-x" data-tr-del="${t.id}" title="यात्रा हटाउनुहोस्" aria-label="यात्रा हटाउनुहोस्">×</button>` : ""}</div>
+      </div>`, "tr-pop");
+    A.hydrateMedia?.(box);
+    box.querySelectorAll("[data-tr-rec]").forEach(b => b.onclick = () => openFullRec(b.dataset.trRec));
+    box.querySelectorAll("[data-tr-ent]").forEach(b => b.onclick = () => { const e = (st().entries || []).find(x => x.id === b.dataset.trEnt); if (e) A.openPostView?.(e); });
+    box.querySelector("[data-tr-gpx]")?.addEventListener("click", () => gpx(t));
+    box.querySelector("[data-tr-del]")?.addEventListener("click", () => { if (!confirm(`“${t.name}” यात्रा सूचीबाट हटाउने? (GPS रेकर्ड रहन्छन्)`)) return; st().trips = trips().filter(x => x !== t); app().persist(); box._close(); render(); });
+    box.querySelector("#trPopExp").onclick = () => { box._close(); quickExpense(t, !!t.end); };
+    drawMap(t, s, "pop-" + t.id);
+  }
+  window.MeroTripsOpenRec = openFullRec;
+
+  window.MeroTrips = { render, captureNow, importPoints, metrics, open: openTripPop };
   function boot() {
     const page = document.getElementById("page-records"); if (!page) return;
     new MutationObserver(() => { if (page.classList.contains("active")) { render(); importPoints(); bgStatus(); } }).observe(page, { attributes: true, attributeFilter: ["class"] });
