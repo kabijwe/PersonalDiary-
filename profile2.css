@@ -391,9 +391,3 @@ body:has(#page-settings.active) main{padding-top:8px!important}
 /* गृहपृष्ठ GPS बटन: रातो पृष्ठभूमि, सेतो चिन्ह र अक्षर (उज्यालो र अँध्यारो दुवैमा) */
 html body #page-home button#timeLocationBtn.location-button{background:var(--theme-accent,#C40014)!important;border:1px solid var(--theme-accent,#C40014)!important;color:#fff!important}
 html body #page-home button#timeLocationBtn.location-button *,html body #page-home button#timeLocationBtn.location-button .loc-icon{color:#fff!important}
-/* ===== गृहपृष्ठ समय कार्ड: गते मात्र हाइलाइट, ऋतु+मौसम छोटो सुझाव ===== */
-html body #page-home #timeCard.hc .hc-day{color:var(--theme-accent,#ff3024)!important;-webkit-text-fill-color:var(--theme-accent,#ff3024)!important;font-weight:800!important;font-size:1.35em!important;line-height:1}
-html body.dark #page-home #timeCard.hc #timeAdDate .hc-day{color:#fff!important;-webkit-text-fill-color:#fff!important}
-html body #page-home #timeCard.hc #seasonDesc{display:none!important}
-html body #page-home #timeCard.hc .hc-tip{margin:4px 0 0!important;font-size:12.5px!important;line-height:1.6!important;color:inherit;opacity:.9;font-family:"Mukta","Noto Sans Devanagari",sans-serif}
-html body #page-home #timeCard.hc .hc-tip:empty{display:none!important}
