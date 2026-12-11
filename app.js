@@ -198,7 +198,7 @@ const stripEnd=v=>v==null?"":String(v).replace(/^\s*समाप्ति\s*[:·
     if(name==="diary")name="poetry";
     const target=$("#page-"+name);
     if(!target){toast("यो मेनु उपलब्ध छैन।");return}
-    const diaryFab=$("#homeDiaryFab");if(diaryFab)diaryFab.hidden=name!=="home"&&name!=="poetry";
+    const diaryFab=$("#homeDiaryFab");if(diaryFab)diaryFab.hidden=!["home","poetry","records"].includes(name);
     $$(".page").forEach(p=>p.classList.toggle("active",p===target));
     $$("[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===name));
     const sidebar=$("#sidebar");sidebar.classList.remove("open");sidebar.style.display="";
