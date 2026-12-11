@@ -252,7 +252,7 @@
       const s = summary(p), open = openTrip === p.id;
       return `<div class="tr-item${open ? " open" : ""}"><button type="button" class="tr-item-head" data-tr-open="${p.id}"><b>${esc(p.name)}</b>
         <small>${bs(p.start)}${s.nDays > 1 ? " – " + bs(p.end) : ""} · ${np(s.nDays)} दिन · ${fmtKm(s.dist)} · ${np(s.pts.length)} रेकर्ड · ${np(s.es)} पाना${s.photos ? " · " + np(s.photos) + " तस्बिर" : ""}${s.spent ? " · खर्च रु " + np(Math.round(s.spent).toLocaleString("en-IN")) : ""}${p.budget ? " (अनुमान " + np(Math.round(p.budget).toLocaleString("en-IN")) + ")" : ""}</small></button>
-        ${open ? `${dayList(p, s)}<div class="tr-btns"><button type="button" class="btn secondary sm" data-tr-map="${p.id}">नक्सामा हेर्नुहोस्</button><button type="button" class="btn secondary sm" data-tr-del="${p.id}">यात्रा हटाउनुहोस्</button></div>` : ""}</div>`;
+        ${open ? `${dayList(p, s)}<div class="tr-actrow"><button type="button" class="btn secondary sm" data-tr-map="${p.id}">नक्सामा हेर्नुहोस्</button><button type="button" class="tr-x" data-tr-del="${p.id}" title="यात्रा हटाउनुहोस्" aria-label="यात्रा हटाउनुहोस्">×</button></div>` : ""}</div>`;
     }).join("")}</div>`;
     host.innerHTML = html + `</section>`;
     bind(host); bindUpdate(host, t || null); renderActiveMeta();
