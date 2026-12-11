@@ -57,6 +57,7 @@
     return false;
   }
   function tick() {
+    if (!document.hidden && Date.now() - (tick.lastImport || 0) > 5 * 60000) { tick.lastImport = Date.now(); importPoints(); }
     const t = active(); if (!t || document.hidden) return;
     const due = (t.interval || 60) * 60000;
     if (Date.now() - lastCapture() >= due && !(bg.on && bg.last && Date.now() - bg.last < due)) captureNow(true);
@@ -103,7 +104,8 @@
   async function stop() {
     const t = active(); if (!t) return; if (!confirm(`“${t.name}” यात्रा सकाउने?`)) return;
     t.end = Date.now(); app().persist(); wakeOff();
-    try { await importPoints(); await api("stop", {}); } catch {}
+    try { await api("stop", {}); } catch {}
+    try { await importPoints(); } catch {}
     bg.on = false; toast("यात्रा सकियो। तल यसको दिन-दिनको सारांश छ।"); openTrip = t.id; render();
   }
   const label = m => m >= 60 ? np(m / 60) + " घण्टामा" : np(m) + " मिनेटमा";
