@@ -55,6 +55,31 @@
   }
   const todayUtc = () => { const p = P.nptDateParts(Date.now()); return Date.UTC(p.y, p.m - 1, p.d); };
 
+  // तालिका (२०७०–२०९९) बाहिर: वि.सं. १८००–२२२२ सम्म सूर्य सङ्क्रान्तिमा आधारित अनुमान (±१ दिन फरक हुन सक्छ)
+  const EST_MIN = 1800, EST_MAX = 2222;
+  // २०७०–२०९९ को तालिकासँग जाँच्दा: ११:३० भन्दा अघिको सङ्क्रान्तिले सोही दिन महिना सुरु गर्दा ७५% ठ्याक्कै, बाँकी ±१ दिन
+  const EST_CUT = 11.5;
+  const origEstimate = P && P.bsEstimate;
+  function adToBsAny(utcMs) {
+    const r = adToBs(utcMs); if (r) return Object.assign(r, { estimated: false });
+    if (!origEstimate) return null;
+    const e = origEstimate(Math.floor(utcMs / DAY) * DAY + 6 * 3600e3, EST_CUT);
+    return e && e.year >= EST_MIN && e.year <= EST_MAX ? Object.assign(e, { monthName: MONTHS[e.month - 1], estimated: true }) : null;
+  }
+  function bsToAdAny(y, m, d) {
+    if (BS[y]) { const ms = bsToAd(y, m, d); return ms == null ? null : { ms, estimated: false }; }
+    if (!origEstimate || y < EST_MIN || y > EST_MAX || m < 1 || m > 12 || d < 1 || d > 32) return null;
+    let g = Date.UTC(y - 57, 3, 13) + Math.round((m - 1) * 30.44 + d - 1) * DAY;
+    for (let i = 0; i < 8; i++) {
+      const r = origEstimate(g + 6 * 3600e3, EST_CUT); if (!r) return null;
+      const diff = Math.round((y - r.year) * 365.25 + (m - r.month) * 30.44 + (d - r.day));
+      if (r.year === y && r.month === m && r.day === d) return { ms: g, estimated: true };
+      if (diff === 0) return null;                       // त्यो महिनामा यति गते छैन
+      g += diff * DAY;
+    }
+    return null;
+  }
+
   // The panchang engine's sankranti-based estimate can be ±1 day; use the table wherever it covers.
   if (P && P.bsEstimate) {
     const orig = P.bsEstimate;
@@ -200,19 +225,21 @@
       <div class="patro-upcoming"><h3>आउँदा दिनहरू</h3><div id="ptUpcoming"></div></div>`;
     const vr = panel.querySelector("#ptVrat"); if (vr) { vr.checked = localStorage.getItem("mero.vratNotify") === "1"; vr.onchange = () => { localStorage.setItem("mero.vratNotify", vr.checked ? "1" : "0"); window.MeroApp?.toast?.(vr.checked ? "व्रतका दिन बिहान सूचना आउनेछ।" : "व्रत सूचना बन्द।"); }; }
     const years = Object.keys(BS).map(y => `<option value="${y}">${np(y)}</option>`).join("");
-    $("#ptYear").innerHTML = years; $("#cvBy").innerHTML = years;
+    $("#ptYear").innerHTML = years;
+    { const cy = $("#cvBy"), cur = adToBs(todayUtc())?.year || 2083; let o = ""; for (let y = EST_MIN; y <= EST_MAX; y++) o += `<option value="${y}"${y === cur ? " selected" : ""}>${np(y)}${BS[y] ? "" : " ≈"}</option>`; cy.innerHTML = o; }
+    { const ad = $("#cvAd"); if (ad) { ad.min = "1743-04-01"; ad.max = "2166-04-12"; } }
     $("#ptPrev").onclick = () => { closePop(); shift(-1); }; $("#ptNext").onclick = () => { closePop(); shift(1); };
     $("#ptToday").onclick = () => { view = null; render(); };
     $("#ptTitle").onclick = () => { const j = $("#ptJump"); j.hidden = !j.hidden; $("#ptYear").value = view.y; $("#ptMon").value = view.m; };
     $("#ptGo").onclick = () => { view = { y: +$("#ptYear").value, m: +$("#ptMon").value }; $("#ptJump").hidden = true; render(); };
     $("#cvToAd").onclick = () => {
-      const ms = bsToAd(+$("#cvBy").value, +$("#cvBm").value, +$("#cvBd").value);
-      $("#cvOut").textContent = ms == null ? "यो मिति त्यस महिनामा छैन।" : `${np($("#cvBd").value)} ${MONTHS[$("#cvBm").value - 1]} ${np($("#cvBy").value)} = ${new Date(ms).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })} · ${WEEK[new Date(ms).getUTCDay()]}`;
+      const res = bsToAdAny(+$("#cvBy").value, +$("#cvBm").value, +$("#cvBd").value), ms = res ? res.ms : null;
+      $("#cvOut").textContent = ms == null ? "यो मिति त्यस महिनामा छैन।" : (res.estimated ? "≈ " : "") + `${np($("#cvBd").value)} ${MONTHS[$("#cvBm").value - 1]} ${np($("#cvBy").value)} = ${new Date(ms).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })} · ${WEEK[new Date(ms).getUTCDay()]}`;
     };
     $("#cvToBs").onclick = () => {
       const v = $("#cvAd").value; if (!v) return;
-      const r = adToBs(Date.parse(v + "T00:00:00Z"));
-      $("#cvOut").textContent = r ? `${v} = ${np(r.day)} ${r.monthName} ${np(r.year)} · ${WEEK[new Date(v + "T00:00:00Z").getUTCDay()]}` : "वि.सं. २०७०–२०९९ भित्रको मिति मात्र।";
+      const r = adToBsAny(Date.parse(v + "T00:00:00Z"));
+      $("#cvOut").textContent = r ? `${r.estimated ? "≈ " : ""}${v} = ${np(r.day)} ${r.monthName} ${np(r.year)} · ${WEEK[new Date(v + "T00:00:00Z").getUTCDay()]}${r.estimated ? " (अनुमानित, ±१ दिन)" : ""}` : "वि.सं. १८००–२२२२ (ई.सं. १७४३–२१६६) भित्रको मिति मात्र।";
     };
     // swipe left/right on the grid to change month
     // deliberate swipe only: long, clearly horizontal and quick; a swipe never also counts as a tap
@@ -411,5 +438,5 @@
     dlg.showModal();
   }
 
-  window.MeroPatro = { render, bsToAd, adToBs, dayInfo, BS, MONTHS, openDay, tithiEvents, lunarKey, nextOccurrence };
+  window.MeroPatro = { render, bsToAd, adToBs, adToBsAny, bsToAdAny,  dayInfo, BS, MONTHS, openDay, tithiEvents, lunarKey, nextOccurrence };
 })();
