@@ -420,6 +420,9 @@ def track_start(body):
         _track_thread = threading.Thread(target=_track_loop, daemon=True); _track_thread.start()
     return track_status()
 def track_stop():
+    if TRACK["on"]:
+        try: track_capture()
+        except Exception as e: TRACK["error"] = str(e)[:120]
     TRACK["on"] = False; _track_stop.set()
     _termux(["termux-wake-unlock"]); _termux(["termux-notification-remove", "merotrip"])
     return track_status()
