@@ -35,15 +35,18 @@
     // days with pages or expenses but no GPS still get a row
     es.forEach(e => { const d = ymd(e.created); if (!days.has(d)) days.set(d, []); });
     ex.forEach(x => { if (!days.has(x.date)) days.set(x.date, []); });
+    const ups = t.updates || [];
+    ups.forEach(u => { if (!days.has(u.day)) days.set(u.day, []); });
     const dayRows = [...days.entries()].sort((a, b) => a[0] < b[0] ? -1 : 1).map(([d, list]) => {
+      const dayUps = ups.filter(u => u.day === d);
       let dist = 0; for (let i = 1; i < list.length; i++) { const k = km(list[i - 1], list[i]); if (k < 300) dist += k; }
       const alts = list.map(p => p.altitudeM).filter(Number.isFinite);
       const names = []; list.forEach(p => { const n = p.label || p.place; if (n && names[names.length - 1] !== n) names.push(n); });
       const pages = es.filter(e => ymd(e.created) === d).length, spentDay = ex.filter(x => x.date === d).reduce((a, x) => a + (+x.amount || 0), 0);
-      return { d, list, dist, hi: alts.length ? Math.max(...alts) : null, lo: alts.length ? Math.min(...alts) : null, names, pages, spentDay };
+      return { d, list, dist, hi: alts.length ? Math.max(...alts) : null, lo: alts.length ? Math.min(...alts) : null, names, pages, spentDay, dayUps };
     });
     const dist = dayRows.reduce((a, r) => a + r.dist, 0);
-    const photos = es.reduce((n, e) => n + (e.media || []).filter(m => (m.type || "").startsWith("image/")).length, 0);
+    const photos = es.reduce((n, e) => n + (e.media || []).filter(m => (m.type || "").startsWith("image/")).length, 0) + ups.reduce((n, u) => n + (u.photos || []).length, 0);
     const spent = ex.reduce((a, x) => a + (+x.amount || 0), 0);
     const nDays = Math.max(1, Math.round((Date.parse(ymd(end) + "T00:00:00Z") - Date.parse(ymd(t.start) + "T00:00:00Z")) / DAY) + 1);
     return { pts, dayRows, dist, es: es.length, photos, spent, nDays };
@@ -110,6 +113,72 @@
   }
   const label = m => m >= 60 ? np(m / 60) + " घण्टामा" : np(m) + " मिनेटमा";
 
+  /* ---------- दिनको अपडेट: पाठ, फोटो, खर्च ---------- */
+  let updOpen = null, pendingPhotos = [];
+  function shrinkPhoto(file) {
+    return new Promise((resolve, reject) => {
+      const img = new Image(), url = URL.createObjectURL(file);
+      img.onload = () => {
+        const max = 1024, k = Math.min(1, max / Math.max(img.width, img.height)), c = document.createElement("canvas");
+        c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+        c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+        URL.revokeObjectURL(url); resolve(c.toDataURL("image/jpeg", 0.8));
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("फोटो पढ्न सकिएन")); };
+      img.src = url;
+    });
+  }
+  function saveUpdate(t) {
+    const text = ($("#trUpdText")?.value || "").trim(), amount = +($("#trUpdAmt")?.value || 0), note = ($("#trUpdNote")?.value || "").trim();
+    const day = $("#trUpdDay")?.value || ymd(Date.now());
+    if (!text && !pendingPhotos.length && !(amount > 0)) { toast("पाठ, फोटो वा खर्च मध्ये कुनै एक लेख्नुहोस्।"); return; }
+    const u = { id: "u" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), created: Date.now(), day, text, photos: pendingPhotos.slice() };
+    if (amount > 0) {
+      const x = { id: "x" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), created: Date.now(), date: day, type: "expense", cat: "travel", amount, note: note || text.slice(0, 40) || "यात्रा खर्च", tripId: t.id };
+      (st().expenses ||= []).push(x); u.expenseId = x.id;
+    }
+    (t.updates ||= []).push(u);
+    pendingPhotos = []; updOpen = null; app().persist(); render(); toast("दिनको अपडेट थपियो।");
+  }
+  function deleteUpdate(t, id) {
+    const u = (t.updates || []).find(x => x.id === id); if (!u || !confirm("यो दिनको अपडेट हटाउने?")) return;
+    t.updates = t.updates.filter(x => x !== u);
+    if (u.expenseId) st().expenses = (st().expenses || []).filter(x => x.id !== u.expenseId);
+    app().persist(); render();
+  }
+  function updateForm(t) {
+    return `<form class="tr-upd" id="trUpdForm">
+      <div class="tr-row"><label><span>कुन दिनको</span><input type="date" id="trUpdDay" value="${ymd(Date.now())}"></label>
+      <label><span>खर्च (रु, ऐच्छिक)</span><input id="trUpdAmt" type="number" inputmode="decimal" min="0" step="any" placeholder="०"></label></div>
+      <label><span>आजको विवरण</span><textarea id="trUpdText" rows="4" maxlength="2000" placeholder="कहाँ पुग्नुभयो, के देख्नुभयो, कस्तो अनुभव भयो…"></textarea></label>
+      <label><span>खर्चको नोट (ऐच्छिक)</span><input id="trUpdNote" maxlength="80" placeholder="जस्तै: होटल, चिया, गाडी भाडा"></label>
+      <label><span>फोटो (ऐच्छिक)</span><input id="trUpdPhoto" type="file" accept="image/*" multiple></label>
+      <div class="tr-thumbs" id="trUpdThumbs">${pendingPhotos.map((p, i) => `<img src="${p}" alt="फोटो ${np(i + 1)}">`).join("")}</div>
+      <p class="tr-note">भिडियो र आवाज यहाँ थपिँदैन (यन्त्रको भण्डारण भरिन्छ)। फोटो स्वतः सानो बनाइन्छ।</p>
+      <div class="tr-btns"><button type="button" class="btn secondary" id="trUpdCancel">रद्द</button><button type="button" class="btn primary" id="trUpdSave">सुरक्षित</button></div>
+    </form>`;
+  }
+  function updatesList(t, d) {
+    const ups = (t.updates || []).filter(u => u.day === d);
+    return ups.map(u => `<div class="tr-upd-item"><div class="tr-upd-head"><small>${hm(u.created)}${u.expenseId ? " · खर्च रु " + np(Math.round((st().expenses || []).find(x => x.id === u.expenseId)?.amount || 0).toLocaleString("en-IN")) : ""}</small>
+      <button type="button" class="tr-upd-del" data-tr-upd-del="${u.id}" data-tr-trip="${t.id}" aria-label="अपडेट हटाउनुहोस्">×</button></div>
+      ${u.text ? `<p>${esc(u.text)}</p>` : ""}
+      ${(u.photos || []).length ? `<div class="tr-thumbs">${u.photos.map((p, i) => `<img src="${p}" alt="फोटो ${np(i + 1)}" loading="lazy">`).join("")}</div>` : ""}</div>`).join("");
+  }
+  function bindUpdate(host, t) {
+    host.querySelectorAll("[data-tr-upd-del]").forEach(b => b.onclick = () => deleteUpdate(trips().find(x => x.id === b.dataset.trTrip), b.dataset.trUpdDel));
+    if (!t) return;
+    host.querySelector("#trUpdPhoto")?.addEventListener("change", async e => {
+      try { for (const f of [...e.target.files].slice(0, 10)) pendingPhotos.push(await shrinkPhoto(f)); } catch (err) { toast(err.message); }
+      e.target.value = "";
+      const th = document.getElementById("trUpdThumbs");
+      if (th) th.innerHTML = pendingPhotos.map((p, i) => `<img src="${p}" alt="फोटो ${np(i + 1)}">`).join("");
+    });
+    host.querySelector("#trUpdSave")?.addEventListener("click", () => saveUpdate(t));
+    host.querySelector("#trUpdCancel")?.addEventListener("click", () => { pendingPhotos = []; updOpen = null; render(); });
+    host.querySelector("#trUpdOpen")?.addEventListener("click", () => { updOpen = t.id; render(); });
+  }
+
   /* ---------- UI ---------- */
   function renderActiveMeta() {
     const el = document.getElementById("trMeta"), t = active(); if (!el || !t) return;
@@ -118,10 +187,10 @@
     el.innerHTML = `<span>पछिल्लो रेकर्ड ${last ? hm(last) : "—"}</span><span>${next > 0 ? "अर्को करिब " + np(Math.ceil(next / 60000)) + " मिनेटमा" : "अर्को: अहिले"}</span><span>${esc(bgTxt)}</span>${t.wake ? `<span>स्क्रिन: ${wake ? "खुला राखिएको" : "सामान्य"}</span>` : ""}`;
   }
   function dayList(t, s) {
-    return `<div class="tr-days">${s.dayRows.map((r, i) => `<button type="button" class="tr-day" data-tr-day="${r.d}"><b>दिन ${np(i + 1)} · ${bs(Date.parse(r.d + "T12:00:00+05:45"))}</b>
+    return `<div class="tr-days">${s.dayRows.map((r, i) => `<div class="tr-dayw"><button type="button" class="tr-day" data-tr-day="${r.d}"><b>दिन ${np(i + 1)} · ${bs(Date.parse(r.d + "T12:00:00+05:45"))}</b>
       <small>${np(r.list.length)} GPS रेकर्ड · ${fmtKm(r.dist)}${r.hi != null ? " · उचाइ " + np(Math.round(r.lo)) + "–" + np(Math.round(r.hi)) + " मि." : ""}</small>
       ${r.pages || r.spentDay ? `<small>${r.pages ? np(r.pages) + " पाना" : ""}${r.pages && r.spentDay ? " · " : ""}${r.spentDay ? "खर्च रु " + np(Math.round(r.spentDay).toLocaleString("en-IN")) : ""}</small>` : ""}
-      ${r.names.length ? `<small>${esc(r.names.slice(0, 4).join(" → "))}${r.names.length > 4 ? " …" : ""}</small>` : ""}</button>`).join("") || `<p class="tr-empty">अहिलेसम्म कुनै GPS रेकर्ड छैन।</p>`}</div>`;
+      ${r.names.length ? `<small>${esc(r.names.slice(0, 4).join(" → "))}${r.names.length > 4 ? " …" : ""}</small>` : ""}</button>${updatesList(t, r.d)}</div>`).join("") ||`<p class="tr-empty">अहिलेसम्म कुनै GPS रेकर्ड छैन।</p>`}</div>`;
   }
   function render() {
     const host = document.getElementById("rcTrips"); if (!host || !app()) return;
@@ -144,6 +213,7 @@
         <div class="tr-meta" id="trMeta"></div>
         ${over ? `<p class="tr-over">योजना गरेको ${np(t.plannedDays)} दिन पुग्यो। यात्रा सकियो भने तल थिच्नुहोस्।</p>` : ""}
         <div class="tr-btns tr-btns4"><button type="button" class="btn secondary" id="trNow">अहिले रेकर्ड</button><button type="button" class="btn secondary" id="trExp">＋ खर्च</button><button type="button" class="btn secondary" id="trMap">नक्सामा</button><button type="button" class="btn primary" id="trStop">यात्रा सकियो</button></div>
+        ${updOpen === t.id ? updateForm(t) : `<button type="button" class="btn secondary tr-full" id="trUpdOpen">＋ दिनको अपडेट (विवरण, फोटो, खर्च)</button>`}
         ${dayList(t, s)}</div>`;
     }
     const past = trips().filter(x => x.end).sort((a, b) => b.start - a.start);
@@ -154,7 +224,7 @@
         ${open ? `${dayList(p, s)}<div class="tr-btns"><button type="button" class="btn secondary sm" data-tr-map="${p.id}">नक्सामा हेर्नुहोस्</button><button type="button" class="btn secondary sm" data-tr-del="${p.id}">यात्रा हटाउनुहोस्</button></div>` : ""}</div>`;
     }).join("")}</div>`;
     host.innerHTML = html + `</section>`;
-    bind(host); renderActiveMeta();
+    bind(host); bindUpdate(host, t || null); renderActiveMeta();
   }
   function bind(host) {
     host.querySelector("#trNew")?.addEventListener("click", () => { formOpen = !formOpen; render(); if (formOpen) setTimeout(() => $("#trName")?.focus(), 50); });
