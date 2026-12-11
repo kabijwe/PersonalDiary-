@@ -10,5 +10,7 @@
   "MERO_SMTP_PORT": 587,
   "MERO_SMTP_USER": "tapai@gmail.com",
   "MERO_SMTP_PASS": "Gmail App Password (16 अक्षर)",
-  "MERO_MAIL_FROM": "Mero Diary <tapai@gmail.com>"
+  "MERO_MAIL_FROM": "Mero Diary <tapai@gmail.com>",
+  "ANTHROPIC_API_KEY": "",
+  "MERO_AI_MODEL": "claude-haiku-5-5"
 }

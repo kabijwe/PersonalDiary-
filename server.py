@@ -42,6 +42,10 @@ def load_config():
         "smtp_user": get("MERO_SMTP_USER", ""),
         "smtp_pass": get("MERO_SMTP_PASS", ""),
         "mail_from": get("MERO_MAIL_FROM", ""),
+        # स्वतः लेख्ने AI (ऐच्छिक): key server_config.json वा ANTHROPIC_API_KEY मा मात्र राख्नुहोस्, git मा होइन
+        "ai_key": get("ANTHROPIC_API_KEY", cfg.get("anthropic_api_key", "")),
+        "ai_model": get("MERO_AI_MODEL", "claude-haiku-5-5"),
+        "ai_url": get("MERO_AI_URL", "https://api.anthropic.com/v1/messages"),
     }
 
 CFG = load_config()
@@ -374,7 +378,7 @@ def init_db():
 # Browsers stop GPS when the app is in the background, so during a trip the server (running in Termux)
 # reads the phone's location with Termux:API's `termux-location` every N minutes, adds the weather from
 # open-meteo, and keeps the points; the app imports them when it is opened. Only reachable from this phone.
-import shutil, subprocess, urllib.request
+import shutil, subprocess, urllib.request, urllib.error
 TRACK = {"on": False, "trip": "", "name": "", "interval": 60, "last": None, "error": "", "count": 0, "started": None}
 _track_stop = threading.Event()
 _track_thread = None
@@ -382,6 +386,26 @@ def track_available(): return bool(shutil.which("termux-location"))
 def _termux(cmd, timeout=10):
     try: subprocess.run(cmd, timeout=timeout, capture_output=True)
     except Exception: pass
+AI_SYSTEM = (
+    "तपाईं एक नेपाली डायरी लेख्ने सहयोगी हुनुहुन्छ। प्रयोगकर्ताको आफ्नै डायरी पाना पहिलो पुरुष (म) मा, सरल र स्वाभाविक नेपाली "
+    "(देवनागरी) मा लेख्नुहोस्। लम्बाइ १०० देखि ४०० शब्द। विषयअनुसार छोटा अनुच्छेदमा बाँड्नुहोस्; चाहिए ### शीर्षक र - सूची प्रयोग गर्नुहोस्। "
+    "नियम: दिइएका तथ्य (मिति, ठाउँ, मौसम, रकम, काम, यात्रा) र प्रयोगकर्ताको मस्यौदा मात्र प्रयोग गर्नुहोस्; नयाँ तथ्य, नाम, अङ्क वा घटना "
+    "नबनाउनुहोस्। थाहा नभएको कुरा भए त्यहाँ खाली ठाउँ (___ ) छोड्नुहोस्। रकम लेख्दा 'रु', 'Rs' वा 'रुपैयाँ' नलेख्नुहोस्, अङ्क मात्र लेख्नुहोस्। "
+    "अन्तिम लाइनमा विषयसँग मिल्ने ३ देखि ६ वटा #ट्याग (खाली ठाउँ नभएका, नेपालीमा) राख्नुहोस्। उत्तरमा पाना मात्र दिनुहोस्, भूमिका वा व्याख्या होइन।")
+def ai_write(title, draft, facts, topic):
+    parts = []
+    if topic: parts.append("विषय: " + topic)
+    if title: parts.append("शीर्षक: " + title)
+    if facts: parts.append("एपमा भएका आजका तथ्य:\n" + facts)
+    parts.append("प्रयोगकर्ताको मस्यौदा:\n" + (draft or "(खाली)"))
+    payload = {"model": CFG["ai_model"], "max_tokens": 1500, "system": AI_SYSTEM,
+               "messages": [{"role": "user", "content": "\n\n".join(parts) + "\n\nयसबाट पूरा डायरी पाना लेख्नुहोस्।"}]}
+    req = urllib.request.Request(CFG["ai_url"], data=json.dumps(payload).encode(), method="POST",
+                                 headers={"content-type": "application/json", "x-api-key": CFG["ai_key"], "anthropic-version": "2023-06-01"})
+    with urllib.request.urlopen(req, timeout=90) as r:
+        d = json.loads(r.read().decode())
+    return "".join(c.get("text", "") for c in d.get("content", []) if c.get("type") == "text").strip()
+
 def _track_weather(lat, lon):
     try:
         url = ("https://api.open-meteo.com/v1/forecast?latitude=%.5f&longitude=%.5f&current=temperature_2m,apparent_temperature,"
@@ -1095,10 +1119,32 @@ class Handler(SimpleHTTPRequestHandler):
         except ApiError as e: return self._json(e.status, {"error": e.message})
         except Exception as e: return self._json(500, {"error": str(e)[:200]})
 
+    def _ai(self, method, url):
+        if url.path == "/api/ai/status": return self._json(200, {"available": bool(CFG.get("ai_key")), "model": CFG.get("ai_model")})
+        if url.path != "/api/ai/write" or method != "POST": return self._json(404, {"error": "API भेटिएन।"})
+        if not CFG.get("ai_key"): return self._json(503, {"error": "AI सेट छैन: server_config.json मा \"ANTHROPIC_API_KEY\" राखेर server फेरि चलाउनुहोस्।"})
+        # शुल्क लाग्ने भएकाले: यही फोन (localhost) वा लगइन भएको प्रयोगकर्ता मात्र
+        local = (self.client_address[0] or "") in ("127.0.0.1", "::1", "::ffff:127.0.0.1")
+        if not local and not self._user()[0]: return self._json(401, {"error": "AI प्रयोग गर्न लगइन गर्नुहोस्।"})
+        try:
+            ln = int(self.headers.get("Content-Length") or 0)
+            if ln > 60_000: return self._json(413, {"error": "डाटा धेरै ठूलो भयो।"})
+            b = json.loads(self.rfile.read(ln) or b"{}")
+            text = ai_write(str(b.get("title", ""))[:200], str(b.get("draft", ""))[:6000], str(b.get("facts", ""))[:8000], str(b.get("topic", ""))[:200])
+            return self._json(200, {"text": text})
+        except urllib.error.HTTPError as e:
+            msg = ""
+            try: msg = json.loads(e.read().decode()).get("error", {}).get("message", "")
+            except Exception: pass
+            return self._json(502, {"error": "AI ले उत्तर दिएन (" + str(e.code) + ")" + (": " + msg[:160] if msg else "")})
+        except Exception as e:
+            return self._json(502, {"error": "AI जडान भएन: " + str(e)[:160]})
+
     def _api(self, method):
         url = urlparse(self.path)
         if url.path.startswith("/api/track/"): return self._track(method, url)
         if url.path == "/api/server/info": return self._json(200, server_info())
+        if url.path.startswith("/api/ai/"): return self._ai(method, url)
         if method == "GET" and url.path.startswith("/api/media/"):
             return self._media(url.path.rsplit("/", 1)[-1])
         raw_route = RAW_ROUTES.get((method, url.path))

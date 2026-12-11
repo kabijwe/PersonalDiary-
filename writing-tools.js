@@ -111,8 +111,65 @@
     return "# यही दिन पहिले\n" + old.slice(0, 3).map(e => "- " + np(e.date.slice(0, 4)) + ": " + (e.title || "") + (e.content ? " — " + String(e.content).replace(/\s+/g, " ").slice(0, 90) + "…" : "")).join("\n");
   }
   const T = (title, lines) => "# " + title + "\n" + lines.join("\n");
+  /* ---- लामो दिनको विवरण: एपमा भएका साँचो डाटाबाट मात्र (नक्कली कुरा लेखिँदैन) ---- */
+  const todayYmd = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kathmandu" }).format(new Date());
+  const strip = t => String(t || "").replace(/^# .*\n?/, "").trim();
+  // रकम "रु" बिना लेखिन्छ, ताकि हिसाबमा दोहोरो नगनियोस्
+  const amt = v => np(Math.round(+v || 0).toLocaleString("en-IN"));
+  function todayMoney() {
+    const d = todayYmd(), xs = (app()?.state.expenses || []).filter(x => x.date === d && !x.fromDiary);
+    if (!xs.length) return "";
+    const ex = xs.filter(x => x.type !== "income"), inc = xs.filter(x => x.type === "income"), sum = a => a.reduce((n, x) => n + (+x.amount || 0), 0);
+    const parts = [];
+    if (inc.length) parts.push("आज " + inc.map(x => (x.note || "आम्दानी") + " " + amt(x.amount)).join(", ") + " गरी जम्मा " + amt(sum(inc)) + " आम्दानी भयो।");
+    if (ex.length) parts.push("खर्चतर्फ " + ex.map(x => (x.note || "खर्च") + " " + amt(x.amount)).join(", ") + " गरी जम्मा " + amt(sum(ex)) + " खर्च भयो।");
+    return parts.join(" ");
+  }
+  function todayTrip() {
+    const t = (app()?.state.trips || []).find(x => !x.end); if (!t) return "";
+    const day = Math.floor((Date.now() - t.start) / 864e5) + 1, ups = (t.updates || []).filter(u => u.day === todayYmd());
+    return "अहिले “" + t.name + "” यात्राको " + np(day) + " औँ दिन हो" + (t.plannedDays ? " (योजना " + np(t.plannedDays) + " दिन)" : "") + "।" + (ups.length ? " आज यात्रामा " + np(ups.length) + " वटा अपडेट लेखिएको छ।" : "");
+  }
+  function todayWork() {
+    const T0 = app()?.state.tasks, items = Array.isArray(T0) ? T0 : (T0?.items || []);
+    const open = items.filter(x => x && !x.done), done = items.filter(x => x && x.done && (x.doneAt || 0) > Date.now() - 864e5);
+    if (!open.length && !done.length) return "";
+    return (done.length ? "आज " + done.slice(0, 5).map(x => x.title || x.text).filter(Boolean).join(", ") + " काम सकियो। " : "") + (open.length ? "अझै " + np(open.length) + " वटा काम बाँकी छन्: " + open.slice(0, 5).map(x => x.title || x.text).filter(Boolean).join(", ") + "।" : "");
+  }
+  function fullDay() {
+    const c = ctx(), paras = [];
+    const intro = (app()?.introText?.() || "").trim(); if (intro) paras.push(intro);
+    const pj = strip(panchang()); if (pj) paras.push(pj);
+    const wx = strip(weather()), pl = strip(place());
+    if (wx || pl) paras.push([pl && "स्थान: " + pl + "।", wx && "मौसम: " + wx + "।"].filter(Boolean).join(" "));
+    const mo = strip(moon()).replace(/\s*सूर्यास्त[^।]*।/g, ""); if (mo) paras.push(mo);
+    const tr = todayTrip(); if (tr) paras.push(tr);
+    const mn = todayMoney(); if (mn) paras.push(mn);
+    const wk = todayWork(); if (wk) paras.push(wk);
+    paras.push("आज मनमा: ", "राम्रो भएको कुरा: ", "भोलिका लागि: ");
+    return "# " + (ok(c.bsDate) ? c.bsDate + " को दिन" : "आजको पूरा दिन") + "\n" + paras.join("\n\n");
+  }
+
+  /* ---- स्वतः #tags: विषय, ठाउँ, ऋतु र महिनाबाट ---- */
+  const GEN_TAGS = { day: ["दैनिकी"], fullday: ["दैनिकी", "दिनको_विवरण"], panchang: ["पञ्चाङ्ग"], weather: ["मौसम"], place: ["स्थान"], moon: ["जुन", "आकाश"], planets: ["नवग्रह"], fest: ["पर्व"], ago: ["सम्झना"],
+    money: ["हिसाब", "खर्च"], month: ["हिसाब", "मासिक"], bills: ["बिल"], loan: ["सापटी"], save: ["बचत"], tasks: ["काम"], ftthday: ["FTTH", "रिपोर्ट"], call: ["ग्राहक"], meet: ["बैठक"], win: ["उपलब्धि"],
+    workout: ["व्यायाम", "स्वास्थ्य"], habits: ["बानी"], sleep: ["निद्रा", "खाना"], med: ["स्वास्थ्य"], trip: ["यात्रा"], learn: ["सिकाइ"], book: ["पढाइ"], family: ["परिवार"], farm: ["खेती"], recipe: ["रेसिपी"], dream: ["सपना"], story: ["कथा"] };
+  const tagWord = v => String(v || "").replace(/[#,]/g, "").trim().split(/[\s,·]+/)[0];
+  function autoTags(id) {
+    const c = ctx(), out = [...(GEN_TAGS[id] || [])];
+    const pl = ok(c.place) && !/^GPS|स्थान$/.test(String(c.place).trim()) && tagWord(c.place); if (pl && pl.length > 1 && !/^[\d०-९.,-]+$/.test(pl)) out.push(pl);
+    const season = String(c.season || "").replace(/^ऋतु\s*[·:：]?\s*/, "").trim(); if (season) out.push(tagWord(season));
+    const m = String(c.bsDate || "").match(/[\u0900-\u097F]{3,}/g)?.find(w => !/[०-९]/.test(w)); if (m) out.push(m);
+    return [...new Set(out.filter(Boolean))].slice(0, 6);
+  }
+  function addTags(id) {
+    const tags = autoTags(id); if (!tags.length) return "";
+    const f = $("#entryTags"); if (f) { const have = f.value.split(/[,\s]+/).map(x => x.replace(/^#/, "")).filter(Boolean); f.value = [...new Set([...have, ...tags])].join(", "); }
+    return tags.map(t => "#" + t).join(" ");
+  }
   const GEN = [
     ["दिनको विवरण", [
+      ["fullday", "पूरा दिनको विवरण (लामो)", "पञ्चाङ्ग, मौसम, ठाउँ, जुन, यात्रा, हिसाब, काम एकैठाउँ", fullDay],
       ["day", "दिनको सारांश", "ऋतु, समय, पञ्चाङ्ग, ठाउँ, मौसम एकै अनुच्छेदमा", () => (app()?.introText?.() || "").trim()],
       ["panchang", "पञ्चाङ्ग सारांश", "तिथि, नक्षत्र, योग, राशि, सूर्योदय", panchang],
       ["weather", "मौसम", "तापक्रम, आर्द्रता, हावा, AQI", weather],
@@ -140,7 +197,7 @@
       ["sleep", "निद्रा र खाना", "कति सुतेँ, के खाएँ", () => T("निद्रा र खाना", ["सुतेको: ___ घण्टा", "बिहान: ", "दिउँसो: ", "बेलुका: ", "शरीर कस्तो छ: "]), "health"],
       ["med", "औषधि / जाँच", "औषधि, डाक्टर, जाँच", () => T("स्वास्थ्य नोट", ["औषधि: ", "समय: ", "डाक्टर / जाँच: ", "अर्को भेट: "]), "health"]]],
     ["जीवन र मन", [
-      ["trip", "यात्रा", "कहाँबाट कहाँ, साधन, खर्च, राम्रो क्षण", () => T("यात्रा", ["कहाँबाट – कहाँसम्म: " + (ok(ctx().place) ? ctx().place : ""), "साधन: ", "खर्च: रु ", "बाटोमा देखेको: ", "सबैभन्दा राम्रो क्षण: "]), "travel"],
+      ["trip", "यात्रा", "कहाँबाट कहाँ, साधन, खर्च, राम्रो क्षण", () => T("यात्रा", ["कहाँबाट – कहाँसम्म: " + (ok(ctx().place) ? ctx().place : ""), "साधन: ", "सँगै को को: ", (Number.isFinite(ctx().altitudeM) ? "उचाइ: " + np(Math.round(ctx().altitudeM)) + " मिटर" : "उचाइ: "), "मौसम: " + strip(weather()), todayTrip() || "यात्राको दिन: ", "खर्च: रु ", "बाटोमा देखेको: ", "भेटेका मानिस: ", "खाएको खाना: ", "सबैभन्दा राम्रो क्षण: ", "गाह्रो भएको कुरा: ", "अर्को पटक के गर्ने: "]), "travel"],
       ["learn", "आजको सिकाइ", "नयाँ कुरा, कहाँबाट, कसरी प्रयोग", () => T("आजको सिकाइ", ["के सिकेँ: ", "कहाँबाट / कसबाट: ", "कसरी काममा लगाउने: "]), "learn"],
       ["book", "पढेको / हेरेको", "किताब, फिल्म, मन परेको कुरा", () => T("पढेको / हेरेको", ["नाम: ", "लेखक / निर्देशक: ", "मन परेको भनाइ वा दृश्य: ", "मेरो विचार: ", "अङ्क: ★★★★☆"]), "learn"],
       ["family", "परिवार", "घरका कुरा, बच्चा, आमाबुबा", () => T("परिवारसँग", ["आज घरमा: ", "कसको के खबर: ", "सँगै बिताएको क्षण: "]), "diary"],
@@ -184,9 +241,28 @@
     const text = g[3](); if (text === null) { setCat(g[4]); closePanel(); return; }
     if ($("#editorDialog").classList.contains("poem-mode") && g[4] === "poem") { const body = $("#entryContent"); if (body && !body.value.trim()) { body.value = text; body.dispatchEvent(new Event("input", { bubbles: true })); body.focus(); body.setSelectionRange(0, 0); } closePanel(); toast(g[1] + "को ढाँचा राखियो। हरेक नमुना हरफको ठाउँमा आफ्नै हरफ लेख्नुहोस्।"); return; }
     if (!text) { toast("यसका लागि दिनको विवरण अझै आएको छैन।"); return; }
-    insertBlock(text); setCat(g[4]);
+    const tagLine = addTags(id);
+    insertBlock(tagLine && !/(^|\s)#[^\s#]/.test(text) ? text + "\n\n" + tagLine : text); setCat(g[4]);
     const ti = $("#entryTitle"); if (ti && !ti.value.trim() && /^# /.test(text)) ti.value = text.split("\n")[0].slice(2);
     closePanel(); toast(g[1] + " राखियो।");
+  }
+
+  /* ---- AI ले लेख्ने (server.py मा API key भए मात्र) ---- */
+  async function aiWrite(btn) {
+    const body = $("#entryContent"), title = ($("#entryTitle")?.value || "").trim(), draft = (body?.value || "").trim();
+    if (!title && !draft) { toast("पहिले शीर्षक वा केही शब्द लेख्नुहोस्, त्यसैको विषयमा AI ले लेख्छ।"); $("#entryTitle")?.focus(); return; }
+    const note = $("#wtAiNote"), old = btn.textContent; btn.disabled = true; btn.textContent = "AI लेख्दैछ…";
+    try {
+      const facts = strip(fullDay()).replace(/\n*(आज मनमा|राम्रो भएको कुरा|भोलिका लागि):\s*/g, "").trim();
+      const r = await fetch("/api/ai/write", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ title, draft, facts, topic: guess(title, draft) }) });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok || !d.text) throw new Error(d.error || (r.status === 404 ? "server.py चलिरहेको छैन वा पुरानो छ।" : "AI ले उत्तर दिएन।"));
+      const text = d.text.trim(), tags = (text.match(/(^|\s)#[^\s#.,।]+/g) || []).map(t => t.trim().slice(1));
+      body.value = text; body.dispatchEvent(new Event("input", { bubbles: true }));
+      const f = $("#entryTags"); if (f && tags.length) { const have = f.value.split(/[,\s]+/).map(x => x.replace(/^#/, "")).filter(Boolean); f.value = [...new Set([...have, ...tags])].join(", "); }
+      setCat(guess(title, text)); closePanel(); toast("AI ले पाना लेख्यो। जाँचेर आवश्यक भए सच्याउनुहोस्।");
+    } catch (err) { if (note) note.textContent = err.message; toast(err.message); }
+    finally { btn.disabled = false; btn.textContent = old; }
   }
 
   /* ---- panel ---- */
@@ -199,6 +275,7 @@
     const btn = ([id, name, sub]) => `<button type="button" data-gen="${id}" data-q="${(name + " " + sub).toLowerCase()}"><b>${name}</b><small>${sub}</small></button>`;
     const rec = recent().map(genById).filter(Boolean);
     panel.innerHTML = `<div class="wt-panel-head"><b>स्वतः लेख्नुहोस्</b><small>थिचेको मात्र पानामा थपिन्छ</small><button type="button" class="wt-x" aria-label="बन्द">×</button></div>
+      <div class="wt-ai"><button type="button" class="wt-ai-btn" data-ai>✦ AI ले लेख्नुहोस् (१००–४०० शब्द, #ट्याग)</button><small class="wt-ai-note" id="wtAiNote">शीर्षक वा केही शब्द लेखेर थिच्नुहोस्। आजका तथ्य आफैँ जान्छन्।</small></div>
       <input type="search" class="wt-find" placeholder="खोज्नुहोस्: खर्च, गजल, व्यायाम…" aria-label="ढाँचा खोज्नुहोस्">
       <div class="wt-tabs">${["सबै", ...GEN.map(g => g[0])].map((g, i) => `<button type="button" data-tab="${i ? g : ""}" class="${i ? "" : "on"}">${g}</button>`).join("")}</div>` +
       (rec.length ? `<div class="wt-group" data-group="__recent"><p>हालै प्रयोग गरेका</p><div class="wt-grid">${rec.map(btn).join("")}</div></div>` : "") +
@@ -208,6 +285,7 @@
       if (e.target.closest(".wt-x")) return closePanel();
       const t = e.target.closest("[data-tab]");
       if (t) { panel.querySelectorAll("[data-tab]").forEach(x => x.classList.toggle("on", x === t)); const k = t.dataset.tab; panel.querySelector(".wt-find").value = ""; panel.querySelectorAll("[data-gen]").forEach(x => x.hidden = false); panel.querySelectorAll(".wt-group").forEach(gr => gr.hidden = !!k && gr.dataset.group !== k); return; }
+      if (e.target.closest("[data-ai]")) return aiWrite(e.target.closest("[data-ai]"));
       const b = e.target.closest("[data-gen]"); if (b) runGen(b.dataset.gen);
     });
     panel.querySelector(".wt-find").addEventListener("input", e => {

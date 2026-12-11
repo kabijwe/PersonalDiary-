@@ -239,3 +239,17 @@ sudo service postgresql restart
 फोन (Termux) को `server_config.json` (git मा जाँदैन) मा PC को IP, प्रयोगकर्ता र पासवर्ड राख्नुहोस्:
 `{"MERO_DB_HOST": "<PC-IP>", "MERO_DB_USER": "<db-user>", "MERO_DB_PASSWORD": "<db-password>"}`
 त्यसपछि `python server.py` ले `PostgreSQL: <db-user>@<PC-IP>:5432/merodiary` देखाउनुपर्छ।
+
+## स्वतः लेख्ने AI (ऐच्छिक)
+
+"✦ स्वतः लेख" प्यानलको **AI ले लेख्नुहोस्** बटनले आजका तथ्य (पञ्चाङ्ग, मौसम, ठाउँ, हिसाब, यात्रा, काम) र तपाईंको मस्यौदाबाट १००–४०० शब्दको पाना र #ट्याग बनाउँछ।
+
+1. https://console.anthropic.com मा API key बनाउनुहोस् (प्रयोगअनुसार शुल्क लाग्छ)।
+2. `server_config.json` (git मा जाँदैन) मा राख्नुहोस्:
+   ```json
+   "ANTHROPIC_API_KEY": "<तपाईंको key>",
+   "MERO_AI_MODEL": "claude-haiku-5-5"
+   ```
+3. `python server.py` फेरि चलाउनुहोस्।
+
+Key नराखे पनि एप चल्छ; AI बिनाको "पूरा दिनको विवरण (लामो)" ढाँचा र स्वतः #ट्याग सधैँ काम गर्छन्। AI यही फोन (localhost) वा लगइन भएको खाताबाट मात्र चल्छ।

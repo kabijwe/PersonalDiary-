@@ -84,3 +84,8 @@
 .st-organized .st-profile{overflow:visible!important}
 .st-organized .st-profile-top{border-radius:21px 21px 0 0}
 .st-organized .st-pstats:last-child{border-bottom:0}
+/* स्वतः लेख: AI बटन */
+.wt-ai{display:grid;gap:4px;margin:6px 0 8px}
+.wt-ai-btn{min-height:44px;border-radius:12px;border:1px solid var(--theme-accent,#C40014);background:var(--theme-accent,#C40014);color:#fff;font:inherit;font-weight:600;cursor:pointer}
+.wt-ai-btn:disabled{opacity:.7}
+.wt-ai-note{font-size:.78rem;opacity:.75}
