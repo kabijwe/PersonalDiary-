@@ -10,7 +10,7 @@
   const nptDate = (ms = Date.now()) => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kathmandu" }).format(new Date(ms));
   const nptHM = (ms = Date.now()) => new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kathmandu", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(ms));
   const ls = { get: (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v ?? d; } catch { return d; } }, set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
-  const entries = () => app()?.state?.entries || [];
+  const entries = () => (app()?.state?.entries || []).filter(e => !e.tripNote);
 
   /* ───────── 6 · बोलेर लेख्ने, 7 · ड्राफ्ट, 9 · दैनिक प्रश्न, 10 · टेम्प्लेट ───────── */
   const PROMPTS = ["आज कुन क्षणले मुस्कान ल्यायो?", "आज के नयाँ सिकियो?", "कसलाई धन्यवाद भन्न मन छ?", "आज के गाह्रो लाग्यो, र कसरी पार गरियो?", "भोलि के गर्न चाहनुहुन्छ?", "आजको मौसमले मनलाई कस्तो बनायो?", "बाल्यकालको कुन सम्झना आज आयो?", "आज आफूलाई के भन्न चाहनुहुन्छ?", "आज कुन कुरामा गर्व लाग्यो?", "यो हप्ताको सबैभन्दा राम्रो पल कुन थियो?"];
