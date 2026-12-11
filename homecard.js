@@ -28,6 +28,7 @@
     walk: '<circle cx="13" cy="4" r="2"/><path d="M10 21l2-6 3 3v3M9 12l2-4 4 2 2 3M11 8l-2 4"/>',
     therm: '<path d="M14 14V5a2 2 0 00-4 0v9a4 4 0 104 0z"/>',
     leaf: '<path d="M5 19c8 0 14-6 14-14-8 0-14 6-14 14z"/><path d="M5 19l7-7"/>',
+    globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 010 18M12 3a14 14 0 000 18"/>',
     eye: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
     umb: '<path d="M3 12a9 9 0 0118 0z"/><path d="M12 12v7a2 2 0 004 0"/>',
     gust: '<path d="M3 7h9a2.5 2.5 0 10-2.5-2.5M3 12h14a2.5 2.5 0 11-2.5 2.5M3 17h5M12 17h3"/>',
@@ -125,8 +126,7 @@
       </div>
       <div class="hc-row"><span>${esc(monthYear)}${ad ? " · " + esc(ad) : ""}</span></div>
       ${ok(txt("timeTithi")) ? `<div class="hc-tithi">${ic("moon")}${esc(txt("timeTithi"))}</div>` : ""}
-      <div class="hc-items">${item("pin", txt("placeName"), true)}${item("mount", alt ? alt + " मि." : "")}${item("target", acc ? acc + " मि." : "")}${item("walk", speed)}${item("therm", w && Number.isFinite(w.apparent) ? "महसुस " + np(Math.round(w.apparent)) + "°" : "")}${item("wind", wind)}${item("gust", gust)}${item("umb", w && Number.isFinite(w.rainProbability) ? "वर्षा " + np(Math.round(w.rainProbability)) + "%" : "")}${item("cloud", w && Number.isFinite(w.cloud) ? "बादल " + np(Math.round(w.cloud)) + "%" : "")}${item("drop", w && Number.isFinite(w.hum) ? "आर्द्रता " + np(Math.round(w.hum)) + "%" : "")}${item("eye", w && Number.isFinite(w.visibility) ? "दृश्यता " + (w.visibility >= 1000 ? np(Math.round(w.visibility / 1000)) + " कि.मि." : np(Math.round(w.visibility)) + " मि.") : "")}</div>
-      ${coords && ok(coords) ? `<div class="hc-coords">${esc(coords)} · Asia/Kathmandu</div>` : ""}
+      <div class="hc-items">${item("pin", txt("placeName"), true)}${item("mount", alt ? alt + " मि." : "")}${item("target", acc ? acc + " मि." : "")}${item("walk", speed)}${item("therm", w && Number.isFinite(w.apparent) ? "महसुस " + np(Math.round(w.apparent)) + "°" : "")}${item("wind", wind)}${item("gust", gust)}${item("umb", w && Number.isFinite(w.rainProbability) ? "वर्षा " + np(Math.round(w.rainProbability)) + "%" : "")}${item("cloud", w && Number.isFinite(w.cloud) ? "बादल " + np(Math.round(w.cloud)) + "%" : "")}${item("drop", w && Number.isFinite(w.hum) ? "आर्द्रता " + np(Math.round(w.hum)) + "%" : "")}${item("eye", w && Number.isFinite(w.visibility) ? "दृश्यता " + (w.visibility >= 1000 ? np(Math.round(w.visibility / 1000)) + " कि.मि." : np(Math.round(w.visibility)) + " मि.") : "")}${item("globe", coords && ok(coords) ? coords + " · Asia/Kathmandu" : "")}</div>
       ${season || tp ? `<div class="hc-ritu"><span class="hc-rl">${ic(Number.isFinite(t) && t < 12 ? "snow" : Number.isFinite(t) && t > 27 ? "therm" : "leaf")}ऋतु विचार${season ? " · " + esc(season) : ""}</span> ${esc(tp)}</div>` : ""}`;
   }
   const esc = (s = "") => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
