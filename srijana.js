@@ -45,10 +45,7 @@
     if (!page || !list || !ft || !tb || page.dataset.srj) return !!page?.dataset.srj;
     if (!$("#f2View") || !$("#wtCats")) return false;                 // अरू मोड्युल तयार भएपछि मात्र
     page.dataset.srj = "1"; page.classList.add("srj");
-    // शीर्षक + लेख्ने बटन
-    const head = $(".page-heading", page);
-    head.insertAdjacentHTML("beforeend", `<button type="button" class="srj-write" id="srjWrite"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/></svg>लेख्नुहोस्</button>`);
-    $("#srjWrite").onclick = () => $("#homeDiaryFab")?.click();
+    // लेख्ने बटन: गृहपृष्ठकै तल दायाँको गोलो बटन (app.js ले यो पृष्ठमा पनि देखाउँछ)
     // खोज + फिल्टर बटन; बाँकी फिल्टर प्यानलमा
     tb.insertAdjacentHTML("beforeend", `<button type="button" class="srj-fbtn" id="srjFilterBtn" aria-expanded="false" aria-controls="srjFilters"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>फिल्टर<b id="srjFilterN" hidden></b></button>`);
     const panel = document.createElement("div"); panel.id = "srjFilters"; panel.className = "srj-filters"; panel.hidden = true;
@@ -59,11 +56,16 @@
     $("#srjFilterBtn").onclick = () => { panel.hidden = !panel.hidden; $("#srjFilterBtn").setAttribute("aria-expanded", String(!panel.hidden)); };
     panel.addEventListener("change", badge); panel.addEventListener("click", () => setTimeout(badge, 0));
     // वर्ग र ह्यासट्याग फिल्टर प्यानलमाथि; अवधि ट्याब र सारांश सूचीमाथि
-    const cats = $("#wtCats"); tb.after(cats); cats.after(ft);
+    const cats = $("#wtCats");
     const per = document.createElement("div"); per.className = "srj-period"; per.setAttribute("role", "tablist"); per.setAttribute("aria-label", "अवधि");
     per.innerHTML = PERIODS.map(([k, l]) => `<button type="button" role="tab" data-srjp="${k}">${l}</button>`).join("");
     const sum = document.createElement("div"); sum.className = "srj-sum"; sum.id = "srjSum"; sum.setAttribute("aria-live", "polite");
-    list.before(per); list.before(sum);
+    // माथि अड्किने पट्टी: खोज + फिल्टर, फिल्टर प्यानल, अवधि ट्याब
+    const sticky = document.createElement("div"); sticky.className = "srj-sticky"; sticky.id = "srjSticky";
+    tb.before(sticky); sticky.append(tb, panel, per);
+    sticky.after(cats); cats.after(ft); list.before(sum);
+    const measure = () => { const top = parseFloat(getComputedStyle(sticky).top) || 0; page.style.setProperty("--srj-top", Math.round(top + sticky.offsetHeight) + "px"); };
+    measure(); window.addEventListener("resize", measure); new ResizeObserver(measure).observe(sticky);
     per.addEventListener("click", e => { const b = e.target.closest("[data-srjp]"); if (!b) return; period = b.dataset.srjp; try { localStorage.setItem(KEY, period); } catch {} arrange(); });
     new MutationObserver(() => schedule()).observe(list, { childList: true, attributes: true, subtree: true, attributeFilter: ["hidden"] });
     return true;
@@ -89,7 +91,9 @@
       rows.sort((a, b) => key(b).localeCompare(key(a)));
       // केही नबदलिएको भए फेरि नबनाउने (अरू मोड्युलसँग अनन्त लुप नहोस्)
       const sig = period + "|" + ymd(Date.now()) + "|" + rows.map(r => r.dataset.entryOpen + (r.hidden ? "-" : "+")).join(",") + "|" + all.length;
-      if (sig === lastSig && list.querySelector(".srj-group, :scope > [data-entry-open]") && !rows.some((r, i) => list.querySelectorAll(":scope > [data-entry-open]")[i] !== r)) return;
+      const inPlace = !rows.some((r, i) => list.querySelectorAll(":scope > [data-entry-open]")[i] !== r);
+      const needHeads = rows.some(r => !r.hidden), haveHeads = !!list.querySelector(":scope > .srj-group");
+      if (sig === lastSig && inPlace && haveHeads === needHeads) return;   // पाना फेरि बनेपछि शीर्षक हराए भने फेरि बनाउने
       lastSig = sig;
       list.querySelectorAll(".srj-group").forEach(h => h.remove());
       rows.forEach(r => list.appendChild(r));
@@ -98,7 +102,7 @@
       groups.forEach(g => {
         if (!g.vis.length) return;
         const h = document.createElement("div"); h.className = "srj-group";
-        h.innerHTML = `<b>${esc(g.label)}</b><small>${esc(summary(g.vis))}</small>`;
+        h.innerHTML = `<b>${esc(g.label)}</b><small>${esc(summary(g.vis))}</small>`; h.setAttribute("role", "heading"); h.setAttribute("aria-level", "3");
         list.insertBefore(h, g.rows.find(r => !r.hidden) || g.rows[0]);
       });
       // अहिलेको अवधिको सारांश (फिल्टर लागेका पाना मात्र)

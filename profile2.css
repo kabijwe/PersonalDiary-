@@ -391,3 +391,17 @@ body:has(#page-settings.active) main{padding-top:8px!important}
 /* गृहपृष्ठ GPS बटन: रातो पृष्ठभूमि, सेतो चिन्ह र अक्षर (उज्यालो र अँध्यारो दुवैमा) */
 html body #page-home button#timeLocationBtn.location-button{background:var(--theme-accent,#C40014)!important;border:1px solid var(--theme-accent,#C40014)!important;color:#fff!important}
 html body #page-home button#timeLocationBtn.location-button *,html body #page-home button#timeLocationBtn.location-button .loc-icon{color:#fff!important}
+/* ===== गृहपृष्ठ समय कार्ड: ठूलो मितिपट्टी र विवरण टाइल ===== */
+html body #page-home #timeCard.hc .hc-dates{grid-column:1/-1;grid-row:2;display:grid!important;grid-template-columns:1.25fr 1fr;gap:8px;margin:10px 0 4px}
+html body #page-home #timeCard.hc .hc-dates>div{border-radius:12px;padding:8px 10px;display:grid;gap:2px;min-width:0}
+html body #page-home #timeCard.hc .hc-bs{background:var(--theme-accent,#C40014)!important}
+html body #page-home #timeCard.hc .hc-dates small{font-size:11px!important;line-height:1.3;display:flex;gap:6px;flex-wrap:wrap;font-family:"Mukta","Noto Sans Devanagari",sans-serif}
+html body #page-home #timeCard.hc .hc-bs small{color:#ffe1de!important;-webkit-text-fill-color:#ffe1de!important}
+html body #page-home #timeCard.hc .hc-bs #timeBsDate{display:block!important;font-size:clamp(17px,5vw,21px)!important;font-weight:700!important;color:#fff!important;-webkit-text-fill-color:#fff!important;line-height:1.3!important;margin:0!important}
+html body #page-home #timeCard.hc .hc-ad{border:1px solid color-mix(in srgb,var(--theme-accent,#C40014) 45%,transparent);background:color-mix(in srgb,var(--theme-accent,#C40014) 12%,transparent)}
+html body #page-home #timeCard.hc .hc-ad #timeAdDate{display:block!important;font-size:clamp(15px,4.4vw,18px)!important;font-weight:700!important;line-height:1.3!important;margin:0!important;text-align:left!important}
+html body #page-home #timeCard.hc .hc-ad #timeWeekNumber{display:inline!important;font-size:11px!important;margin:0!important}
+html body #page-home #timeCard.hc .hc-tithi{grid-column:1/-1;margin:2px 0 6px!important;font-size:12.5px!important;position:static!important}
+html body #page-home #timeCard.hc .location-coordinates.hc-tiles{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:6px!important;margin:6px 0!important}
+html body #page-home #timeCard.hc .location-coordinates.hc-tiles>*{display:block!important;border:1px solid var(--line)!important;border-radius:10px!important;padding:6px 8px!important;font-size:11.5px!important;font-weight:500!important;line-height:1.45!important;min-width:0;overflow-wrap:anywhere;margin:0!important}
+html body #page-home #timeCard.hc .location-coordinates.hc-tiles>[hidden],html body #page-home #timeCard.hc .location-coordinates.hc-tiles>:empty{display:none!important}
