@@ -332,3 +332,34 @@
   window.MeroF3 = { nepalSambat, exportSites, rahuNow };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot); else boot();
 })();
+
+/* लेख्दा सूची जारी राख्ने: "- ", "• ", "☐ "/"☑ ", "१. "/"1. " भएको लाइनमा Enter थिच्दा अर्को लाइनमा उही चिन्ह आउँछ।
+   खाली वस्तुमा Enter थिच्दा चिन्ह हट्छ (सूची सकिन्छ)। Android किबोर्डमा पनि चल्न beforeinput प्रयोग गरिएको छ। */
+(function () {
+  "use strict";
+  const NE = "०१२३४५६७८९";
+  const toNe = n => String(n).replace(/\d/g, d => NE[d]);
+  const toEn = s => String(s).replace(/[०-९]/g, d => NE.indexOf(d));
+  function marker(line) {
+    let m = line.match(/^(\s*)([-•*])\s+/); if (m) return { full: m[0], next: m[1] + m[2] + " " };
+    m = line.match(/^(\s*)[☐☑]\s*/); if (m) return { full: m[0], next: m[1] + "☐ " };
+    m = line.match(/^(\s*)([0-9०-९]+)([.)])\s+/);
+    if (m) { const n = +toEn(m[2]) + 1, ne = /[०-९]/.test(m[2]); return { full: m[0], next: m[1] + (ne ? toNe(n) : n) + m[3] + " " }; }
+    return null;
+  }
+  function onBefore(e) {
+    if (e.target?.id !== "entryContent" || !/insertLineBreak|insertParagraph/.test(e.inputType || "")) return;
+    const el = e.target, s = el.selectionStart, end = el.selectionEnd; if (s !== end) return;
+    const v = el.value, ls = v.lastIndexOf("\n", s - 1) + 1, le = v.indexOf("\n", s) === -1 ? v.length : v.indexOf("\n", s);
+    const line = v.slice(ls, le), mk = marker(line); if (!mk || s < ls + mk.full.length) return;
+    e.preventDefault();
+    if (!line.slice(mk.full.length).trim()) {           // खाली वस्तु: चिन्ह हटाएर सूची सकाउने
+      el.value = v.slice(0, ls) + v.slice(le); el.selectionStart = el.selectionEnd = ls;
+    } else {
+      const ins = "\n" + mk.next; el.value = v.slice(0, s) + ins + v.slice(s); el.selectionStart = el.selectionEnd = s + ins.length;
+    }
+    el.dispatchEvent(new Event("input", { bubbles: true }));
+  }
+  document.addEventListener("beforeinput", onBefore, true);
+  window.MeroListContinue = { marker };
+})();
