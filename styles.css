@@ -5089,3 +5089,7 @@ body:not(.dark) .context-simple span{background:#f3f3f3;border-color:#e2e2e2;col
 .sky-events ul{margin:0;padding:0;list-style:none;display:grid;gap:6px}
 .sky-events li{font-size:.86rem;color:#d7dbe4;padding:6px 10px;border-radius:10px;background:#0f1320}
 .sky-events b{color:#ffd7a8;margin-right:4px}
+/* पानाको zoom बटन */
+.book-zoom-controls{display:inline-flex;align-items:center;gap:6px}
+.book-zoom-controls button{min-width:44px;min-height:44px;padding:0 10px;border:1px solid var(--line);border-radius:12px;background:transparent;color:var(--ink);font:inherit;font-weight:700;cursor:pointer}
+.book-zoom-controls #bookZoomValue{min-width:48px;text-align:center;font-size:.8rem;font-variant-numeric:tabular-nums;opacity:.8}
