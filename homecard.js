@@ -96,18 +96,24 @@
     return out.trim();
   }
   // आउँदा कुरा: रिमाइन्डर, आफ्ना विशेष दिन र पात्रोका पर्व (नजिकका २ वटा)
+  // देखाउने नियम: रिमाइन्डर सुरु हुनु १५ मिनेटअघिदेखि सकिने समयसम्म मात्र (सकिने समय नभए सुरु भएको ३० मिनेटसम्म);
+  // आफ्ना विशेष दिन र पात्रोका पर्व/बिदा त्यही दिन मात्र। अग्रिम दिनहरूमा केही नदेखाउने।
   function upcoming() {
-    const S = window.MeroApp?.state || {}, now = Date.now(), DAY = 864e5, out = [];
-    const nptDay = ms => Date.parse(new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kathmandu" }).format(new Date(ms)) + "T00:00:00Z");
-    const today = nptDay(now), rel = ms => { const dd = Math.round((nptDay(ms) - today) / DAY); return dd === 0 ? "आज" : dd === 1 ? "भोलि" : np(dd) + " दिनमा"; };
+    const S = window.MeroApp?.state || {}, now = Date.now(), out = [];
+    const ymdN = ms => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kathmandu" }).format(new Date(ms)), today = ymdN(now);
     const part = ms => { const h = +new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kathmandu", hour: "2-digit", hourCycle: "h23" }).format(new Date(ms)); return h < 4 ? "राति " : h < 12 ? "बिहान " : h < 16 ? "दिउँसो " : h < 19 ? "बेलुका " : "राति "; };
     const clock = ms => { const p = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kathmandu", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(ms)).split(":").map(Number); return np((p[0] % 12 || 12) + ":" + String(p[1]).padStart(2, "0")); };
-    (S.reminders || []).filter(r => !r.done && !(r.dismissed && !r.repeat) && Number.isFinite(+new Date(r.dueAt)) && +new Date(r.dueAt) >= now - 36e5 && +new Date(r.dueAt) < now + 30 * DAY)
-      .forEach(r => { const t = +new Date(r.dueAt), CAT = { work: "काम", medicine: "औषधि", meeting: "भेटघाट", bill: "बिल", birthday: "जन्मदिन", other: "रिमाइन्डर" }, REP = { daily: "हरेक दिन", weekly: "हरेक हप्ता", monthly: "हरेक महिना", yearly: "हरेक वर्ष" };
-        const m = Math.round((t - now) / 60000), left = m <= 0 ? "अहिले" : m < 60 ? np(m) + " मिनेटपछि" : m < 1440 ? np(Math.round(m / 60)) + " घण्टापछि" : np(Math.round(m / 1440)) + " दिनपछि";
-        out.push({ t, icon: "bell", title: r.title || "रिमाइन्डर", when: [rel(t) + " " + part(t) + clock(t) + " (" + left + ")", CAT[r.cat] || "रिमाइन्डर", REP[r.repeat], (r.note || "").trim()].filter(Boolean).join(" · "), page: "reminders" }); });
-    (S.events || []).forEach(e => { const t = Date.parse((e.date || "") + "T00:00:00Z"); if (Number.isFinite(t) && t >= today && t < today + 60 * DAY) out.push({ t: t + 6 * 36e5, icon: "cal", title: e.title || "विशेष दिन", when: rel(t) + " · विशेष दिन", page: "calendar" }); });
-    try { const M = window.MeroPatro; if (M?.dayInfo) for (let i = 0, found = 0; i < 30 && found < 2; i++) { const u = today + i * DAY, items = (M.dayInfo(u).items || []).filter(x => x.kind !== "intl" || x.holiday); if (items.length) { found++; out.push({ t: u + 7 * 36e5, icon: "star", title: items[0].name, when: rel(u) + " · " + (items[0].holiday ? "बिदा" : "पर्व"), page: "calendar" }); } } } catch {}
+    const CAT = { work: "काम", medicine: "औषधि", meeting: "भेटघाट", bill: "बिल", birthday: "जन्मदिन", other: "रिमाइन्डर" }, REP = { daily: "हरेक दिन", weekly: "हरेक हप्ता", monthly: "हरेक महिना", yearly: "हरेक वर्ष" };
+    (S.reminders || []).forEach(r => {
+      if (r.done || (r.dismissed && !r.repeat)) return;
+      const t = +new Date(r.dueAt); if (!Number.isFinite(t)) return;
+      const endT = Number.isFinite(+new Date(r.endAt)) && +new Date(r.endAt) > t ? +new Date(r.endAt) : t + 30 * 60000;
+      if (now < t - 15 * 60000 || now > endT) return;
+      const m = Math.round((t - now) / 60000), state = m > 0 ? np(m) + " मिनेटपछि सुरु" : now <= endT ? "चलिरहेको" + (r.endAt ? " · " + part(endT) + clock(endT) + " सम्म" : "") : "";
+      out.push({ t, icon: "bell", title: r.title || "रिमाइन्डर", when: [part(t) + clock(t), state, CAT[r.category || r.cat] || "रिमाइन्डर", REP[r.repeat], (r.note || "").trim()].filter(Boolean).join(" · "), page: "reminders" });
+    });
+    (S.events || []).forEach(e => { if (e.date === today) out.push({ t: now + 1, icon: "cal", title: e.title || "विशेष दिन", when: ["आज", (e.note || "").trim()].filter(Boolean).join(" · "), page: "calendar" }); });
+    try { const M = window.MeroPatro; if (M?.dayInfo) { const u = Date.parse(today + "T00:00:00Z"), items = (M.dayInfo(u).items || []).filter(x => x.kind !== "intl" || x.holiday); if (items.length) out.push({ t: now + 2, icon: "star", title: items[0].name, when: ["आज", items[0].holiday ? "बिदा" : "पर्व", items.slice(1, 3).map(x => x.name).join(", ")].filter(Boolean).join(" · "), page: "calendar" }); } } catch {}
     return out.sort((a, b) => a.t - b.t).slice(0, 1);
   }
   let block = null, last = "";
