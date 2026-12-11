@@ -233,3 +233,10 @@
 .tr-extra[hidden]{display:none!important}
 .tr-mini{margin:6px 0 8px}
 .ds-trip .ds-trip-open{margin-top:10px;width:100%}
+/* रातो थोप्लाको विवरण: यात्रा खण्ड */
+.ds-trip .ds-trh{margin:14px 0 2px;font-size:.78rem;font-weight:700;letter-spacing:.02em;color:var(--theme-accent,#ff3024);text-transform:none;border-left:3px solid var(--theme-accent,#C40014);padding-left:8px}
+.ds-trip .ds-trh:first-of-type{margin-top:4px}
+.ds-trip dl .ds-row{padding:6px 0}
+.ds-trip dd .ds-sub{display:block;margin-top:2px;color:#9a9a9a!important;font-weight:400!important;font-size:.78rem!important;line-height:1.35}
+.ds-trip .ds-red{color:#ff3024}
+.tr-popdot-only{display:inline-block;margin:6px 0 0 8px;vertical-align:middle}
