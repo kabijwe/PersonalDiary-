@@ -43,18 +43,31 @@
 
   const SEASON = { "वसन्त": "न धेरै जाडो न गर्मी, रमाइलो समय", "ग्रीष्म": "चर्को घाम र गर्मीको समय", "वर्षा": "झरी, पहिरो र बाढीको समय",
     "शरद": "सफा आकाश र स्वच्छ हावाको समय", "हेमन्त": "चिसो बढ्दो, बिहान कुहिरो लाग्ने समय", "शिशिर": "कठ्याङ्ग्रिने चिसो र शीतलहरको समय" };
+  // ऋतु विचार: ऋतु + अहिलेको मौसम विवरण + सुझाव, करिब २० शब्द (१८–२२)
+  const SEASON_SHORT = { "वसन्त": "वसन्तमा न जाडो न गर्मी", "ग्रीष्म": "ग्रीष्ममा घाम चर्को हुन्छ", "वर्षा": "वर्षामा झरी र पहिरोको डर हुन्छ",
+    "शरद": "शरदमा आकाश सफा हुन्छ", "हेमन्त": "हेमन्तमा चिसो बढ्दो छ", "शिशिर": "शिशिरमा कठ्याङ्ग्रिने चिसो हुन्छ" };
+  const words = s => s.trim().split(/\s+/).filter(Boolean).length;
   function tip(season, t, cond, w) {
-    const night = isNight(w), parts = [];
-    if (Number.isFinite(t)) parts.push(t < 5 ? "धेरै चिसो छ, बाक्लो न्यानो लुगा, टोपी र पन्जा लगाउनुहोस्" : t < 12 ? (night ? "रात चिसो छ, न्यानो लुगा लगाउनुहोस्" : "चिसो छ, न्यानो लुगा लगाउनुहोस्") : t < 20 ? "हल्का न्यानो लुगा ठीक हुन्छ" : t < 28 ? "मौसम आरामदायी छ, बाहिर घुम्न राम्रो" : "गर्मी छ, पानी धेरै पिउनुहोस् र टोपी लगाउनुहोस्");
-    const rain = Number.isFinite(w?.rainProbability) ? w.rainProbability : 0;
-    if (/वर्षा|झरी|बौछार|चट्याङ/.test(cond) || rain >= 60) parts.push("बाहिर जाँदा छाता बोक्नुहोस्");
-    else if (/कुहिरो/.test(cond) || season === "हेमन्त" || season === "शिशिर") parts.push("बिहान कुहिरोमा सवारी बिस्तारै चलाउनुहोस्");
-    else if (/हिउँ/.test(cond)) parts.push("बाटो चिप्लो हुन सक्छ, होसियार हुनुहोस्");
-    else if (!night && Number.isFinite(t) && t < 20) parts.push("दिउँसो घाम ताप्न राम्रो");
-    if (!parts.length) return SEASON[season] ? SEASON[season] + "।" : "";
-    return parts.join("; ") + "।";
+    const night = isNight(w), rain = Number.isFinite(w?.rainProbability) ? w.rainProbability : 0;
+    const hum = Number.isFinite(w?.hum) ? Math.round(w.hum) : null, wind = Number.isFinite(w?.wind) ? w.wind : null;
+    const facts = [Number.isFinite(t) ? "अहिले " + np(Math.round(t)) + "°C" : "", ok(cond) ? cond : "", hum != null ? "आर्द्रता " + np(hum) + "%" : "", rain >= 30 ? "वर्षाको सम्भावना " + np(Math.round(rain)) + "%" : ""].filter(Boolean);
+    const adv = [];                                                     // महत्त्वको क्रममा
+    const wet = /वर्षा|झरी|बौछार|चट्याङ/.test(cond) || rain >= 60;
+    if (wet) adv.push("बाहिर जाँदा छाता बोक्नुहोस्");
+    if (Number.isFinite(t)) adv.push(t < 5 ? "बाक्लो न्यानो लुगा, टोपी र पन्जा लगाउनुहोस्" : t < 12 ? "न्यानो लुगा लगाउनुहोस्" : t < 20 ? "हल्का न्यानो लुगा लगाउनुहोस्" : t < 28 ? (wet ? "चिप्लो बाटोमा होसियार हुनुहोस्" : "बाहिर घुम्न राम्रो मौसम छ") : "पानी धेरै पिउनुहोस् र टोपी लगाउनुहोस्");
+    if (/कुहिरो/.test(cond) || ((season === "हेमन्त" || season === "शिशिर") && Number.isFinite(t) && t < 15)) adv.push("बिहान कुहिरोमा सवारी बिस्तारै चलाउनुहोस्");
+    if (/हिउँ/.test(cond)) adv.push("बाटो चिप्लो हुन सक्छ, होसियार हुनुहोस्");
+    if (wind != null && wind > 25) adv.push("हावा चल्ने भएकाले होसियार हुनुहोस्");
+    if (Number.isFinite(t) && t < 12) adv.push(night ? "सुत्नुअघि तातो पानी पिउनुहोस्" : "दिउँसो घाम ताप्नुहोस्");
+    else if (Number.isFinite(t) && t >= 28) adv.push("दिउँसो चर्को घाममा कम निस्कनुहोस्");
+    else adv.push(night ? "राति राम्रोसँग आराम गर्नुहोस्" : "ताजा फलफूल र पानी लिनुहोस्");
+    const head = SEASON_SHORT[season] || "", fact = facts.length ? facts.join(", ") : "";
+    let out = [head, fact].filter(Boolean).join("; ") + "। ";
+    const picked = [];
+    for (const a of adv) { if (words(out + picked.concat(a).join(", ")) > 22) continue; picked.push(a); if (words(out + picked.join(", ")) >= 18) break; }
+    out += picked.join(", ") + "।";
+    return out.trim();
   }
-
   let block = null, last = "";
   function paint() {
     if (!block) return;
@@ -76,10 +89,12 @@
     const tp = tip(season, Number.isFinite(t) ? t : NaN, cond, w);
     block.innerHTML = `
       <div class="hc-top">
-        <div class="hc-when"><div class="hc-l1"><span class="hc-gate">${esc(gate)}</span><span class="hc-day">${esc(weekday)}</span></div><div class="hc-clock" aria-live="off">${esc(clock)}</div></div>
-        ${tempOk ? `<div class="hc-temp">${ic(wxIcon(w, cond), "hc-wi")}<span class="hc-tn">${esc(np(Math.round(t)))}</span><span class="hc-tu">°C</span></div>` : ""}
+        <div class="hc-l1"><span class="hc-gate">${esc(gate)}</span><span class="hc-day">${esc(weekday)}</span></div>
+        ${tempOk ? `<div class="hc-temp">${ic(wxIcon(w, cond), "hc-wi")}<span class="hc-tn">${esc(np(Math.round(t)))}</span><span class="hc-tu">°C</span></div>` : "<span></span>"}
+        <div class="hc-clock" aria-live="off">${esc(clock)}</div>
+        <div class="hc-cond">${ok(cond) ? `<span>${esc(cond)}</span>` : ""}${w && Number.isFinite(w.tempMax) && Number.isFinite(w.tempMin) ? `<span class="hc-hl"><b>↑${esc(np(Math.round(w.tempMax)))}°</b> ↓${esc(np(Math.round(w.tempMin)))}°</span>` : ""}</div>
       </div>
-      <div class="hc-row"><span>${esc(monthYear)}${ad ? " · " + esc(ad) : ""}</span><span>${esc([ok(cond) ? cond : "", minmax].filter(Boolean).join(" · "))}</span></div>
+      <div class="hc-row"><span>${esc(monthYear)}${ad ? " · " + esc(ad) : ""}</span></div>
       ${ok(txt("timeTithi")) ? `<div class="hc-tithi">${ic("moon")}${esc(txt("timeTithi"))}</div>` : ""}
       <div class="hc-items">${item("pin", txt("placeName"), true)}${item("mount", alt ? alt + " मि." : "")}${item("target", acc ? acc + " मि." : "")}${item("drop", w && Number.isFinite(w.hum) ? np(Math.round(w.hum)) + "%" : "")}${item("wind", wind)}${item("walk", speed)}</div>
       ${coords && ok(coords) ? `<div class="hc-coords">${esc(coords)} · Asia/Kathmandu</div>` : ""}
