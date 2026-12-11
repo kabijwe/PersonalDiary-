@@ -62,8 +62,9 @@
     const sum = document.createElement("div"); sum.className = "srj-sum"; sum.id = "srjSum"; sum.setAttribute("aria-live", "polite");
     // माथि अड्किने पट्टी: खोज + फिल्टर, फिल्टर प्यानल, अवधि ट्याब
     const sticky = document.createElement("div"); sticky.className = "srj-sticky"; sticky.id = "srjSticky";
-    tb.before(sticky); sticky.append(tb, panel, per);
-    sticky.after(cats); cats.after(ft); list.before(sum);
+    // शीर्षक, खोज+फिल्टर, फिल्टर प्यानल, अवधि ट्याब, वर्ग र ह्यासट्याग सबै एउटै अड्किने भागमा (आधा अड्कँदा झट्का देखिन्थ्यो)
+    const head = $(".page-heading", page);
+    head.before(sticky); sticky.append(head, tb, panel, per, cats, ft); list.before(sum);
     const measure = () => { const top = parseFloat(getComputedStyle(sticky).top) || 0; page.style.setProperty("--srj-top", Math.round(top + sticky.offsetHeight) + "px"); };
     measure(); window.addEventListener("resize", measure); new ResizeObserver(measure).observe(sticky);
     per.addEventListener("click", e => { const b = e.target.closest("[data-srjp]"); if (!b) return; period = b.dataset.srjp; try { localStorage.setItem(KEY, period); } catch {} arrange(); });
