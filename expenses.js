@@ -22,17 +22,37 @@
   const setOpt = (k, v) => localStorage.setItem("mero.exp." + k, JSON.stringify(v));
   const bs = d => { try { const r = window.MeroPatro?.adToBs?.(dayMs(d)); return r ? np(r.day) + " " + r.monthName : np(d.slice(5)); } catch { return np(d.slice(5)); } };
 
-  // amounts written in diary pages (“खाना: रु ३००”), read-only, only if the user turns it on
-  function fromDiary() {
-    if (!opt("diary", false)) return [];
+  // diary pages: "खाना: रु ३००", "तलब ५०,००० रुपैयाँ", "Rs 200" … are saved as real records (fromDiary) so they sync,
+  // show in totals, CSV and trips. Edit or delete the page and its records follow. Toggle in settings (default on).
+  const toNum = t => +String(t).replace(/[०-९]/g, d => "०१२३४५६७८९".indexOf(d)).replace(/,/g, "");
+  const AMT = /(?:रु\.?|रू\.?|Rs\.?|NPR|रुपैयाँ)\s*([\d०-९][\d०-९,]*(?:\.[\d०-९]+)?)|([\d०-९][\d०-९,]*(?:\.[\d०-९]+)?)\s*(?:रुपैयाँ|रुपैंया|रु\b|रू\b|Rs\b|NPR)/gi;
+  const INC_RE = /आम्दानी|कमाइ|कमाई|तलब|आय\b|income|salary|बोनस|कमिसन|ब्याज\s*आयो|पाएँ|प्राप्त/i, EXP_RE = /खर्च|expense|तिरेँ|किनेँ|किनें/i;
+  const SKIP_RE = /बचत|जम्मा|बाँकी|कुल|total|अनुमान|बजेट/i;
+  function parseDiary() {
     const out = [];
-    (S().entries || []).forEach(e => String(e.content || "").split("\n").forEach((l, i) => {
-      const m = l.match(/रु\.?\s*([\d०-९,]+(?:\.\d+)?)/); if (!m) return;
-      const v = +String(m[1]).replace(/[०-९]/g, d => "०१२३४५६७८९".indexOf(d)).replace(/,/g, ""); if (!v || /बचत|जम्मा|बाँकी/.test(l)) return;
-      out.push({ id: "d-" + e.id + "-" + i, amount: v, type: /आम्दानी|कमाइ|तलब/.test(l) ? "income" : "expense", cat: "other", note: l.replace(/:?\s*रु.*/, "").replace(/^[-•\s]+/, "").trim() || e.title || "डायरीबाट", date: e.date || ymd(e.created), pay: "", fromDiary: true });
-    }));
+    (S().entries || []).forEach(e => {
+      let section = null;
+      String(e.content || "").split("\n").forEach((l, i) => {
+        const hits = [...l.matchAll(AMT)];
+        if (!hits.length) { if (INC_RE.test(l)) section = "income"; else if (EXP_RE.test(l)) section = "expense"; return; }
+        if (SKIP_RE.test(l)) return;
+        const type = INC_RE.test(l) ? "income" : EXP_RE.test(l) ? "expense" : section || "expense";
+        const note = l.replace(AMT, "").replace(/[:：\-–•]+\s*$/, "").replace(/^[-•*\s]+/, "").replace(/\s{2,}/g, " ").trim() || e.title || "डायरीबाट";
+        hits.forEach((m, j) => { const v = toNum(m[1] || m[2]); if (v > 0) out.push({ id: "d-" + e.id + "-" + i + (j ? "-" + j : ""), entryId: e.id, amount: v, type, cat: "other", note, date: e.date || ymd(e.created), pay: "", fromDiary: true, created: e.created || Date.now() }); });
+      });
+    });
     return out;
   }
+  // keep saved diary records in step with the pages; returns true if anything changed
+  function syncDiary() {
+    const want = opt("diary", true) ? parseDiary() : [], keep = list().filter(x => !x.fromDiary), old = new Map(list().filter(x => x.fromDiary).map(x => [x.id, x]));
+    const sig = x => [x.amount, x.type, x.note, x.date].join("|");
+    const changed = want.length !== old.size || want.some(w => !old.has(w.id) || sig(old.get(w.id)) !== sig(w));
+    if (!changed) return false;
+    S().expenses = [...keep, ...want.map(w => old.has(w.id) ? Object.assign(old.get(w.id), w) : w)];
+    return true;
+  }
+  const fromDiary = () => [];
   const all = () => [...list(), ...fromDiary()];
 
   function ranges() {
@@ -122,6 +142,7 @@
 
   function render() {
     const page = $("#page-expenses"); if (!page || !app()) return;
+    if (syncDiary()) app().persist();
     const items = all(), R = ranges();
     const cur = items.filter(x => inView(x, R)), exp = sum(cur), inc = sum(cur, "income");
     const byCat = {}; cur.filter(x => x.type === "expense").forEach(x => byCat[x.cat] = (byCat[x.cat] || 0) + (+x.amount || 0));
@@ -160,7 +181,7 @@
         ${financeHTML()}
         <div class="ex-card">
           <div class="ex-listhead"><h3 class="ex-h">सबै हिसाब</h3><button type="button" class="btn secondary sm" id="exCsv">CSV</button></div>
-          <label class="st-row st-toggle ex-diary"><span>डायरीका पानामा लेखेका “रु” रकम पनि गन्ने</span><input type="checkbox" id="exDiary" ${opt("diary", false) ? "checked" : ""}><b class="st-switch" aria-hidden="true"></b></label>
+          <label class="st-row st-toggle ex-diary"><span>डायरीका पानामा लेखेका रकम (रु, रुपैयाँ, Rs) आम्दानी/खर्चमा सुरक्षित गर्ने</span><input type="checkbox" id="exDiary" ${opt("diary", true) ? "checked" : ""}><b class="st-switch" aria-hidden="true"></b></label>
           ${Object.keys(groups).length ? Object.entries(groups).map(([d, xs]) => `<div class="ex-day"><div class="ex-dayhead"><span>${d === R.today ? "आज" : bs(d)}</span><span>${rs(sum(xs))}</span></div>${xs.map(x => { const c = catInfo(x.type, x.cat); return `<div class="ex-item${x.type === "income" ? " inc" : ""}" ${x.fromDiary ? "" : `data-ex-id="${esc(x.id)}"`}><span class="ex-ic">${c[2]}</span><span class="ex-txt"><b>${esc(x.note || c[1])}</b><small>${c[1]}${x.pay ? " · " + esc(x.pay) : ""}${x.fromDiary ? " · डायरीबाट" : ""}${x.tripId ? " · " + esc((S().trips || []).find(t => t.id === x.tripId)?.name || "यात्रा") : ""}</small></span><span class="ex-amt">${x.type === "income" ? "+" : "−"}${rs(x.amount)}</span>${x.fromDiary ? "" : `<button type="button" class="ex-del" data-ex-del="${esc(x.id)}" aria-label="मेटाउनुहोस्">×</button>`}</div>`; }).join("")}</div>`).join("") : `<p class="ex-empty">अहिलेसम्म केही थपिएको छैन। माथिबाट पहिलो खर्च थप्नुहोस्।</p>`}
         </div>
       </div>`;
@@ -171,7 +192,7 @@
     page.querySelectorAll("[data-ex-cat]").forEach(b => b.onclick = () => { formCat = b.dataset.exCat; page.querySelectorAll("[data-ex-cat]").forEach(x => x.classList.toggle("on", x === b)); });
     page.querySelectorAll("[data-ex-view]").forEach(b => b.onclick = () => { view = b.dataset.exView; keepAmount(render); });
     $("#exPay").onchange = e => formPay = e.target.value;
-    $("#exDiary").onchange = e => { setOpt("diary", e.target.checked); keepAmount(render); };
+    $("#exDiary").onchange = e => { setOpt("diary", e.target.checked); if (syncDiary()) app().persist(); keepAmount(render); };
     $("#exCsv").onclick = csv;
     bindFinance(page);
     $("#exCancel")?.addEventListener("click", () => { editing = null; render(); });
@@ -214,6 +235,10 @@
     const page = $("#page-expenses"); if (!page) return;
     new MutationObserver(() => { if (page.classList.contains("active")) render(); }).observe(page, { attributes: true, attributeFilter: ["class"] });
     if (page.classList.contains("active")) render();
+    const sync = () => { try { if (app()?.state && syncDiary()) { app().persist(); if (page.classList.contains("active")) render(); } } catch (e) { console.warn("diary money sync", e); } };
+    window.addEventListener("mero:entry-saved", () => setTimeout(sync, 50));
+    const wait = () => app()?.state ? sync() : setTimeout(wait, 500); wait();
+    setInterval(sync, 30000);
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot); else boot();
 })();
