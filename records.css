@@ -229,3 +229,7 @@
 .tr-sheet .tr-qamt span{font-size:1.4rem;color:var(--theme-accent,#ff3024)}
 .tr-sheet .tr-qamt input::-webkit-outer-spin-button,.tr-sheet .tr-qamt input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
 .tr-sheet .tr-qamt input{-moz-appearance:textfield}
+.tr-more{display:block;width:100%;margin:8px 0 0;padding:8px;background:none;border:1px dashed rgba(255,255,255,.18);border-radius:12px;color:var(--muted,#aaa);font:inherit;font-size:.85rem}
+.tr-extra[hidden]{display:none!important}
+.tr-mini{margin:6px 0 8px}
+.ds-trip .ds-trip-open{margin-top:10px;width:100%}
