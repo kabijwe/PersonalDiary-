@@ -1,0 +1,96 @@
+/* Mero Diary · गृहपृष्ठ समय कार्ड (प्रयोगकर्ताले स्वीकृत गरेको ढाँचा ५):
+   माथि: रातो गते + ठूलो सेतो बार, मुनि सेकेन्डसहित ठूलो घडी; दायाँ मौसम चिन्ह र ठूलो तापक्रम।
+   त्यसपछि महिना/ई.सं., मौसम र न्यून/अधिकतम, तिथि; स्थानका सबै विवरण साना रातो चिन्हसहित एकै लाइनमा;
+   अन्त्यमा "ऋतु विचार": ऋतु र अहिलेको मौसमअनुसार १५–२० शब्दको सुझाव।
+   app.js ले पुराना id (clock, timeBsDate …) मा नै लेख्छ; ती लुकाइन्छन् र यहाँ पढेर देखाइन्छ। बाकस वा रेखा छैन। */
+(function () {
+  "use strict";
+  const $ = s => document.querySelector(s);
+  const NE = "०१२३४५६७८९", np = v => String(v).replace(/\d/g, d => NE[d]), toEn = s => String(s).replace(/[०-९]/g, d => NE.indexOf(d));
+  const txt = id => ($("#" + id)?.textContent || "").trim();
+  const wx = () => { try { const w = JSON.parse(localStorage.getItem("kabijwe.weather") || "null"); return w && (!w.fetched || Date.now() - w.fetched < 6 * 3600e3) ? w : null; } catch { return null; } };
+  const ok = v => v && !/--|लोड|पर्खँदै|उपलब्ध छैन|गणना/.test(v);
+
+  // साना stroke चिन्ह (इन्टरनेट नचाहिने)
+  const P = {
+    sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+    moon: '<path d="M20 14.5A8 8 0 019.5 4a8 8 0 1010.5 10.5z"/>',
+    cloud: '<path d="M7 18h10a4 4 0 00.5-8A6 6 0 006 9.5 4.3 4.3 0 007 18z"/>',
+    fog: '<path d="M7 13h10a4 4 0 00.5-8A6 6 0 006 4.5 4.3 4.3 0 007 13z"/><path d="M4 17h16M6 21h12"/>',
+    rain: '<path d="M7 14h10a4 4 0 00.5-8A6 6 0 006 5.5 4.3 4.3 0 007 14z"/><path d="M8 17l-1 3M12 17l-1 3M16 17l-1 3"/>',
+    snow: '<path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9"/>',
+    storm: '<path d="M7 14h10a4 4 0 00.5-8A6 6 0 006 5.5 4.3 4.3 0 007 14z"/><path d="M12 14l-2 4h4l-2 4"/>',
+    pin: '<path d="M12 21s-7-6.2-7-11a7 7 0 0114 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>',
+    mount: '<path d="M3 20l6-11 4 7 3-4 5 8z"/>',
+    target: '<circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/>',
+    drop: '<path d="M12 3s6 6.5 6 11a6 6 0 01-12 0c0-4.5 6-11 6-11z"/>',
+    wind: '<path d="M3 8h10a3 3 0 10-3-3M3 12h15a3 3 0 11-3 3M3 16h7"/>',
+    walk: '<circle cx="13" cy="4" r="2"/><path d="M10 21l2-6 3 3v3M9 12l2-4 4 2 2 3M11 8l-2 4"/>',
+    therm: '<path d="M14 14V5a2 2 0 00-4 0v9a4 4 0 104 0z"/>',
+    leaf: '<path d="M5 19c8 0 14-6 14-14-8 0-14 6-14 14z"/><path d="M5 19l7-7"/>'
+  };
+  const ic = (k, cls = "hc-i") => `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[k]}</svg>`;
+  const isNight = w => { const now = Date.now(), sr = w?.sunrise ? Date.parse(w.sunrise + "+05:45") : NaN, ss = w?.sunset ? Date.parse(w.sunset + "+05:45") : NaN; if (Number.isFinite(sr) && Number.isFinite(ss)) { const d = new Date(now), base = Date.parse(new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kathmandu" }).format(d) + "T00:00:00+05:45"), off = x => (x - Date.parse(new Date(x).toISOString().slice(0, 10) + "T00:00:00+05:45")); return now - base < off(sr) || now - base > off(ss); } const h = +new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kathmandu", hour: "2-digit", hourCycle: "h23" }).format(new Date()); return h >= 18 || h < 6; };
+  function wxIcon(w, cond) {
+    const c = w?.code, n = isNight(w);
+    if (c >= 95 || /चट्याङ/.test(cond)) return "storm";
+    if ((c >= 71 && c <= 77) || c === 85 || c === 86 || /हिउँ/.test(cond)) return "snow";
+    if ((c >= 51 && c <= 67) || (c >= 80 && c <= 82) || /वर्षा|झरी|बौछार/.test(cond)) return "rain";
+    if (c === 45 || c === 48 || /कुहिरो/.test(cond)) return "fog";
+    if (c === 2 || c === 3 || /बादल/.test(cond)) return n && c === 2 ? "moon" : "cloud";
+    return n ? "moon" : "sun";
+  }
+
+  const SEASON = { "वसन्त": "न धेरै जाडो न गर्मी, रमाइलो समय", "ग्रीष्म": "चर्को घाम र गर्मीको समय", "वर्षा": "झरी, पहिरो र बाढीको समय",
+    "शरद": "सफा आकाश र स्वच्छ हावाको समय", "हेमन्त": "चिसो बढ्दो, बिहान कुहिरो लाग्ने समय", "शिशिर": "कठ्याङ्ग्रिने चिसो र शीतलहरको समय" };
+  function tip(season, t, cond, w) {
+    const night = isNight(w), parts = [];
+    if (Number.isFinite(t)) parts.push(t < 5 ? "धेरै चिसो छ, बाक्लो न्यानो लुगा, टोपी र पन्जा लगाउनुहोस्" : t < 12 ? (night ? "रात चिसो छ, न्यानो लुगा लगाउनुहोस्" : "चिसो छ, न्यानो लुगा लगाउनुहोस्") : t < 20 ? "हल्का न्यानो लुगा ठीक हुन्छ" : t < 28 ? "मौसम आरामदायी छ, बाहिर घुम्न राम्रो" : "गर्मी छ, पानी धेरै पिउनुहोस् र टोपी लगाउनुहोस्");
+    const rain = Number.isFinite(w?.rainProbability) ? w.rainProbability : 0;
+    if (/वर्षा|झरी|बौछार|चट्याङ/.test(cond) || rain >= 60) parts.push("बाहिर जाँदा छाता बोक्नुहोस्");
+    else if (/कुहिरो/.test(cond) || season === "हेमन्त" || season === "शिशिर") parts.push("बिहान कुहिरोमा सवारी बिस्तारै चलाउनुहोस्");
+    else if (/हिउँ/.test(cond)) parts.push("बाटो चिप्लो हुन सक्छ, होसियार हुनुहोस्");
+    else if (!night && Number.isFinite(t) && t < 20) parts.push("दिउँसो घाम ताप्न राम्रो");
+    if (!parts.length) return SEASON[season] ? SEASON[season] + "।" : "";
+    return parts.join("; ") + "।";
+  }
+
+  let block = null, last = "";
+  function paint() {
+    if (!block) return;
+    const w = wx(), weekday = txt("timeCardTitle"), clock = txt("clock");
+    const bsTxt = txt("timeBsDate").replace(/\s*\(अनुमानित\)/, ""), bsM = bsTxt.match(/^([0-9०-९]{1,2})\s+(.*)$/);
+    const gate = bsM ? bsM[1] : "", monthYear = bsM ? bsM[2] : bsTxt, ad = txt("timeAdDate");
+    const tTxt = txt("weatherTemp"), cond = txt("weatherCondition"), t = Number.isFinite(w?.temp) ? w.temp : parseFloat(toEn(tTxt).replace(/[^\d.-]/g, ""));
+    const season = txt("seasonName").replace(/^ऋतु\s*[·:：]?\s*/, "").trim();
+    const alt = (txt("locationAltitude").match(/[0-9०-९][0-9०-९.,]*/) || [""])[0], acc = (txt("locationAccuracy").match(/±\s*[0-9०-९][0-9०-९.,]*/) || [""])[0];
+    const coords = txt("locationCoordinates").replace(/^निर्देशा[ङ्]+क[:\s]*/, ""), speed = (txt("locationMotion").match(/मेरो गति[^·]*/) || [""])[0].replace("मेरो गति", "गति").trim();
+    const n1 = v => np(Number(v).toFixed(1)).replace(/\.०$/, ""), DIRS = ["उत्तर", "उत्तर-पूर्व", "पूर्व", "दक्षिण-पूर्व", "दक्षिण", "दक्षिण-पश्चिम", "पश्चिम", "उत्तर-पश्चिम"];
+    const wind = w && Number.isFinite(w.wind) ? n1(w.wind) + " km/h" + (Number.isFinite(w.windDirection) ? " " + DIRS[Math.round(w.windDirection / 45) % 8] + "बाट" : "") + (Number.isFinite(w.gust) && w.gust > w.wind + 3 ? " · झोक्का " + n1(w.gust) : "") : "";
+    const minmax = w && Number.isFinite(w.tempMin) && Number.isFinite(w.tempMax) ? np(Math.round(w.tempMin)) + "°/" + np(Math.round(w.tempMax)) + "°" : "";
+    const tempOk = ok(tTxt) && Number.isFinite(t);
+    const key = [weekday, gate, monthYear, ad, tTxt, cond, minmax, txt("timeTithi"), txt("placeName"), alt, acc, coords, speed, wind, w?.hum, season, isNight(w)].join("|");
+    const clk = block.querySelector(".hc-clock"); if (clk && clk.textContent !== clock) clk.textContent = clock;
+    if (key === last) return; last = key;
+    const item = (k, v, strong) => v ? `<span>${ic(k)}${strong ? `<b>${esc(v)}</b>` : esc(v)}</span>` : "";
+    const tp = tip(season, Number.isFinite(t) ? t : NaN, cond, w);
+    block.innerHTML = `
+      <div class="hc-top">
+        <div class="hc-when"><div class="hc-l1"><span class="hc-gate">${esc(gate)}</span><span class="hc-day">${esc(weekday)}</span></div><div class="hc-clock" aria-live="off">${esc(clock)}</div></div>
+        ${tempOk ? `<div class="hc-temp">${ic(wxIcon(w, cond), "hc-wi")}<span class="hc-tn">${esc(np(Math.round(t)))}</span><span class="hc-tu">°C</span></div>` : ""}
+      </div>
+      <div class="hc-row"><span>${esc(monthYear)}${ad ? " · " + esc(ad) : ""}</span><span>${esc([ok(cond) ? cond : "", minmax].filter(Boolean).join(" · "))}</span></div>
+      ${ok(txt("timeTithi")) ? `<div class="hc-tithi">${ic("moon")}${esc(txt("timeTithi"))}</div>` : ""}
+      <div class="hc-items">${item("pin", txt("placeName"), true)}${item("mount", alt ? alt + " मि." : "")}${item("target", acc ? acc + " मि." : "")}${item("drop", w && Number.isFinite(w.hum) ? np(Math.round(w.hum)) + "%" : "")}${item("wind", wind)}${item("walk", speed)}</div>
+      ${coords && ok(coords) ? `<div class="hc-coords">${esc(coords)} · Asia/Kathmandu</div>` : ""}
+      ${season || tp ? `<div class="hc-ritu"><span class="hc-rl">${ic(Number.isFinite(t) && t < 12 ? "snow" : Number.isFinite(t) && t > 27 ? "therm" : "leaf")}ऋतु विचार${season ? " · " + esc(season) : ""}</span> ${esc(tp)}</div>` : ""}`;
+  }
+  const esc = (s = "") => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  function boot() {
+    const card = $("#timeCard"), grid = $("#timeCard .time-overview-grid"); if (!card || !grid || !$("#clock")) return setTimeout(boot, 300);
+    if (!$("#hcBlock")) { block = document.createElement("div"); block.id = "hcBlock"; block.className = "hc5"; grid.prepend(block); } else block = $("#hcBlock");
+    card.classList.add("hc5-on");
+    paint(); setInterval(paint, 1000);
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot); else boot();
+})();
