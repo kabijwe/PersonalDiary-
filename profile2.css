@@ -416,3 +416,24 @@ body:not(.dark) #hcBlock .hc-day{color:var(--ink,#111)}
 html body #page-home #timeCard #hcBlock svg.hc-i,html body #page-home #timeCard #hcBlock svg.hc-wi{stroke:var(--theme-accent,#ff3024)!important;color:var(--theme-accent,#ff3024)!important;fill:none!important}
 html body #page-home #timeCard #hcBlock .hc-gate{color:var(--theme-accent,#ff3024)!important;-webkit-text-fill-color:var(--theme-accent,#ff3024)!important}
 html body #page-home #timeCard #hcBlock .hc-rl{color:var(--theme-accent,#ff6a60)!important;-webkit-text-fill-color:var(--theme-accent,#ff6a60)!important}
+/* समय कार्ड: मौसम दायाँ माथि, गते-बार र घडीका लाइनसँग मिलाइएको */
+#hcBlock .hc-top{display:grid!important;grid-template-columns:1fr auto;grid-template-rows:auto auto;align-items:center;column-gap:10px}
+#hcBlock .hc-top .hc-l1{grid-column:1;grid-row:1}
+#hcBlock .hc-top .hc-temp{grid-column:2;grid-row:1;justify-self:end}
+#hcBlock .hc-top .hc-clock{grid-column:1;grid-row:2}
+#hcBlock .hc-top .hc-cond{grid-column:2;grid-row:2;justify-self:end;text-align:right;display:grid;line-height:1.3;font-size:13px}
+#hcBlock .hc-hl{opacity:.85}
+html body #page-home #timeCard #hcBlock .hc-hl b{color:var(--theme-accent,#ff6a60)!important;-webkit-text-fill-color:var(--theme-accent,#ff6a60)!important;font-weight:600}
+#hcBlock .hc-row{margin-top:2px}
+/* समय कार्ड: तलका विवरण कम्प्याक्ट, मौसम चिन्ह र °C ठूलो */
+html body #page-home #timeCard #hcBlock{gap:1px!important;line-height:1.35!important}
+#hcBlock .hc-row,#hcBlock .hc-tithi{line-height:1.35;margin-top:0}
+#hcBlock .hc-row{margin-top:4px}
+#hcBlock .hc-items{margin-top:5px;gap:1px 12px;line-height:1.4}
+#hcBlock .hc-coords{line-height:1.3}
+#hcBlock .hc-ritu{margin-top:5px;line-height:1.45}
+html body #page-home #timeCard #hcBlock svg.hc-wi{width:34px!important;height:34px!important}
+#hcBlock .hc-temp{gap:5px;align-items:center}
+#hcBlock .hc-tn{font-size:38px;line-height:.95}
+#hcBlock .hc-tu{font-size:20px;font-weight:700;margin-top:0}
+#hcBlock .hc-top .hc-cond{font-size:13px;line-height:1.25}
