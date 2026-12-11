@@ -244,7 +244,7 @@
         <div class="tr-meta" id="trMeta"></div>
         ${over ? `<p class="tr-over">योजना गरेको ${np(t.plannedDays)} दिन पुग्यो। यात्रा सकियो भने तल थिच्नुहोस्।</p>` : ""}
         <div class="tr-btns tr-btns4"><button type="button" class="btn secondary" id="trNow">अहिले रेकर्ड</button><button type="button" class="btn secondary" id="trExp">＋ खर्च</button><button type="button" class="btn secondary" id="trMap">नक्सामा</button><button type="button" class="btn primary" id="trStop">यात्रा सकियो</button></div>
-        ${updOpen === t.id ? updateForm(t) : `<button type="button" class="btn secondary tr-full" id="trUpdOpen">＋ दिनको अपडेट (विवरण, फोटो, खर्च)</button>`}
+        ${updOpen === t.id ? updateForm(t) : ""}
         ${dayList(t, s)}</div>`;
     }
     const past = trips().filter(x => x.end).sort((a, b) => b.start - a.start);
