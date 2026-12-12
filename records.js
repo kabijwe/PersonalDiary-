@@ -148,7 +148,7 @@
       ["सबैभन्दा होचो", low ? np(Math.round(low.altitudeM)) + " मि." : "—"]
     ].map(([k, v]) => `<div class="rc-stat"><small>${k}</small><b>${v}</b></div>`).join("");
     $("#rcList").innerHTML = groups.length ? groups.map((g, gi) => dayHTML(g, gi)).join("") :
-      `<div class="rc-empty"><b>${allRows().length ? "यो छनोटमा कुनै रेकर्ड छैन।" : "अहिलेसम्म GPS रेकर्ड छैन।"}</b><span>${allRows().length ? "अर्को मिति वा “सबै” छान्नुहोस्।" : "गृहपृष्ठको “मेरो GPS स्थान लिनुहोस्” थिच्दा यहाँ सुरक्षित हुन्छ।"}</span></div>`;
+      `<div class="rc-empty"><b>${allRows().length ? "यो छनोटमा कुनै रेकर्ड छैन।" : "अहिलेसम्म GPS रेकर्ड छैन।"}</b><span>${allRows().length ? "अर्को मिति वा “सबै” छान्नुहोस्।" : "गृहपृष्ठको “यो क्षण सुरक्षित गर्नुहोस्” थिच्दा यहाँ सुरक्षित हुन्छ।"}</span></div>`;
     renderSaved();
     renderMap(groups);
     // जिल्लाको अनुमान गलत आउने भएकाले देखाइँदैन र खोजिँदैन

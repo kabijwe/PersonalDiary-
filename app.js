@@ -832,11 +832,11 @@ const stripEnd=v=>v==null?"":String(v).replace(/^\s*समाप्ति\s*[:·
     if(btn.disabled)return;
     if(!navigator.geolocation){status("यो browser मा GPS सुविधा उपलब्ध छैन","error");toast("Browser ले स्थान सेवा उपलब्ध गराएन।");return;}
     if(!window.isSecureContext){status("GPS रोकिएको · मोबाइलमा HTTPS चाहिन्छ (HTTP LAN सुरक्षित होइन)","error");toast("मोबाइलमा GPS चलाउन HTTPS आवश्यक छ। http://10.x.x.x बाट GPS चल्दैन; localhost भने अपवाद हो।");return;}
-    btn.disabled=true;if(label)label.textContent="GPS खोजिँदैछ…";
+    btn.disabled=true;if(label)label.textContent="क्षण सुरक्षित गर्दै…";
     status("GPS अनुरोध सुरु भयो · फोनको Location खुला राख्नुहोस्","loading");
     let attemptId=null,completed=false;
     try{attemptId=recordLocationAttempt();}catch(err){console.warn("GPS history start:",err);}
-    const finishButton=()=>{btn.disabled=false;if(label)label.textContent="मेरो GPS स्थान पुनः लिनुहोस्";};
+    const finishButton=()=>{btn.disabled=false;if(label)label.textContent="फेरि यो क्षण सुरक्षित गर्नुहोस्";};
     const fail=(err)=>{
       if(completed)return;completed=true;finishButton();
       const code=err?.code,denied=code===1,timeout=code===3;
@@ -857,7 +857,7 @@ const stripEnd=v=>v==null?"":String(v).replace(/^\s*समाप्ति\s*[:·
       try{applyLocation(next,{historyId:attemptId});}
       catch(err){console.error("GPS location apply:",err);loc=next;renderLocation();try{refreshPanchang();}catch{}try{loadWeather();}catch{}}
       status("GPS सफल · शुद्धता ±"+nepaliNumber(Math.round(c.accuracy||0))+" मिटर","success");
-      toast("GPS स्थान प्राप्त भयो। मौसम र पञ्चाङ्ग अद्यावधिक हुँदैछन्।");
+      toast("यो क्षण सुरक्षित भयो। मौसम र पञ्चाङ्ग अद्यावधिक हुँदैछन्।");
     };
     const fallback=(err)=>{
       if(err?.code===1){fail(err);return;}
