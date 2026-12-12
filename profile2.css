@@ -510,3 +510,6 @@ html body #page-home #timeCard #hcBlock .hc-upline .hc-upi svg.hc-i{width:16px!i
 #hcBlock .hc-upline .hc-upi{flex-wrap:nowrap!important;overflow:hidden}
 #hcBlock .hc-upline .hc-upt{flex:0 0 auto!important;white-space:nowrap!important}
 #hcBlock .hc-upline small{flex:1 1 0!important;min-width:0!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
+/* भाषा बटन (◐ को दायाँ) */
+html body .topbar #langToggle.lang-btn{font-weight:800!important;font-size:.82rem!important;letter-spacing:.02em;color:#ff4a3d!important;border-color:#c4001488!important}
+html[data-lang="en"] body .topbar #langToggle.lang-btn{font-size:1rem!important}
