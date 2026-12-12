@@ -43,7 +43,7 @@
     const alt = raw.map((v, i) => i === 0 || i === raw.length - 1 ? v : [raw[i - 1], v, raw[i + 1]].sort((x, y) => x - y)[1]);
     let up = 0, down = 0; for (let i = 1; i < alt.length; i++) { const d = alt[i] - alt[i - 1]; if (d > 3) up += d; else if (d < -3) down -= d; }
     const hiI = alt.length ? alt.indexOf(Math.max(...alt)) : -1;
-    return { pts, dist, moving, up, down, alt, hi: alt.length ? Math.max(...alt) : null, lo: alt.length ? Math.min(...alt) : null, cur: alt.length ? alt[alt.length - 1] : null, hiPlace: hiI >= 0 ? (altPts[hiI].place || altPts[hiI].label || "") : "" };
+    return { pts, dist, moving, up, down, alt, altT: altPts.map(p => p.timestamp), hi: alt.length ? Math.max(...alt) : null, lo: alt.length ? Math.min(...alt) : null, cur: alt.length ? alt[alt.length - 1] : null, hiPlace: hiI >= 0 ? (altPts[hiI].place || altPts[hiI].label || "") : "" };
   }
   /* ---------- summaries ---------- */
   function summary(t) {
@@ -300,15 +300,35 @@
   function fadeDefs(id, W) { return `<defs><linearGradient id="${id}" x1="0" x2="${W}" y1="0" y2="0" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="currentColor" stop-opacity=".15"/><stop offset=".22" stop-color="currentColor" stop-opacity=".6"/><stop offset=".5" stop-color="currentColor" stop-opacity=".95"/><stop offset=".8" stop-color="currentColor" stop-opacity=".75"/><stop offset="1" stop-color="currentColor" stop-opacity=".2"/></linearGradient><linearGradient id="${id}a" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#ff3024" stop-opacity=".22"/><stop offset="1" stop-color="#ff3024" stop-opacity="0"/></linearGradient></defs>`; }
   function elevSvg(a) {
     if (a.alt.length < 2) return "";
-    const W = 300, H = 70, mn = a.lo, mx = a.hi, rng = Math.max(1, mx - mn), id = "trEl" + (++curveN);
-    const P = a.alt.map((v, i) => [6 + i / (a.alt.length - 1) * (W - 12), H - 10 - (v - mn) / rng * (H - 26)]);
-    const d = smoothPath(P), top = P.reduce((b, p) => p[1] < b[1] ? p : b, P[0]), L = P[P.length - 1];
-    return `<div class="tr-elev"><small>उचाइको ग्राफ · ${np(Math.round(mn))}–${np(Math.round(mx))} मि.</small><svg viewBox="0 0 ${W} ${H}" aria-hidden="true">${fadeDefs(id, W)}
-      <line x1="0" x2="${W}" y1="${H - 4}" y2="${H - 4}" class="tr-el-base"/>
-      <path d="${d}L${L[0].toFixed(1)},${H - 4}L${P[0][0].toFixed(1)},${H - 4}Z" fill="url(#${id}a)"/>
-      <path d="${d}" fill="none" stroke="url(#${id})" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
-      <circle cx="${P[0][0].toFixed(1)}" cy="${P[0][1].toFixed(1)}" r="3.4" class="tr-el-end"/><circle cx="${L[0].toFixed(1)}" cy="${L[1].toFixed(1)}" r="3.4" class="tr-el-end"/>
-      <circle cx="${top[0].toFixed(1)}" cy="${top[1].toFixed(1)}" r="4.6" class="tr-el-top"/></svg></div>`;
+    const W = 320, H = 168, top0 = 30, bot = H - 30, L0 = 14, R0 = W - 14, id = "trEl" + (++curveN);
+    const mn = a.lo, mx = a.hi, rng = Math.max(1, mx - mn), T = a.altT || [], t0 = T[0], t1 = T[T.length - 1], tr = t1 - t0;
+    const X = i => tr > 0 && Number.isFinite(T[i]) ? L0 + (T[i] - t0) / tr * (R0 - L0) : L0 + i / (a.alt.length - 1) * (R0 - L0);
+    const Y = v => bot - (v - mn) / rng * (bot - top0);
+    const P = a.alt.map((v, i) => [X(i), Y(v)]), d = smoothPath(P), n = P.length;
+    const ti = a.alt.indexOf(mx), li = a.alt.indexOf(mn);
+    const f = v => np(Math.round(v)) + " मि.", tm = i => Number.isFinite(T[i]) ? hm(T[i]) : "";
+    const lab = (x, y, txt, cls, anchor) => `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="${anchor}" class="${cls}">${esc(txt)}</text>`;
+    const anc = x => x < 50 ? "start" : x > W - 50 ? "end" : "middle";
+    // बीचका चिन्ह: २५%, ५०%, ७५% समयको बिन्दु (सबैभन्दा माथि/तलको नजिक भए छोडिन्छ)
+    const marks = [];
+    [0.25, 0.5, 0.75].forEach(q => {
+      const i = Math.round(q * (n - 1)); if (i <= 0 || i >= n - 1) return;
+      if ([ti, li, ...marks].some(j => Math.abs(P[j][0] - P[i][0]) < 34)) return; marks.push(i);
+    });
+    const grid = [mx, (mx + mn) / 2, mn].map(v => `<line x1="${L0}" x2="${R0}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" class="tr-el-grid"/>`).join("");
+    const midHtml = marks.map(i => `<line x1="${P[i][0].toFixed(1)}" x2="${P[i][0].toFixed(1)}" y1="${(P[i][1] + 5).toFixed(1)}" y2="${bot + 4}" class="tr-el-tick"/><circle cx="${P[i][0].toFixed(1)}" cy="${P[i][1].toFixed(1)}" r="2.8" class="tr-el-mid"/>`
+      + lab(P[i][0], P[i][1] - 8, f(a.alt[i]), "tr-el-v", "middle") + lab(P[i][0], H - 14, tm(i), "tr-el-t", "middle")).join("");
+    const lowHtml = li > 0 && li < n - 1 && Math.abs(P[li][0] - P[ti][0]) > 34 ? `<circle cx="${P[li][0].toFixed(1)}" cy="${P[li][1].toFixed(1)}" r="3" class="tr-el-low"/>` + lab(P[li][0], P[li][1] + 14, "↓ " + f(mn), "tr-el-v", anc(P[li][0])) : "";
+    const Lp = P[n - 1];
+    return `<div class="tr-elev"><small>उचाइको ग्राफ · ${f(mn)}–${f(mx)} · ↑${f(a.up)} ↓${f(a.down)}</small><svg viewBox="0 0 ${W} ${H}" aria-label="उचाइको ग्राफ">${fadeDefs(id, W)}
+      ${grid}<line x1="0" x2="${W}" y1="${bot + 4}" y2="${bot + 4}" class="tr-el-base"/>
+      <path d="${d}L${Lp[0].toFixed(1)},${bot + 4}L${P[0][0].toFixed(1)},${bot + 4}Z" fill="url(#${id}a)"/>
+      <path d="${d}" fill="none" stroke="url(#${id})" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+      ${midHtml}${lowHtml}
+      <circle cx="${P[0][0].toFixed(1)}" cy="${P[0][1].toFixed(1)}" r="4" class="tr-el-end"/>${lab(P[0][0], P[0][1] - 10, "सुरु " + f(a.alt[0]), "tr-el-v tr-el-se", "start")}${lab(P[0][0], H - 14, tm(0), "tr-el-t", "start")}
+      <circle cx="${Lp[0].toFixed(1)}" cy="${Lp[1].toFixed(1)}" r="4" class="tr-el-end"/>${lab(Lp[0], Lp[1] - 10, "अन्त्य " + f(a.alt[n - 1]), "tr-el-v tr-el-se", "end")}${lab(Lp[0], H - 14, tm(n - 1), "tr-el-t", "end")}
+      <circle cx="${P[ti][0].toFixed(1)}" cy="${P[ti][1].toFixed(1)}" r="5" class="tr-el-top"/>${ti > 0 && ti < n - 1 ? lab(P[ti][0], P[ti][1] - 11, "▲ " + f(mx), "tr-el-v tr-el-hi", anc(P[ti][0])) + lab(P[ti][0], H - 14, tm(ti), "tr-el-t tr-el-hi", anc(P[ti][0])) : ""}
+      </svg></div>`;
   }
   function tripDetail(t, s) {
     return `<div class="tr-full"><div class="tr-mapbox" id="trMapBox-${t.id}" role="region" aria-label="यात्राको बाटो नक्सामा"></div><p class="tr-mapnote" id="trMapNote-${t.id}"></p>${elevSvg(s.all)}

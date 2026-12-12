@@ -262,3 +262,14 @@
 .rc-curve .rc-cv-end,.tr-elev .tr-el-end{fill:var(--paper,#0b0b0b);stroke:currentColor;stroke-width:1.6}
 .rc-curve .rc-cv-top,.tr-elev .tr-el-top{fill:#ff3024}
 .tr-elev svg{width:100%;height:76px;display:block;color:var(--ink,#f2f2f2);overflow:visible}
+/* यात्रा उचाइ ग्राफ: सुरु, बीच, अन्त्य चिन्ह */
+.tr-elev svg{height:auto!important;aspect-ratio:320/168;overflow:visible}
+.tr-elev .tr-el-grid{stroke:currentColor;stroke-opacity:.08;stroke-width:1}
+.tr-elev .tr-el-tick{stroke:currentColor;stroke-opacity:.22;stroke-dasharray:2 3;stroke-width:1}
+.tr-elev .tr-el-mid{fill:currentColor}
+.tr-elev .tr-el-low{fill:var(--paper,#0b0b0b);stroke:#ff3024;stroke-width:1.4}
+.tr-elev text{font-size:9.5px;fill:currentColor}
+.tr-elev .tr-el-v{font-weight:700}
+.tr-elev .tr-el-t{fill:#8f8f8f;font-size:8.5px}
+.tr-elev .tr-el-hi{fill:#ff4a3d}
+.tr-elev .tr-el-se{font-weight:800}
