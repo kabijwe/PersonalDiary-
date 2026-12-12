@@ -273,3 +273,12 @@
 .tr-elev .tr-el-t{fill:#8f8f8f;font-size:8.5px}
 .tr-elev .tr-el-hi{fill:#ff4a3d}
 .tr-elev .tr-el-se{font-weight:800}
+/* यात्रा विवरण: माथिको शीर्षकले खण्डको शीर्षक नछोप्ने */
+.tr-pop .tr-mhead{z-index:30!important}
+.tr-mapbox{position:relative;z-index:0;isolation:isolate}
+.tr-pop .tr-h{position:sticky;top:var(--trhh,96px);z-index:20;background:var(--paper,#0b0b0b);margin:10px -16px 6px;padding:8px 16px 6px;box-shadow:0 6px 8px -6px #000}
+.tr-pop.tr-scrolled .tr-mhead{grid-template-columns:auto 1fr auto;align-items:center;padding:8px 16px}
+.tr-pop.tr-scrolled .tr-mhead .tr-back{grid-row:1;grid-column:1;margin:0;padding:5px 10px;font-size:.8rem}
+.tr-pop.tr-scrolled .tr-mhead b{grid-row:1;grid-column:2;font-size:1rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tr-pop.tr-scrolled .tr-mhead small{display:none}
+.tr-pop.tr-scrolled .tr-mhead .tr-x{grid-row:1;grid-column:3;width:34px;height:34px}

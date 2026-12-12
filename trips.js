@@ -474,6 +474,12 @@
     const key = e => { if (e.key === "Escape" && !document.querySelector(".day-sheet")) close(); };
     document.addEventListener("keydown", key); window.addEventListener("popstate", onPop);
     box.addEventListener("click", e => { if (e.target === box || e.target.closest("[data-tr-close]")) close(); });
+    if (cls === "tr-pop") {   // तल सर्दा माथिको शीर्षक सानो हुन्छ, र खण्डको शीर्षक त्यसको ठीक तल टाँसिन्छ (नछोपिने)
+      const panel = box.querySelector(".tr-modal-panel"), head = box.querySelector(".tr-mhead");
+      const fit = () => { if (head) panel.style.setProperty("--trhh", Math.max(0, head.offsetHeight - 14) + "px"); };
+      panel.addEventListener("scroll", () => { const on = panel.scrollTop > 24; if (on !== box.classList.contains("tr-scrolled")) { box.classList.toggle("tr-scrolled", on); fit(); } }, { passive: true });
+      requestAnimationFrame(fit); if (window.ResizeObserver && head) new ResizeObserver(fit).observe(head);
+    }
     box._close = close; return box;
   }
   function quickExpense(t, withDate, fromPop) {
