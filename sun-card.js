@@ -78,7 +78,7 @@
     // सूर्यास्तपछि र सूर्योदयअघि रातो थोप्लाको सट्टा आजको तिथिअनुसारको जून
     const night = n < sr || n >= ss, dot = svg.querySelector(".sun2-now"), moon = svg.querySelector(".sun2-moon");
     dot.style.display = night ? "none" : ""; moon.hidden = !night;
-    if (night) { const mx = Math.min(W - 12, Math.max(12, X(n))); moon.setAttribute("transform", `translate(${mx.toFixed(2)},${Y(n).toFixed(2)})`); moon.innerHTML = moonShape(moonPhase(), 10); }
+    if (night) { const mx = Math.min(W - 12, Math.max(12, X(n))); moon.setAttribute("transform", `translate(${mx.toFixed(2)},${Y(n).toFixed(2)}) scale(-1,1)`); moon.innerHTML = moonShape(moonPhase(), 10); }
   }
   function boot() {
     const tryB = () => { if (!build()) return setTimeout(tryB, 500); draw(); };
