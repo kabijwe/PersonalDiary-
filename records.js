@@ -189,8 +189,8 @@
     const color = COLORS[gi % COLORS.length];
     return `<section class="rc-day"><header class="rc-day-head" style="--c:${color}">
         <div><b>${esc(first.context?.bsDate || bsOf(first.timestamp))}</b><small>${wd} · ${np(g.date)}</small></div>
-        <span>${np(g.list.length)} ठाउँ${spark(g.asc)}</span></header>
-      ${daySummary(g)}
+        <span>${np(g.list.length)} ठाउँ</span></header>
+      ${spark(g.asc, color)}${daySummary(g)}
       ${g.list.map(r => itemHTML(r)).join("")}</section>`;
   }
   function daySummary(g) {
@@ -204,11 +204,32 @@
     return `<p class="rc-day-sum">${trip ? `<i class="rc-trip-tag">${esc(trip.name)}</i> ` : ""}${esc(parts.join(" · "))}</p>`;
   }
   function diaryOn(r) { const d = npt(r.timestamp).date; return (app().state.entries || []).filter(e => e.date === d).sort((a, b) => Math.abs((a.created || 0) - r.timestamp) - Math.abs((b.created || 0) - r.timestamp))[0] || null; }
-  function spark(asc) {
-    const alts = asc.map(r => r.altitudeM).filter(Number.isFinite); if (alts.length < 2) return "";
-    const lo = Math.min(...alts), hi = Math.max(...alts), w = 64, h = 18, k = hi - lo || 1;
-    const d = alts.map((a, i) => `${i ? "L" : "M"}${(i / (alts.length - 1) * w).toFixed(1)},${(h - 2 - (a - lo) / k * (h - 4)).toFixed(1)}`).join("");
-    return `<svg class="rc-spark" viewBox="0 0 ${w} ${h}" aria-label="उचाइ ${np(Math.round(lo))}–${np(Math.round(hi))} मि."><path d="${d}"/></svg><small class="rc-spark-t">↕ ${np(Math.round(hi - lo))} मि.</small>`;
+  /* मुलायम वक्र (monotone cubic): सूर्यचक्रजस्तै, तर उचाइभन्दा माथि/तल नउछिट्टिने */
+  function smoothPath(P) {
+    const n = P.length; if (n < 2) return "";
+    if (n === 2) return `M${P[0][0].toFixed(1)},${P[0][1].toFixed(1)}L${P[1][0].toFixed(1)},${P[1][1].toFixed(1)}`;
+    const dx = [], m = [], t = [];
+    for (let i = 0; i < n - 1; i++) { dx[i] = P[i + 1][0] - P[i][0] || 1e-6; m[i] = (P[i + 1][1] - P[i][1]) / dx[i]; }
+    t[0] = m[0]; t[n - 1] = m[n - 2];
+    for (let i = 1; i < n - 1; i++) t[i] = m[i - 1] * m[i] <= 0 ? 0 : 3 * (dx[i - 1] + dx[i]) / ((2 * dx[i] + dx[i - 1]) / m[i - 1] + (dx[i] + 2 * dx[i - 1]) / m[i]);
+    let d = `M${P[0][0].toFixed(1)},${P[0][1].toFixed(1)}`;
+    for (let i = 0; i < n - 1; i++) { const h = dx[i] / 3; d += `C${(P[i][0] + h).toFixed(1)},${(P[i][1] + t[i] * h).toFixed(1)} ${(P[i + 1][0] - h).toFixed(1)},${(P[i + 1][1] - t[i + 1] * h).toFixed(1)} ${P[i + 1][0].toFixed(1)},${P[i + 1][1].toFixed(1)}`; }
+    return d;
+  }
+  let curveN = 0;
+  function fadeDefs(id, W) { return `<defs><linearGradient id="${id}" x1="0" x2="${W}" y1="0" y2="0" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="currentColor" stop-opacity=".15"/><stop offset=".22" stop-color="currentColor" stop-opacity=".6"/><stop offset=".5" stop-color="currentColor" stop-opacity=".95"/><stop offset=".8" stop-color="currentColor" stop-opacity=".75"/><stop offset="1" stop-color="currentColor" stop-opacity=".2"/></linearGradient><linearGradient id="${id}a" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#ff3024" stop-opacity=".22"/><stop offset="1" stop-color="#ff3024" stop-opacity="0"/></linearGradient></defs>`; }
+  function spark(asc, color) {
+    const pts = asc.filter(r => Number.isFinite(r.altitudeM)); if (pts.length < 2) return "";
+    const alts = pts.map(r => r.altitudeM), lo = Math.min(...alts), hi = Math.max(...alts), W = 320, H = 64, k = hi - lo || 1, id = "rcSp" + (++curveN);
+    const P = alts.map((a, i) => [8 + i / (alts.length - 1) * (W - 16), H - 10 - (a - lo) / k * (H - 26)]);
+    const d = smoothPath(P), ti = P.reduce((b, p, i) => p[1] < P[b][1] ? i : b, 0), top = P[ti], L = P[P.length - 1];
+    return `<div class="rc-curve" style="--c:${color || "#ff3024"}"><small>उचाइ ${np(Math.round(lo))}–${np(Math.round(hi))} मि. · ↕ ${np(Math.round(hi - lo))} मि. · सबैभन्दा माथि ${clock(pts[ti].timestamp)}</small>
+      <svg viewBox="0 0 ${W} ${H}" aria-label="उचाइको ग्राफ ${np(Math.round(lo))}–${np(Math.round(hi))} मि.">${fadeDefs(id, W)}
+      <line x1="0" x2="${W}" y1="${H - 4}" y2="${H - 4}" class="rc-cv-base"/>
+      <path d="${d}L${L[0].toFixed(1)},${H - 4}L${P[0][0].toFixed(1)},${H - 4}Z" fill="url(#${id}a)"/>
+      <path d="${d}" fill="none" stroke="url(#${id})" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="${P[0][0].toFixed(1)}" cy="${P[0][1].toFixed(1)}" r="3.4" class="rc-cv-end"/><circle cx="${L[0].toFixed(1)}" cy="${L[1].toFixed(1)}" r="3.4" class="rc-cv-end"/>
+      <circle cx="${top[0].toFixed(1)}" cy="${top[1].toFixed(1)}" r="4.6" class="rc-cv-top"/></svg></div>`;
   }
   function itemHTML(r) {
     const c = r.context || {}, saved = placeFor(r);
