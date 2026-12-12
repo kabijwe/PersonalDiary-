@@ -73,7 +73,6 @@
 .rc-stats{grid-template-columns:repeat(5,minmax(0,1fr))!important}
 @media(max-width:400px){.rc-stats{grid-template-columns:repeat(3,minmax(0,1fr))!important}}
 .rc-spark{width:64px;height:18px;vertical-align:middle;margin-left:6px}
-.rc-spark path{fill:none;stroke:var(--c,var(--theme-accent,#C40014));stroke-width:1.6}
 .rc-spark-t{font-size:.7rem;margin-left:2px}
 
 /* ── पाइला पेज नयाँ क्रम: नक्सा → फिल्टर → तथ्याङ्क → यात्रा → खोज र सूची ── */
@@ -255,3 +254,11 @@
 .tr-kv dt{color:#9a9a9a;margin:0}
 .tr-kv dd{margin:0;color:var(--ink,#f2f2f2)}
 .tr-kvsub{display:block;margin-top:2px;color:#9a9a9a;font-size:.78rem}
+/* उचाइको मुलायम वक्र (सूर्यचक्रजस्तै) */
+.rc-curve{margin:6px 0 10px;padding:8px 10px 4px;border:1px solid var(--line,#222);border-radius:14px;color:var(--ink,#f2f2f2)}
+.rc-curve small{display:block;font-size:.74rem;color:#9a9a9a;margin-bottom:2px}
+.rc-curve svg{width:100%;height:70px;display:block;overflow:visible}
+.rc-curve .rc-cv-base,.tr-elev .tr-el-base{stroke:currentColor;stroke-opacity:.35;stroke-dasharray:4 5;stroke-width:1}
+.rc-curve .rc-cv-end,.tr-elev .tr-el-end{fill:var(--paper,#0b0b0b);stroke:currentColor;stroke-width:1.6}
+.rc-curve .rc-cv-top,.tr-elev .tr-el-top{fill:#ff3024}
+.tr-elev svg{width:100%;height:76px;display:block;color:var(--ink,#f2f2f2);overflow:visible}
