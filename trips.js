@@ -284,11 +284,31 @@
 
   /* ---------- पूरा विवरण: बाटो (सडकमा मिलाइएको), GPS बिन्दु, पानाका ठाउँ, उचाइको ग्राफ, दिन-दिनको विवरण ---------- */
   let openDetail = null;
+  /* मुलायम वक्र (monotone cubic): सूर्यचक्रजस्तै, तर उचाइभन्दा माथि/तल नउछिट्टिने */
+  function smoothPath(P) {
+    const n = P.length; if (n < 2) return "";
+    if (n === 2) return `M${P[0][0].toFixed(1)},${P[0][1].toFixed(1)}L${P[1][0].toFixed(1)},${P[1][1].toFixed(1)}`;
+    const dx = [], m = [], t = [];
+    for (let i = 0; i < n - 1; i++) { dx[i] = P[i + 1][0] - P[i][0] || 1e-6; m[i] = (P[i + 1][1] - P[i][1]) / dx[i]; }
+    t[0] = m[0]; t[n - 1] = m[n - 2];
+    for (let i = 1; i < n - 1; i++) t[i] = m[i - 1] * m[i] <= 0 ? 0 : 3 * (dx[i - 1] + dx[i]) / ((2 * dx[i] + dx[i - 1]) / m[i - 1] + (dx[i] + 2 * dx[i - 1]) / m[i]);
+    let d = `M${P[0][0].toFixed(1)},${P[0][1].toFixed(1)}`;
+    for (let i = 0; i < n - 1; i++) { const h = dx[i] / 3; d += `C${(P[i][0] + h).toFixed(1)},${(P[i][1] + t[i] * h).toFixed(1)} ${(P[i + 1][0] - h).toFixed(1)},${(P[i + 1][1] - t[i + 1] * h).toFixed(1)} ${P[i + 1][0].toFixed(1)},${P[i + 1][1].toFixed(1)}`; }
+    return d;
+  }
+  let curveN = 0;
+  function fadeDefs(id, W) { return `<defs><linearGradient id="${id}" x1="0" x2="${W}" y1="0" y2="0" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="currentColor" stop-opacity=".15"/><stop offset=".22" stop-color="currentColor" stop-opacity=".6"/><stop offset=".5" stop-color="currentColor" stop-opacity=".95"/><stop offset=".8" stop-color="currentColor" stop-opacity=".75"/><stop offset="1" stop-color="currentColor" stop-opacity=".2"/></linearGradient><linearGradient id="${id}a" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#ff3024" stop-opacity=".22"/><stop offset="1" stop-color="#ff3024" stop-opacity="0"/></linearGradient></defs>`; }
   function elevSvg(a) {
     if (a.alt.length < 2) return "";
-    const W = 300, H = 56, mn = a.lo, mx = a.hi, rng = Math.max(1, mx - mn);
-    const d = a.alt.map((v, i) => (i ? "L" : "M") + (i / (a.alt.length - 1) * W).toFixed(1) + " " + (H - 6 - (v - mn) / rng * (H - 14)).toFixed(1)).join("");
-    return `<div class="tr-elev"><small>उचाइको ग्राफ · ${np(Math.round(mn))}–${np(Math.round(mx))} मि.</small><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><path d="${d}" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></div>`;
+    const W = 300, H = 70, mn = a.lo, mx = a.hi, rng = Math.max(1, mx - mn), id = "trEl" + (++curveN);
+    const P = a.alt.map((v, i) => [6 + i / (a.alt.length - 1) * (W - 12), H - 10 - (v - mn) / rng * (H - 26)]);
+    const d = smoothPath(P), top = P.reduce((b, p) => p[1] < b[1] ? p : b, P[0]), L = P[P.length - 1];
+    return `<div class="tr-elev"><small>उचाइको ग्राफ · ${np(Math.round(mn))}–${np(Math.round(mx))} मि.</small><svg viewBox="0 0 ${W} ${H}" aria-hidden="true">${fadeDefs(id, W)}
+      <line x1="0" x2="${W}" y1="${H - 4}" y2="${H - 4}" class="tr-el-base"/>
+      <path d="${d}L${L[0].toFixed(1)},${H - 4}L${P[0][0].toFixed(1)},${H - 4}Z" fill="url(#${id}a)"/>
+      <path d="${d}" fill="none" stroke="url(#${id})" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="${P[0][0].toFixed(1)}" cy="${P[0][1].toFixed(1)}" r="3.4" class="tr-el-end"/><circle cx="${L[0].toFixed(1)}" cy="${L[1].toFixed(1)}" r="3.4" class="tr-el-end"/>
+      <circle cx="${top[0].toFixed(1)}" cy="${top[1].toFixed(1)}" r="4.6" class="tr-el-top"/></svg></div>`;
   }
   function tripDetail(t, s) {
     return `<div class="tr-full"><div class="tr-mapbox" id="trMapBox-${t.id}" role="region" aria-label="यात्राको बाटो नक्सामा"></div><p class="tr-mapnote" id="trMapNote-${t.id}"></p>${elevSvg(s.all)}
