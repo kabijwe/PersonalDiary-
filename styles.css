@@ -5167,3 +5167,46 @@ body:not(.dark) .context-simple span{background:#f3f3f3;border-color:#e2e2e2;col
 .s2-live{display:grid;gap:10px}
 .s2-scrub input{margin:0}
 .s2-speed button{white-space:nowrap;font-size:.7rem;padding:0 2px}
+
+/* आकाश दृश्य 3D (GPS + gyroscope) */
+#skyAR{position:fixed;inset:0;z-index:2000;background:#000;color:#eef1f8;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;font-family:inherit}
+#skyAR *{box-sizing:border-box}
+#skyAR[hidden]{display:none}
+#skyAR #cam{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:none}
+#skyAR #sky{position:absolute;inset:0;width:100%;height:100%;display:block}
+#skyAR .top{position:absolute;top:0;left:0;right:0;padding:calc(env(safe-area-inset-top) + 10px) 12px 10px;display:flex;align-items:center;gap:10px;background:linear-gradient(rgba(0,0,0,.7),rgba(0,0,0,0))}
+#skyAR .ib{width:42px;height:42px;border-radius:14px;border:1px solid rgba(255,255,255,.16);background:rgba(10,14,24,.6);backdrop-filter:blur(8px);color:#fff;display:grid;place-items:center;cursor:pointer;flex:none}
+#skyAR .ib svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#skyAR .ib.on{background:var(--theme-accent,#C40014);border-color:transparent}
+#skyAR .ttl{flex:1;min-width:0}.ttl b{display:block;font-size:1.05rem}.ttl small{display:block;font-size:.72rem;color:#b8c0d4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#skyAR .point{position:absolute;top:calc(env(safe-area-inset-top) + 66px);left:50%;transform:translateX(-50%);padding:5px 12px;border-radius:999px;background:rgba(10,14,24,.55);backdrop-filter:blur(6px);font-size:.75rem;color:#d7dceb;white-space:nowrap;font-variant-numeric:tabular-nums}
+#skyAR .sheet{position:absolute;left:0;right:0;bottom:0;padding:10px 12px calc(env(safe-area-inset-bottom) + 12px);display:grid;gap:9px;background:linear-gradient(rgba(0,0,0,0),rgba(0,0,0,.78) 30%)}
+#skyAR .card{min-height:58px;display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:18px;background:rgba(12,16,28,.78);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.1)}
+#skyAR .card .dot{width:28px;height:28px;border-radius:50%;flex:none;box-shadow:inset -5px -5px 8px rgba(0,0,0,.55)}
+#skyAR .card .m{flex:1;min-width:0}.card b{font-size:1rem}.card small{display:block;color:#aeb6ca;font-size:.76rem;margin-top:2px}
+#skyAR .card .deg{text-align:right;font-weight:700;color:#ffd98c;font-size:.95rem;white-space:nowrap}.card .deg small{color:#aeb6ca;font-weight:400}
+#skyAR .card em{font-style:normal;color:#ff8a80;font-size:.75rem}
+#skyAR .chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-bottom:1px}.chips::-webkit-scrollbar{display:none}
+#skyAR .chips button{flex:none;display:flex;align-items:center;gap:6px;height:34px;padding:0 12px;border-radius:999px;border:1px solid rgba(255,255,255,.14);background:rgba(12,16,28,.7);color:#e8ecf6;font:inherit;font-size:.8rem;cursor:pointer}
+#skyAR .chips button i{width:10px;height:10px;border-radius:50%}
+#skyAR .chips button.on{background:var(--theme-accent,#C40014);border-color:transparent;color:#fff}
+#skyAR .chips button.below{opacity:.6}
+#skyAR .time{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;padding:8px 12px;border-radius:16px;background:rgba(12,16,28,.7);border:1px solid rgba(255,255,255,.1)}
+#skyAR .time .clk{font-weight:700;font-size:.9rem;font-variant-numeric:tabular-nums;min-width:92px}.time .clk small{display:block;font-weight:400;font-size:.68rem;color:#aeb6ca}
+#skyAR .time input{width:100%;accent-color:var(--theme-accent,#C40014);margin:0}
+#skyAR .time button{height:32px;padding:0 12px;border-radius:999px;border:0;background:var(--theme-accent,#C40014);color:#fff;font:inherit;font-size:.78rem;cursor:pointer}
+#skyAR .time button.off{background:#232a3d}
+#skyAR .hint{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);padding:10px 16px;border-radius:14px;background:rgba(10,14,24,.75);font-size:.85rem;text-align:center;pointer-events:none;transition:opacity .6s}
+#skyAR .start{position:absolute;inset:0;display:grid;place-items:center;background:radial-gradient(circle at 50% 40%,#16224a,#03040a 70%);z-index:5;padding:24px}
+#skyAR .start .box{max-width:340px;text-align:center;display:grid;gap:14px}
+#skyAR .start .orb{width:120px;height:120px;margin:0 auto;border-radius:50%;background:radial-gradient(circle at 35% 30%,#b9e3ff,#2f86d6 50%,#0c2d5c);box-shadow:0 0 60px rgba(66,165,245,.45);position:relative}
+#skyAR .start .orb:after{content:"";position:absolute;inset:-22px;border-radius:50%;border:2px dashed rgba(255,217,140,.5);animation:arspin 18s linear infinite}
+@keyframes arspin{to{transform:rotate(360deg)}}
+#skyAR .start h1{margin:0;font-size:1.5rem}.start p{margin:0;color:#b8c0d4;font-size:.86rem;line-height:1.6}
+#skyAR .start .go{height:50px;border-radius:16px;border:0;background:var(--theme-accent,#C40014);color:#fff;font:inherit;font-size:1rem;font-weight:700;cursor:pointer}
+#skyAR .start .alt{background:transparent;border:1px solid rgba(255,255,255,.2);height:42px;font-weight:500;font-size:.88rem}
+#skyAR .start ul{margin:0;padding:0;list-style:none;text-align:left;display:grid;gap:6px;font-size:.82rem;color:#cfd6e6}
+.sky-ar-open{display:flex;align-items:center;gap:12px;width:100%;padding:12px 14px;border-radius:16px;border:1px solid #232a3d;background:linear-gradient(120deg,#16224a,#0b0f1e);color:#fff;font:inherit;text-align:left;cursor:pointer}
+.sky-ar-open .orb{width:34px;height:34px;border-radius:50%;flex:none;background:radial-gradient(circle at 35% 30%,#b9e3ff,#2f86d6 50%,#0c2d5c);box-shadow:0 0 0 3px rgba(255,217,140,.35)}
+.sky-ar-open b{display:block;font-size:.95rem}.sky-ar-open small{display:block;color:#aab0bf;font-size:.75rem}
+.sky-ar-open .go{margin-left:auto;padding:6px 12px;border-radius:999px;background:var(--theme-accent,#C40014);font-size:.78rem;font-weight:600;white-space:nowrap}

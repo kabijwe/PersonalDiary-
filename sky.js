@@ -94,6 +94,7 @@
     page.dataset.ready = "1";
     page.innerHTML = `<div class="page-heading"><div><p class="eyebrow">प्रत्यक्ष</p><h1>आकाश</h1><p class="muted">अहिले ग्रहहरू कहाँ छन्: सौर्यमण्डल र नेपाली राशि–नक्षत्र चक्र।</p></div></div>
       <div class="sky-card">
+        <button type="button" class="sky-ar-open" id="skyAROpen"><span class="orb"></span><span><b>3D आकाश दृश्य</b><small>फोन आकाशतिर फर्काउनुहोस् — GPS र गाइरोले ग्रह खोज्छ</small></span><span class="go">खोल्नुहोस्</span></button>
         <div class="sky-tabs sky-tabs3"><button type="button" data-skytab="solar" class="on">सौर्यमण्डल</button><button type="button" data-skytab="chakra">राशि चक्र</button><button type="button" data-skytab="birth">जन्म कुण्डली</button></div>
         <div class="s2-clock"><div><div class="t" id="skyClock"></div><div class="d" id="skyTime"></div></div><span class="s2-badge" id="skyBadge"><i></i><span></span></span></div>
         <div class="s2-view" id="skyView"><button type="button" class="sun on" data-skyview="sun"><i></i>सूर्य केन्द्र</button><button type="button" class="earth" data-skyview="earth"><i></i>पृथ्वी केन्द्र</button></div>
@@ -121,6 +122,7 @@
     page.querySelectorAll("[data-skyjump]").forEach(b => b.onclick = () => clk.jump(+b.dataset.skyjump));
     page.querySelectorAll("[data-skyspeed]").forEach(b => b.onclick = () => { page.querySelectorAll("[data-skyspeed]").forEach(x => x.classList.toggle("on", x === b)); clk.play(+b.dataset.skyspeed); });
     $("#skyNow").onclick = () => clk.now();
+    $("#skyAROpen").onclick = () => window.MeroSkyARView ? window.MeroSkyARView.open() : null;
     $("#skyPlay").onclick = () => clk.mode === "play" ? clk.pause() : clk.play();
     $("#skyScrub").oninput = e => clk.goto(Date.now() + e.target.value * 3600e3);
     return page;
