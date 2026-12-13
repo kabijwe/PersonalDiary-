@@ -289,5 +289,11 @@ window.MERO_EN = {
 "बचत":"Savings","पटक":"times","पछिल्ला ६ महिना":"Last 6 months","खाता / वालेटअनुसार":"By account / wallet","खर्च कहाँ गयो":"Where the money went","पछिल्लो बाँकी":"latest balance",
 "यो अवधिमा SMS कारोबार छैन।":"No SMS transactions in this period.","SMS मा आएका सबै कारोबारबाट (थपे पनि नथपे पनि; “बेवास्ता” गरेका बाहेक)। SMS नआउने नगद कारोबार यसमा पर्दैनन्।":"From all transactions in SMS (added or not; except ignored). Cash without SMS isn't included.",
 "पढ्न नसकिएका रकमवाला SMS":"SMS with an amount that couldn't be read","दैनिक औसत खर्च":"daily average spend","सबैभन्दा ठूलो खर्च":"biggest expense","सबैभन्दा ठूलो आम्दानी":"biggest income",
+"आय-व्यय":"Income & expenses","सारांश":"Summary","विश्लेषण":"Analysis","खाता":"Accounts","ऋण":"Loans","सूची":"List","बाँकी":"Left","बजेट":"Budget","+ बजेट राख्नुहोस्":"+ Set a budget",
+"− खर्च":"− Expense","+ आम्दानी":"+ Income","सार्ने":"Transfer","सारेको":"Transfer","थप्नुहोस्":"Add","खाता र वालेट":"Accounts & wallets","आज र हिजो":"Today & yesterday","पछिल्ला कारोबार":"Recent transactions",
+"सबै विश्लेषण ›":"All analysis ›","यो महिना":"This month","६ महिनाको तुलना":"6-month comparison","बानी र ढाँचा":"Habits & patterns","मन र खर्च (डायरीको मूड)":"Mood & spending (diary)",
+"नियमित बिल र आम्दानी":"Recurring bills & income","चाडपर्व र यात्रा":"Festivals & trips","रिपोर्ट":"Report","आवश्यकता · इच्छा · बचत (५०/३०/२०)":"Needs · wants · savings (50/30/20)",
+"कुल सम्पत्ति (net worth)":"Net worth","बाँकी थाहा छैन":"Balance unknown","राख्नुहोस्":"Save","सुरुको बाँकी":"Opening balance","बजेट सुरक्षित गर्नुहोस्":"Save budget","महिनाको कुल बजेट":"Monthly budget",
+"वर्गअनुसार सीमा":"Limits by category","दोहोर्‍याउनुहोस्":"Repeat","पछिल्लो पटक":"Last time","मेटाउनुहोस्":"Delete","बिनाखर्च दिन":"No-spend days","साना खर्च (≤रु ३००)":"Small spends (≤Rs 300)",
 "सुरु गर्नुहोस्":"Start","छैन":"None","हो":"Yes","होइन":"No","र":"and","मा":"at","बाट":"from","देखि":"since","सम्मको":"until","पछि":"after"
 };

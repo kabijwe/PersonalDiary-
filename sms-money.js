@@ -36,7 +36,7 @@
 
   function addOne(t) {
     if (known(t.id)) return false;
-    const rec = { id: "s-" + t.id, type: t.type, amount: +t.amount, cat: t.cat || "other", note: ("SMS · " + t.sender + (t.note ? " · " + t.note : "")).slice(0, 80), date: dateOf(t), pay: t.pay || "बैंक", fromSms: true, created: Date.now(), updated: Date.now() };
+    const rec = { id: "s-" + t.id, type: t.type, amount: +t.amount, cat: t.cat || "other", note: ("SMS · " + t.sender + (t.note ? " · " + t.note : "")).slice(0, 80), date: dateOf(t), pay: t.pay || "बैंक", fromSms: true, smsSender: t.sender, acc: "sms-" + t.sender, at: Date.parse(String(t.received).replace(" ", "T") + "+05:45") || undefined, created: Date.now(), updated: Date.now() };
     (S().expenses ||= []).push(rec); seen().push(t.id); return true;
   }
   function savePending() { setOpt("pending", pending.slice(0, 200)); }
