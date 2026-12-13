@@ -513,3 +513,19 @@ html body #page-home #timeCard #hcBlock .hc-upline .hc-upi svg.hc-i{width:16px!i
 /* भाषा बटन (◐ को दायाँ) */
 html body .topbar #langToggle.lang-btn{font-weight:800!important;font-size:.82rem!important;letter-spacing:.02em;color:#ff4a3d!important;border-color:#c4001488!important}
 html[data-lang="en"] body .topbar #langToggle.lang-btn{font-size:1rem!important}
+/* SMS बाट आम्दानी/खर्च */
+.sm-card .sm-note{font-size:.76rem;color:#9a9a9a;margin:2px 0 8px}
+.sm-card .sm-who{font-size:.85rem;margin:0 0 8px}
+.sm-card .sm-link{background:none;border:0;color:#ff4a3d;font:inherit;font-weight:700;cursor:pointer;padding:0 4px}
+.sm-card .sm-pick{display:grid;gap:6px;margin:6px 0 10px}
+.sm-card .sm-snd{display:flex;align-items:center;gap:10px;border:1px solid var(--line,#262626);border-radius:12px;padding:9px 11px}
+.sm-card .sm-snd input{accent-color:#C40014;width:18px;height:18px}
+.sm-card .sm-snd small{margin-left:auto;color:#9a9a9a}
+.sm-card .sm-msg{font-size:.85rem;color:#ffb3ad;margin:4px 0 8px}
+.sm-card .sm-listhead{display:flex;justify-content:space-between;align-items:center;font-size:.8rem;color:#9a9a9a;margin:10px 0 6px}
+.sm-card .sm-tx{border:1px solid var(--line,#262626);border-radius:12px;padding:10px 11px;margin-bottom:6px}
+.sm-card .sm-top{display:flex;justify-content:space-between;align-items:baseline}
+.sm-card .sm-top b{font-size:1.05rem}.sm-card .sm-exp{color:#ff4a3d}.sm-card .sm-inc{color:#5DCAA5}
+.sm-card .sm-top small,.sm-card .sm-meta{color:#9a9a9a;font-size:.78rem}
+.sm-card .sm-meta{display:block;margin-top:3px}
+.sm-card .sm-acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}

@@ -279,5 +279,11 @@ window.MERO_EN = {
 "गृहपृष्ठको “यो क्षण सुरक्षित गर्नुहोस्” थिच्दा यहाँ सुरक्षित हुन्छ।":"Tap “Save this moment” on Home to save one here.",
 "सदस्य":"Member","लेखियो":"written","आजको भनाइ":"Today's quote","＋ थप्नुहोस्":"＋ Add","आफूलाई मनपर्ने भनाइ थप्नुहोस्; हरेक दिन एउटा यहाँ देखिन्छ।":"Add quotes you like; one shows here each day.",
 "ब्याकअप":"Backup","Backup":"Backup","मेरो जीवित डायरी":"My Living Diary",
+"SMS बाट आम्दानी / खर्च":"Income / expenses from SMS","SMS जाँच्नुहोस्":"Check SMS","जाँच्दै…":"Checking…","SMS जाँच्दै…":"Checking SMS…","बदल्नुहोस्":"Change","हेर्ने":"Watching",
+"छानेका पठाउनेका SMS मात्र पढिन्छ · OTP र अरू SMS पढिँदैन · पूरा SMS सुरक्षित हुँदैन":"Only SMS from chosen senders are read · OTP and other SMS are never read · full SMS text isn't saved",
+"छानेका पठाउनेका SMS हेर्नुहोस्":"Check SMS from chosen senders","भेटिएका कारोबार · जाँचेर थप्नुहोस्":"Transactions found · review and add","सबै थप्नुहोस्":"Add all","खर्चमा थप्नुहोस्":"Add as expense",
+"आम्दानीमा थप्नुहोस्":"Add as income","खर्च हो":"It's an expense","आम्दानी हो":"It's income","बेवास्ता":"Ignore","नयाँ SMS आफैँ जाँच्ने (एप खुला हुँदा हरेक १५ मिनेट)":"Check new SMS automatically (every 15 min while open)",
+"जाँच नगरी आफैँ थप्ने":"Add automatically without review","पछिल्लो जाँच":"Last check","नयाँ कारोबार छैन।":"No new transactions.","पठाउनेहरू खोज्दै…":"Finding senders…","कारोबार":"transactions","आम्दानी":"Income",
+"कम्तीमा एउटा पठाउने छान्नुहोस्।":"Choose at least one sender.","SMS भेटिएन।":"No SMS found.",
 "सुरु गर्नुहोस्":"Start","छैन":"None","हो":"Yes","होइन":"No","र":"and","मा":"at","बाट":"from","देखि":"since","सम्मको":"until","पछि":"after"
 };
