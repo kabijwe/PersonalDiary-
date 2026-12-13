@@ -294,6 +294,7 @@
 
   /* Approximate geocentric Navagraha positions from J2000 orbital elements.
      For diary context only; not a precision ephemeris. */
+  const PREC=5029.0966/3600; // general precession in longitude, deg per Julian century (J2000 → ecliptic of date)
   function planetaryPositions(ms){
     const jd=jdTT(ms),T=(jd-2451545)/36525,ay=lahiriAyanamsa(jd);
     const E={
@@ -317,10 +318,11 @@
     const ll=longitudes(ms);/* longitudes() is already sidereal; add() subtracts the ayanamsa, so add it back here */add("सूर्य",ll.sun+ay,null);add("चन्द्र",ll.moon+ay,null);
     for(const name of ["बुध","शुक्र","मङ्गल","बृहस्पति","शनि"]){
       const g=xyz(E[name],T),gn=xyz(E[name],T+1/36525),dx=g.x-earth.x,dy=g.y-earth.y,dz=g.z-earth.z;
-      const lon=Math.atan2(dy,dx)/RAD,next=Math.atan2(gn.y-earthNext.y,gn.x-earthNext.x)/RAD,delta=((next-lon+540)%360)-180;
+      const lon=Math.atan2(dy,dx)/RAD+PREC*T,next=Math.atan2(gn.y-earthNext.y,gn.x-earthNext.x)/RAD+PREC*T,delta=((next-lon+540)%360)-180;
       add(name,lon,Math.sqrt(dx*dx+dy*dy+dz*dz),delta<0);
     }
-    const rahu=((125.04452-1934.136261*T-ay)%360+360)%360;add("राहु",rahu,null,true);add("केतु",rahu+180,null,true);
+    /* mean node, tropical of date; add() converts to sidereal (was subtracting the ayanamsa twice) */
+    const rahu=125.04452-1934.136261*T+.0020708*T*T;add("राहु",rahu,null,true);add("केतु",rahu+180,null,true);
     return out;
   }
   return {
