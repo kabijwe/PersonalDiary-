@@ -210,6 +210,19 @@ Termux:API को `termux-location` बाट तोकेको समयमा
 यात्रा चल्दा Termux मा "Mero Diary यात्रा" सूचना देखिन्छ र `termux-wake-lock` ले फोन सुत्दा पनि server चलिरहन्छ।
 यो सुविधा यही फोन (127.0.0.1) बाट मात्र चल्छ।
 
+## SMS बाट आम्दानी/खर्च (Termux:API)
+
+खर्च पेजको "SMS बाट आम्दानी / खर्च" ले बैंक, eSewa, Khalti आदिका "debited / credited" SMS पढेर कारोबार देखाउँछ।
+
+```
+pkg install termux-api          # साथमा Termux:API एप पनि install गर्नुहोस्, SMS अनुमति Allow
+python server.py
+```
+
+- छानेका पठाउनेका SMS मात्र पढिन्छ; OTP/code भएका SMS हटाइन्छ; पूरा SMS सर्भरबाहिर जाँदैन (रकम, प्रकार, मिति, पठाउने, छोटो विवरण मात्र)।
+- यही फोन (localhost) बाट, वा WiFi बाट भए मालिकको अनलाइन खाताले लगइन गरेर मात्र। मालिक = `MERO_OWNER_EMAIL` (वा `server_config.json` मा `"MERO_OWNER_EMAIL"`); नराखे पहिलो खाता।
+- सुरुमा हरेक कारोबार जाँचेर थपिन्छ; एउटै SMS दोहोरिँदैन।
+
 ## अरूलाई पनि चलाउन दिने (फोनको IP मा)
 
 `python server.py` चलाउँदा दुई ठेगाना देखिन्छ:

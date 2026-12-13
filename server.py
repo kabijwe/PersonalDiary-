@@ -44,6 +44,8 @@ def load_config():
         "mail_from": get("MERO_MAIL_FROM", ""),
         # स्वतः लेख्ने AI (ऐच्छिक): key server_config.json वा ANTHROPIC_API_KEY मा मात्र राख्नुहोस्, git मा होइन
         "ai_key": get("ANTHROPIC_API_KEY", cfg.get("anthropic_api_key", "")),
+        # SMS बाट खर्च: WiFi बाट यो इमेलको खाता मात्र (खाली भए पहिलो खाता = फोनको मालिक)
+        "owner_email": str(get("MERO_OWNER_EMAIL", "")).strip().lower(),
         "ai_model": get("MERO_AI_MODEL", "claude-haiku-5-5"),
         "ai_url": get("MERO_AI_URL", "https://api.anthropic.com/v1/messages"),
     }
@@ -382,6 +384,96 @@ import shutil, subprocess, urllib.request, urllib.error
 TRACK = {"on": False, "trip": "", "name": "", "interval": 60, "last": None, "error": "", "count": 0, "started": None}
 _track_stop = threading.Event()
 _track_thread = None
+# ───────────── SMS बाट आम्दानी/खर्च (Termux:API `termux-sms-list`) ─────────────
+# Only senders the owner picks are parsed; OTP/code messages are dropped; the full SMS text never leaves this
+# server: the app gets amount, debit/credit, date, sender and a short masked note only.
+SMS_OTP = re.compile(r"\b(otp|one[ -]?time|verification|passcode|password|pin\b|cvv|code\s*[:is]|कोड|पासवर्ड)", re.I)
+SMS_AMT = re.compile(r"(?:NPR|Rs\.?|रु\.?|रू\.?|Nrs\.?)\s*([0-9][0-9,]*(?:\.[0-9]{1,2})?)|([0-9][0-9,]*(?:\.[0-9]{1,2})?)\s*(?:NPR|Rs\b|रु)", re.I)
+SMS_DR = re.compile(r"debit(?:ed)?|withdra(?:wn|wal)|deducted|\bpaid\b|payment\s+(?:of|to|for)|purchase|spent|sent\s+to|transferred\s+to|\bdr\b|खर्च|डेबिट|भुक्तानी", re.I)
+SMS_CR = re.compile(r"credit(?:ed)?|deposit(?:ed)?|received|refund|cash\s*back|\bcr\b|जम्मा|क्रेडिट|प्राप्त", re.I)
+SMS_BAL = re.compile(r"(?:avl\.?|available|avail\.?|current|total|ledger|a/c)?\s*bal(?:ance)?\.?\s*(?:is|:|of)?\s*$", re.I)
+SMS_REM = re.compile(r"\b(?:remarks?|rmks?|narration|desc(?:ription)?|purpose|particulars?)\b\s*[:\-]?\s*([^.;\n]{2,40})", re.I)
+SMS_NOTE_KW = re.compile(r"\b(?:for|to|at|from)\b\s*[:\-]?\s*", re.I)
+SMS_NOTE_TXT = re.compile(r"[A-Za-z\u0900-\u097F][^.;()\n]{1,40}")
+SMS_NOTE_BAD = re.compile(r"^(?:your|you|the|a/c|ac\b|account|npr|rs\b|nrs|xx|#|\d|login|ref)", re.I)
+SMS_CAT = [("util", r"\bnea\b|electric|बिजुली|khanepani|water"), ("net", r"ntc|ncell|worldlink|vianet|internet|recharge|topup|top-up|data\s*pack"),
+           ("fuel", r"fuel|petrol|diesel|\bnoc\b"), ("food", r"restaurant|cafe|food|foodmandu|bhoj"), ("health", r"hospital|pharma|clinic|medic"),
+           ("edu", r"school|college|tuition|fee"), ("insurance", r"insurance|बीमा"), ("tax", r"\btax\b|\btds\b|कर"), ("travel", r"bus|airlines|flight|ticket|pathao|indrive|taxi")]
+INC_CAT = [("salary", r"salary|\bsal\b|तलब|payroll"), ("interest", r"interest|ब्याज"), ("commission", r"commission|कमिसन"), ("bonus", r"bonus|बोनस")]
+
+def sms_owner_ok(handler):
+    local = (handler.client_address[0] or "") in ("127.0.0.1", "::1", "::ffff:127.0.0.1")
+    if local: return True
+    user = handler._user()[0]
+    if not user: return False
+    own = CFG.get("owner_email")
+    if own: return str(user.get("email", "")).lower() == own
+    first = q1("SELECT id FROM users ORDER BY id LIMIT 1")
+    return bool(first) and first["id"] == user["id"]
+
+def sms_read(limit=400):
+    if not shutil.which("termux-sms-list"):
+        raise ApiError(400, "termux-sms-list छैन। Termux:API एप install गरी Termux मा `pkg install termux-api` चलाउनुहोस्, अनि SMS अनुमति दिनुहोस्।")
+    try: out = subprocess.run(["termux-sms-list", "-l", str(int(limit)), "-t", "inbox"], timeout=40, capture_output=True, text=True)
+    except subprocess.TimeoutExpired: raise ApiError(504, "SMS पढ्न धेरै समय लाग्यो। Termux:API लाई SMS अनुमति दिनुभयो?")
+    try: data = json.loads(out.stdout or "[]")
+    except ValueError: raise ApiError(502, "SMS पढ्न सकिएन: " + (out.stderr or out.stdout or "")[:160])
+    if isinstance(data, dict) and data.get("error"): raise ApiError(403, "SMS अनुमति छैन: Android Settings → Apps → Termux:API → Permissions → SMS Allow गर्नुहोस्।")
+    return [m for m in data if isinstance(m, dict) and m.get("body")]
+
+def _sms_num(t): return float(t.replace(",", ""))
+def sms_parse(m):
+    body = str(m.get("body", "")); low = body.lower()
+    if SMS_OTP.search(body): return None
+    dr, cr = SMS_DR.search(body), SMS_CR.search(body)
+    if not dr and not cr: return None
+    typ = "expense" if dr and (not cr or dr.start() < cr.start()) else "income"
+    kw = (dr if typ == "expense" else cr).start()
+    amt, bal = None, None
+    for a in SMS_AMT.finditer(body):
+        v = _sms_num(a.group(1) or a.group(2))
+        if v <= 0: continue
+        if SMS_BAL.search(body[max(0, a.start() - 28):a.start()]): bal = bal if bal is not None else v; continue
+        if amt is None or abs(a.start() - kw) < abs(amt[1] - kw): amt = (v, a.start())
+    if not amt: return None
+    note = ""
+    rm = SMS_REM.search(body)
+    if rm: note = rm.group(1).strip()
+    else:
+        for kwm in SMS_NOTE_KW.finditer(body):
+            tm = SMS_NOTE_TXT.match(body, kwm.end())
+            if tm and not SMS_NOTE_BAD.search(tm.group(0)): note = tm.group(0).strip(); break
+    note = re.sub(r"\s+(?:on|dated?)\s+\d.*$", "", note, flags=re.I)
+    note = re.sub(r"\d{4,}", lambda x: "••" + x.group(0)[-2:], note)          # खाता/कार्ड नम्बर लुकाउने
+    note = re.sub(r"\s+", " ", note)[:40].strip(" ,:-")
+    cat = "other"
+    for k, rx in (SMS_CAT if typ == "expense" else INC_CAT):
+        if re.search(rx, low): cat = k; break
+    sender = str(m.get("number") or m.get("address") or "?")[:40]
+    when = str(m.get("received") or m.get("date") or "")
+    sid = hashlib.sha256((sender + "|" + when + "|" + body).encode()).hexdigest()[:16]
+    return {"id": sid, "sender": sender, "received": when, "type": typ, "amount": round(amt[0], 2), "balance": bal, "note": note, "cat": cat,
+            "pay": "eSewa / Khalti" if re.search(r"esewa|khalti|ime\s*pay|namaste\s*pay|prabhu\s*pay", sender, re.I) else "बैंक"}
+
+def sms_senders():
+    cnt = {}
+    for m in sms_read():
+        s = str(m.get("number") or m.get("address") or "?")[:40]
+        e = cnt.setdefault(s, {"sender": s, "count": 0, "money": 0})
+        e["count"] += 1
+        if not SMS_OTP.search(m["body"]) and SMS_AMT.search(m["body"]) and (SMS_DR.search(m["body"]) or SMS_CR.search(m["body"])): e["money"] += 1
+    return {"senders": sorted(cnt.values(), key=lambda x: (-x["money"], -x["count"]))[:80]}
+
+def sms_scan(body):
+    want = {str(x)[:40] for x in (body.get("senders") or [])}
+    if not want: raise ApiError(400, "कुन पठाउनेका SMS हेर्ने, पहिले छान्नुहोस्।")
+    out = []
+    for m in sms_read(int(body.get("limit") or 400)):
+        if str(m.get("number") or m.get("address") or "?")[:40] not in want: continue
+        t = sms_parse(m)
+        if t: out.append(t)
+    return {"items": out}
+
 def track_available(): return bool(shutil.which("termux-location"))
 def _termux(cmd, timeout=10):
     try: subprocess.run(cmd, timeout=timeout, capture_output=True)
@@ -1119,6 +1211,19 @@ class Handler(SimpleHTTPRequestHandler):
         except ApiError as e: return self._json(e.status, {"error": e.message})
         except Exception as e: return self._json(500, {"error": str(e)[:200]})
 
+    def _sms(self, method, url):
+        if not sms_owner_ok(self):
+            return self._json(403, {"error": "SMS यो फोनको मालिकको खाताबाट मात्र हेर्न मिल्छ। WiFi बाट खोल्दा “साथीहरू” पेजमा आफ्नो खाताले लगइन गर्नुहोस्।"})
+        try:
+            if url.path == "/api/sms/status": return self._json(200, {"available": bool(shutil.which("termux-sms-list"))})
+            if url.path == "/api/sms/senders": return self._json(200, sms_senders())
+            if url.path == "/api/sms/scan" and method == "POST":
+                ln = int(self.headers.get("Content-Length") or 0)
+                return self._json(200, sms_scan(json.loads(self.rfile.read(min(ln, 20_000)) or b"{}")))
+            return self._json(404, {"error": "API भेटिएन।"})
+        except ApiError as e: return self._json(e.status, {"error": e.message})
+        except Exception as e: return self._json(500, {"error": str(e)[:200]})
+
     def _ai(self, method, url):
         if url.path == "/api/ai/status": return self._json(200, {"available": bool(CFG.get("ai_key")), "model": CFG.get("ai_model")})
         if url.path != "/api/ai/write" or method != "POST": return self._json(404, {"error": "API भेटिएन।"})
@@ -1143,6 +1248,7 @@ class Handler(SimpleHTTPRequestHandler):
     def _api(self, method):
         url = urlparse(self.path)
         if url.path.startswith("/api/track/"): return self._track(method, url)
+        if url.path.startswith("/api/sms/"): return self._sms(method, url)
         if url.path == "/api/server/info": return self._json(200, server_info())
         if url.path.startswith("/api/ai/"): return self._ai(method, url)
         if method == "GET" and url.path.startswith("/api/media/"):

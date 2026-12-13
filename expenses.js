@@ -179,6 +179,7 @@
           ${Object.keys(byPay).length ? `<p class="ex-pay">${Object.entries(byPay).map(([k, v]) => k + ": " + rs(v)).join(" · ")}</p>` : ""}
         </div>
         ${financeHTML()}
+        ${window.MeroSms ? window.MeroSms.html() : ""}
         <div class="ex-card">
           <div class="ex-listhead"><h3 class="ex-h">सबै हिसाब</h3><button type="button" class="btn secondary sm" id="exCsv">CSV</button></div>
           <label class="st-row st-toggle ex-diary"><span>डायरीका पानामा लेखेका रकम (रु, रुपैयाँ, Rs) आम्दानी/खर्चमा सुरक्षित गर्ने</span><input type="checkbox" id="exDiary" ${opt("diary", true) ? "checked" : ""}><b class="st-switch" aria-hidden="true"></b></label>
@@ -195,6 +196,7 @@
     $("#exDiary").onchange = e => { setOpt("diary", e.target.checked); if (syncDiary()) app().persist(); keepAmount(render); };
     $("#exCsv").onclick = csv;
     bindFinance(page);
+    window.MeroSms?.bind(page);
     $("#exCancel")?.addEventListener("click", () => { editing = null; render(); });
     page.querySelectorAll("[data-ex-del]").forEach(b => b.onclick = e => {
       e.stopPropagation(); const i = list().findIndex(x => x.id === b.dataset.exDel); if (i < 0) return;
