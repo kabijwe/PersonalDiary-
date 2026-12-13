@@ -411,15 +411,33 @@ def sms_owner_ok(handler):
     first = q1("SELECT id FROM users ORDER BY id LIMIT 1")
     return bool(first) and first["id"] == user["id"]
 
-def sms_read(limit=400):
-    if not shutil.which("termux-sms-list"):
-        raise ApiError(400, "termux-sms-list छैन। Termux:API एप install गरी Termux मा `pkg install termux-api` चलाउनुहोस्, अनि SMS अनुमति दिनुहोस्।")
-    try: out = subprocess.run(["termux-sms-list", "-l", str(int(limit)), "-t", "inbox"], timeout=40, capture_output=True, text=True)
-    except subprocess.TimeoutExpired: raise ApiError(504, "SMS पढ्न धेरै समय लाग्यो। Termux:API लाई SMS अनुमति दिनुभयो?")
-    try: data = json.loads(out.stdout or "[]")
-    except ValueError: raise ApiError(502, "SMS पढ्न सकिएन: " + (out.stderr or out.stdout or "")[:160])
-    if isinstance(data, dict) and data.get("error"): raise ApiError(403, "SMS अनुमति छैन: Android Settings → Apps → Termux:API → Permissions → SMS Allow गर्नुहोस्।")
+SMS_HELP = ("Termux:API ले उत्तर दिएन। (१) Termux जहाँबाट install गर्नुभयो (F-Droid वा GitHub), Termux:API एप पनि त्यहीँबाट install गर्नुहोस् — "
+            "Play Store र F-Droid मिसिए चल्दैन। (२) Android Settings → Apps → Termux:API → Permissions → SMS → Allow। "
+            "(३) Termux मा `termux-sms-list -l 1` चलाएर SMS आउँछ कि हेर्नुहोस्।")
+_SMS_CACHE = {"t": 0, "limit": 0, "data": None}
+_SMS_LOCK = threading.Lock()
+
+def _sms_run(limit, timeout):
+    out = subprocess.run(["termux-sms-list", "-l", str(int(limit)), "-t", "inbox"], timeout=timeout, capture_output=True, text=True)
+    txt = (out.stdout or "").strip()
+    if not txt: raise ApiError(502, "SMS आएन। " + ((out.stderr or "").strip()[:120] or SMS_HELP))
+    try: data = json.loads(txt)
+    except ValueError: raise ApiError(502, "SMS पढ्न सकिएन: " + (out.stderr or txt)[:160])
+    if isinstance(data, dict) and data.get("error"): raise ApiError(403, "SMS अनुमति छैन: Android Settings → Apps → Termux:API → Permissions → SMS → Allow गर्नुहोस्।")
     return [m for m in data if isinstance(m, dict) and m.get("body")]
+
+def sms_read(limit=200):
+    if not shutil.which("termux-sms-list"):
+        raise ApiError(400, "termux-sms-list छैन। Termux मा `pkg install termux-api` चलाउनुहोस् र Termux:API एप पनि install गर्नुहोस्।")
+    with _SMS_LOCK:                                    # एकैपटक एउटा मात्र पढाइ; ९० सेकेन्डसम्म उही नतिजा
+        c = _SMS_CACHE
+        if c["data"] is not None and time.time() - c["t"] < 90 and c["limit"] >= limit: return c["data"]
+        try: _sms_run(1, 12)                           # छिटो जाँच: एप/अनुमति नभए १२ सेकेन्डमै भनिदिन्छ
+        except subprocess.TimeoutExpired: raise ApiError(504, SMS_HELP)
+        try: data = _sms_run(limit, 45)
+        except subprocess.TimeoutExpired: raise ApiError(504, "SMS धेरै भएकाले समय लाग्यो। फेरि थिच्नुहोस्।")
+        c.update(t=time.time(), limit=limit, data=data)
+        return data
 
 def _sms_num(t): return float(t.replace(",", ""))
 def sms_parse(m):
@@ -468,7 +486,7 @@ def sms_scan(body):
     want = {str(x)[:40] for x in (body.get("senders") or [])}
     if not want: raise ApiError(400, "कुन पठाउनेका SMS हेर्ने, पहिले छान्नुहोस्।")
     out = []
-    for m in sms_read(int(body.get("limit") or 400)):
+    for m in sms_read(min(500, int(body.get("limit") or 200))):
         if str(m.get("number") or m.get("address") or "?")[:40] not in want: continue
         t = sms_parse(m)
         if t: out.append(t)
@@ -1216,6 +1234,11 @@ class Handler(SimpleHTTPRequestHandler):
             return self._json(403, {"error": "SMS यो फोनको मालिकको खाताबाट मात्र हेर्न मिल्छ। WiFi बाट खोल्दा “साथीहरू” पेजमा आफ्नो खाताले लगइन गर्नुहोस्।"})
         try:
             if url.path == "/api/sms/status": return self._json(200, {"available": bool(shutil.which("termux-sms-list"))})
+            if url.path == "/api/sms/test":
+                if not shutil.which("termux-sms-list"): raise ApiError(400, "termux-sms-list छैन।")
+                try: n = len(_sms_run(1, 12))
+                except subprocess.TimeoutExpired: raise ApiError(504, SMS_HELP)
+                return self._json(200, {"ok": True, "count": n})
             if url.path == "/api/sms/senders": return self._json(200, sms_senders())
             if url.path == "/api/sms/scan" and method == "POST":
                 ln = int(self.headers.get("Content-Length") or 0)

@@ -43,7 +43,7 @@
     if (!want.length) { showPick = true; if (!silent) await loadSenders(); return; }
     if (busy) return; busy = true; msg = "SMS जाँच्दै…"; if (!silent) EX()?.render?.();
     try {
-      const { items } = await api("/api/sms/scan", { senders: want, limit: 400 });
+      const { items } = await api("/api/sms/scan", { senders: want, limit: 200 });
       const fresh = items.filter(t => !known(t.id) && !pending.some(p => p.id === t.id));
       if (opt("autoAdd", false)) { let n = 0; fresh.forEach(t => { if (addOne(t)) n++; }); if (n) { app().persist(); toast(np(n) + " वटा SMS कारोबार थपियो।"); } }
       else pending = pending.concat(fresh).sort((a, b) => (b.received > a.received ? 1 : -1));
