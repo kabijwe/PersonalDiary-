@@ -59,8 +59,18 @@ const go = (page, n) => page.evaluate(n => document.querySelector(`.nav-item[dat
 
   // sky
   await go(page, "sky"); await page.waitForTimeout(600);
-  ok("solar system drawn (9 planets incl. Pluto)", await page.locator("#skySvg .sky-pl").count() === 9);
+  ok("solar system drawn (Sun + 9 planets incl. Pluto)", await page.locator("#skySvg .s2-pl").count() === 10);
+  await page.click('[data-skyview="earth"]'); await page.waitForTimeout(400);
+  ok("earth-centre view: Earth + Sun, Moon, 8 planets, Rahu, Ketu", await page.locator("#skySvg .s2-pl").count() === 13);
+  await page.click('[data-skyjump="3600000"]'); await page.waitForTimeout(1600);
+  ok("+1 hour moves the clock", /\+१ घण्टा/.test(await page.locator("#skyBadge").textContent()));
   await page.click('[data-skytab="chakra"]'); await page.waitForTimeout(300);
+  await page.click("#skyAROpen"); await page.waitForTimeout(300);
+  ok("3D sky view opens", await page.locator("#skyAR:not([hidden])").count() === 1);
+  await page.click("#skyAR #goDrag"); await page.waitForTimeout(900);
+  ok("3D sky view shows a body card and planet chips", await page.locator("#skyAR #chips button").count() === 10 && (await page.locator("#skyAR #card").textContent()).length > 5);
+  await page.click("#skyAR #back"); await page.waitForTimeout(400);
+  ok("3D sky view closes back to आकाश", await page.locator("#skyAR[hidden]").count() === 1);
   ok("chakra drawn with lagna and 9 grahas", await page.locator("#skySvg .sky-gl").count() === 9 && await page.locator(".sky-lagna").count() === 1);
   ok("graha table has 10 rows (lagna + 9)", await page.locator("#skyTable tbody tr").count() === 10);
 

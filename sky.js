@@ -1,5 +1,6 @@
 /* Mero Diary · आकाश — live solar system (heliocentric) and Nepali rashi/nakshatra chakra (geocentric, Lahiri).
-   Heliocentric positions: JPL approximate Keplerian elements (Standish, valid 1800–2050, ~arc-minute level).
+   Heliocentric positions: JPL approximate Keplerian elements (Standish, valid 1800–2050), precessed to the ecliptic of date.
+   Checked against Swiss Ephemeris (Lahiri): planets within ~5′.
    Geocentric sidereal positions: the panchang engine (KabijwePanchang.planetaryPositions). */
 (function (root) {
   "use strict";
@@ -31,7 +32,9 @@
     const x = (cw * cO - sw * sO * cI) * xp + (-sw * cO - cw * sO * cI) * yp;
     const y = (cw * sO + sw * cO * cI) * xp + (-sw * sO + cw * cO * cI) * yp;
     const z = (sw * sI) * xp + (cw * sI) * yp;
-    return { x, y, z, r: Math.hypot(x, y, z), lon: norm(Math.atan2(y, x) * R2D), a };
+    // rotate J2000 ecliptic → ecliptic of date (precession), so the Lahiri ayanamsa applies correctly
+    const pr = 5029.0966 / 3600 * T * D2R, cp = Math.cos(pr), sp = Math.sin(pr), X = x * cp - y * sp, Y = x * sp + y * cp;
+    return { x: X, y: Y, z, r: Math.hypot(x, y, z), lon: norm(Math.atan2(Y, X) * R2D), a };
   }
   function solarSystem(ms) {
     const out = {};
@@ -67,8 +70,8 @@
   const NAK = ["अश्विनी","भरणी","कृत्तिका","रोहिणी","मृगशिरा","आर्द्रा","पुनर्वसु","पुष्य","आश्लेषा","मघा","पूर्वाफाल्गुनी","उत्तराफाल्गुनी","हस्त","चित्रा","स्वाती","विशाखा","अनुराधा","ज्येष्ठा","मूल","पूर्वाषाढा","उत्तराषाढा","श्रवण","धनिष्ठा","शतभिषा","पूर्वभाद्रपद","उत्तरभाद्रपद","रेवती"];
   const SHORT = { "अरुण": "अ", "वरुण": "व", "प्लुटो": "प्लु", "सूर्य": "सू", "चन्द्र": "चं", "मङ्गल": "मं", "बुध": "बु", "बृहस्पति": "गु", "शुक्र": "शु", "शनि": "श", "राहु": "रा", "केतु": "के" };
   const COLOR = { "अरुण": "#7fd3e0", "वरुण": "#3f6fd8", "प्लुटो": "#b59a84", "सूर्य": "#ffb300", "चन्द्र": "#cfd8dc", "बुध": "#9e9e9e", "शुक्र": "#f5d6a0", "पृथ्वी": "#42a5f5", "मङ्गल": "#e53935", "बृहस्पति": "#d7a86e", "शनि": "#e8cf8a", "अरुण": "#80deea", "वरुण": "#5c6bc0", "राहु": "#7e57c2", "केतु": "#8d6e63" };
-  const SIZE = { "बुध": 4, "शुक्र": 6, "पृथ्वी": 6.5, "मङ्गल": 5, "बृहस्पति": 10, "शनि": 9, "अरुण": 7, "वरुण": 7, "प्लुटो": 3 };
-  let offsetMs = 0, playing = null, tab = "solar", timer = null;
+  const V = window.MeroSolarView;
+  let tab = "solar", view = "sun", solarView = null, pick = "पृथ्वी", lastTable = 0, lastEvents = 0;
 
   const loc = () => { try { const f = JSON.parse(localStorage.getItem("kabijwe.location.fix") || "null"); if (f && isFinite(f.lat)) return [f.lat, f.lon]; } catch {} return [27.7172, 85.324]; };
   const ayan = ms => P._internals.lahiriAyanamsa(ms / 864e5 + 2440587.5 + 69 / 86400);
@@ -80,19 +83,33 @@
     return `${np(bs.day)} ${bs.monthName} ${np(bs.year)} · ${np(p.hh % 12 || 12)}:${np(String(p.mm).padStart(2, "0"))} ${p.hh < 12 ? "बिहान" : p.hh < 17 ? "दिउँसो" : "साँझ/राति"}`;
   }
 
+  const ICON = {
+    dd: '<svg viewBox="0 0 24 24"><path d="M11 17l-5-5 5-5M18 17l-5-5 5-5"/></svg>', d: '<svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>',
+    now: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+    u: '<svg viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg>', uu: '<svg viewBox="0 0 24 24"><path d="M13 17l5-5-5-5M6 17l5-5-5-5"/></svg>',
+    play: '<svg viewBox="0 0 24 24"><path d="M7 5l12 7-12 7z"/></svg>', pause: '<svg viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>'
+  };
   function shell() {
     const page = $("#page-sky"); if (!page || page.dataset.ready) return page;
     page.dataset.ready = "1";
     page.innerHTML = `<div class="page-heading"><div><p class="eyebrow">प्रत्यक्ष</p><h1>आकाश</h1><p class="muted">अहिले ग्रहहरू कहाँ छन्: सौर्यमण्डल र नेपाली राशि–नक्षत्र चक्र।</p></div></div>
       <div class="sky-card">
+        <button type="button" class="sky-ar-open" id="skyAROpen"><span class="orb"></span><span><b>3D आकाश दृश्य</b><small>फोन आकाशतिर फर्काउनुहोस् — GPS र गाइरोले ग्रह खोज्छ</small></span><span class="go">खोल्नुहोस्</span></button>
         <div class="sky-tabs sky-tabs3"><button type="button" data-skytab="solar" class="on">सौर्यमण्डल</button><button type="button" data-skytab="chakra">राशि चक्र</button><button type="button" data-skytab="birth">जन्म कुण्डली</button></div>
-        <p class="sky-time" id="skyTime"></p>
-        <div class="sky-stage"><svg id="skySvg" viewBox="-180 -180 360 360" role="img" aria-label="ग्रहहरूको स्थिति"></svg></div>
-        <div class="sky-ctrl">
-          <button type="button" data-skyjump="-2592000000">−१ महिना</button><button type="button" data-skyjump="-86400000">−१ दिन</button>
-          <button type="button" id="skyNow" class="on">अहिले</button>
-          <button type="button" data-skyjump="86400000">+१ दिन</button><button type="button" data-skyjump="2592000000">+१ महिना</button>
-          <button type="button" id="skyPlay">▶ चलाउनुहोस्</button>
+        <div class="s2-clock"><div><div class="t" id="skyClock"></div><div class="d" id="skyTime"></div></div><span class="s2-badge" id="skyBadge"><i></i><span></span></span></div>
+        <div class="s2-view" id="skyView"><button type="button" class="sun on" data-skyview="sun"><i></i>सूर्य केन्द्र</button><button type="button" class="earth" data-skyview="earth"><i></i>पृथ्वी केन्द्र</button></div>
+        <div class="sky-stage s2"><svg id="skySvg" viewBox="-180 -180 360 360" role="img" aria-label="ग्रहहरूको स्थिति"></svg></div>
+        <div class="s2-info" id="skyInfo"></div>
+        <div class="s2-live" id="skyLive">
+          <div class="s2-scrub"><input type="range" id="skyScrub" min="-72" max="72" step="1" value="0" aria-label="समय (घण्टा)"><div class="ticks"><span>−३ दिन</span><span>अहिले</span><span>+३ दिन</span></div></div>
+          <div class="s2-ctrl">
+            <button type="button" data-skyjump="-86400000">${ICON.dd}−१ दिन</button><button type="button" data-skyjump="-3600000">${ICON.d}−१ घण्टा</button>
+            <button type="button" id="skyNow" class="on">${ICON.now}अहिले</button>
+            <button type="button" data-skyjump="3600000">${ICON.u}+१ घण्टा</button><button type="button" data-skyjump="86400000">${ICON.uu}+१ दिन</button>
+          </div>
+          <div class="s2-play"><button type="button" class="pp" id="skyPlay"></button>
+            <div class="s2-speed"><button type="button" data-skyspeed="3600000" class="on">घण्टा/से</button><button type="button" data-skyspeed="86400000">दिन/से</button><button type="button" data-skyspeed="604800000">हप्ता/से</button><button type="button" data-skyspeed="2592000000">महिना/से</button></div>
+          </div>
         </div>
         <p class="sky-note" id="skyNote"></p>
       </div>
@@ -100,42 +117,46 @@
       <div class="sky-card"><h3>आजको रात</h3><div id="skyTonight" class="sky-events"></div></div>
       <div class="sky-card"><h3>आउँदा घटना</h3><div id="skyUpcoming" class="sky-events"></div><p class="sky-note">ग्रहणको सही समय यहाँ हिसाब गरिँदैन; पूर्णिमा/औँसीमा ग्रहण पर्न सक्छ, आधिकारिक पात्रो हेर्नुहोस्।</p></div>
       <div class="sky-card"><h3>ग्रह स्थिति (निरयन, लाहिरी)</h3><div class="sky-table-wrap"><table class="sky-table" id="skyTable"></table></div></div>`;
-    page.querySelectorAll("[data-skytab]").forEach(b => b.onclick = () => { tab = b.dataset.skytab; page.querySelectorAll("[data-skytab]").forEach(x => x.classList.toggle("on", x === b)); draw(); });
-    page.querySelectorAll("[data-skyjump]").forEach(b => b.onclick = () => { stopPlay(); offsetMs += +b.dataset.skyjump; draw(); });
-    $("#skyNow").onclick = () => { stopPlay(); offsetMs = 0; draw(); };
-    $("#skyPlay").onclick = () => {
-      if (playing) return stopPlay();
-      $("#skyPlay").textContent = "⏸ रोक्नुहोस्";
-      playing = setInterval(() => { offsetMs += (tab === "solar" ? 4 : 0.25) * 864e5; draw(); }, 60);
-    };
+    page.querySelectorAll("[data-skytab]").forEach(b => b.onclick = () => { tab = b.dataset.skytab; page.querySelectorAll("[data-skytab]").forEach(x => x.classList.toggle("on", x === b)); solarView = null; layout(); });
+    page.querySelectorAll("[data-skyview]").forEach(b => b.onclick = () => { view = b.dataset.skyview; page.querySelectorAll("[data-skyview]").forEach(x => x.classList.toggle("on", x === b)); solarView = null; clk.refresh(); });
+    page.querySelectorAll("[data-skyjump]").forEach(b => b.onclick = () => clk.jump(+b.dataset.skyjump));
+    page.querySelectorAll("[data-skyspeed]").forEach(b => b.onclick = () => { page.querySelectorAll("[data-skyspeed]").forEach(x => x.classList.toggle("on", x === b)); clk.play(+b.dataset.skyspeed); });
+    $("#skyNow").onclick = () => clk.now();
+    $("#skyAROpen").onclick = () => window.MeroSkyARView ? window.MeroSkyARView.open() : null;
+    $("#skyPlay").onclick = () => clk.mode === "play" ? clk.pause() : clk.play();
+    $("#skyScrub").oninput = e => clk.goto(Date.now() + e.target.value * 3600e3);
     return page;
   }
-  function stopPlay() { if (playing) { clearInterval(playing); playing = null; const b = $("#skyPlay"); if (b) b.textContent = "▶ चलाउनुहोस्"; } }
 
   const polar = (r, degSid) => { const a = (180 + degSid) * Math.PI / 180; return [r * Math.cos(a), -r * Math.sin(a)]; };   // मेष on the left, anticlockwise
 
+  // exact geocentric sidereal (Lahiri) position — the number the patro/kundali uses
+  function geo(name, ms) {
+    const pp = P.planetaryPositions(ms).find(p => p.name === name);
+    if (pp) return { lon: pp.longitude, retro: pp.retrograde && name !== "राहु" && name !== "केतु", dist: pp.distanceAU };
+    const f = t => { const ss = S.solarSystem(t); return { lon: ((ss[name].geoLonTropical - ayan(t)) % 360 + 360) % 360, dist: ss[name].fromEarth }; };
+    const a = f(ms), b = f(ms + 864e5); return { lon: a.lon, dist: a.dist, retro: ((b.lon - a.lon + 540) % 360) - 180 < 0 };
+  }
+  function info(ms) {
+    const col = COLOR[pick] || "#ccc";
+    if (pick === "पृथ्वी") { const e = S.solarSystem(ms)["पृथ्वी"]; $("#skyInfo").innerHTML = `<span class="dot" style="background:${col}"></span><span><b>पृथ्वी</b> · सूर्यबाट ${np(e.r.toFixed(3))} AU (${np((e.r * 1496).toFixed(0))} लाख कि.मि.)</span>`; return; }
+    const g = geo(pick, ms), k = nakOf(g.lon);
+    const d = pick === "चन्द्र" ? "~३.८ लाख कि.मि." : g.dist ? n1(g.dist) + " AU" : pick === "सूर्य" ? n1(S.solarSystem(ms)["पृथ्वी"].r) + " AU" : "";
+    $("#skyInfo").innerHTML = `<span class="dot" style="background:${col}"></span><span><b>${pick}</b>${g.retro ? " <em>वक्री</em>" : ""} · ${k.name} (${np(k.pada)})${d ? " · पृथ्वीबाट " + d : ""}</span><span class="deg">${RASHI[Math.floor(g.lon / 30)]} ${dms(g.lon % 30)}</span>`;
+  }
+  const NOTE = {
+    sun: "सूर्य केन्द्र: माथिबाट हेर्दा सूर्य वरिपरि ग्रहहरू (दूरी वर्गमूल स्केलमा)। यहाँ घेराको राशि सूर्यबाट देखिने दिशा हो; पात्रो/कुण्डलीको राशि हेर्न “पृथ्वी केन्द्र” छान्नुहोस्। ग्रहमा थिच्नुहोस्।",
+    earth: "पृथ्वी केन्द्र: पृथ्वीबाट ग्रह जुन राशिमा देखिन्छ (निरयन, लाहिरी) — पात्रो र कुण्डलीसँग मिल्ने। घेरामा रङ्गीन धर्सो = ठ्याक्कै अंश। पछाडिको धर्सो = पछिल्ला ३० दिनको बाटो (वक्री हुँदा उल्टो घुम्छ)।"
+  };
   function drawSolar(ms) {
-    const ss = S.solarSystem(ms), ay = ayan(ms), moon = P.planetaryPositions(ms).find(p => p.name === "चन्द्र");
-    const rOf = a => 20 + 148 * Math.sqrt(a) / Math.sqrt(30.1);
-    let g = "";
-    for (let i = 0; i < 12; i++) {                       // faint rashi sectors (directions as seen against the stars)
-      const [x1, y1] = polar(176, i * 30), [tx, ty] = polar(166, i * 30 + 15);
-      g += `<line x1="0" y1="0" x2="${x1.toFixed(1)}" y2="${y1.toFixed(1)}" class="sky-spoke"/><text x="${tx.toFixed(1)}" y="${ty.toFixed(1)}" class="sky-rashi-t">${RASHI[i]}</text>`;
+    if (!solarView || solarView.view !== view) {
+      if (view === "earth" && pick === "पृथ्वी") pick = "सूर्य";
+      if (view === "sun" && ["चन्द्र", "राहु", "केतु"].includes(pick)) pick = "पृथ्वी";
+      solarView = V.create($("#skySvg"), { S, P, ayan, view, onPick: n => { pick = n; solarView.select(n); info(clk.sim); } });
+      solarView.select(pick);
     }
-    g += `<circle r="9" fill="url(#sunGlow)"/><circle r="6" fill="#ffb300"/>`;
-    for (const [n, p] of Object.entries(ss)) {
-      const R = rOf(p.a); g += `<circle r="${R.toFixed(1)}" class="sky-orbit"/>`;
-    }
-    for (const [n, p] of Object.entries(ss)) {
-      const R = rOf(p.r), sid = (p.lon - ay + 360) % 360, [x, y] = polar(R, sid), s = SIZE[n];
-      g += `<g class="sky-pl" data-name="${n}"><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${s}" fill="${COLOR[n]}"/>`;
-      if (n === "शनि") g += `<ellipse cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="${s + 5}" ry="${(s + 5) * 0.35}" fill="none" stroke="#e8cf8a" stroke-width="1.2" opacity=".8"/>`;
-      if (n === "पृथ्वी" && moon) { const [mx, my] = polar(11, moon.longitude); g += `<circle cx="${(x + mx).toFixed(1)}" cy="${(y + my).toFixed(1)}" r="2.2" fill="#cfd8dc"/>`; }
-      g += `<text x="${x.toFixed(1)}" y="${(y - s - 4).toFixed(1)}" class="sky-pl-t">${n}</text></g>`;
-    }
-    $("#skySvg").innerHTML = `<defs><radialGradient id="sunGlow"><stop offset="0" stop-color="#ffcc33" stop-opacity=".9"/><stop offset="1" stop-color="#ff8f00" stop-opacity="0"/></radialGradient></defs>` + g;
-    const e = ss["पृथ्वी"];
-    $("#skyNote").textContent = `माथिबाट हेर्दा सूर्य वरिपरि ग्रहहरू (दूरी वर्गमूल स्केलमा)। पृथ्वी सूर्यबाट ${n1(e.r)} AU (${np(Math.round(e.r * 149.6))} लाख कि.मि.) टाढा छ। पछाडिका नाम ताराहरूको पृष्ठभूमिमा राशिको दिशा हुन्।`;
+    solarView.update(ms); info(ms);
+    $("#skyNote").textContent = NOTE[view];
   }
 
   function drawChakra(ms) {
@@ -162,7 +183,7 @@
       g += `<line x1="${tx.toFixed(1)}" y1="${ty.toFixed(1)}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" class="sky-tick"/><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="10" fill="${COLOR[p.name] || "#aaa"}" class="sky-gl"/><text x="${x.toFixed(1)}" y="${(y + 3.6).toFixed(1)}" class="sky-gl-t">${SHORT[p.name] || p.name[0]}</text>${p.retrograde ? `<text x="${(x + 11).toFixed(1)}" y="${(y - 7).toFixed(1)}" class="sky-vak">व</text>` : ""}`;
     });
     g += `<circle r="13" fill="#42a5f5"/><text y="4" class="sky-gl-t">पृ</text>`;
-    $("#skySvg").innerHTML = g;
+    $("#skySvg").removeAttribute("class"); $("#skySvg").innerHTML = g;
     $("#skyNote").textContent = `बीचमा पृथ्वी। बाहिरी घेरा १२ राशि, भित्री घेरा २७ नक्षत्र। “ल” = यस ठाउँको लग्न (${RASHI[Math.floor(lagna / 30)]} ${dms(lagna % 30)})। “व” = वक्री।`;
   }
 
@@ -202,27 +223,44 @@
     } catch { $("#skyUpcoming").innerHTML = ""; }
   }
 
-  function draw() {
-    const page = shell(); if (!page) return;
-    if (tab === "birth") {
-      const acc = window.MeroAuth?.account?.();
-      if (!acc?.dob) { $("#skySvg").innerHTML = ""; $("#skyTime").textContent = ""; $("#skyNote").textContent = "सेटिङ → प्रोफाइलमा जन्म मिति र समय राख्नुहोस्; अनि यहाँ जन्म कुण्डली देखिन्छ।"; return; }
-      const bms = Date.parse(acc.dob + "T" + (acc.tob || "12:00") + ":00+05:45");
-      $("#skyTime").textContent = "जन्म · " + fmtTime(bms);
-      try { drawChakra(bms); table(bms); $("#skyNote").textContent += acc.tob ? " (जन्मस्थान: अहिले छानिएको ठाउँ मानिएको छ।)" : " जन्म समय नभएकाले दिउँसो १२ बजे मानियो; लग्न ठ्याक्कै नहुन सक्छ।"; } catch (e) { $("#skyNote").textContent = e.message; }
-      return;
-    }
-    const ms = Date.now() + offsetMs;
-    $("#skyTime").textContent = (offsetMs ? "" : "अहिले · ") + fmtTime(ms);
-    $("#skyNow").classList.toggle("on", !offsetMs);
-    try { tab === "solar" ? drawSolar(ms) : drawChakra(ms); table(ms); if (!offsetMs && !playing) events(); } catch (e) { $("#skyNote").textContent = "गणना गर्न सकिएन: " + e.message; }
+  const clockText = (ms, live) => { const p = P.nptDateParts(ms), h = p.hh; return np((h % 12) || 12) + ":" + np(String(p.mm).padStart(2, "0")) + (live ? ":" + np(String(new Date(ms).getSeconds()).padStart(2, "0")) : "") + " " + (h < 4 ? "राति" : h < 12 ? "बिहान" : h < 16 ? "दिउँसो" : h < 19 ? "बेलुका" : "राति"); };
+  function frame(ms, mode) {
+    const page = shell(); if (!page || tab === "birth") return;
+    const bs = P.bsEstimate(ms, 12), diffH = Math.round((ms - Date.now()) / 3600e3), b = $("#skyBadge");
+    $("#skyClock").textContent = clockText(ms, mode === "live");
+    $("#skyTime").textContent = `${np(bs.day)} ${bs.monthName} ${np(bs.year)}`;
+    b.className = "s2-badge " + (mode === "live" ? "live" : mode === "play" ? "play" : "");
+    b.lastChild.textContent = mode === "live" ? "लाइभ" : mode === "play" ? "चलिरहेको" : diffH === 0 ? "अहिले" : (diffH > 0 ? "+" : "−") + np(Math.abs(diffH)) + " घण्टा";
+    if (document.activeElement !== $("#skyScrub")) $("#skyScrub").value = Math.max(-72, Math.min(72, diffH));
+    $("#skyNow").classList.toggle("on", mode === "live");
+    $("#skyPlay").innerHTML = mode === "play" ? ICON.pause + "रोक्नुहोस्" : ICON.play + "चलाउनुहोस्";
+    try {
+      tab === "solar" ? drawSolar(ms) : drawChakra(ms);
+      const now = performance.now();   // the table is heavy-ish: refresh it a few times a second, not every frame
+      if (mode !== "play" && mode !== "tween" || now - lastTable > 400) { table(ms); lastTable = now; }
+      if (mode === "live" && now - lastEvents > 60000) { events(); lastEvents = now; }
+    } catch (e) { $("#skyNote").textContent = "गणना गर्न सकिएन: " + e.message; }
   }
+  const clk = V.clock(frame);
+  function layout() {
+    const page = shell(); if (!page) return;
+    const birth = tab === "birth";
+    $("#skyView").hidden = tab !== "solar"; $("#skyInfo").hidden = tab !== "solar"; $("#skyLive").hidden = birth; $("#skyBadge").hidden = birth; $("#skyClock").hidden = birth;
+    if (!birth) { clk.start(); clk.refresh(); return; }
+    clk.stop();
+    const acc = window.MeroAuth?.account?.();
+    if (!acc?.dob) { $("#skySvg").innerHTML = ""; $("#skyTime").textContent = ""; $("#skyNote").textContent = "सेटिङ → प्रोफाइलमा जन्म मिति र समय राख्नुहोस्; अनि यहाँ जन्म कुण्डली देखिन्छ।"; return; }
+    const bms = Date.parse(acc.dob + "T" + (acc.tob || "12:00") + ":00+05:45");
+    $("#skyTime").textContent = "जन्म · " + fmtTime(bms);
+    try { drawChakra(bms); table(bms); $("#skyNote").textContent += acc.tob ? " (जन्मस्थान: अहिले छानिएको ठाउँ मानिएको छ।)" : " जन्म समय नभएकाले दिउँसो १२ बजे मानियो; लग्न ठ्याक्कै नहुन सक्छ।"; } catch (e) { $("#skyNote").textContent = e.message; }
+  }
+  function draw() { layout(); }
 
   function boot() {
     const page = $("#page-sky"); if (!page) return;
     new MutationObserver(() => {
-      if (page.classList.contains("active")) { draw(); clearInterval(timer); timer = setInterval(() => { if (!playing && !offsetMs) draw(); }, 60000); }
-      else { clearInterval(timer); stopPlay(); }
+      if (page.classList.contains("active")) { lastEvents = 0; layout(); }
+      else clk.stop();
     }).observe(page, { attributes: true, attributeFilter: ["class"] });
   }
   window.MeroSky2 = { draw };

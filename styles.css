@@ -5093,3 +5093,120 @@ body:not(.dark) .context-simple span{background:#f3f3f3;border-color:#e2e2e2;col
 .book-zoom-controls{display:inline-flex;align-items:center;gap:6px}
 .book-zoom-controls button{min-width:44px;min-height:44px;padding:0 10px;border:1px solid var(--line);border-radius:12px;background:transparent;color:var(--ink);font:inherit;font-weight:700;cursor:pointer}
 .book-zoom-controls #bookZoomValue{min-width:48px;text-align:center;font-size:.8rem;font-variant-numeric:tabular-nums;opacity:.8}
+
+/* आकाश · सौर्यमण्डल v2 (smooth live view, Sun/Earth centre) */
+.sky-card [hidden]{display:none!important}
+/* सौर्यमण्डल v2 */
+.sky-stage.s2{position:relative;background:radial-gradient(circle at 50% 50%,#16224a 0%,#0a0f22 38%,#05060a 72%);border-radius:18px;overflow:hidden;box-shadow:inset 0 0 0 1px #1a2036,inset 0 0 60px rgba(0,0,0,.6)}
+.s2-stars circle{fill:#fff;opacity:.55}
+.s2-stars circle.tw{animation:s2tw 3.6s ease-in-out infinite}
+@keyframes s2tw{0%,100%{opacity:.15}50%{opacity:.9}}
+.s2-spoke{stroke:rgba(255,255,255,.05);stroke-width:.6}
+.s2-sector{fill:rgba(255,200,140,.07)}.s2-sector.alt{fill:rgba(255,200,140,.13)}
+.s2-ringline{fill:none;stroke:rgba(255,215,168,.45);stroke-width:.7}
+.s2-div{stroke:rgba(255,215,168,.7);stroke-width:.9}
+.s2-tk{stroke:rgba(255,215,168,.4);stroke-width:.5}
+.s2-rashi{fill:#ffe0b8;font-size:9.6px;font-weight:700;text-anchor:middle;dominant-baseline:middle;paint-order:stroke;stroke:#05060a;stroke-width:2px}
+.s2-mark{stroke-width:2.4;stroke-linecap:round}
+.s2-au{fill:rgba(170,190,255,.45);font-size:5.5px;text-anchor:middle}
+.s2-orbit.guide{stroke:rgba(150,175,255,.1);stroke-dasharray:1 3}
+.s2-node-t{font-size:5.6px;font-weight:700;text-anchor:middle}
+.s2-orbit{fill:none;stroke:rgba(150,175,255,.13);stroke-width:.6}
+.s2-orbit.ea{stroke:rgba(66,165,245,.35);stroke-dasharray:2 2.5}
+.s2-trails line{stroke-linecap:round}
+.s2-corona{transform-box:fill-box;transform-origin:center;animation:s2pulse 4s ease-in-out infinite}
+@keyframes s2pulse{0%,100%{transform:scale(1);opacity:.9}50%{transform:scale(1.18);opacity:1}}
+.s2-label{fill:#eef1f8;font-size:7.6px;font-weight:600;text-anchor:middle;paint-order:stroke;stroke:#05060a;stroke-width:2.6px;pointer-events:none}
+.s2-label.sun{fill:#ffd54f;font-size:7px}
+.s2-ring{fill:none;stroke:#e9d49a;stroke-width:2.2;opacity:.9}
+.s2-ring.back{opacity:.45}
+.s2-ring.faint{stroke:#a9eef7;stroke-width:.6;opacity:.5}
+.s2-moonorbit{fill:none;stroke:rgba(255,255,255,.12);stroke-width:.5}
+.s2-moon{fill:#e3e7ec;stroke:#05060a;stroke-width:.5}
+.s2-hit{fill:transparent}
+.s2-pl{cursor:pointer;outline:none}
+.s2-pl.sel .s2-hit{fill:none;stroke:var(--theme-accent,#C40014);stroke-width:1.2;stroke-dasharray:3 2}
+
+.s2-clock{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:2px 4px}
+.s2-clock .t{font-size:1.35rem;font-weight:700;color:#fff;font-variant-numeric:tabular-nums;line-height:1.1}
+.s2-clock .d{font-size:.8rem;color:#9aa3b8;margin-top:2px}
+.s2-badge{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;font-size:.75rem;font-weight:600;background:#11141d;border:1px solid #232a3d;color:#cfd3dc;white-space:nowrap}
+.s2-badge i{width:7px;height:7px;border-radius:50%;background:#9aa3b8}
+.s2-badge.live i{background:#ff4d4f;box-shadow:0 0 0 0 rgba(255,77,79,.6);animation:s2live 1.6s infinite}
+.s2-badge.play i{background:var(--theme-accent,#C40014)}
+@keyframes s2live{70%{box-shadow:0 0 0 7px rgba(255,77,79,0)}100%{box-shadow:0 0 0 0 rgba(255,77,79,0)}}
+
+.s2-info{min-height:44px;display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:14px;background:#0e1220;border:1px solid #1c2236;font-size:.82rem;color:#cfd3dc}
+.s2-info .dot{width:14px;height:14px;border-radius:50%;flex:none;box-shadow:inset -3px -3px 5px rgba(0,0,0,.5)}
+.s2-info b{color:#fff}
+
+.s2-scrub{display:grid;gap:4px}
+.s2-scrub input{width:100%;accent-color:var(--theme-accent,#C40014)}
+.s2-scrub .ticks{display:flex;justify-content:space-between;font-size:.68rem;color:#7d859a}
+
+.s2-ctrl{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.s2-ctrl button,.s2-play button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:52px;border-radius:14px;border:1px solid #232a3d;background:linear-gradient(#151a27,#0f131d);color:#e8eaf0;font:inherit;font-size:.72rem;cursor:pointer;transition:transform .12s,background .2s}
+.s2-ctrl button:active,.s2-play button:active{transform:scale(.95)}
+.s2-ctrl svg,.s2-play svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.s2-ctrl button.on{background:var(--theme-accent,#C40014);border-color:transparent;color:#fff}
+.s2-play{display:grid;grid-template-columns:auto 1fr;gap:8px;align-items:center}
+.s2-play .pp{min-width:64px;min-height:44px;flex-direction:row;gap:6px;font-size:.85rem;padding:0 14px;background:var(--theme-accent,#C40014);border-color:transparent;color:#fff}
+.s2-play .pp svg{fill:currentColor;stroke:none}
+.s2-speed{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:4px;border-radius:12px;background:#0e1220;border:1px solid #1c2236}
+.s2-speed button{min-height:34px;border:0;border-radius:9px;background:transparent;color:#aab0bf;font:inherit;font-size:.74rem;cursor:pointer}
+.s2-speed button.on{background:#232a3d;color:#fff}
+
+.s2-view{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:12px;background:#0e1220;border:1px solid #1c2236}
+.s2-view button{display:flex;align-items:center;justify-content:center;gap:7px;min-height:38px;border:0;border-radius:9px;background:transparent;color:#aab0bf;font:inherit;font-size:.84rem;cursor:pointer}
+.s2-view button.on{background:#232a3d;color:#fff}
+.s2-view i{width:14px;height:14px;border-radius:50%;flex:none}
+.s2-view .sun i{background:radial-gradient(circle at 40% 40%,#fffbe6,#ffc107 55%,#ff8f00)}
+.s2-view .earth i{background:radial-gradient(circle at 38% 35%,#b9e3ff,#2f86d6 55%,#0c2d5c)}
+.s2-info .deg{margin-left:auto;font-variant-numeric:tabular-nums;color:#ffe0b8;font-weight:600;white-space:nowrap}
+.s2-info em{font-style:normal;color:#ff8a80}
+.s2-live{display:grid;gap:10px}
+.s2-scrub input{margin:0}
+.s2-speed button{white-space:nowrap;font-size:.7rem;padding:0 2px}
+
+/* आकाश दृश्य 3D (GPS + gyroscope) */
+#skyAR{position:fixed;inset:0;z-index:2000;background:#000;color:#eef1f8;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;font-family:inherit}
+#skyAR *{box-sizing:border-box}
+#skyAR[hidden]{display:none}
+#skyAR #cam{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:none}
+#skyAR #sky{position:absolute;inset:0;width:100%;height:100%;display:block}
+#skyAR .top{position:absolute;top:0;left:0;right:0;padding:calc(env(safe-area-inset-top) + 10px) 12px 10px;display:flex;align-items:center;gap:10px;background:linear-gradient(rgba(0,0,0,.7),rgba(0,0,0,0))}
+#skyAR .ib{width:42px;height:42px;border-radius:14px;border:1px solid rgba(255,255,255,.16);background:rgba(10,14,24,.6);backdrop-filter:blur(8px);color:#fff;display:grid;place-items:center;cursor:pointer;flex:none}
+#skyAR .ib svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#skyAR .ib.on{background:var(--theme-accent,#C40014);border-color:transparent}
+#skyAR .ttl{flex:1;min-width:0}.ttl b{display:block;font-size:1.05rem}.ttl small{display:block;font-size:.72rem;color:#b8c0d4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#skyAR .point{position:absolute;top:calc(env(safe-area-inset-top) + 66px);left:50%;transform:translateX(-50%);padding:5px 12px;border-radius:999px;background:rgba(10,14,24,.55);backdrop-filter:blur(6px);font-size:.75rem;color:#d7dceb;white-space:nowrap;font-variant-numeric:tabular-nums}
+#skyAR .sheet{position:absolute;left:0;right:0;bottom:0;padding:10px 12px calc(env(safe-area-inset-bottom) + 12px);display:grid;gap:9px;background:linear-gradient(rgba(0,0,0,0),rgba(0,0,0,.78) 30%)}
+#skyAR .card{min-height:58px;display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:18px;background:rgba(12,16,28,.78);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.1)}
+#skyAR .card .dot{width:28px;height:28px;border-radius:50%;flex:none;box-shadow:inset -5px -5px 8px rgba(0,0,0,.55)}
+#skyAR .card .m{flex:1;min-width:0}.card b{font-size:1rem}.card small{display:block;color:#aeb6ca;font-size:.76rem;margin-top:2px}
+#skyAR .card .deg{text-align:right;font-weight:700;color:#ffd98c;font-size:.95rem;white-space:nowrap}.card .deg small{color:#aeb6ca;font-weight:400}
+#skyAR .card em{font-style:normal;color:#ff8a80;font-size:.75rem}
+#skyAR .chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-bottom:1px}.chips::-webkit-scrollbar{display:none}
+#skyAR .chips button{flex:none;display:flex;align-items:center;gap:6px;height:34px;padding:0 12px;border-radius:999px;border:1px solid rgba(255,255,255,.14);background:rgba(12,16,28,.7);color:#e8ecf6;font:inherit;font-size:.8rem;cursor:pointer}
+#skyAR .chips button i{width:10px;height:10px;border-radius:50%}
+#skyAR .chips button.on{background:var(--theme-accent,#C40014);border-color:transparent;color:#fff}
+#skyAR .chips button.below{opacity:.6}
+#skyAR .time{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;padding:8px 12px;border-radius:16px;background:rgba(12,16,28,.7);border:1px solid rgba(255,255,255,.1)}
+#skyAR .time .clk{font-weight:700;font-size:.9rem;font-variant-numeric:tabular-nums;min-width:92px}.time .clk small{display:block;font-weight:400;font-size:.68rem;color:#aeb6ca}
+#skyAR .time input{width:100%;accent-color:var(--theme-accent,#C40014);margin:0}
+#skyAR .time button{height:32px;padding:0 12px;border-radius:999px;border:0;background:var(--theme-accent,#C40014);color:#fff;font:inherit;font-size:.78rem;cursor:pointer}
+#skyAR .time button.off{background:#232a3d}
+#skyAR .hint{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);padding:10px 16px;border-radius:14px;background:rgba(10,14,24,.75);font-size:.85rem;text-align:center;pointer-events:none;transition:opacity .6s}
+#skyAR .start{position:absolute;inset:0;display:grid;place-items:center;background:radial-gradient(circle at 50% 40%,#16224a,#03040a 70%);z-index:5;padding:24px}
+#skyAR .start .box{max-width:340px;text-align:center;display:grid;gap:14px}
+#skyAR .start .orb{width:120px;height:120px;margin:0 auto;border-radius:50%;background:radial-gradient(circle at 35% 30%,#b9e3ff,#2f86d6 50%,#0c2d5c);box-shadow:0 0 60px rgba(66,165,245,.45);position:relative}
+#skyAR .start .orb:after{content:"";position:absolute;inset:-22px;border-radius:50%;border:2px dashed rgba(255,217,140,.5);animation:arspin 18s linear infinite}
+@keyframes arspin{to{transform:rotate(360deg)}}
+#skyAR .start h1{margin:0;font-size:1.5rem}.start p{margin:0;color:#b8c0d4;font-size:.86rem;line-height:1.6}
+#skyAR .start .go{height:50px;border-radius:16px;border:0;background:var(--theme-accent,#C40014);color:#fff;font:inherit;font-size:1rem;font-weight:700;cursor:pointer}
+#skyAR .start .alt{background:transparent;border:1px solid rgba(255,255,255,.2);height:42px;font-weight:500;font-size:.88rem}
+#skyAR .start ul{margin:0;padding:0;list-style:none;text-align:left;display:grid;gap:6px;font-size:.82rem;color:#cfd6e6}
+.sky-ar-open{display:flex;align-items:center;gap:12px;width:100%;padding:12px 14px;border-radius:16px;border:1px solid #232a3d;background:linear-gradient(120deg,#16224a,#0b0f1e);color:#fff;font:inherit;text-align:left;cursor:pointer}
+.sky-ar-open .orb{width:34px;height:34px;border-radius:50%;flex:none;background:radial-gradient(circle at 35% 30%,#b9e3ff,#2f86d6 50%,#0c2d5c);box-shadow:0 0 0 3px rgba(255,217,140,.35)}
+.sky-ar-open b{display:block;font-size:.95rem}.sky-ar-open small{display:block;color:#aab0bf;font-size:.75rem}
+.sky-ar-open .go{margin-left:auto;padding:6px 12px;border-radius:999px;background:var(--theme-accent,#C40014);font-size:.78rem;font-weight:600;white-space:nowrap}
