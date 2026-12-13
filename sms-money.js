@@ -17,6 +17,10 @@
   const CHECK_MS = 15 * 60 * 1000;
 
   let senders = null, pending = opt("pending", []), busy = false, msg = "", showPick = false, lastCheck = opt("last", 0);
+  let allTx = opt("all", []), unread = opt("unread", []), ovPeriod = "month", showUnread = false;
+  const DAYS = [[30, "१ महिना"], [90, "३ महिना"], [180, "६ महिना"], [365, "१ वर्ष"], [0, "सबै"]];
+  const flips = () => opt("flip", {}), ignored = () => opt("ignored", []);
+  const txType = t => flips()[t.id] || t.type;
 
   async function api(path, body) {
     const h = { "Content-Type": "application/json" }; if (token()) h.Authorization = "Bearer " + token();
@@ -32,7 +36,7 @@
 
   function addOne(t) {
     if (known(t.id)) return false;
-    const rec = { id: "s-" + t.id, type: t.type, amount: +t.amount, cat: t.cat || "other", note: ("SMS · " + t.sender + (t.note ? " · " + t.note : "")).slice(0, 80), date: dateOf(t), pay: t.pay || "बैंक", fromSms: true, created: Date.now(), updated: Date.now() };
+    const rec = { id: "s-" + t.id, type: t.type, amount: +t.amount, cat: t.cat || "other", note: ("SMS · " + t.sender + (t.note ? " · " + t.note : "")).slice(0, 80), date: dateOf(t), pay: t.pay || "बैंक", fromSms: true, smsSender: t.sender, acc: "sms-" + t.sender, at: Date.parse(String(t.received).replace(" ", "T") + "+05:45") || undefined, created: Date.now(), updated: Date.now() };
     (S().expenses ||= []).push(rec); seen().push(t.id); return true;
   }
   function savePending() { setOpt("pending", pending.slice(0, 200)); }
@@ -43,22 +47,63 @@
     if (!want.length) { showPick = true; if (!silent) await loadSenders(); return; }
     if (busy) return; busy = true; msg = "SMS जाँच्दै…"; if (!silent) EX()?.render?.();
     try {
-      const { items } = await api("/api/sms/scan", { senders: want, limit: 200 });
+      const { items, unread: un = [], total = 0 } = await api("/api/sms/scan", { senders: want, days: opt("days", 90) });
+      const map = new Map(allTx.map(t => [t.id, t])); items.forEach(t => map.set(t.id, t));
+      allTx = [...map.values()].sort((a, b) => (b.received > a.received ? 1 : -1)).slice(0, 5000); setOpt("all", allTx);
+      unread = un; setOpt("unread", unread);
       const fresh = items.filter(t => !known(t.id) && !pending.some(p => p.id === t.id));
       if (opt("autoAdd", false)) { let n = 0; fresh.forEach(t => { if (addOne(t)) n++; }); if (n) { app().persist(); toast(np(n) + " वटा SMS कारोबार थपियो।"); } }
       else pending = pending.concat(fresh).sort((a, b) => (b.received > a.received ? 1 : -1));
       savePending(); lastCheck = Date.now(); setOpt("last", lastCheck);
-      msg = fresh.length ? np(fresh.length) + " वटा नयाँ कारोबार भेटियो।" : "नयाँ कारोबार छैन।";
+      msg = np(total) + " SMS पढियो · " + np(items.length) + " कारोबार" + (fresh.length ? " · " + np(fresh.length) + " नयाँ" : " · नयाँ छैन") + (un.length ? " · " + np(un.length) + " पढ्न नसकिएका" : "") + "।";
     } catch (e) { msg = e.message; }
     busy = false; EX()?.render?.();
   }
   async function loadSenders() {
     busy = true; msg = "पठाउनेहरू खोज्दै…"; EX()?.render?.();
-    try { senders = (await api("/api/sms/senders")).senders; msg = ""; } catch (e) { msg = e.message; }
+    try { senders = (await api("/api/sms/senders?days=" + opt("days", 90))).senders; msg = ""; } catch (e) { msg = e.message; }
     busy = false; EX()?.render?.();
   }
 
-  function html() {
+  /* ---------- SMS अनुसार आय-व्यय सारांश ---------- */
+  const ymNow = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kathmandu" }).format(new Date()).slice(0, 7);
+  const ymAdd = (ym, k) => { const [y, m] = ym.split("-").map(Number), d = new Date(Date.UTC(y, m - 1 + k, 1)); return d.toISOString().slice(0, 7); };
+  const bsMonth = ym => { try { const r = window.MeroPatro.adToBs(Date.parse(ym + "-15T00:00:00Z")); return r.monthName; } catch { return np(ym.slice(5)); } };
+  function overview() {
+    const ig = new Set(ignored()), tx = allTx.filter(t => !ig.has(t.id) && t.amount > 0);
+    if (!tx.length) return "";
+    const now = ymNow();
+    const inP = t => { const ym = dateOf(t).slice(0, 7); return ovPeriod === "month" ? ym === now : ovPeriod === "last" ? ym === ymAdd(now, -1) : ovPeriod === "3m" ? ym >= ymAdd(now, -2) : true; };
+    const cur = tx.filter(inP), inc = cur.filter(t => txType(t) === "income"), exp = cur.filter(t => txType(t) === "expense");
+    const sumA = a => a.reduce((s, t) => s + (+t.amount || 0), 0), I = sumA(inc), E = sumA(exp), N = I - E;
+    // महिनाअनुसार (पछिल्लो ६)
+    const months = [...Array(6)].map((_, i) => ymAdd(now, i - 5));
+    const mv = months.map(ym => { const xs = tx.filter(t => dateOf(t).slice(0, 7) === ym); return [ym, sumA(xs.filter(t => txType(t) === "income")), sumA(xs.filter(t => txType(t) === "expense"))]; });
+    const mx = Math.max(1, ...mv.map(r => Math.max(r[1], r[2])));
+    const bars = `<div class="ov-bars">${mv.map(([ym, a, b]) => `<div class="ov-bar"><div class="ov-bw"><i class="ov-in" style="height:${(a / mx * 100).toFixed(1)}%"></i><i class="ov-out" style="height:${(b / mx * 100).toFixed(1)}%"></i></div><small>${esc(bsMonth(ym))}</small></div>`).join("")}</div>
+      <p class="ov-leg"><i class="ov-in"></i> आम्दानी <i class="ov-out"></i> खर्च</p>`;
+    // खाताअनुसार (पठाउने) + पछिल्लो बाँकी रकम
+    const acc = {}; cur.forEach(t => { const a = acc[t.sender] ||= { i: 0, e: 0, n: 0 }; a[txType(t) === "income" ? "i" : "e"] += +t.amount; a.n++; });
+    const lastBal = snd => { const t = tx.find(x => x.sender === snd && x.balance != null); return t ? t.balance : null; };
+    const accRows = Object.entries(acc).sort((a, b) => (b[1].i + b[1].e) - (a[1].i + a[1].e)).map(([k, a]) => { const bl = lastBal(k);
+      return `<div class="ov-acc"><b>${esc(k)}</b><span class="ov-pos">+${rs(a.i)}</span><span class="ov-neg">−${rs(a.e)}</span><small>${np(a.n)} कारोबार${bl != null ? " · पछिल्लो बाँकी " + rs(bl) : ""}</small></div>`; }).join("");
+    const byCat = {}; exp.forEach(t => { const k = catName("expense", t.cat); byCat[k] = (byCat[k] || 0) + (+t.amount); });
+    const catRows = Object.entries(byCat).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([k, v]) => `<div class="ov-cat"><span>${esc(k)}</span><i><s style="width:${(v / (E || 1) * 100).toFixed(1)}%"></s></i><b>${rs(v)}</b></div>`).join("");
+    const big = exp.slice().sort((a, b) => b.amount - a.amount)[0], bigI = inc.slice().sort((a, b) => b.amount - a.amount)[0];
+    const days = cur.length ? new Set(cur.map(dateOf)).size : 0;
+    return `<div class="ex-card sm-ov">
+      <h3 class="ex-h">SMS अनुसार आय-व्यय</h3>
+      <div class="ov-tabs">${[["month", "यो महिना"], ["last", "गत महिना"], ["3m", "३ महिना"], ["all", "सबै"]].map(([k, l]) => `<button type="button" data-ov="${k}" class="${k === ovPeriod ? "on" : ""}">${l}</button>`).join("")}</div>
+      <div class="ov-tot"><div><small>आम्दानी</small><b class="ov-pos">${rs(I)}</b><em>${np(inc.length)} पटक</em></div><div><small>खर्च</small><b class="ov-neg">${rs(E)}</b><em>${np(exp.length)} पटक</em></div><div><small>बचत</small><b class="${N < 0 ? "ov-neg" : "ov-pos"}">${N < 0 ? "−" : ""}${rs(Math.abs(N))}</b><em>${I ? np(Math.round(N / I * 100)) + "% बचत" : "—"}</em></div></div>
+      ${days ? `<p class="ov-line">${np(days)} दिनमा ${np(cur.length)} कारोबार · दैनिक औसत खर्च ${rs(E / days)}${big ? " · सबैभन्दा ठूलो खर्च " + rs(big.amount) + (big.note ? " (" + esc(big.note) + ")" : "") : ""}${bigI ? " · सबैभन्दा ठूलो आम्दानी " + rs(bigI.amount) + (bigI.note ? " (" + esc(bigI.note) + ")" : "") : ""}</p>` : `<p class="ov-line">यो अवधिमा SMS कारोबार छैन।</p>`}
+      <h4 class="ov-h">पछिल्ला ६ महिना</h4>${bars}
+      ${accRows ? `<h4 class="ov-h">खाता / वालेटअनुसार</h4>${accRows}` : ""}
+      ${catRows ? `<h4 class="ov-h">खर्च कहाँ गयो</h4>${catRows}` : ""}
+      <p class="sm-note">SMS मा आएका सबै कारोबारबाट (थपे पनि नथपे पनि; “बेवास्ता” गरेका बाहेक)। SMS नआउने नगद कारोबार यसमा पर्दैनन्।</p>
+    </div>`;
+  }
+  function html() { return card() + overview(); }
+  function card() {
     const want = opt("senders", []);
     const pick = showPick || !want.length;
     const list = pick && senders ? `<div class="sm-pick">${senders.map(s => `<label class="sm-snd"><input type="checkbox" value="${esc(s.sender)}" ${want.includes(s.sender) ? "checked" : ""}><b>${esc(s.sender)}</b><small>${np(s.count)} SMS${s.money ? " · " + np(s.money) + " कारोबार" : ""}</small></label>`).join("") || "<p class=\"sm-msg\">SMS भेटिएन।</p>"}
@@ -70,8 +115,10 @@
       <div class="ex-listhead"><h3 class="ex-h">SMS बाट आम्दानी / खर्च</h3><button type="button" class="btn secondary sm" id="smCheck"${busy ? " disabled" : ""}>${busy ? "जाँच्दै…" : "SMS जाँच्नुहोस्"}</button></div>
       <p class="sm-note">छानेका पठाउनेका SMS मात्र पढिन्छ · OTP र अरू SMS पढिँदैन · पूरा SMS सुरक्षित हुँदैन</p>
       ${want.length && !pick ? `<p class="sm-who">हेर्ने: ${want.map(esc).join(", ")} <button type="button" class="sm-link" id="smPick">बदल्नुहोस्</button></p>` : ""}
+      <div class="sm-days"><span>कति पुराना SMS</span>${DAYS.map(([d, l]) => `<button type="button" data-sm-days="${d}" class="${opt("days", 90) === d ? "on" : ""}">${l}</button>`).join("")}</div>
       ${list}
       ${msg ? `<p class="sm-msg">${esc(msg)}</p>` : ""}
+      ${unread.length ? `<button type="button" class="sm-link sm-unbtn" id="smUnread">${showUnread ? "▴" : "▾"} पढ्न नसकिएका रकमवाला SMS (${np(unread.length)})</button>${showUnread ? `<div class="sm-unread"><p class="sm-note">यी SMS मा रकम छ तर आम्दानी हो कि खर्च छुट्याउन सकिएन। गलत छुटेको भए यस्तै नमुना पठाउनुहोस्, पढ्ने नियम थपिन्छ।</p>${unread.map(u => `<div class="sm-un"><small>${esc(u.sender)} · ${esc(u.received)}</small><p>${esc(u.text)}</p></div>`).join("")}</div>` : ""}` : ""}
       ${pending.length ? `<div class="sm-listhead"><span>भेटिएका कारोबार · जाँचेर थप्नुहोस् (${np(pending.length)})</span>${pending.length > 1 ? `<button type="button" class="sm-link" id="smAll">सबै थप्नुहोस्</button>` : ""}</div>${rows}` : ""}
       <label class="st-row st-toggle ex-diary"><span>नयाँ SMS आफैँ जाँच्ने (एप खुला हुँदा हरेक १५ मिनेट)</span><input type="checkbox" id="smAuto" ${opt("auto", false) ? "checked" : ""}><b class="st-switch" aria-hidden="true"></b></label>
       <label class="st-row st-toggle ex-diary"><span>जाँच नगरी आफैँ थप्ने</span><input type="checkbox" id="smAutoAdd" ${opt("autoAdd", false) ? "checked" : ""}><b class="st-switch" aria-hidden="true"></b></label>
@@ -87,14 +134,17 @@
       if (!v.length) return toast("कम्तीमा एउटा पठाउने छान्नुहोस्।");
       setOpt("senders", v); showPick = false; check(false);
     });
+    card.querySelectorAll("[data-sm-days]").forEach(b => b.onclick = () => { setOpt("days", +b.dataset.smDays); senders = null; if (opt("senders", []).length && !showPick) check(false); else { showPick = true; loadSenders(); } });
+    $("#smUnread", card)?.addEventListener("click", () => { showUnread = !showUnread; EX()?.render?.(); });
+    page.querySelectorAll("[data-ov]").forEach(b => b.onclick = () => { ovPeriod = b.dataset.ov; EX()?.render?.(); });
     $("#smAuto", card).onchange = e => { setOpt("auto", e.target.checked); schedule(); };
     $("#smAutoAdd", card).onchange = e => setOpt("autoAdd", e.target.checked);
     $("#smAll", card)?.addEventListener("click", () => { let n = 0; pending.forEach(t => { if (addOne(t)) n++; }); toast(np(n) + " वटा थपियो।"); done(pending.map(t => t.id)); });
     card.querySelectorAll("[data-sm]").forEach(row => {
       const t = pending.find(x => x.id === row.dataset.sm); if (!t) return;
       row.querySelector("[data-sm-add]").onclick = () => { if (addOne(t)) toast((t.type === "income" ? "आम्दानी " : "खर्च ") + rs(t.amount) + " थपियो।"); done([t.id]); };
-      row.querySelector("[data-sm-flip]").onclick = () => { t.type = t.type === "income" ? "expense" : "income"; t.cat = "other"; savePending(); EX()?.render?.(); };
-      row.querySelector("[data-sm-skip]").onclick = () => { seen().push(t.id); done([t.id]); };
+      row.querySelector("[data-sm-flip]").onclick = () => { t.type = t.type === "income" ? "expense" : "income"; t.cat = "other"; const f = flips(); f[t.id] = t.type; setOpt("flip", f); savePending(); EX()?.render?.(); };
+      row.querySelector("[data-sm-skip]").onclick = () => { seen().push(t.id); setOpt("ignored", ignored().concat(t.id).slice(-3000)); done([t.id]); };
     });
   }
   let timer = null;

@@ -417,27 +417,41 @@ SMS_HELP = ("Termux:API ले उत्तर दिएन। (१) Termux ज�
 _SMS_CACHE = {"t": 0, "limit": 0, "data": None}
 _SMS_LOCK = threading.Lock()
 
-def _sms_run(limit, timeout):
-    out = subprocess.run(["termux-sms-list", "-l", str(int(limit)), "-t", "inbox"], timeout=timeout, capture_output=True, text=True)
+def _sms_run(limit, timeout, offset=0):
+    cmd = ["termux-sms-list", "-l", str(int(limit)), "-t", "inbox"] + (["-o", str(int(offset))] if offset else [])
+    out = subprocess.run(cmd, timeout=timeout, capture_output=True, text=True)
     txt = (out.stdout or "").strip()
-    if not txt: raise ApiError(502, "SMS आएन। " + ((out.stderr or "").strip()[:120] or SMS_HELP))
+    if not txt: raise ApiError(403, "SMS आएन — Termux:API लाई SMS अनुमति छैन। Settings → Apps → Termux:API → ⋮ → Allow restricted settings, अनि Permissions → SMS → Allow।")
     try: data = json.loads(txt)
     except ValueError: raise ApiError(502, "SMS पढ्न सकिएन: " + (out.stderr or txt)[:160])
-    if isinstance(data, dict) and data.get("error"): raise ApiError(403, "SMS अनुमति छैन: Android Settings → Apps → Termux:API → Permissions → SMS → Allow गर्नुहोस्।")
-    return [m for m in data if isinstance(m, dict) and m.get("body")]
+    if isinstance(data, dict) and data.get("error"): raise ApiError(403, "SMS अनुमति छैन: Settings → Apps → Termux:API → ⋮ → Allow restricted settings, अनि Permissions → SMS → Allow।")
+    return [m for m in data if isinstance(m, dict)]
 
-def sms_read(limit=200):
+def _sms_day(m): return str(m.get("received") or m.get("date") or "")[:10]
+
+def sms_read(days=90):
+    """Inbox, newest first, back to `days` days ago (0 = सबै, बढीमा ५००० SMS)."""
     if not shutil.which("termux-sms-list"):
         raise ApiError(400, "termux-sms-list छैन। Termux मा `pkg install termux-api` चलाउनुहोस् र Termux:API एप पनि install गर्नुहोस्।")
+    days = max(0, int(days or 0))
+    cutoff = time.strftime("%Y-%m-%d", time.localtime(time.time() - days * 86400)) if days else ""
     with _SMS_LOCK:                                    # एकैपटक एउटा मात्र पढाइ; ९० सेकेन्डसम्म उही नतिजा
         c = _SMS_CACHE
-        if c["data"] is not None and time.time() - c["t"] < 90 and c["limit"] >= limit: return c["data"]
+        if c["data"] is not None and time.time() - c["t"] < 90 and (c["limit"] == 0 or (days and c["limit"] >= days)): return c["data"]
         try: _sms_run(1, 12)                           # छिटो जाँच: एप/अनुमति नभए १२ सेकेन्डमै भनिदिन्छ
         except subprocess.TimeoutExpired: raise ApiError(504, SMS_HELP)
-        try: data = _sms_run(limit, 45)
-        except subprocess.TimeoutExpired: raise ApiError(504, "SMS धेरै भएकाले समय लाग्यो। फेरि थिच्नुहोस्।")
-        c.update(t=time.time(), limit=limit, data=data)
+        data, off, PAGE = [], 0, 300
+        while off < 5000:
+            try: page = _sms_run(PAGE, 60, off)
+            except subprocess.TimeoutExpired: raise ApiError(504, "SMS धेरै भएकाले समय लाग्यो। छोटो अवधि छानेर फेरि थिच्नुहोस्।")
+            data += [m for m in page if m.get("body")]; off += PAGE
+            if len(page) < PAGE: break
+            if cutoff and min((_sms_day(m) for m in page if _sms_day(m)), default="9999") < cutoff: break
+        if cutoff: data = [m for m in data if _sms_day(m) >= cutoff]
+        c.update(t=time.time(), limit=days, data=data)
         return data
+
+def sms_mask(t): return re.sub(r"\d{6,}", lambda x: "••" + x.group(0)[-2:], str(t))[:220]
 
 def _sms_num(t): return float(t.replace(",", ""))
 def sms_parse(m):
@@ -473,24 +487,28 @@ def sms_parse(m):
     return {"id": sid, "sender": sender, "received": when, "type": typ, "amount": round(amt[0], 2), "balance": bal, "note": note, "cat": cat,
             "pay": "eSewa / Khalti" if re.search(r"esewa|khalti|ime\s*pay|namaste\s*pay|prabhu\s*pay", sender, re.I) else "बैंक"}
 
-def sms_senders():
+def sms_senders(days=90):
     cnt = {}
-    for m in sms_read():
+    for m in sms_read(days):
         s = str(m.get("number") or m.get("address") or "?")[:40]
         e = cnt.setdefault(s, {"sender": s, "count": 0, "money": 0})
         e["count"] += 1
         if not SMS_OTP.search(m["body"]) and SMS_AMT.search(m["body"]) and (SMS_DR.search(m["body"]) or SMS_CR.search(m["body"])): e["money"] += 1
-    return {"senders": sorted(cnt.values(), key=lambda x: (-x["money"], -x["count"]))[:80]}
+    return {"senders": sorted(cnt.values(), key=lambda x: (-x["money"], -x["count"]))[:120]}
 
 def sms_scan(body):
     want = {str(x)[:40] for x in (body.get("senders") or [])}
     if not want: raise ApiError(400, "कुन पठाउनेका SMS हेर्ने, पहिले छान्नुहोस्।")
-    out = []
-    for m in sms_read(min(500, int(body.get("limit") or 200))):
-        if str(m.get("number") or m.get("address") or "?")[:40] not in want: continue
+    out, miss, total = [], [], 0
+    for m in sms_read(int(body.get("days") if body.get("days") is not None else 90)):
+        snd = str(m.get("number") or m.get("address") or "?")[:40]
+        if snd not in want: continue
+        total += 1
         t = sms_parse(m)
         if t: out.append(t)
-    return {"items": out}
+        elif SMS_AMT.search(m["body"]) and not SMS_OTP.search(m["body"]) and len(miss) < 40:
+            miss.append({"sender": snd, "received": str(m.get("received") or ""), "text": sms_mask(m["body"])})
+    return {"items": out, "unread": miss, "total": total}
 
 def track_available(): return bool(shutil.which("termux-location"))
 def _termux(cmd, timeout=10):
@@ -1239,7 +1257,7 @@ class Handler(SimpleHTTPRequestHandler):
                 try: n = len(_sms_run(1, 12))
                 except subprocess.TimeoutExpired: raise ApiError(504, SMS_HELP)
                 return self._json(200, {"ok": True, "count": n})
-            if url.path == "/api/sms/senders": return self._json(200, sms_senders())
+            if url.path == "/api/sms/senders": return self._json(200, sms_senders(int((parse_qs(url.query).get("days") or ["90"])[0] or 90)))
             if url.path == "/api/sms/scan" and method == "POST":
                 ln = int(self.headers.get("Content-Length") or 0)
                 return self._json(200, sms_scan(json.loads(self.rfile.read(min(ln, 20_000)) or b"{}")))
