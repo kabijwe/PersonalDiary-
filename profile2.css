@@ -529,3 +529,32 @@ html[data-lang="en"] body .topbar #langToggle.lang-btn{font-size:1rem!important}
 .sm-card .sm-top small,.sm-card .sm-meta{color:#9a9a9a;font-size:.78rem}
 .sm-card .sm-meta{display:block;margin-top:3px}
 .sm-card .sm-acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+/* SMS: अवधि, नपढिएका, आय-व्यय सारांश */
+.sm-card .sm-days{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:4px 0 10px;font-size:.78rem;color:#9a9a9a}
+.sm-card .sm-days span{margin-right:2px}
+.sm-card .sm-days button,.sm-ov .ov-tabs button{border:1px solid var(--line,#2a2a2a);background:none;color:inherit;border-radius:999px;padding:4px 10px;font:inherit;font-size:.78rem}
+.sm-card .sm-days button.on,.sm-ov .ov-tabs button.on{background:#C40014;border-color:#C40014;color:#fff}
+.sm-card .sm-unbtn{display:block;margin:4px 0 8px}
+.sm-card .sm-un{border-left:2px solid #C40014;padding:4px 0 4px 10px;margin:6px 0}
+.sm-card .sm-un small{color:#9a9a9a;font-size:.74rem}.sm-card .sm-un p{margin:2px 0 0;font-size:.82rem;line-height:1.4;word-break:break-word}
+.sm-ov .ov-tabs{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px}
+.sm-ov .ov-tot{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.sm-ov .ov-tot>div{border:1px solid var(--line,#262626);border-radius:12px;padding:9px 10px;display:grid;gap:2px}
+.sm-ov .ov-tot small,.sm-ov .ov-tot em{color:#9a9a9a;font-size:.72rem;font-style:normal}
+.sm-ov .ov-tot b{font-size:1rem}
+.sm-ov .ov-pos{color:#5DCAA5}.sm-ov .ov-neg{color:#ff4a3d}
+.sm-ov .ov-line{font-size:.8rem;color:#bdbdbd;margin:10px 0 4px;line-height:1.45}
+.sm-ov .ov-h{font-size:.82rem;color:#ff4a3d;margin:14px 0 6px}
+.sm-ov .ov-bars{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;height:120px;align-items:end}
+.sm-ov .ov-bar{display:grid;grid-template-rows:1fr auto;height:100%;gap:4px;text-align:center}
+.sm-ov .ov-bw{display:flex;align-items:flex-end;justify-content:center;gap:3px;border-bottom:1px solid var(--line,#2a2a2a)}
+.sm-ov .ov-bw i{width:40%;border-radius:4px 4px 0 0;min-height:2px}
+.sm-ov i.ov-in{background:#5DCAA5}.sm-ov i.ov-out{background:#ff4a3d}
+.sm-ov .ov-bar small{font-size:.66rem;color:#9a9a9a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sm-ov .ov-leg{font-size:.72rem;color:#9a9a9a;margin:6px 0 0;display:flex;gap:6px;align-items:center}
+.sm-ov .ov-leg i{display:inline-block;width:10px;height:10px;border-radius:3px}
+.sm-ov .ov-acc{display:grid;grid-template-columns:1fr auto auto;gap:2px 10px;padding:8px 0;border-bottom:1px dashed var(--line,#262626);font-size:.86rem}
+.sm-ov .ov-acc small{grid-column:1/-1;color:#9a9a9a;font-size:.74rem}
+.sm-ov .ov-cat{display:grid;grid-template-columns:7.5rem 1fr 5.5rem;gap:8px;align-items:center;font-size:.82rem;margin:5px 0}
+.sm-ov .ov-cat i{height:6px;border-radius:99px;background:#1c1c1c;overflow:hidden}.sm-ov .ov-cat s{display:block;height:100%;background:#ff4a3d}
+.sm-ov .ov-cat b{text-align:right}

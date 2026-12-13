@@ -285,5 +285,9 @@ window.MERO_EN = {
 "आम्दानीमा थप्नुहोस्":"Add as income","खर्च हो":"It's an expense","आम्दानी हो":"It's income","बेवास्ता":"Ignore","नयाँ SMS आफैँ जाँच्ने (एप खुला हुँदा हरेक १५ मिनेट)":"Check new SMS automatically (every 15 min while open)",
 "जाँच नगरी आफैँ थप्ने":"Add automatically without review","पछिल्लो जाँच":"Last check","नयाँ कारोबार छैन।":"No new transactions.","पठाउनेहरू खोज्दै…":"Finding senders…","कारोबार":"transactions","आम्दानी":"Income",
 "कम्तीमा एउटा पठाउने छान्नुहोस्।":"Choose at least one sender.","SMS भेटिएन।":"No SMS found.",
+"कति पुराना SMS":"How old SMS","१ महिना":"1 month","३ महिना":"3 months","६ महिना":"6 months","१ वर्ष":"1 year","SMS अनुसार आय-व्यय":"Income & expenses from SMS","गत महिना":"Last month",
+"बचत":"Savings","पटक":"times","पछिल्ला ६ महिना":"Last 6 months","खाता / वालेटअनुसार":"By account / wallet","खर्च कहाँ गयो":"Where the money went","पछिल्लो बाँकी":"latest balance",
+"यो अवधिमा SMS कारोबार छैन।":"No SMS transactions in this period.","SMS मा आएका सबै कारोबारबाट (थपे पनि नथपे पनि; “बेवास्ता” गरेका बाहेक)। SMS नआउने नगद कारोबार यसमा पर्दैनन्।":"From all transactions in SMS (added or not; except ignored). Cash without SMS isn't included.",
+"पढ्न नसकिएका रकमवाला SMS":"SMS with an amount that couldn't be read","दैनिक औसत खर्च":"daily average spend","सबैभन्दा ठूलो खर्च":"biggest expense","सबैभन्दा ठूलो आम्दानी":"biggest income",
 "सुरु गर्नुहोस्":"Start","छैन":"None","हो":"Yes","होइन":"No","र":"and","मा":"at","बाट":"from","देखि":"since","सम्मको":"until","पछि":"after"
 };
