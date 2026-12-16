@@ -44,6 +44,7 @@
 
   /* ---------- गृहपृष्ठको सानो कार्ड ---------- */
   function homeCard() {
+    $("#mindHome")?.remove(); return; // गृहपृष्ठमा मूड कार्ड नदेखाउने (प्रयोगकर्ताको अनुरोध)
     const home = $("#page-home"); if (!home || !app()) return;
     let card = $("#mindHome"); const anchor = $("#timeCard");
     if (!card) { card = document.createElement("section"); card.id = "mindHome"; card.className = "mind-home"; (anchor ? anchor.insertAdjacentElement("afterend", card) : home.prepend(card)); }
