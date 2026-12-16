@@ -6,7 +6,7 @@
   const KEY = "mero.nav", DEFAULT_BOTTOM = ["records", "calendar", "poetry"];
   // page, icon, short label for the bottom bar, full name
   const FEATURES = [
-    ["reminders", "⏰", "रिमाइन्डर", "रिमाइन्डर"], ["tasks", "☑", "काम", "काम र लक्ष्य"], ["habits", "◎", "बानी", "बानी"],
+    ["reminders", "⏰", "रिमाइन्डर", "रिमाइन्डर"], ["tasks", "☑", "काम", "काम र लक्ष्य"], ["habits", "◎", "बानी", "बानी"], ["mind", "◔", "मेरो मन", "मेरो मन"],
     ["album", "▣", "एल्बम", "एल्बम"], ["people", "☺", "मान्छे", "मान्छेहरू"], ["friends", "♧", "साथी", "साथीहरू"],
     ["records", "⌖", "मेरा पाइलाहरू", "मेरा पाइलाहरू"], ["calendar", "▦", "पात्रो", "नेपाली पात्रो"], ["expenses", "रु", "खर्च", "खर्च"], ["sky", "✦", "आकाश", "आकाश"],
     ["poetry", "✎", "सिर्जना", "सिर्जना"], ["letterpad", "▧", "Letterpad", "Letterpad Studio"], ["memories", "◷", "सम्झना", "सम्झनाहरू"]

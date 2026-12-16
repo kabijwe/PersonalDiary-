@@ -243,7 +243,7 @@
   /* ---------- विश्लेषण ---------- */
   function ctx(items, m, today, rec, fc, bud) {
     const cur = today >= m.start && today <= m.end, upto = cur ? today : m.end;
-    return { cmp: M().catCompare(items, m), pat: M().patterns(items, m, upto), rule: M().rule503020(items, m), fc, bud, mood: M().moodLink(items, S().entries), hourly: M().hourlyIncome(items, today), rec, catName, rs, np };
+    return { cmp: M().catCompare(items, m), pat: M().patterns(items, m, upto), rule: M().rule503020(items, m), fc, bud, mood: M().moodLink(items, window.MeroMind ? window.MeroMind.moodEntries() : S().entries), hourly: M().hourlyIncome(items, today), rec, catName, rs, np };
   }
   function sec(id, title, body, sub) { const open = anaOpen[id] !== false; return `<section class="mn-sec${open ? " open" : ""}" data-mn-sec="${id}"><button type="button" class="mn-sech" data-mn-toggle="${id}"><b>${title}</b>${sub ? `<small>${sub}</small>` : ""}<i>${open ? "▴" : "▾"}</i></button>${open ? `<div class="mn-secb">${body}</div>` : ""}</section>`; }
   function anaHTML(items, m, today) {
