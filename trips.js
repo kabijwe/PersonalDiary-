@@ -274,6 +274,24 @@
       <p class="tr-line">खर्च <b>${s.spent ? rs(s.spent) : "—"}</b>${t.budget ? (s.spent > t.budget ? ` <span class="tr-red">(अनुमानभन्दा ${rs(s.spent - t.budget)} बढी)</span>` : ` (अनुमानभन्दा ${rs(t.budget - s.spent)} कम)`) : ""}${top ? " · सबैभन्दा धेरै: " + esc(top[0]) + " " + rs(top[1]) : ""}</p>
       <p class="tr-line"><b class="tr-red">मुख्य क्षण</b> ${[plan.length ? "☑ " + np(done) + "/" + np(plan.length) + " योजना पूरा" : "", s.photos ? np(s.photos) + " तस्बिर" : "", s.es ? np(s.es) + " पाना" : "", a.hi != null ? (a.hiPlace ? "सबैभन्दा माथि: " + esc(a.hiPlace) + " (" + np(Math.round(a.hi)) + " मि.)" : "सबैभन्दा माथि " + np(Math.round(a.hi)) + " मि.") : ""].filter(Boolean).join(" · ") || "—"}</p></div>`;
   }
+  /* दिन / हप्ता / महिना सारांश: त्यस अवधिमा हिँडेको दूरीको मुलायम वक्र + यात्रा, समय, चढाइ, खर्च */
+  function tripPeriod() {
+    const T = trips(); if (!T.length) return;
+    const S = T.map(t => ({ t, s: summary(t) }));
+    window.MeroPeriod?.mount(document.getElementById("trPeriod"), {
+      id: "trips", title: "यात्राको सारांश", metric: "हिँडेको दूरी", fmt: v => fmtKm(v), short: v => v < 1 ? np(Math.round(v * 1000)) + " मि." : np(v.toFixed(1)) + " कि.मि.",
+      compute: b => {
+        let dist = 0, moving = 0, up = 0, n = 0, pts = 0, spent = 0, hi = null;
+        S.forEach(({ t, s }) => {
+          if (t.start > b.end || (t.end || Date.now()) < b.start) return; n++;
+          const xs = s.pts.filter(p => p.timestamp >= b.start && p.timestamp <= b.end); pts += xs.length;
+          if (xs.length > 1) { const m = metrics(xs); dist += m.dist; moving += m.moving; up += m.up; if (m.hi != null) hi = hi == null ? m.hi : Math.max(hi, m.hi); }
+          s.ex.forEach(x => { const ms = Date.parse(x.date + "T12:00:00+05:45"); if (ms >= b.start && ms <= b.end) spent += +x.amount || 0; });
+        });
+        return { value: dist, stats: [["यात्रा", np(n)], ["दूरी", fmtKm(dist)], ["हिँडेको समय", durText(moving)], ["चढाइ", up ? "↑" + np(Math.round(up)) + " मि." : "—"], ["सबैभन्दा माथि", hi != null ? np(Math.round(hi)) + " मि." : "—"], ["खर्च", spent ? rs(spent) : "—"]] };
+      }
+    });
+  }
   function weekBlock() {
     const p = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kathmandu" }).format(new Date()), d0 = Date.parse(p + "T00:00:00+05:45"), wd = new Date(d0 + 20700000).getUTCDay(), ws = d0 - wd * DAY;
     const list = trips().filter(t => (t.end || Date.now()) >= ws); if (!list.length) return "";
@@ -423,12 +441,14 @@
         ${dayList(t, s)}</div></div>`;
     }
     const past = trips().filter(x => x.end).sort((a, b) => b.start - a.start);
-    if (past.length) html += `<div class="tr-past"><p class="tr-sub">पुराना यात्रा</p>${weekBlock()}${past.map(p => {
+    if (trips().length) html += `<div id="trPeriod"></div>`;
+    if (past.length) html += `<div class="tr-past"><p class="tr-sub">पुराना यात्रा</p>${past.map(p => {
       const s = summary(p), ty = typeOf(p.type);
       return `<div class="tr-item"><button type="button" class="tr-item-head" data-tr-pop="${p.id}"><span class="tr-ih"><b>${esc(p.name)}${ty ? ` <small class="tr-ty">· ${ty[1]}</small>` : ""}</b><i class="rc-dot tr-dot" aria-hidden="true"></i></span>
         <small>${bs(p.start)}${s.nDays > 1 ? " – " + bs(p.end) : ""} · ${np(s.nDays)} दिन · ${fmtKm(s.dist)}${s.all.hi != null ? " · उचाइ " + np(Math.round(s.all.lo)) + "–" + np(Math.round(s.all.hi)) + " मि." : ""} · ${np(s.pts.length)} रेकर्ड${s.photos ? " · " + np(s.photos) + " तस्बिर" : ""}${s.spent ? " · खर्च " + rs(s.spent) : ""}</small></button></div>`;
     }).join("")}</div>`;
     host.innerHTML = html + `</section>`;
+    tripPeriod();
     bind(host); bindUpdate(host, t || null); renderActiveMeta();
     if (t) runWatch();
   }

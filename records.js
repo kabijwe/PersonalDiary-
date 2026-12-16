@@ -78,6 +78,7 @@
           </div>
           <div class="rc-range" id="rcRange" hidden></div>
         </div>
+        <div id="rcPeriod"></div>
         <div class="rc-stats" id="rcStats"></div>
         <input type="search" id="rcSearch" class="rc-search" placeholder="ठाउँ, नाम वा टिप्पणी खोज्नुहोस्" autocomplete="off">
         <div class="rc-actions">
@@ -130,6 +131,18 @@
   }
 
   /* ---------- render ---------- */
+  /* दिन / हप्ता / महिना सारांश: रेकर्ड संख्याको मुलायम वक्र + त्यस अवधिको उचाइ, दिन र ठाउँ */
+  function periodCard() {
+    const rows = allRows();
+    window.MeroPeriod?.mount($("#rcPeriod"), {
+      id: "steps", title: "पाइलाको सारांश", metric: "GPS रेकर्ड", fmt: v => np(v) + " रेकर्ड", short: v => np(v),
+      compute: b => {
+        const xs = rows.filter(r => r.timestamp >= b.start && r.timestamp <= b.end), alts = xs.map(r => r.altitudeM).filter(Number.isFinite);
+        const days = new Set(xs.map(r => npt(r.timestamp).date)).size, places = new Set(xs.map(nameOf).filter(n => n && n !== "GPS स्थान")).size;
+        return { value: xs.length, stats: [["रेकर्ड", np(xs.length)], ["सक्रिय दिन", np(days)], ["ठाउँ", np(places)], ["सबैभन्दा अग्लो", alts.length ? np(Math.round(Math.max(...alts))) + " मि." : "—"], ["सबैभन्दा होचो", alts.length ? np(Math.round(Math.min(...alts))) + " मि." : "—"], ["उचाइ फरक", alts.length > 1 ? np(Math.round(Math.max(...alts) - Math.min(...alts))) + " मि." : "—"]] };
+      }
+    });
+  }
   function render() {
     if (!app()) return;
     const page = shell(); if (!page) return;
@@ -151,6 +164,7 @@
       `<div class="rc-empty"><b>${allRows().length ? "यो छनोटमा कुनै रेकर्ड छैन।" : "अहिलेसम्म GPS रेकर्ड छैन।"}</b><span>${allRows().length ? "अर्को मिति वा “सबै” छान्नुहोस्।" : "गृहपृष्ठको “यो क्षण सुरक्षित गर्नुहोस्” थिच्दा यहाँ सुरक्षित हुन्छ।"}</span></div>`;
     renderSaved();
     renderMap(groups);
+    periodCard();
     // जिल्लाको अनुमान गलत आउने भएकाले देखाइँदैन र खोजिँदैन
   }
 
