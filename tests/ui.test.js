@@ -35,16 +35,20 @@ const go = (page, n) => page.evaluate(n => document.querySelector(`.nav-item[dat
   // composer
   await page.click("#homeDiaryFab"); await page.waitForTimeout(500);
   ok("composer opens", await page.evaluate(() => document.querySelector("#editorDialog").open));
-  ok("6 mood tiles", await page.locator(".cmp-mood").count() === 6);
-  await page.click(".cmp-mood:nth-child(2)");
-  await page.click('[data-scale="entryEnergy"] .cmp-seg button:nth-child(4)');
-  await page.click('[data-sleep="0.5"]');
+  ok("mood section moved out of composer", await page.evaluate(() => getComputedStyle(document.querySelector("#editorDialog .cmp-mind")).display === "none"));
   await page.fill("#entryTitle", "परीक्षण पाना"); await page.fill("#entryContent", "यो परीक्षण हो।");
-  await page.fill("#grat1", "घाम"); await page.focus("#grat1"); await page.keyboard.press("Enter");
-  ok("Enter moves to next gratitude line", await page.evaluate(() => document.activeElement.id) === "grat2");
   await page.click(".cmp-save"); await page.waitForTimeout(700);
   const e = await page.evaluate(() => JSON.parse(localStorage.getItem("kabijwe.v1")).entries[0]);
-  ok("entry saved with mood/energy/sleep/gratitude", e && e.mood === "खुसी" && e.energy === 4 && e.sleep === 7 && e.gratitude[0] === "घाम", JSON.stringify({ m: e?.mood, en: e?.energy, sl: e?.sleep, g: e?.gratitude }));
+  ok("entry saved without default mood", e && e.title === "परीक्षण पाना" && !e.mood && e.energy == null, JSON.stringify({ m: e?.mood, en: e?.energy }));
+
+  // मेरो मन
+  await go(page, "mind"); await page.waitForTimeout(400);
+  ok("mind: 9 mood colours", await page.locator("#page-mind [data-mm]").count() === 9);
+  await page.click('#page-mind [data-mm="खुसी"]'); await page.click("#page-mind [data-mi-next]");
+  await page.click('#page-mind [data-mv="energy:4"]'); await page.click('#page-mind [data-mv="sleep:7"]'); await page.click("#page-mind [data-mi-next]");
+  await page.fill('#page-mind [data-mg="0"]', "घाम"); await page.click("#page-mind [data-mi-save]"); await page.waitForTimeout(300);
+  const md = await page.evaluate(() => { const s = JSON.parse(localStorage.getItem("kabijwe.v1")); const d = Object.values(s.mind?.days || {})[0]; return d; });
+  ok("mind saved mood/energy/sleep/gratitude", md && md.mood === "खुसी" && md.energy === 4 && md.sleep === 7 && md.grat[0] === "घाम", JSON.stringify(md));
 
   // patro
   await go(page, "calendar"); await page.waitForTimeout(700);
