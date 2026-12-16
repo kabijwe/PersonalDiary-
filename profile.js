@@ -4,7 +4,7 @@
   const $ = s => document.querySelector(s);
   const np = n => String(n).replace(/\d/g, d => "०१२३४५६७८९"[d]);
   const toast = msg => { const el = $("#toast"); if (!el) return; el.textContent = msg; el.classList.add("show"); setTimeout(() => el.classList.remove("show"), 2400); };
-  const initial = name => (name || "").trim().charAt(0) || "म";
+  const initial = name => (window.meroInitial ? window.meroInitial(name) : (name || "").trim().charAt(0)) || "म";
 
   function account() { return window.MeroAuth?.account?.() || null; }
   function online() { return window.MeroFriends?.user || (() => { try { return JSON.parse(localStorage.getItem("mero.server.user") || "null"); } catch { return null; } })(); }
