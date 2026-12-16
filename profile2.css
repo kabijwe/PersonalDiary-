@@ -98,11 +98,12 @@
 @keyframes rcFlash{0%,60%{background:rgba(196,0,20,.12)}100%{background:transparent}}
 @media (max-width:600px){.rc-map{height:260px}}
 
-/* topbar: ☰ on the left, Mero diary on the right; side menu opens from the left */
-.topbar{flex-direction:row-reverse}
-.topbar .top-actions{flex-direction:row-reverse}
-.topbar .brand{flex-direction:row-reverse;text-align:right}
-.sidebar.open{left:8px!important;right:auto!important;animation:sideIn .18s ease-out}
+/* शीर्षपट्टी: लोगो बायाँ, ◐ EN ☰ दायाँ; साइड मेनु दायाँबाट */
+.topbar{flex-direction:row}
+.topbar .top-actions{flex-direction:row}
+.topbar .brand{flex-direction:row;text-align:left}
+.sidebar.open{right:8px!important;left:auto!important;animation:sideInR .18s ease-out}
+@keyframes sideInR{from{opacity:0;transform:translateX(14px)}to{opacity:1;transform:none}}
 @keyframes sideIn{from{opacity:0;transform:translateX(-14px)}to{opacity:1;transform:none}}
 
 /* मेनु मिलाउनुहोस् */
@@ -195,7 +196,7 @@ body:not(.dark) .context-simple{color:var(--ink,#222)}
 .topbar{position:sticky!important;top:0!important;z-index:150!important}
 /* ── side menu: opens under the top bar, own scroll, page behind locked ── */
 @media (max-width:1024px){
-  .sidebar.side-drawer.open{position:fixed!important;top:60px!important;bottom:0!important;left:0!important;right:auto!important;width:min(330px,88vw)!important;height:auto!important;max-height:none!important;border-radius:0 18px 0 0!important;border:0!important;border-right:1px solid var(--line)!important;border-top:1px solid var(--line)!important;padding:12px 12px calc(10px + env(safe-area-inset-bottom))!important;overflow-y:auto!important;overscroll-behavior:contain;z-index:140!important;gap:0!important;box-shadow:12px 0 40px rgba(0,0,0,.4)!important;display:flex!important;flex-direction:column!important;animation:sideIn .18s ease-out}
+  .sidebar.side-drawer.open{position:fixed!important;top:60px!important;bottom:0!important;right:0!important;left:auto!important;width:min(330px,88vw)!important;height:auto!important;max-height:none!important;border-radius:18px 0 0 0!important;border:0!important;border-left:1px solid var(--line)!important;border-top:1px solid var(--line)!important;padding:12px 12px calc(10px + env(safe-area-inset-bottom))!important;overflow-y:auto!important;overscroll-behavior:contain;z-index:140!important;gap:0!important;box-shadow:12px 0 40px rgba(0,0,0,.4)!important;display:flex!important;flex-direction:column!important;animation:sideIn .18s ease-out}
 }
 .side-backdrop{position:fixed;left:0;right:0;bottom:0;top:60px;background:rgba(0,0,0,.55);z-index:130;opacity:0;pointer-events:none;transition:opacity .2s}
 .side-backdrop.on{opacity:1;pointer-events:auto}

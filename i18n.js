@@ -163,7 +163,7 @@
     const theme = document.getElementById("themeToggle");
     if (theme && !document.getElementById("langToggle")) {
       const b = document.createElement("button"); b.type = "button"; b.className = "icon-btn lang-btn"; b.id = "langToggle";
-      theme.insertAdjacentElement("beforebegin", b); // .top-actions is row-reverse → shows right of ◐
+      theme.insertAdjacentElement("afterend", b);   // ◐ EN ☰
       b.addEventListener("click", () => set(lang === "en" ? "ne" : "en"));
     }
     apply();
