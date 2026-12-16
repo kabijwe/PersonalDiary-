@@ -49,3 +49,14 @@
 .fin-item{align-items:flex-start}
 .fin-act{display:flex;flex-wrap:wrap;gap:4px;justify-content:flex-end;align-items:center;margin-left:auto}
 .fin-pay{width:88px;height:32px;padding:4px 8px}
+.fin-accrow{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:.82rem;color:var(--muted,#9a9a9a)}
+.fin-accrow .fin-acc{flex:0 1 55%;height:38px}
+.fin-acc-s{width:auto;max-width:120px;height:32px;padding:2px 6px;font-size:.8rem}
+.ex-finform .fin-accrow{display:grid;grid-template-columns:1fr 1fr;align-items:center;text-align:left;width:100%}
+.ex-finform .fin-accrow .fin-acc{width:100%}
+.fin-item{flex-wrap:wrap}
+.fin-item .ex-txt{flex:1 1 0;min-width:0}
+.fin-item .fin-act{flex:0 0 calc(100% - 46px);box-sizing:border-box;justify-content:flex-start;margin-left:46px;flex-wrap:nowrap;min-width:0}
+.fin-item .fin-act .fin-pay{flex:1 1 0;min-width:0;width:auto}
+.fin-item .fin-act .fin-acc-s{flex:1 1 0;min-width:0;max-width:none}
+.ex-card{grid-template-columns:minmax(0,1fr)}.ex-card>*{min-width:0}
