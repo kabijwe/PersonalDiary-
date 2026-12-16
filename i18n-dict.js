@@ -295,5 +295,8 @@ window.MERO_EN = {
 "नियमित बिल र आम्दानी":"Recurring bills & income","चाडपर्व र यात्रा":"Festivals & trips","रिपोर्ट":"Report","आवश्यकता · इच्छा · बचत (५०/३०/२०)":"Needs · wants · savings (50/30/20)",
 "कुल सम्पत्ति (net worth)":"Net worth","बाँकी थाहा छैन":"Balance unknown","राख्नुहोस्":"Save","सुरुको बाँकी":"Opening balance","बजेट सुरक्षित गर्नुहोस्":"Save budget","महिनाको कुल बजेट":"Monthly budget",
 "वर्गअनुसार सीमा":"Limits by category","दोहोर्‍याउनुहोस्":"Repeat","पछिल्लो पटक":"Last time","मेटाउनुहोस्":"Delete","बिनाखर्च दिन":"No-spend days","साना खर्च (≤रु ३००)":"Small spends (≤Rs 300)",
+"मेरो मन":"My mind","आज मन कस्तो छ?":"How do you feel today?","यत्ति नै सुरक्षित":"Just save this","अर्को ›":"Next ›","‹ पछाडि":"‹ Back","छोड्नुहोस्":"Skip","आजको प्रश्न":"Today's question",
+"+ अर्को कुरा":"+ One more","धन्यवाद":"Thank you","बदल्नुहोस्":"Change","बेलुका सम्झाउनुहोस्":"Remind me in the evening","इतिहास":"History","एउटा रङ छान्नुहोस्":"Pick a colour","रिसाएको":"Angry","चिन्तित":"Anxious","थकित":"Tired",
+"शुभ प्रभात":"Good morning","नमस्ते":"Hello","शुभ साँझ":"Good evening","हिजो रातको निद्रा":"Sleep last night","धेरै आएको मन":"Most common mood","औसत निद्रा":"Average sleep","औसत ऊर्जा":"Average energy","कृतज्ञता":"Gratitude",
 "सुरु गर्नुहोस्":"Start","छैन":"None","हो":"Yes","होइन":"No","र":"and","मा":"at","बाट":"from","देखि":"since","सम्मको":"until","पछि":"after"
 };

@@ -559,3 +559,27 @@ html[data-lang="en"] body .topbar #langToggle.lang-btn{font-size:1rem!important}
 .sm-ov .ov-cat{display:grid;grid-template-columns:7.5rem 1fr 5.5rem;gap:8px;align-items:center;font-size:.82rem;margin:5px 0}
 .sm-ov .ov-cat i{height:6px;border-radius:99px;background:#1c1c1c;overflow:hidden}.sm-ov .ov-cat s{display:block;height:100%;background:#ff4a3d}
 .sm-ov .ov-cat b{text-align:right}
+/* लेख्ने पाना: उज्यालो थिममा उज्यालै (पहिले सधैँ कालो-रातो रहन्थ्यो) */
+html body:not(.dark) #editorDialog.composer-modal,html body:not(.dark) #editorDialog .cmp-top,html body:not(.dark) #editorDialog .cmp-scroll,html body:not(.dark) #editorDialog form,html body:not(.dark) #editorDialog .composer,html body:not(.dark) #editorDialog .cmp-wrap{background:#fff!important;color:#141414!important}
+html body:not(.dark) #editorDialog .cmp-top{border-bottom-color:#ececec!important}
+html body:not(.dark) #editorDialog .cmp-icon{background:#f5f5f5!important;border-color:#e2e2e2!important;color:#141414!important}
+html body:not(.dark) #editorDialog .cmp-heading h2,html body:not(.dark) #editorDialog .cmp-who b,html body:not(.dark) #editorDialog .cmp-title{color:#141414!important}
+html body:not(.dark) #editorDialog .cmp-who small,html body:not(.dark) #editorDialog .cmp-count,html body:not(.dark) #editorDialog .cmp-label,html body:not(.dark) #editorDialog .cmp-context,html body:not(.dark) #editorDialog .cmp-context-more{color:#6b6b6b!important}
+html body:not(.dark) #editorDialog .cmp-card{background:#fafafa!important;border-color:#e6e6e6!important}
+html body:not(.dark) #editorDialog .cmp-card:focus-within{border-color:#f0b5ba!important}
+html body:not(.dark) #editorDialog .cmp-body{color:#222!important}
+html body:not(.dark) #editorDialog .cmp-title::placeholder,html body:not(.dark) #editorDialog .cmp-body::placeholder{color:#a0a0a0!important}
+html body:not(.dark) #editorDialog .cmp-pill{background:#fff!important;border-color:#dcdcdc!important;color:#222!important}
+html body:not(.dark) #editorDialog .cmp-pill-red{background:var(--theme-accent,#C40014)!important;border-color:var(--theme-accent,#C40014)!important;color:#fff!important}
+html body:not(.dark) #editorDialog .cmp-tool{color:#333!important}
+html body:not(.dark) #editorDialog .cmp-tool:hover{background:#f0f0f0!important}
+html body:not(.dark) #editorDialog .cmp-tool-red{color:var(--theme-accent,#C40014)!important}
+html body:not(.dark) #editorDialog .cmp-privacy select{background:#fff!important;border-color:#f0c4c8!important;color:var(--theme-accent,#C40014)!important}
+html body:not(.dark) #editorDialog .cmp-more{background:#fafafa!important;border-color:#e6e6e6!important}
+html body:not(.dark) #editorDialog .cmp-more summary{color:#333!important}
+html body:not(.dark) #editorDialog .cmp-more label{color:#666!important}
+html body:not(.dark) #editorDialog .cmp-more input,html body:not(.dark) #editorDialog .cmp-more select{background:#fff!important;color:#141414!important;border-color:#dcdcdc!important}
+html body:not(.dark) #editorDialog .cmp-voice{background:#fff3f4!important;border-color:#f0c4c8!important}
+html body:not(.dark) #editorDialog .cmp-voice-row{color:#7a1018!important}html body:not(.dark) #editorDialog .cmp-voice-row .voice-timer{color:#141414!important}
+/* मूड, अवस्था, कृतज्ञता अब “मेरो मन” मा */
+#editorDialog .cmp-mind{display:none!important}

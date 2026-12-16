@@ -146,7 +146,7 @@
   /* ───── 18, 19, 20, 21 · बानी, सास, निद्रा–मूड, मनको क्यालेन्डर ───── */
   function habits() { st().habits ||= { list: [{ id: "water", name: "८ गिलास पानी" }, { id: "walk", name: "३० मिनेट हिँडाइ" }, { id: "read", name: "पढाइ" }], log: {} }; return st().habits; }
   function streak(h) { let n = 0; for (let i = 0; i < 400; i++) { const d = today(Date.now() - i * 864e5); if (habits().log[d]?.includes(h.id)) n++; else if (i > 0) break; } return n; }
-  const MOOD_COLOR = { "उत्साहित": "#e53935", "खुसी": "#fb8c00", "कृतज्ञ": "#fdd835", "शान्त": "#43a047", "सोचमग्न": "#1e88e5", "उदास": "#6d6d8a" };
+  const MOOD_COLOR = new Proxy({}, { get: (_, k) => (window.MeroMind?.COLORS || {})[k] || "#888" });
   function renderHabits() {
     const page = $("#page-habits"); if (!page) return;
     const H = habits(), d = today(), done = H.log[d] || [];
