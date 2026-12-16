@@ -276,10 +276,11 @@
   }
   /* दिन / हप्ता / महिना सारांश: त्यस अवधिमा हिँडेको दूरीको मुलायम वक्र + यात्रा, समय, चढाइ, खर्च */
   function tripPeriod() {
-    const T = trips(); if (!T.length) return;
+    const T = trips(), slot = document.getElementById("trPeriod"); if (!slot) return;
+    if (!T.length) { slot.innerHTML = `<p class="pg-empty" style="padding:10px 12px;margin:0">अहिलेसम्म यात्रा छैन। “यात्रा सुरु” थिचेपछि यहाँ दूरी, समय र चढाइको ग्राफ आउँछ।</p>`; return; }
     const S = T.map(t => ({ t, s: summary(t) }));
     window.MeroPeriod?.mount(document.getElementById("trPeriod"), {
-      id: "trips", title: "यात्राको सारांश", metric: "हिँडेको दूरी", fmt: v => fmtKm(v), short: v => v < 1 ? np(Math.round(v * 1000)) + " मि." : np(v.toFixed(1)) + " कि.मि.",
+      id: "trips", title: "यात्राको सारांश", compact: true, metric: "हिँडेको दूरी", fmt: v => fmtKm(v), short: v => v < 1 ? np(Math.round(v * 1000)) + " मि." : np(v.toFixed(1)) + " कि.मि.",
       compute: b => {
         let dist = 0, moving = 0, up = 0, n = 0, pts = 0, spent = 0, hi = null;
         S.forEach(({ t, s }) => {
@@ -441,7 +442,6 @@
         ${dayList(t, s)}</div></div>`;
     }
     const past = trips().filter(x => x.end).sort((a, b) => b.start - a.start);
-    if (trips().length) html += `<div id="trPeriod"></div>`;
     if (past.length) html += `<div class="tr-past"><p class="tr-sub">पुराना यात्रा</p>${past.map(p => {
       const s = summary(p), ty = typeOf(p.type);
       return `<div class="tr-item"><button type="button" class="tr-item-head" data-tr-pop="${p.id}"><span class="tr-ih"><b>${esc(p.name)}${ty ? ` <small class="tr-ty">· ${ty[1]}</small>` : ""}</b><i class="rc-dot tr-dot" aria-hidden="true"></i></span>

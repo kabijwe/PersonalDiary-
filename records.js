@@ -69,7 +69,7 @@
         </div>
         <div class="rc-ov" id="rcOv">
           <div class="rc-map-card"><div id="locationMap" class="rc-map" role="region" aria-label="GPS स्थान नक्सा"></div><p class="rc-map-note" id="rcMapNote"></p></div>
-          <div id="rcPeriod"></div>
+          <div id="rcPeriod"></div><div id="trPeriod"></div>
         </div>
         <div id="rcTripsPane" role="tabpanel" aria-labelledby="rcTabTrips"><div id="rcTrips"></div></div>
         <div id="rcStepsPane" class="rc-pane" role="tabpanel" aria-labelledby="rcTabSteps">
@@ -141,7 +141,6 @@
   }
   function fitOverview() {
     const ov = $("#rcOv"); if (!ov) return;
-    if (ov.dataset.tab !== "steps") { ov.style.removeProperty("--ov-h"); setTimeout(refit, 60); return; }
     requestAnimationFrame(() => {
       const nav = document.querySelector(".mobile-nav"), navH = nav && getComputedStyle(nav).display !== "none" ? nav.getBoundingClientRect().height : 0;
       const head = document.querySelector(".topbar")?.getBoundingClientRect().height || 0;

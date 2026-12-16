@@ -75,7 +75,7 @@
   /* ───── ऋण र सम्पत्ति: दैनिक खर्चबाट छुट्टै राखिन्छ (कुल खर्च/आम्दानीमा गनिँदैन) ───── */
   const FIN_TYPES = [["borrowed", "ऋण लिएँ"], ["lent", "ऋण दिएँ"], ["asset", "सम्पत्ति"]];
   const ASSET_CATS = ["जग्गा", "घर / फ्ल्याट", "सुन / चाँदी", "गाडी / मोटरसाइकल", "बैंक / बचत", "लगानी / शेयर", "अन्य"];
-  let finType = "borrowed", finAsset = ASSET_CATS[0];
+  let finType = "borrowed", finAsset = ASSET_CATS[0], finEdit = null;
   const loansArr = () => (S().loans ||= []), assetsArr = () => (S().assets ||= []);
   const loanBal = l => Math.max(0, (+l.amount || 0) - (l.repaid || []).reduce((a, r) => a + (+r.amount || 0), 0));
   function finTotals() {
@@ -91,13 +91,30 @@
     const cur = loanAccDef();
     return `<select class="ex-in fin-acc ${cls}" ${attr} aria-label="कुन खाता">${accounts().map(a => `<option value="${esc(a.id)}"${a.id === cur ? " selected" : ""}>${esc(a.name)}</option>`).join("")}<option value=""${cur === "" ? " selected" : ""}>खातामा नजोड्ने</option></select>`;
   }
-  function loanMove(l, amount, accId, kind, date) {
+  function loanMove(l, amount, accId, kind, date, repAt) {
     if (!accId) return;
     setOpt("loanAcc", accId);
     const L = "loan:" + l.id, out = (l.dir === "borrowed") === (kind === "repay");   // ऋण तिर्दा वा ऋण दिँदा खाताबाट पैसा जान्छ
     list().push({ id: "x" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), type: "transfer", amount, from: out ? accId : L, to: out ? L : accId,
-      date: date || ymd(), at: Date.now(), created: Date.now(), loanId: l.id,
+      date: date || ymd(), at: Date.now(), created: Date.now(), loanId: l.id, loanKind: kind, ...(repAt ? { repayAt: repAt } : {}),
       note: (kind === "repay" ? (l.dir === "borrowed" ? "ऋण तिरेको" : "ऋण फिर्ता पाएको") : (l.dir === "borrowed" ? "ऋण लिएको" : "ऋण दिएको")) + ": " + l.party });
+  }
+  function loanRow(l) {
+    const b = loanBal(l), lent = l.dir === "lent", paid = (+l.amount || 0) - b, reps = (l.repaid || []).slice().sort((x, y) => (y.at || 0) - (x.at || 0));
+    const pct = l.amount > 0 ? Math.min(100, Math.round(paid / l.amount * 100)) : 0;
+    if (finEdit === l.id) return `<div class="ex-item fin-item fin-editing"><span class="ex-ic">✎</span><div class="fin-edit">
+        <label>${lent ? "कसलाई" : "कसबाट"}<input class="ex-in" id="feParty" maxlength="80" value="${esc(l.party)}"></label>
+        <label>${lent ? "दिएको रकम (रु)" : "लिएको रकम (रु)"}<input class="ex-in" id="feAmt" type="number" inputmode="decimal" min="0" step="any" value="${+l.amount || ""}"></label>
+        <label>मिति<input class="ex-in" id="feDate" type="date" value="${esc(l.date)}" max="${ymd()}"></label>
+        <label>विवरण<input class="ex-in" id="feNote" maxlength="80" value="${esc(l.note || "")}"></label>
+        <div class="fin-edit-b"><button type="button" class="small-btn" data-fe-cancel>रद्द</button><button type="button" class="btn primary" data-fe-save="${esc(l.id)}">सुरक्षित गर्नुहोस्</button></div></div></div>`;
+    return `<div class="ex-item fin-item"><span class="ex-ic">${lent ? "⇪" : "⇩"}</span><span class="ex-txt">
+        <span class="fin-top"><b>${esc(l.party)}</b><button type="button" class="mn-link" data-fe="${esc(l.id)}">✎ सच्याउनुहोस्</button></span>
+        <small>${lent ? "ऋण दिएको" : "ऋण लिएको"} · ${bs(l.date)}${l.note ? " · " + esc(l.note) : ""}</small>
+        <span class="fin-math"><span>${lent ? "दिएको" : "लिएको"} <b>${rs(l.amount)}</b></span><span>− ${lent ? "फिर्ता पाएको" : "तिरेको"} <b class="mn-g">${rs(paid)}</b></span><span>= बाँकी <b class="${b > 0 ? "mn-r" : "mn-g"}">${rs(b)}</b></span></span>
+        <span class="fin-bar"><i style="width:${pct}%"></i></span><small>${b <= 0 ? "पूरै चुक्ता भयो ✓" : np(pct) + "% " + (lent ? "फिर्ता आयो" : "तिरियो")}</small>
+        ${reps.length ? `<details class="fin-reps"><summary>${lent ? "फिर्ता पाएको" : "तिरेको"} विवरण (${np(reps.length)} पटक)</summary>${reps.map(r => `<div class="fin-rep"><span>${bs(r.date)}${r.acc ? " · " + esc(accName(r.acc)) : ""}</span><b>${rs(r.amount)}</b><button type="button" class="fin-rep-x" data-fin-rep="${esc(l.id)}:${r.at || ""}:${r.amount}" aria-label="यो भुक्तानी हटाउनुहोस्">×</button></div>`).join("")}</details>` : ""}
+      </span><span class="fin-act"><input class="ex-in fin-pay" type="number" inputmode="decimal" min="0" step="any" placeholder="रकम" aria-label="रकम" data-fin-pay-amt="${esc(l.id)}">${b > 0 ? accSelect(`data-fin-pay-acc="${esc(l.id)}" aria-label="${lent ? "कुन खातामा पाएँ" : "कुन खाताबाट तिरेँ"}"`, "fin-acc-s") : ""}<button type="button" class="small-btn" data-fin-pay="${esc(l.id)}" ${b <= 0 ? "disabled" : ""}>${lent ? "फिर्ता पाएँ" : "तिरेँ"}</button><button type="button" class="small-btn" data-fin-del="loan:${esc(l.id)}" aria-label="मेटाउनुहोस्">×</button></span></div>`;
   }
   function financeHTML() {
     const t = finTotals(), loans = loansArr().slice().sort(byDate), assets = assetsArr().slice().sort(byDate);
@@ -120,7 +137,7 @@
             <button class="btn primary ex-save" type="submit">${finType === "asset" ? "सम्पत्ति थप्नुहोस्" : "ऋण थप्नुहोस्"}</button>
           </form>
           <h3 class="ex-h">ऋण (${np(loans.length)})</h3>
-          ${loans.length ? loans.map(l => { const b = loanBal(l), lent = l.dir === "lent"; return `<div class="ex-item fin-item"><span class="ex-ic">${lent ? "⇪" : "⇩"}</span><span class="ex-txt"><b>${esc(l.party)}</b><small>${lent ? "ऋण दिएको" : "ऋण लिएको"} · ${bs(l.date)}${l.note ? " · " + esc(l.note) : ""}</small><small>जम्मा ${rs(l.amount)} · बाँकी ${rs(b)}</small></span><span class="fin-act"><input class="ex-in fin-pay" type="number" inputmode="decimal" min="0" step="any" placeholder="रकम" aria-label="रकम" data-fin-pay-amt="${esc(l.id)}">${b > 0 ? accSelect(`data-fin-pay-acc="${esc(l.id)}" aria-label="${lent ? "कुन खातामा पाएँ" : "कुन खाताबाट तिरेँ"}"`, "fin-acc-s") : ""}<button type="button" class="small-btn" data-fin-pay="${esc(l.id)}" ${b <= 0 ? "disabled" : ""}>${lent ? "फिर्ता पाएँ" : "तिरेँ"}</button><button type="button" class="small-btn" data-fin-del="loan:${esc(l.id)}" aria-label="मेटाउनुहोस्">×</button></span></div>`; }).join("") : `<p class="ex-empty">कुनै ऋण छैन।</p>`}
+          ${loans.length ? loans.map(loanRow).join("") : `<p class="ex-empty">कुनै ऋण छैन।</p>`}
           <h3 class="ex-h">सम्पत्ति (${np(assets.length)})</h3>
           ${assets.length ? assets.map(x => `<div class="ex-item fin-item"><span class="ex-ic">◧</span><span class="ex-txt"><b>${esc(x.name)}</b><small>${esc(x.cat || "अन्य")} · ${bs(x.date)}${x.note ? " · " + esc(x.note) : ""}</small><small>मूल्य ${rs(x.value)}</small></span><span class="fin-act"><button type="button" class="small-btn" data-fin-del="asset:${esc(x.id)}" aria-label="मेटाउनुहोस्">×</button></span></div>`).join("") : `<p class="ex-empty">कुनै सम्पत्ति थपिएको छैन।</p>`}
         </div>`;
@@ -145,9 +162,31 @@
       if (!(v > 0)) { toast("रकम लेख्नुहोस्।"); return; }
       const amt = Math.min(v, bal);
       const accId = page.querySelector(`[data-fin-pay-acc="${b.dataset.finPay}"]`)?.value || "";
-      (l.repaid ||= []).push({ amount: amt, date: ymd(), at: Date.now(), acc: accId }); l.updated = Date.now();
-      loanMove(l, amt, accId, "repay");
+      const at = Date.now(); (l.repaid ||= []).push({ amount: amt, date: ymd(), at, acc: accId }); l.updated = at;
+      loanMove(l, amt, accId, "repay", ymd(), at);
       app().persist(); toast(rs(amt) + (l.dir === "lent" ? " फिर्ता पाइयो" : " तिरियो") + (accId ? " · " + accName(accId) + (l.dir === "lent" ? " मा थपियो" : " बाट घट्यो") : "") + "।" + (v > bal ? " (बाँकी मात्र)" : "")); render();
+    });
+    page.querySelectorAll("[data-fe]").forEach(b => b.onclick = () => { finEdit = b.dataset.fe; render(); $("#feAmt")?.focus(); });
+    page.querySelector("[data-fe-cancel]")?.addEventListener("click", () => { finEdit = null; render(); });
+    page.querySelector("[data-fe-save]")?.addEventListener("click", e => {
+      const l = loansArr().find(x => x.id === e.currentTarget.dataset.feSave); if (!l) return;
+      const amt = +$("#feAmt").value, party = $("#feParty").value.trim(), paid = (l.repaid || []).reduce((a, r) => a + (+r.amount || 0), 0);
+      if (!(amt > 0)) { toast("रकम लेख्नुहोस्।"); return; }
+      if (!party) { toast("नाम लेख्नुहोस्।"); return; }
+      if (amt < paid && !confirm(`फिर्ता/तिरेको ${rs(paid)} भन्दा कम रकम राख्दै हुनुहुन्छ। ठीक हो?`)) return;
+      Object.assign(l, { amount: amt, party, date: $("#feDate").value || l.date, note: $("#feNote").value.trim(), updated: Date.now() });
+      // ऋण लिँदा/दिँदा खातामा गएको कारोबार पनि सँगै मिलाउने
+      list().filter(x => x.loanId === l.id && (x.loanKind === "open" || (!x.loanKind && /^ऋण (लिएको|दिएको):/.test(x.note || "")))).forEach(x => { x.amount = amt; x.date = l.date; x.note = (l.dir === "borrowed" ? "ऋण लिएको: " : "ऋण दिएको: ") + party; x.updated = Date.now(); });
+      list().filter(x => x.loanId === l.id).forEach(x => { x.note = String(x.note || "").replace(/:.*$/, ": " + party); });
+      finEdit = null; app().persist(); toast("ऋण सच्याइयो · बाँकी " + rs(loanBal(l))); render();
+    });
+    page.querySelectorAll("[data-fin-rep]").forEach(b => b.onclick = () => {
+      const [id, at, amt] = b.dataset.finRep.split(":"), l = loansArr().find(x => x.id === id); if (!l) return;
+      if (!confirm(rs(+amt) + " को यो भुक्तानी हटाउने?")) return;
+      const k = (l.repaid || []).findIndex(r => String(r.at || "") === at && +r.amount === +amt); if (k < 0) return;
+      l.repaid.splice(k, 1); l.updated = Date.now();
+      S().expenses = list().filter(x => !(x.loanId === id && at && String(x.repayAt) === at));
+      app().persist(); toast("हटाइयो · बाँकी " + rs(loanBal(l))); render();
     });
     page.querySelectorAll("[data-fin-del]").forEach(b => b.onclick = () => {
       const [kind, id] = b.dataset.finDel.split(":");

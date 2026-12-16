@@ -60,3 +60,19 @@
 .fin-item .fin-act .fin-pay{flex:1 1 0;min-width:0;width:auto}
 .fin-item .fin-act .fin-acc-s{flex:1 1 0;min-width:0;max-width:none}
 .ex-card{grid-template-columns:minmax(0,1fr)}.ex-card>*{min-width:0}
+.fin-top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.fin-top .mn-link{font-size:.74rem;white-space:nowrap}
+.fin-math{display:flex;flex-wrap:wrap;gap:2px 8px;font-size:.78rem;margin-top:4px;opacity:.9}
+.fin-math b{font-weight:700}
+.fin-bar{display:block;height:5px;border-radius:9px;background:#222;overflow:hidden;margin:6px 0 2px}
+.fin-bar i{display:block;height:100%;background:#5DCAA5;border-radius:9px}
+body:not(.dark) .fin-bar{background:#e6e6e6}
+.fin-reps{margin-top:4px;font-size:.76rem}
+.fin-reps summary{cursor:pointer;color:var(--muted,#9a9a9a)}
+.fin-rep{display:flex;align-items:center;gap:8px;padding:4px 0;border-bottom:1px dashed var(--line,#2a2a2a)}
+.fin-rep span{flex:1;min-width:0}.fin-rep-x{border:0;background:none;color:#ff4a3d;font-size:1.1rem;min-width:30px;min-height:30px}
+.fin-edit{flex:1;display:grid;gap:8px;min-width:0}
+.fin-edit label{display:grid;gap:3px;font-size:.76rem;color:var(--muted,#9a9a9a)}
+.fin-edit .ex-in{height:40px}
+.fin-edit-b{display:flex;gap:8px;justify-content:flex-end}
+.fin-edit-b .btn{min-height:40px}
