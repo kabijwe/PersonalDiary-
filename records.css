@@ -302,3 +302,20 @@
 .pg-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:6px}
 .pg-stats div{background:#0f0f0f;border-radius:10px;padding:7px 8px;display:grid;gap:1px}
 .pg-stats small{font-size:.68rem;color:#9a9a9a}.pg-stats b{font-size:.86rem}
+
+/* ── पाइलाहरू: नक्सा + सारांश ग्राफ एउटै कार्ड, एउटै स्क्रिन ── */
+.rc-ov{display:grid;gap:12px}
+.rc-ov[data-tab="trips"] #rcPeriod{display:none}
+.rc-ov[data-tab="steps"]{display:flex;flex-direction:column;gap:0;height:var(--ov-h,640px);border:1px solid var(--line);border-radius:18px;overflow:hidden;background:var(--paper)}
+.rc-ov[data-tab="steps"] .rc-map-card{flex:1 1 auto;min-height:200px;border:0;border-radius:0;display:flex;flex-direction:column}
+.rc-ov[data-tab="steps"] .rc-map{flex:1 1 auto;height:auto;min-height:200px}
+.rc-ov[data-tab="steps"] .rc-map-note{display:none}
+.rc-ov[data-tab="steps"] #rcPeriod{flex:none;border-top:1px solid var(--line)}
+.pg-compact{border:0!important;border-radius:0!important;margin:0!important;padding:8px 12px 10px!important}
+.pg-compact .pg-cur{margin:6px 0 0}
+.pg-compact .pg-cur b{font-size:1.02rem}
+.pg-compact .pg-stats{gap:4px;margin-top:4px}
+.pg-compact .pg-stats div{padding:4px 7px;border-radius:8px;grid-template-columns:auto 1fr;align-items:baseline;gap:6px}
+.pg-compact .pg-stats small{font-size:.64rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pg-compact .pg-stats b{font-size:.78rem;text-align:right;white-space:nowrap}
+body:not(.dark) .pg-compact .pg-stats div{background:#f3f3f3}

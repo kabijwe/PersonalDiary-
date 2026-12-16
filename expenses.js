@@ -85,6 +85,20 @@
     return { borrowed, lent, assets, net: assets + lent - borrowed };
   }
   const byDate = (a, b) => (b.date + (b.created || 0) > a.date + (a.created || 0) ? 1 : -1);
+  /* ऋण लिँदा/दिँदा र तिर्दा/फिर्ता पाउँदा छानेको खाताको बाँकी आफैँ घट्ने/बढ्ने (खर्च/आम्दानीमा नगनिने "सारेको" कारोबार) */
+  const loanAccDef = () => opt("loanAcc", "cash");
+  function accSelect(attr, cls = "") {
+    const cur = loanAccDef();
+    return `<select class="ex-in fin-acc ${cls}" ${attr} aria-label="कुन खाता">${accounts().map(a => `<option value="${esc(a.id)}"${a.id === cur ? " selected" : ""}>${esc(a.name)}</option>`).join("")}<option value=""${cur === "" ? " selected" : ""}>खातामा नजोड्ने</option></select>`;
+  }
+  function loanMove(l, amount, accId, kind, date) {
+    if (!accId) return;
+    setOpt("loanAcc", accId);
+    const L = "loan:" + l.id, out = (l.dir === "borrowed") === (kind === "repay");   // ऋण तिर्दा वा ऋण दिँदा खाताबाट पैसा जान्छ
+    list().push({ id: "x" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), type: "transfer", amount, from: out ? accId : L, to: out ? L : accId,
+      date: date || ymd(), at: Date.now(), created: Date.now(), loanId: l.id,
+      note: (kind === "repay" ? (l.dir === "borrowed" ? "ऋण तिरेको" : "ऋण फिर्ता पाएको") : (l.dir === "borrowed" ? "ऋण लिएको" : "ऋण दिएको")) + ": " + l.party });
+  }
   function financeHTML() {
     const t = finTotals(), loans = loansArr().slice().sort(byDate), assets = assetsArr().slice().sort(byDate);
     const nameHint = finType === "asset" ? "सम्पत्तिको नाम (जस्तै: बाइक)" : "कसबाट / कसलाई (जस्तै: बैंक, साथी)";
@@ -102,10 +116,11 @@
             <label class="ex-amount"><span>रु</span><input id="finAmount" type="number" inputmode="decimal" min="0" step="any" placeholder="०" required></label>
             ${finType === "asset" ? `<div class="ex-cats">${ASSET_CATS.map(c => `<button type="button" data-fin-asset="${esc(c)}" class="${c === finAsset ? "on" : ""}">${esc(c)}</button>`).join("")}</div>` : ""}
             <div class="ex-row"><input id="finDate" class="ex-in" type="date" value="${ymd()}" max="${ymd()}"><input id="finNote" class="ex-in" maxlength="80" placeholder="विवरण (ऐच्छिक)" autocomplete="off"></div>
+            ${finType === "asset" ? "" : `<label class="fin-accrow"><span>${finType === "borrowed" ? "पैसा कुन खातामा आयो?" : "पैसा कुन खाताबाट गयो?"}</span>${accSelect('id="finAcc"')}</label>`}
             <button class="btn primary ex-save" type="submit">${finType === "asset" ? "सम्पत्ति थप्नुहोस्" : "ऋण थप्नुहोस्"}</button>
           </form>
           <h3 class="ex-h">ऋण (${np(loans.length)})</h3>
-          ${loans.length ? loans.map(l => { const b = loanBal(l), lent = l.dir === "lent"; return `<div class="ex-item fin-item"><span class="ex-ic">${lent ? "⇪" : "⇩"}</span><span class="ex-txt"><b>${esc(l.party)}</b><small>${lent ? "ऋण दिएको" : "ऋण लिएको"} · ${bs(l.date)}${l.note ? " · " + esc(l.note) : ""}</small><small>जम्मा ${rs(l.amount)} · बाँकी ${rs(b)}</small></span><span class="fin-act"><input class="ex-in fin-pay" type="number" inputmode="decimal" min="0" step="any" placeholder="रकम" aria-label="रकम" data-fin-pay-amt="${esc(l.id)}"><button type="button" class="small-btn" data-fin-pay="${esc(l.id)}" ${b <= 0 ? "disabled" : ""}>${lent ? "फिर्ता पाएँ" : "तिरेँ"}</button><button type="button" class="small-btn" data-fin-del="loan:${esc(l.id)}" aria-label="मेटाउनुहोस्">×</button></span></div>`; }).join("") : `<p class="ex-empty">कुनै ऋण छैन।</p>`}
+          ${loans.length ? loans.map(l => { const b = loanBal(l), lent = l.dir === "lent"; return `<div class="ex-item fin-item"><span class="ex-ic">${lent ? "⇪" : "⇩"}</span><span class="ex-txt"><b>${esc(l.party)}</b><small>${lent ? "ऋण दिएको" : "ऋण लिएको"} · ${bs(l.date)}${l.note ? " · " + esc(l.note) : ""}</small><small>जम्मा ${rs(l.amount)} · बाँकी ${rs(b)}</small></span><span class="fin-act"><input class="ex-in fin-pay" type="number" inputmode="decimal" min="0" step="any" placeholder="रकम" aria-label="रकम" data-fin-pay-amt="${esc(l.id)}">${b > 0 ? accSelect(`data-fin-pay-acc="${esc(l.id)}" aria-label="${lent ? "कुन खातामा पाएँ" : "कुन खाताबाट तिरेँ"}"`, "fin-acc-s") : ""}<button type="button" class="small-btn" data-fin-pay="${esc(l.id)}" ${b <= 0 ? "disabled" : ""}>${lent ? "फिर्ता पाएँ" : "तिरेँ"}</button><button type="button" class="small-btn" data-fin-del="loan:${esc(l.id)}" aria-label="मेटाउनुहोस्">×</button></span></div>`; }).join("") : `<p class="ex-empty">कुनै ऋण छैन।</p>`}
           <h3 class="ex-h">सम्पत्ति (${np(assets.length)})</h3>
           ${assets.length ? assets.map(x => `<div class="ex-item fin-item"><span class="ex-ic">◧</span><span class="ex-txt"><b>${esc(x.name)}</b><small>${esc(x.cat || "अन्य")} · ${bs(x.date)}${x.note ? " · " + esc(x.note) : ""}</small><small>मूल्य ${rs(x.value)}</small></span><span class="fin-act"><button type="button" class="small-btn" data-fin-del="asset:${esc(x.id)}" aria-label="मेटाउनुहोस्">×</button></span></div>`).join("") : `<p class="ex-empty">कुनै सम्पत्ति थपिएको छैन।</p>`}
         </div>`;
@@ -121,7 +136,7 @@
       if (!name) { toast(finType === "asset" ? "सम्पत्तिको नाम लेख्नुहोस्।" : "कसबाट / कसलाई लेख्नुहोस्।"); $("#finName").focus(); return; }
       const rec = { id: "f" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), date: $("#finDate").value || ymd(), note: $("#finNote").value.trim(), created: Date.now(), updated: Date.now() };
       if (finType === "asset") assetsArr().push({ ...rec, name, cat: finAsset, value: amount });
-      else loansArr().push({ ...rec, dir: finType, party: name, amount, repaid: [] });
+      else { const l = { ...rec, dir: finType, party: name, amount, repaid: [] }; loansArr().push(l); loanMove(l, amount, $("#finAcc")?.value || "", "open", rec.date); }
       app().persist(); toast("सुरक्षित भयो।"); render();
     };
     page.querySelectorAll("[data-fin-pay]").forEach(b => b.onclick = () => {
@@ -129,13 +144,16 @@
       const v = +page.querySelector(`[data-fin-pay-amt="${b.dataset.finPay}"]`).value, bal = loanBal(l);
       if (!(v > 0)) { toast("रकम लेख्नुहोस्।"); return; }
       const amt = Math.min(v, bal);
-      (l.repaid ||= []).push({ amount: amt, date: ymd(), at: Date.now() }); l.updated = Date.now();
-      app().persist(); toast(rs(amt) + (l.dir === "lent" ? " फिर्ता पाइयो।" : " तिरियो।") + (v > bal ? " (बाँकी मात्र तिरिएको)" : "")); render();
+      const accId = page.querySelector(`[data-fin-pay-acc="${b.dataset.finPay}"]`)?.value || "";
+      (l.repaid ||= []).push({ amount: amt, date: ymd(), at: Date.now(), acc: accId }); l.updated = Date.now();
+      loanMove(l, amt, accId, "repay");
+      app().persist(); toast(rs(amt) + (l.dir === "lent" ? " फिर्ता पाइयो" : " तिरियो") + (accId ? " · " + accName(accId) + (l.dir === "lent" ? " मा थपियो" : " बाट घट्यो") : "") + "।" + (v > bal ? " (बाँकी मात्र)" : "")); render();
     });
     page.querySelectorAll("[data-fin-del]").forEach(b => b.onclick = () => {
       const [kind, id] = b.dataset.finDel.split(":");
-      if (!confirm("यो हटाउने हो?")) return;
-      if (kind === "loan") S().loans = loansArr().filter(x => x.id !== id); else S().assets = assetsArr().filter(x => x.id !== id);
+      const linked = kind === "loan" ? list().filter(x => x.loanId === id).length : 0;
+      if (!confirm(linked ? `यो ऋण र यसले खातामा गरेका ${np(linked)} कारोबार हटाउने हो?` : "यो हटाउने हो?")) return;
+      if (kind === "loan") { S().loans = loansArr().filter(x => x.id !== id); S().expenses = list().filter(x => x.loanId !== id); } else S().assets = assetsArr().filter(x => x.id !== id);
       app().persist(); render();
     });
   }
@@ -152,7 +170,7 @@
     return A;
   }
   const accOf = x => x.acc || (x.fromSms && x.smsSender ? "sms-" + x.smsSender : PAY2ACC[x.pay] || "cash");
-  const accName = id => (accounts().find(a => a.id === id) || {}).name || "नगद";
+  const accName = id => { if (String(id || "").startsWith("loan:")) { const l = (S().loans || []).find(x => x.id === id.slice(5)); return "ऋण" + (l ? ": " + l.party : ""); } return (accounts().find(a => a.id === id) || {}).name || "नगद"; };
   const withAcc = items => items.map(x => x.type === "transfer" ? x : (x.acc ? x : { ...x, acc: accOf(x) }));
   const budget = () => (S().moneyBudget ||= { total: 0, cats: {} });
   const catName = k => catInfo("expense", k)[1];
@@ -180,7 +198,9 @@
     const c = x.type === "transfer" ? ["transfer", "सारेको", "⇄"] : catInfo(x.type, x.cat);
     const sub = x.type === "transfer" ? accName(x.from) + " → " + accName(x.to) : [c[1], accName(accOf(x)), x.fromSms ? "SMS" : "", x.fromDiary ? "डायरी" : "", x.tripId ? "यात्रा" : ""].filter(Boolean).join(" · ");
     const t = x.at || (x.fromSms ? null : x.created);
-    return `<div class="mn-tx ${x.type}" ${x.fromDiary ? "" : `data-mn-edit="${esc(x.id)}"`}><span class="mn-dot"></span><span class="mn-tx-t"><b>${esc(cleanNote(x.note) || c[1])}</b><small>${t ? tm(t) + " · " : ""}${esc(sub)}</small></span><b class="mn-amt">${x.type === "income" ? "+" : x.type === "transfer" ? "" : "−"}${rs(x.amount)}</b></div>`;
+    const smsTxt = x.fromSms ? cleanNote(x.note) : "", title = x.memo || cleanNote(x.note) || c[1];
+    const act = x.loanId ? `data-mn-go="loan"` : x.fromDiary ? "" : `data-mn-edit="${esc(x.id)}"`;
+    return `<div class="mn-tx ${x.type}" ${act}><span class="mn-dot"></span><span class="mn-tx-t"><b>${esc(title)}${x.fromSms && !x.memo ? ` <i class="mn-memo-ask">✎ के मा?</i>` : ""}</b>${x.memo && smsTxt ? `<small class="mn-smsline">SMS: ${esc(smsTxt)}</small>` : ""}<small>${t ? tm(t) + " · " : ""}${esc(sub)}</small></span><b class="mn-amt">${x.type === "income" ? "+" : x.type === "transfer" ? "" : "−"}${rs(x.amount)}</b></div>`;
   }
 
   /* ---------- सारांश ---------- */
@@ -228,7 +248,7 @@
     const ql = q.trim().toLowerCase();
     let xs = ql ? items.slice() : items.filter(x => x.date >= m.start && x.date <= m.end);
     xs = xs.filter(x => flt === "all" || (flt === "income" || flt === "expense" || flt === "transfer" ? x.type === flt : flt === "sms" ? x.fromSms : flt === "diary" ? x.fromDiary : x.type !== "transfer" && accOf(x) === flt));
-    if (ql) xs = xs.filter(x => [x.note, catInfo(x.type, x.cat)[1], accName(accOf(x)), x.amount].join(" ").toLowerCase().includes(ql));
+    if (ql) xs = xs.filter(x => [x.note, x.memo, catInfo(x.type, x.cat)[1], accName(accOf(x)), x.amount].join(" ").toLowerCase().includes(ql));
     xs.sort(byDate);
     const groups = {}; xs.slice(0, 400).forEach(x => (groups[x.date] ||= []).push(x));
     const accChips = accounts().filter(a => items.some(x => x.type !== "transfer" && accOf(x) === a.id));
@@ -309,7 +329,7 @@
   }
   function openSheet(type, opts = {}) {
     const ed = opts.edit ? list().find(x => x.id === opts.edit) : null;
-    sh = { type: ed ? ed.type : type, amt: ed ? String(ed.amount) : "", cat: ed ? ed.cat : null, acc: ed ? (ed.type === "transfer" ? ed.from : accOf(ed)) : opt("lastAcc", "cash"), to: ed?.to || "bank", date: ed ? ed.date : opts.date || ymd(), note: ed ? ed.note || "" : "", all: false, edit: ed?.id || null };
+    sh = { type: ed ? ed.type : type, amt: ed ? String(ed.amount) : "", cat: ed ? ed.cat : null, acc: ed ? (ed.type === "transfer" ? ed.from : accOf(ed)) : opt("lastAcc", "cash"), to: ed?.to || "bank", date: ed ? ed.date : opts.date || ymd(), note: ed ? (ed.fromSms ? ed.memo || "" : ed.note || "") : "", sms: ed?.fromSms ? cleanNote(ed.note) || ed.smsSender || "SMS" : null, all: false, edit: ed?.id || null };
     if (!sh.cat) sh.cat = (freqCats(sh.type)[0] || ["other"])[0];
     let box = $("#mnSheet"); if (!box) { box = document.createElement("div"); box.id = "mnSheet"; box.className = "mn-sheet-wrap"; document.body.appendChild(box); }
     try { history.pushState({ mnSheet: 1 }, ""); } catch {}
@@ -326,11 +346,12 @@
       <div class="mn-grab"></div>
       <div class="mn-seg">${[["expense", "खर्च"], ["income", "आम्दानी"], ["transfer", "सार्ने"]].map(([k, l]) => `<button type="button" data-sh-type="${k}" class="${sh.type === k ? "on " + k : ""}">${l}</button>`).join("")}</div>
       <div class="mn-amtd ${sh.type}"><small>रु</small>${sh.amt ? np(Number(sh.amt.replace(/\.$/, "")).toLocaleString("en-IN", { maximumFractionDigits: 2 })) + (sh.amt.endsWith(".") ? "." : "") : "०"}</div>
-      <p class="mn-hint">${sh.type === "transfer" ? "बैंकबाट नगद झिक्दा वा वालेटमा हाल्दा — आम्दानी/खर्चमा गनिँदैन" : last ? `पछिल्लो पटक “${esc(last.note || catInfo(last.type, last.cat)[1])}” · ${rs(last.amount)} <button type="button" class="mn-link" data-sh-repeat>दोहोर्‍याउनुहोस्</button>` : "&nbsp;"}</p>
+      <p class="mn-hint">${sh.type === "transfer" ? "बैंकबाट नगद झिक्दा वा वालेटमा हाल्दा — आम्दानी/खर्चमा गनिँदैन" : last ? `पछिल्लो पटक “${esc(last.memo || cleanNote(last.note) || catInfo(last.type, last.cat)[1])}” · ${rs(last.amount)} <button type="button" class="mn-link" data-sh-repeat>दोहोर्‍याउनुहोस्</button>` : "&nbsp;"}</p>
       ${sh.type === "transfer" ? `<div class="mn-tr"><label>बाट<select id="shFrom">${accs.map(a => `<option value="${esc(a.id)}"${a.id === sh.acc ? " selected" : ""}>${esc(a.name)}</option>`).join("")}</select></label><span>→</span><label>मा<select id="shTo">${accs.map(a => `<option value="${esc(a.id)}"${a.id === sh.to ? " selected" : ""}>${esc(a.name)}</option>`).join("")}</select></label></div>`
         : `<div class="mn-cg">${top.map(([k, l, ic]) => `<button type="button" data-sh-cat="${k}" class="${k === sh.cat ? "on" : ""}"><i>${ic}</i>${esc(l.split(" / ")[0])}</button>`).join("")}${sh.all ? "" : `<button type="button" data-sh-all><i>⋯</i>अरू</button>`}</div>`}
       <div class="mn-meta">${sh.type === "transfer" ? "" : `<select id="shAcc" aria-label="खाता">${accs.map(a => `<option value="${esc(a.id)}"${a.id === sh.acc ? " selected" : ""}>${esc(a.name)}</option>`).join("")}</select>`}
-        <input id="shDate" type="date" value="${sh.date}" max="${ymd()}" aria-label="मिति"><input id="shNote" maxlength="80" value="${esc(sh.note)}" placeholder="✎ के मा?" autocomplete="off"></div>
+        <input id="shDate" type="date" value="${sh.date}" max="${ymd()}" aria-label="मिति"><input id="shNote" maxlength="80" value="${esc(sh.note)}" placeholder="${sh.sms ? "✎ के मा? (जस्तै: किराना, भाडा)" : "✎ के मा?"}" autocomplete="off"></div>
+      ${sh.sms ? `<p class="mn-smsorig"><b>SMS बाट</b> ${esc(sh.sms)}<br><small>यो SMS मा के का लागि भनेर लेखिएको छैन भने माथि आफ्नै नोट लेख्नुहोस्। SMS को मूल विवरण पनि साथै रहन्छ।</small></p>` : ""}
       <div class="mn-kp">${["1", "2", "3", "4", "5", "6", "7", "8", "9", ".", "0", "⌫"].map(k => `<button type="button" data-kp="${k}">${k === "." || k === "⌫" ? k : np(k)}</button>`).join("")}</div>
       <div class="mn-shact">${sh.edit ? `<button type="button" class="btn secondary" data-sh-del>मेटाउनुहोस्</button>` : `<button type="button" class="btn secondary" data-sh-close>रद्द</button>`}<button type="button" class="btn primary" data-sh-save>${sh.edit ? "बदल्नुहोस्" : "थप्नुहोस्"}</button></div>
     </div>`;
@@ -354,7 +375,9 @@
       if (sh.type === "transfer" && sh.acc === sh.to) { toast("फरक खाता छान्नुहोस्।"); return; }
       const rec = sh.type === "transfer" ? { type: "transfer", amount, from: sh.acc, to: sh.to, note: sh.note.trim(), date: sh.date || ymd(), cat: "transfer" }
         : { type: sh.type, amount, cat: sh.cat, acc: sh.acc, pay: (accounts().find(a => a.id === sh.acc) || {}).name || "", note: sh.note.trim(), date: sh.date || ymd() };
-      if (sh.edit) { const x = list().find(y => y.id === sh.edit); if (x) { if (rec.type === "transfer") { delete x.acc; delete x.pay; } Object.assign(x, rec, { updated: Date.now() }); } toast("बदलियो।"); }
+      if (sh.edit) { const x = list().find(y => y.id === sh.edit); if (x) { if (rec.type === "transfer") { delete x.acc; delete x.pay; }
+          if (x.fromSms) { const memo = rec.note; delete rec.note; if (memo) rec.memo = memo; else delete x.memo; }   // SMS को मूल पाठ जोगाएर आफ्नो नोट छुट्टै
+          Object.assign(x, rec, { updated: Date.now() }); } toast("बदलियो।"); }
       else {
         const trip = (S().trips || []).find(t => !t.end);
         list().push({ id: "x" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), created: Date.now(), at: rec.date === ymd() ? Date.now() : undefined, ...rec, ...(trip && rec.type === "expense" && rec.date >= ymd(trip.start) ? { tripId: trip.id } : {}) });
@@ -381,7 +404,7 @@
     const t = M().totals(items, m), today = ymd(), rec = M().recurring(items, today), fc = M().forecast(items, m, today < m.end ? today : m.end, rec), r = M().rule503020(items, m);
     const byCat = {}; t.xs.filter(x => x.type === "expense").forEach(x => byCat[x.cat] = (byCat[x.cat] || 0) + +x.amount);
     const ins = M().insights(ctx(items, m, today, rec, fc, M().budgetStatus(items, m, budget(), today))).map(i => i.t.replace(/<[^>]+>/g, ""));
-    const rows = t.xs.slice().sort((a, b) => (a.date > b.date ? 1 : -1)).map(x => `<tr><td>${bs(x.date)}</td><td>${x.type === "income" ? "आम्दानी" : x.type === "transfer" ? "सारेको" : "खर्च"}</td><td>${esc(x.type === "transfer" ? accName(x.from) + " → " + accName(x.to) : catInfo(x.type, x.cat)[1])}</td><td>${esc(x.note || "")}</td><td style="text-align:right">${rs(x.amount)}</td></tr>`).join("");
+    const rows = t.xs.slice().sort((a, b) => (a.date > b.date ? 1 : -1)).map(x => `<tr><td>${bs(x.date)}</td><td>${x.type === "income" ? "आम्दानी" : x.type === "transfer" ? "सारेको" : "खर्च"}</td><td>${esc(x.type === "transfer" ? accName(x.from) + " → " + accName(x.to) : catInfo(x.type, x.cat)[1])}</td><td>${esc([x.memo, x.note].filter(Boolean).join(" · "))}</td><td style="text-align:right">${rs(x.amount)}</td></tr>`).join("");
     const w = window.open("", "_blank"); if (!w) { toast("Popup रोकियो — browser मा popup अनुमति दिनुहोस्।"); return; }
     w.document.write(`<!doctype html><html lang="ne"><meta charset="utf-8"><title>आय-व्यय रिपोर्ट · ${esc(m.name)} ${np(m.year)}</title><style>body{font-family:system-ui,"Noto Sans Devanagari",sans-serif;margin:24px;color:#111}h1{color:#C40014;margin:0}h2{font-size:15px;margin:18px 0 6px;color:#C40014}table{width:100%;border-collapse:collapse;font-size:12px}td,th{border-bottom:1px solid #ddd;padding:5px;text-align:left}.k{display:flex;gap:12px}.k div{border:1px solid #ddd;border-radius:10px;padding:8px 12px;flex:1}.k b{display:block;font-size:18px}li{margin:3px 0}@media print{button{display:none}}</style>
       <h1>आय-व्यय रिपोर्ट</h1><p>${esc(m.name)} ${np(m.year)} · ${bs(m.start)} – ${bs(m.end)}</p>
@@ -449,7 +472,7 @@
     const an = id => (accounts().find(a => a.id === id) || {}).name || id;
     const rows = all().sort((a, b) => (a.date > b.date ? 1 : -1)).map(x => x.type === "transfer"
       ? [x.date, "सारेको", an(x.from) + " → " + an(x.to), x.note, "", x.amount, ""].map(q).join(",")
-      : [x.date, x.type === "income" ? "आम्दानी" : "खर्च", catInfo(x.type, x.cat)[1], x.note, accName(accOf(x)), x.amount, x.fromDiary ? "डायरी" : x.fromSms ? "SMS" : ""].map(q).join(","));
+      : [x.date, x.type === "income" ? "आम्दानी" : "खर्च", catInfo(x.type, x.cat)[1], [x.memo, x.note].filter(Boolean).join(" · "), accName(accOf(x)), x.amount, x.fromDiary ? "डायरी" : x.fromSms ? "SMS" : ""].map(q).join(","));
     const loanRows = [];
     (S().loans || []).slice().sort((x, y) => (x.date > y.date ? 1 : -1)).forEach(l => {
       const lent = l.dir === "lent";

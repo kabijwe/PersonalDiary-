@@ -63,10 +63,13 @@
     page.innerHTML = `
       <h1 class="st-sr">मेरा पाइलाहरू</h1>
       <div class="rc-wrap">
-        <div class="rc-map-card"><div id="locationMap" class="rc-map" role="region" aria-label="GPS स्थान नक्सा"></div><p class="rc-map-note" id="rcMapNote"></p></div>
         <div class="rc-tabs" role="tablist" aria-label="यात्रा वा पाइलाहरू">
           <button type="button" role="tab" id="rcTabTrips" data-rctab="trips" aria-controls="rcTripsPane">यात्रा</button>
           <button type="button" role="tab" id="rcTabSteps" data-rctab="steps" aria-controls="rcStepsPane">पाइलाहरू</button>
+        </div>
+        <div class="rc-ov" id="rcOv">
+          <div class="rc-map-card"><div id="locationMap" class="rc-map" role="region" aria-label="GPS स्थान नक्सा"></div><p class="rc-map-note" id="rcMapNote"></p></div>
+          <div id="rcPeriod"></div>
         </div>
         <div id="rcTripsPane" role="tabpanel" aria-labelledby="rcTabTrips"><div id="rcTrips"></div></div>
         <div id="rcStepsPane" class="rc-pane" role="tabpanel" aria-labelledby="rcTabSteps">
@@ -78,7 +81,6 @@
           </div>
           <div class="rc-range" id="rcRange" hidden></div>
         </div>
-        <div id="rcPeriod"></div>
         <div class="rc-stats" id="rcStats"></div>
         <input type="search" id="rcSearch" class="rc-search" placeholder="ठाउँ, नाम वा टिप्पणी खोज्नुहोस्" autocomplete="off">
         <div class="rc-actions">
@@ -97,7 +99,9 @@
       page.dataset.tab = t; try { localStorage.setItem("mero.rc.tab", t); } catch {}
       page.querySelectorAll("[data-rctab]").forEach(b => { const on = b.dataset.rctab === t; b.classList.toggle("on", on); b.setAttribute("aria-selected", on ? "true" : "false"); b.tabIndex = on ? 0 : -1; });
       $("#rcTripsPane").hidden = t !== "trips"; $("#rcStepsPane").hidden = t !== "steps";
+      $("#rcOv").dataset.tab = t; fitOverview();
     };
+    let lastW = innerWidth; addEventListener("resize", () => { if (innerWidth !== lastW) { lastW = innerWidth; fitOverview(); } });   // किबोर्ड खुल्दा होइन, घुमाउँदा मात्र
     page.querySelectorAll("[data-rctab]").forEach(b => b.addEventListener("click", () => setTab(b.dataset.rctab)));
     const activeTrip = (window.MeroApp?.state?.trips || []).some(t => !t.end);
     let saved = ""; try { saved = localStorage.getItem("mero.rc.tab") || ""; } catch {}
@@ -130,16 +134,34 @@
     return page;
   }
 
+  /* पाइलाहरू ट्याबमा नक्सा + ग्राफ एउटै कार्डमा, एउटै स्क्रिनमा अटाउने गरी */
+  function refit() {
+    if (!map) return; map.invalidateSize();
+    try { const ls = layer?.getLayers() || []; if (ls.length) { const b = L.featureGroup(ls).getBounds(); if (b.isValid()) map.fitBounds(b, { padding: [28, 28], maxZoom: 16 }); } } catch {}
+  }
+  function fitOverview() {
+    const ov = $("#rcOv"); if (!ov) return;
+    if (ov.dataset.tab !== "steps") { ov.style.removeProperty("--ov-h"); setTimeout(refit, 60); return; }
+    requestAnimationFrame(() => {
+      const nav = document.querySelector(".mobile-nav"), navH = nav && getComputedStyle(nav).display !== "none" ? nav.getBoundingClientRect().height : 0;
+      const head = document.querySelector(".topbar")?.getBoundingClientRect().height || 0;
+      const tabs = $("#page-records .rc-tabs")?.getBoundingClientRect().height || 44;
+      const h = Math.max(440, Math.round(innerHeight - head - navH - tabs - 40));
+      ov.style.setProperty("--ov-h", h + "px");
+      setTimeout(refit, 80);
+    });
+  }
+
   /* ---------- render ---------- */
   /* दिन / हप्ता / महिना सारांश: रेकर्ड संख्याको मुलायम वक्र + त्यस अवधिको उचाइ, दिन र ठाउँ */
   function periodCard() {
     const rows = allRows();
     window.MeroPeriod?.mount($("#rcPeriod"), {
-      id: "steps", title: "पाइलाको सारांश", metric: "GPS रेकर्ड", fmt: v => np(v) + " रेकर्ड", short: v => np(v),
+      id: "steps", title: "पाइलाको सारांश", compact: true, metric: "GPS रेकर्ड", fmt: v => np(v) + " रेकर्ड", short: v => np(v),
       compute: b => {
         const xs = rows.filter(r => r.timestamp >= b.start && r.timestamp <= b.end), alts = xs.map(r => r.altitudeM).filter(Number.isFinite);
         const days = new Set(xs.map(r => npt(r.timestamp).date)).size, places = new Set(xs.map(nameOf).filter(n => n && n !== "GPS स्थान")).size;
-        return { value: xs.length, stats: [["रेकर्ड", np(xs.length)], ["सक्रिय दिन", np(days)], ["ठाउँ", np(places)], ["सबैभन्दा अग्लो", alts.length ? np(Math.round(Math.max(...alts))) + " मि." : "—"], ["सबैभन्दा होचो", alts.length ? np(Math.round(Math.min(...alts))) + " मि." : "—"], ["उचाइ फरक", alts.length > 1 ? np(Math.round(Math.max(...alts) - Math.min(...alts))) + " मि." : "—"]] };
+        return { value: xs.length, stats: [["रेकर्ड", np(xs.length)], ["सक्रिय दिन", np(days)], ["ठाउँ", np(places)], ["अग्लो", alts.length ? np(Math.round(Math.max(...alts))) + " मि." : "—"], ["होचो", alts.length ? np(Math.round(Math.min(...alts))) + " मि." : "—"], ["उचाइ फरक", alts.length > 1 ? np(Math.round(Math.max(...alts) - Math.min(...alts))) + " मि." : "—"]] };
       }
     });
   }
@@ -164,7 +186,7 @@
       `<div class="rc-empty"><b>${allRows().length ? "यो छनोटमा कुनै रेकर्ड छैन।" : "अहिलेसम्म GPS रेकर्ड छैन।"}</b><span>${allRows().length ? "अर्को मिति वा “सबै” छान्नुहोस्।" : "गृहपृष्ठको “यो क्षण सुरक्षित गर्नुहोस्” थिच्दा यहाँ सुरक्षित हुन्छ।"}</span></div>`;
     renderSaved();
     renderMap(groups);
-    periodCard();
+    periodCard(); fitOverview();
     // जिल्लाको अनुमान गलत आउने भएकाले देखाइँदैन र खोजिँदैन
   }
 

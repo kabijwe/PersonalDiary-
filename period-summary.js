@@ -46,17 +46,17 @@
     const st = state[cfg.id] ||= { period: "day", sel: null };
     const bs = buckets(st.period), data = bs.map(b => ({ ...b, ...cfg.compute(b) }));
     const sel = st.sel != null && st.sel < data.length ? st.sel : data.length - 1;
-    const W = 320, H = 132, L = 14, R = W - 14, top = 22, bot = H - 26;
+    const W = 320, H = cfg.compact ? 104 : 132, L = 14, R = W - 14, top = 22, bot = H - 26;
     const vmax = Math.max(...data.map(d => d.value || 0));
     const X = i => L + (data.length > 1 ? i / (data.length - 1) : 0.5) * (R - L), Y = v => bot - (vmax > 0 ? v / vmax : 0) * (bot - top);
     const P = data.map((d, i) => [X(i), Y(d.value || 0)]), path = smooth(P), id = "pg" + cfg.id;
     const cur = data[sel], prev = data[sel - 1];
     const diff = prev && prev.value ? Math.round((cur.value - prev.value) / prev.value * 100) : null;
     const lblEvery = data.length > 8 ? 2 : 1;
-    el.innerHTML = `<div class="pg-card">
+    el.innerHTML = `<div class="pg-card${cfg.compact ? " pg-compact" : ""}">
       <div class="pg-head"><b>${esc(cfg.title)}</b><div class="pg-seg" role="tablist">${[["day", "दिन"], ["week", "हप्ता"], ["month", "महिना"]].map(([k, l]) => `<button type="button" role="tab" aria-selected="${st.period === k}" data-pg="${k}" class="${st.period === k ? "on" : ""}">${l}</button>`).join("")}</div></div>
       <p class="pg-cur"><span>${esc(cur.long)}</span><b>${cfg.fmt(cur.value || 0)}</b>${diff != null ? `<em class="${diff >= 0 ? "up" : "dn"}">${diff >= 0 ? "▲" : "▼"} ${np(Math.abs(diff))}%</em>` : ""}</p>
-      ${vmax > 0 ? `<svg class="pg-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(cfg.metric)} ग्राफ">
+      ${vmax > 0 ? `<svg class="pg-svg" style="aspect-ratio:${W}/${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(cfg.metric)} ग्राफ">
         <defs><linearGradient id="${id}a" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#ff3024" stop-opacity=".28"/><stop offset="1" stop-color="#ff3024" stop-opacity="0"/></linearGradient>
         <linearGradient id="${id}l" x1="0" x2="${W}" y1="0" y2="0" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="currentColor" stop-opacity=".25"/><stop offset=".5" stop-color="currentColor" stop-opacity=".95"/><stop offset="1" stop-color="currentColor" stop-opacity=".7"/></linearGradient></defs>
         <line x1="0" x2="${W}" y1="${bot}" y2="${bot}" class="pg-base"/>
