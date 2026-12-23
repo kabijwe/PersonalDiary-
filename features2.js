@@ -21,7 +21,7 @@
   const urlCache = new Map();
   async function mediaUrl(m) { if (m.data) return m.data; if (!m.id) return ""; if (urlCache.has(m.id)) return urlCache.get(m.id); const b = await imgIdb(m.id); if (!b) return ""; const u = URL.createObjectURL(b); urlCache.set(m.id, u); return u; }
 
-  /* ───── 50–53 · मनपर्ने, पिन, संग्रह, रद्दी टोकरी ───── */
+  /* ───── 50–53 · मनपर्ने, पिन, सङ्ग्रह, रद्दी टोकरी ───── */
   const view = { fav: false, archived: false };
   function decorateDiary() {
     const list = $("#diaryList"); if (!list) return;
@@ -29,12 +29,12 @@
     rows.forEach(row => {
       const e = st().entries.find(x => x.id === row.dataset.entryOpen); if (!e || row.querySelector(".f2-flags")) return;
       const box = document.createElement("div"); box.className = "f2-flags";
-      box.innerHTML = `<button type="button" data-f2="fav" class="${e.fav ? "on" : ""}" aria-label="मनपर्ने">${e.fav ? "★" : "☆"}</button><button type="button" data-f2="pin" class="${e.pinned ? "on" : ""}" aria-label="पिन">📌</button><button type="button" data-f2="arc" class="${e.archived ? "on" : ""}" aria-label="संग्रह">${e.archived ? "↩" : "▢"}</button>`;
+      box.innerHTML = `<button type="button" data-f2="fav" class="${e.fav ? "on" : ""}" aria-label="मनपर्ने">${e.fav ? "★" : "☆"}</button><button type="button" data-f2="pin" class="${e.pinned ? "on" : ""}" aria-label="पिन">📌</button><button type="button" data-f2="arc" class="${e.archived ? "on" : ""}" aria-label="सङ्ग्रह">${e.archived ? "↩" : "▢"}</button>`;
       box.addEventListener("click", ev => {
         ev.stopPropagation(); const b = ev.target.closest("[data-f2]"); if (!b) return;
         if (b.dataset.f2 === "fav") { e.fav = !e.fav; toast(e.fav ? "मनपर्नेमा राखियो।" : "मनपर्नेबाट हटाइयो।"); }
         if (b.dataset.f2 === "pin") { e.pinned = !e.pinned; toast(e.pinned ? "माथि पिन गरियो।" : "पिन हटाइयो।"); }
-        if (b.dataset.f2 === "arc") { e.archived = !e.archived; toast(e.archived ? "संग्रहमा राखियो (लुकाइयो)।" : "संग्रहबाट फर्काइयो।"); }
+        if (b.dataset.f2 === "arc") { e.archived = !e.archived; toast(e.archived ? "सङ्ग्रहमा राखियो (लुकाइयो)।" : "सङ्ग्रहबाट फर्काइयो।"); }
         save(); app().renderAll();
       });
       row.appendChild(box);
@@ -53,7 +53,7 @@
   function bootDiaryFlags() {
     const f = $("#ftFilters"); if (!f || $("#f2View")) return;
     const row = document.createElement("div"); row.className = "f2-view"; row.id = "f2View";
-    row.innerHTML = `<button type="button" data-v="fav">★ मनपर्ने मात्र</button><button type="button" data-v="archived">▢ संग्रह</button><select id="f2Weather" aria-label="मौसम"><option value="">सबै मौसम</option><option value="सफा">घाम / सफा</option><option value="बादल">बादल</option><option value="वर्षा">पानी परेको</option><option value="हिउँ">हिउँ</option><option value="कुहिरो">कुहिरो</option></select>`;
+    row.innerHTML = `<button type="button" data-v="fav">★ मनपर्ने मात्र</button><button type="button" data-v="archived">▢ सङ्ग्रह</button><select id="f2Weather" aria-label="मौसम"><option value="">सबै मौसम</option><option value="सफा">घाम / सफा</option><option value="बादल">बादल</option><option value="वर्षा">पानी परेको</option><option value="हिउँ">हिउँ</option><option value="कुहिरो">कुहिरो</option></select>`;
     f.appendChild(row);
     row.querySelectorAll("[data-v]").forEach(b => b.onclick = () => { view[b.dataset.v] = !view[b.dataset.v]; b.classList.toggle("on", view[b.dataset.v]); window.MeroFeatures.refresh?.(); });
     $("#f2Weather").onchange = e => { view.weather = e.target.value; window.MeroFeatures.refresh?.(); };
@@ -128,10 +128,11 @@
     st().entries.forEach(e => (e.media || []).forEach(m => { if ((m.type || "").startsWith("image/")) items.push({ e, m }); }));
     items.sort((a, b) => (b.e.date || "").localeCompare(a.e.date || ""));
     const groups = new Map(); items.forEach(x => { const k = (x.e.date || "").slice(0, 7); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(x); });
-    page.innerHTML = `<div class="page-heading"><div><p class="eyebrow">तस्बिर</p><h1>एल्बम</h1><p class="muted">${np(items.length)} तस्बिर, महिनाअनुसार।</p></div>${items.length ? `<button type="button" class="btn primary" id="f2Slide">▶ स्लाइड शो</button>` : ""}</div>
+    page.innerHTML = `<div class="page-heading"><div><p class="eyebrow">तस्बिर</p><h1>एल्बम</h1><p class="muted">${np(items.length)} तस्बिर, महिनाअनुसार।</p></div>${items.length ? `<button type="button" class="btn primary" id="f2Slide">▶ स्लाइड शो</button>` : ""}</div>${st().memories?.length ? `<button type="button" class="btn secondary" id="f2Old">◷ पहिले राखेका सम्झना · ${np(st().memories.length)}</button>` : ""}
       ${items.length ? [...groups.entries()].map(([k, list]) => `<h3 class="f2-month">${esc(bs(isoMs(list[0].e.date)).split(" ")[1] || k)} ${np(k.slice(0, 4))}</h3><div class="f2-grid">${list.map((x, i) => `<button type="button" class="f2-ph" data-eid="${esc(x.e.id)}" data-mid="${esc(x.m.id || "")}"><img alt="${esc(x.e.title || "")}" loading="lazy"></button>`).join("")}</div>`).join("") : `<div class="f2-empty">पानामा तस्बिर राख्दा यहाँ देखिन्छ।</div>`}`;
     const btns = [...page.querySelectorAll(".f2-ph")];
     for (const b of btns) { const x = items.find(i => i.e.id === b.dataset.eid && (i.m.id || "") === b.dataset.mid); if (x) { b.querySelector("img").src = await mediaUrl(x.m); b.onclick = () => app().openPostView(x.e); } }
+    if ($("#f2Old")) $("#f2Old").onclick = () => app().showPage("memories");
     const sl = $("#f2Slide"); if (sl) sl.onclick = () => slideshow(items);
   }
   async function slideshow(items) {
@@ -214,7 +215,7 @@
     w.innerHTML = `<h4 class="st-title">पढ्न र प्रयोग गर्न सजिलो</h4>
       <div class="st-group">
         <label class="st-row st-toggle"><span>रात्रि मोड (रातो प्रकाश, आँखा नबिझाउने)</span><input type="checkbox" id="f2Night"><b class="st-switch" aria-hidden="true"></b></label>
-        <label class="st-row st-toggle"><span>सजिलो मोड (ठूला अक्षर र बटन)</span><input type="checkbox" id="f2Easy"><b class="st-switch" aria-hidden="true"></b></label>
+        <label class="st-row st-toggle"><span>सजिलो मोड (ठुला अक्षर र बटन)</span><input type="checkbox" id="f2Easy"><b class="st-switch" aria-hidden="true"></b></label>
         <label class="st-color"><span>दैनिक शब्द लक्ष्य</span><select id="f2Goal"><option value="0">छैन</option><option value="50">५०</option><option value="100">१००</option><option value="200">२००</option><option value="500">५००</option></select></label>
       </div>
       <h4 class="st-title">क्यालेन्डर निर्यात</h4>

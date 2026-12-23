@@ -4,9 +4,9 @@
 (function () {
   "use strict";
   const MAIN_KEY = "mero.side.main", OPEN_KEY = "mero.side.more";
-  const DEFAULT_MAIN = ["home", "poetry", "calendar", "expenses", "reminders", "friends", "records", "memories"];
+  const DEFAULT_MAIN = ["home", "poetry", "calendar", "expenses", "reminders", "friends", "records", "tasks"];
   const np = n => String(n).replace(/\d/g, d => "०१२३४५६७८९"[d]);
-  const load = () => { try { const v = JSON.parse(localStorage.getItem(MAIN_KEY) || "null"); return Array.isArray(v) && v.length === 8 ? v : DEFAULT_MAIN.slice(); } catch { return DEFAULT_MAIN.slice(); } };
+  const load = () => { try { const v = JSON.parse(localStorage.getItem(MAIN_KEY) || "null"); return Array.isArray(v) && v.length === 8 && !v.includes("memories") ? v : DEFAULT_MAIN.slice(); } catch { return DEFAULT_MAIN.slice(); } };
   let side, grid, moreList, more;
 
   function caption(el) {
@@ -61,7 +61,7 @@
     // bottom rows
     const rows = document.createElement("div"); rows.className = "side-rows";
     if (settings) { settings.classList.add("side-row"); rows.appendChild(settings); }
-    rows.insertAdjacentHTML("beforeend", `<button type="button" class="nav-item side-row" id="sideBackup"><span>⛁</span><span class="side-cap">Backup</span></button>`);
+    rows.insertAdjacentHTML("beforeend", `<button type="button" class="nav-item side-row" id="sideBackup"><span>⛁</span><span class="side-cap">ब्याकअप</span></button>`);
     const foot = document.createElement("div"); foot.className = "side-foot";
     foot.innerHTML = `<button type="button" class="side-theme" id="sideTheme" aria-label="थिम बदल्नुहोस्">☾</button>`;
     if (out) { out.classList.add("side-logout-last"); foot.appendChild(out); }

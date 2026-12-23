@@ -10,10 +10,10 @@
     ma: "म", ta: "त", ra: "र", ki: "कि", ke: "के", k: "के", ko: "को", ka: "का", lai: "लाई", le: "ले", ley: "ले", ma_: "मा",
     chha: "छ", cha: "छ", chhu: "छु", chu: "छु", chhau: "छौ", chhan: "छन्", chhin: "छिन्", chhaina: "छैन", chaina: "छैन", chhainan: "छैनन्", chhu_: "छु",
     ho: "हो", hoina: "होइन", hunchha: "हुन्छ", huncha: "हुन्छ", hudaina: "हुँदैन", hos: "होस्", huna: "हुन", bhayo: "भयो", bhaye: "भए", bhaera: "भएर", bhane: "भने", bhanne: "भन्ने", bhanyo: "भन्यो",
-    gara: "गर", garnu: "गर्नु", garne: "गर्ने", garchhu: "गर्छु", garchha: "गर्छ", garchhan: "गर्छन्", garen: "गरेँ", gare: "गरे", garera: "गरेर", garyo: "गर्यो", garnus: "गर्नुस्", garnuhos: "गर्नुहोस्",
+    gara: "गर", garnu: "गर्नु", garne: "गर्ने", garchhu: "गर्छु", garchha: "गर्छ", garchhan: "गर्छन्", garen: "गरेँ", gare: "गरे", garera: "गरेर", garyo: "गर्‍यो", garnus: "गर्नुस्", garnuhos: "गर्नुहोस्",
     thiyo: "थियो", thie: "थिए", thiye: "थिए", thiyen: "थिएँ", gayo: "गयो", gaye: "गएँ", aayo: "आयो", aaye: "आएँ", jaanchhu: "जान्छु", janchhu: "जान्छु", aauchhu: "आउँछु",
     aaja: "आज", aja: "आज", bholi: "भोलि", hijo: "हिजो", ahile: "अहिले", pachhi: "पछि", pahile: "पहिले", sadhai: "सधैँ", kahile: "कहिले",
-    mero: "मेरो", meri: "मेरी", mera: "मेरा", timro: "तिम्रो", timi: "तिमी", tapai: "तपाईं", tapain: "तपाईं", tapaai: "तपाईं", hami: "हामी", hamro: "हाम्रो", u: "ऊ", uni: "उनी", uniharu: "उनीहरू", malai: "मलाई", timilai: "तिमीलाई",
+    mero: "मेरो", meri: "मेरी", mera: "मेरा", timro: "तिम्रो", timi: "तिमी", tapai: "तपाईँ", tapain: "तपाईँ", tapaai: "तपाईँ", hami: "हामी", hamro: "हाम्रो", u: "ऊ", uni: "उनी", uniharu: "उनीहरू", malai: "मलाई", timilai: "तिमीलाई",
     yo: "यो", tyo: "त्यो", yaha: "यहाँ", tyaha: "त्यहाँ", kaha: "कहाँ", kina: "किन", kasari: "कसरी", kasto: "कस्तो", kati: "कति", kun: "कुन", ko_: "को",
     ani: "अनि", aani: "अनि", pani: "पनि", ali: "अलि", ni: "नि", nai: "नै", hai: "है", ta_: "त", sanga: "सँग", sangai: "सँगै", lagi: "लागि", tara: "तर", ra_: "र", wa: "वा", ba: "वा",
     sabai: "सबै", aru: "अरू", dherai: "धेरै", thorai: "थोरै", ramro: "राम्रो", naramro: "नराम्रो", thik: "ठिक", thikai: "ठिकै", sanchai: "सन्चै",
@@ -21,7 +21,7 @@
     din: "दिन", raat: "रात", rati: "राति", bihana: "बिहान", diuso: "दिउँसो", beluka: "बेलुका", saanjh: "साँझ", hapta: "हप्ता", mahina: "महिना", barsa: "वर्ष",
     khana: "खाना", paani: "पानी", chiya: "चिया", kaam: "काम", kam: "काम", paisa: "पैसा", kharcha: "खर्च", aamdani: "आम्दानी",
     man: "मन", maya: "माया", khusi: "खुसी", dukha: "दुःख", sapana: "सपना", samjhana: "सम्झना", kabita: "कविता", diary: "डायरी", pana: "पाना",
-    nepal: "नेपाल", nepali: "नेपाली", kathmandu: "काठमाडौं", dadeldhura: "डडेल्धुरा", baitadi: "बैतडी", pokhara: "पोखरा",
+    nepal: "नेपाल", nepali: "नेपाली", kathmandu: "काठमाडौँ", dadeldhura: "डडेल्धुरा", baitadi: "बैतडी", pokhara: "पोखरा",
     namaste: "नमस्ते", namaskar: "नमस्कार", dhanyabad: "धन्यवाद", dhanyawad: "धन्यवाद", maaf: "माफ", office: "अफिस", school: "स्कुल", phone: "फोन", mobile: "मोबाइल", internet: "इन्टरनेट"
   };
   const CONS = [["ksh", "क्ष"], ["gy", "ज्ञ"], ["chh", "छ"], ["shr", "श्र"], ["tr", "त्र"], ["kh", "ख"], ["gh", "घ"], ["ch", "च"], ["jh", "झ"], ["Th", "ठ"], ["Dh", "ढ"], ["th", "थ"], ["dh", "ध"], ["ph", "फ"], ["bh", "भ"], ["Sh", "ष"], ["sh", "श"],
@@ -87,7 +87,7 @@
   function chip(host, cls) {
     if (!host || host.querySelector(".tl-chip")) return;
     const b = document.createElement("button"); b.type = "button"; b.className = "tl-chip " + (cls || "");
-    const paint = () => { b.textContent = on() ? "अ नेपाली" : "A English"; b.classList.toggle("on", on()); b.title = on() ? "रोमनमा टाइप गर्दा नेपालीमा बदलिन्छ" : "जस्तो टाइप गर्यो त्यस्तै"; };
+    const paint = () => { b.textContent = on() ? "अ नेपाली" : "A English"; b.classList.toggle("on", on()); b.title = on() ? "रोमनमा टाइप गर्दा नेपालीमा बदलिन्छ" : "जस्तो टाइप गर्‍यो त्यस्तै"; };
     b.onclick = () => { localStorage.setItem(KEY, on() ? "0" : "1"); document.querySelectorAll(".tl-chip").forEach(x => x._paint?.()); window.MeroApp?.toast?.(on() ? "रोमनबाट नेपाली: खुला। Space थिच्दा शब्द नेपालीमा बदलिन्छ।" : "रोमनबाट नेपाली: बन्द।"); };
     b._paint = paint; paint(); host.prepend(b);
   }

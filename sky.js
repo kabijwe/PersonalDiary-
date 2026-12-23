@@ -194,7 +194,7 @@
     $("#skyTable").innerHTML = `<thead><tr><th>ग्रह</th><th>राशि</th><th>अंश</th><th>नक्षत्र (पाद)</th><th>पृथ्वीबाट</th></tr></thead><tbody>` +
       rows.map(p => {
         const k = nakOf(p.longitude), dist = ss[p.name]?.fromEarth;
-        return `<tr><td><b style="color:${COLOR[p.name] || "inherit"}">${p.name}</b>${p.retrograde ? " <em>वक्री</em>" : ""}</td><td>${RASHI[Math.floor(p.longitude / 30)]}</td><td>${dms(p.longitude % 30)}</td><td>${k.name} (${np(k.pada)})</td><td>${dist ? n1(dist) + " AU" : p.name === "सूर्य" ? n1(ss["पृथ्वी"].r) + " AU" : p.name === "चन्द्र" ? "~३.८ लाख कि.मि." : "—"}</td></tr>`;
+        return `<tr><td><b class="sky-pn" style="--pc:${COLOR[p.name] || "currentColor"}">${p.name}</b>${p.retrograde ? " <em>वक्री</em>" : ""}</td><td>${RASHI[Math.floor(p.longitude / 30)]}</td><td>${dms(p.longitude % 30)}</td><td>${k.name} (${np(k.pada)})</td><td>${dist ? n1(dist) + " AU" : p.name === "सूर्य" ? n1(ss["पृथ्वी"].r) + " AU" : p.name === "चन्द्र" ? "~३.८ लाख कि.मि." : "—"}</td></tr>`;
       }).join("") + `</tbody>`;
   }
 

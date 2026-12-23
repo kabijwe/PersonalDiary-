@@ -75,7 +75,7 @@
   const lastCapture = () => { const t = active(); const p = gps().filter(h => t && h.timestamp >= t.start); return p.length ? Math.max(...p.map(h => h.timestamp)) : 0; };
   function captureNow(quiet) {
     const b = document.getElementById("timeLocationBtn");
-    if (b && !b.disabled) { b.click(); if (!quiet) toast("यात्राको रेकर्ड लिँदैछ: GPS, ठाउँ र मौसम…"); setTimeout(render, 6000); return true; }
+    if (b && !b.disabled) { b.click(); if (!quiet) toast("यात्राको रेकर्ड लिँदै छ: GPS, ठाउँ र मौसम…"); setTimeout(render, 6000); return true; }
     return false;
   }
   function tick() {
@@ -137,13 +137,13 @@
   }
   async function stop() {
     const t = active(); if (!t) return; if (!confirm(`“${t.name}” यात्रा सकाउने?`)) return;
-    toast("अन्तिम GPS लिँदैछ…");
+    toast("अन्तिम GPS लिँदै छ…");
     let fixed = false; try { fixed = await finalFix(); } catch {}
     if (!fixed) toast("अन्तिम GPS आएन। यात्रा भने सकिन्छ।");
     t.end = Date.now(); app().persist(); wakeOff();
     try { await api("stop", {}); } catch {}
     try { await importPoints(); } catch {}
-    bg.on = false; toast("यात्रा सकियो। यसको सम्पूर्ण विवरण खुल्दैछ।"); render(); setTimeout(() => openTripPop(t.id), 150);
+    bg.on = false; toast("यात्रा सकियो। यसको सम्पूर्ण विवरण खुल्दै छ।"); render(); setTimeout(() => openTripPop(t.id), 150);
   }
   const label = m => m >= 60 ? np(m / 60) + " घण्टामा" : np(m) + " मिनेटमा";
 
@@ -328,7 +328,7 @@
     const f = v => np(Math.round(v)) + " मि.", tm = i => Number.isFinite(T[i]) ? hm(T[i]) : "";
     const lab = (x, y, txt, cls, anchor) => `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="${anchor}" class="${cls}">${esc(txt)}</text>`;
     const anc = x => x < 50 ? "start" : x > W - 50 ? "end" : "middle";
-    // बीचका चिन्ह: २५%, ५०%, ७५% समयको बिन्दु (सबैभन्दा माथि/तलको नजिक भए छोडिन्छ)
+    // बीचका चिह्न: २५%, ५०%, ७५% समयको बिन्दु (सबैभन्दा माथि/तलको नजिक भए छोडिन्छ)
     const marks = [];
     [0.25, 0.5, 0.75].forEach(q => {
       const i = Math.round(q * (n - 1)); if (i <= 0 || i >= n - 1) return;
@@ -381,14 +381,14 @@
     map.on("popupopen", e => e.popup.getElement()?.querySelectorAll("[data-tr-rec]").forEach(b => b.onclick = () => openFullRec(b.dataset.trRec)));
     L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "© OpenStreetMap" }).addTo(map);
     const ll = pts.map(p => [p.latitude, p.longitude]);
-    let line = L.polyline(ll, { color: "#ff3024", weight: 3, opacity: .55, dashArray: "6 6" }).addTo(map);
-    pts.forEach((p, i) => L.circleMarker([p.latitude, p.longitude], { radius: i === 0 || i === pts.length - 1 ? 6 : 4, color: "#ff3024", weight: 2, fillColor: "#fff", fillOpacity: 1 }).addTo(map)
+    let line = L.polyline(ll, { className: "mr-line", color: "#ff3024", weight: 3, opacity: .55, dashArray: "6 6" }).addTo(map);
+    pts.forEach((p, i) => L.circleMarker([p.latitude, p.longitude], { radius: i === 0 || i === pts.length - 1 ? 6 : 4, className: "mr-ring", color: "#ff3024", weight: 2, fillColor: "#fff", fillOpacity: 1 }).addTo(map)
       .bindPopup(`<b>${hm(p.timestamp)}</b>${p.place ? " · " + esc(p.place) : ""}${Number.isFinite(p.altitudeM) ? "<br>उचाइ " + np(Math.round(p.altitudeM)) + " मि." : ""}<button type="button" class="rc-dot tr-popdot-only" data-tr-rec="${p.id}" aria-label="यस क्षणको सम्पूर्ण विवरण" title="सम्पूर्ण विवरण"></button>`));
-    s.ents.filter(e => Number.isFinite(e.context?.latitude)).forEach(e => L.circleMarker([e.context.latitude, e.context.longitude], { radius: 7, color: "#fff", weight: 2, fillColor: "#ff3024", fillOpacity: 1 }).addTo(map).bindPopup(`<b>${esc(e.title || "पाना")}</b><br>${hm(e.created)}${(e.media || []).some(m => (m.type || "").startsWith("image/")) ? " · तस्बिर" : ""}`));
+    s.ents.filter(e => Number.isFinite(e.context?.latitude)).forEach(e => L.circleMarker([e.context.latitude, e.context.longitude], { radius: 7, className: "mr-fill", color: "#fff", weight: 2, fillColor: "#ff3024", fillOpacity: 1 }).addTo(map).bindPopup(`<b>${esc(e.title || "पाना")}</b><br>${hm(e.created)}${(e.media || []).some(m => (m.type || "").startsWith("image/")) ? " · तस्बिर" : ""}`));
     map.fitBounds(line.getBounds().pad(0.15)); setTimeout(() => map.invalidateSize(), 150);
     if (note) note.textContent = "बाटो मिलाउँदै…";
     const snapped = await snapRoute(t, pts);
-    if (snapped && maps[K] === map) { line.remove(); line = L.polyline(snapped, { color: "#ff3024", weight: 4, opacity: .9 }).addTo(map); if (note) note.textContent = "रातो रेखा: सडक/बाटोमा मिलाइएको हिँडेको बाटो · सेता थोप्ला: GPS रेकर्ड · रातो थोप्ला: पाना"; }
+    if (snapped && maps[K] === map) { line.remove(); line = L.polyline(snapped, { className: "mr-line", color: "#ff3024", weight: 4, opacity: .9 }).addTo(map); if (note) note.textContent = "रातो रेखा: सडक/बाटोमा मिलाइएको हिँडेको बाटो · सेता थोप्ला: GPS रेकर्ड · रातो थोप्ला: पाना"; }
     else if (note) note.textContent = "बाटो सडकमा मिलाउन सकिएन (इन्टरनेट नभएको हुन सक्छ); GPS बिन्दुहरू सिधा रेखाले जोडिएका छन्।";
   }
   function gpx(t) {
@@ -494,7 +494,7 @@
     const key = e => { if (e.key === "Escape" && !document.querySelector(".day-sheet")) close(); };
     document.addEventListener("keydown", key); window.addEventListener("popstate", onPop);
     box.addEventListener("click", e => { if (e.target === box || e.target.closest("[data-tr-close]")) close(); });
-    if (cls === "tr-pop") {   // तल सर्दा माथिको शीर्षक सानो हुन्छ, र खण्डको शीर्षक त्यसको ठीक तल टाँसिन्छ (नछोपिने)
+    if (cls === "tr-pop") {   // तल सर्दा माथिको शीर्षक सानो हुन्छ, र खण्डको शीर्षक त्यसको ठिक तल टाँसिन्छ (नछोपिने)
       const panel = box.querySelector(".tr-modal-panel"), head = box.querySelector(".tr-mhead");
       const fit = () => { if (head) panel.style.setProperty("--trhh", Math.max(0, head.offsetHeight - 14) + "px"); };
       panel.addEventListener("scroll", () => { const on = panel.scrollTop > 24; if (on !== box.classList.contains("tr-scrolled")) { box.classList.toggle("tr-scrolled", on); fit(); } }, { passive: true });

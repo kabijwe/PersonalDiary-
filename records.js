@@ -8,7 +8,7 @@
   const np = n => String(n).replace(/\d/g, d => "०१२३४५६७८९"[d]);
   const esc = (s = "") => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const DAY = 864e5, WEEK = ["आइतबार", "सोमबार", "मङ्गलबार", "बुधबार", "बिहीबार", "शुक्रबार", "शनिबार"];
-  const COLORS = ["#C40014", "#1e88e5", "#2e7d32", "#f57c00", "#6a1b9a", "#00838f", "#ad1457", "#5d4037"];
+  const COLORS = ["var(--theme-accent,#C40014)", "#1e88e5", "#2e7d32", "#f57c00", "#6a1b9a", "#00838f", "#ad1457", "#5d4037"];
   let filter = "all", query = "", pickDay = "", range = null, selecting = false, selected = new Set(), map = null, layer = null, openDay = null;
 
   const app = () => window.MeroApp;
@@ -68,7 +68,7 @@
           <button type="button" role="tab" id="rcTabSteps" data-rctab="steps" aria-controls="rcStepsPane">पाइलाहरू</button>
         </div>
         <div class="rc-ov" id="rcOv">
-          <div class="rc-map-card"><div id="locationMap" class="rc-map" role="region" aria-label="GPS स्थान नक्सा"></div><button type="button" class="rc-map-size" id="rcMapSize" aria-label="नक्सा ठूलो बनाउनुहोस्" aria-expanded="false">⤢</button><p class="rc-map-note" id="rcMapNote"></p></div>
+          <div class="rc-map-card"><div id="locationMap" class="rc-map" role="region" aria-label="GPS स्थान नक्सा"></div><button type="button" class="rc-map-size" id="rcMapSize" aria-label="नक्सा ठुलो बनाउनुहोस्" aria-expanded="false">⤢</button><p class="rc-map-note" id="rcMapNote"></p></div>
           <div id="rcPeriod"></div><div id="trPeriod"></div>
         </div>
         <div id="rcTripsPane" role="tabpanel" aria-labelledby="rcTabTrips"><div id="rcTrips"></div></div>
@@ -142,7 +142,7 @@
     try { const ls = layer?.getLayers() || []; if (ls.length) { const b = L.featureGroup(ls).getBounds(); if (b.isValid()) map.fitBounds(b, { padding: [28, 28], maxZoom: 16 }); } } catch {}
   }
   function bigMap(on) {
-    $("#rcOv").classList.toggle("map-big", on); const b = $("#rcMapSize"); b.setAttribute("aria-expanded", String(on)); b.setAttribute("aria-label", on ? "नक्सा सानो बनाउनुहोस्" : "नक्सा ठूलो बनाउनुहोस्");
+    $("#rcOv").classList.toggle("map-big", on); const b = $("#rcMapSize"); b.setAttribute("aria-expanded", String(on)); b.setAttribute("aria-label", on ? "नक्सा सानो बनाउनुहोस्" : "नक्सा ठुलो बनाउनुहोस्");
     fitOverview();
   }
   function fitOverview() {
@@ -158,7 +158,7 @@
   }
 
   /* ---------- render ---------- */
-  /* दिन / हप्ता / महिना सारांश: रेकर्ड संख्याको मुलायम वक्र + त्यस अवधिको उचाइ, दिन र ठाउँ */
+  /* दिन / हप्ता / महिना सारांश: रेकर्ड सङ्ख्याको मुलायम वक्र + त्यस अवधिको उचाइ, दिन र ठाउँ */
   function periodCard() {
     const rows = allRows();
     window.MeroPeriod?.mount($("#rcPeriod"), {
@@ -264,7 +264,7 @@
     const alts = pts.map(r => r.altitudeM), lo = Math.min(...alts), hi = Math.max(...alts), W = 320, H = 64, k = hi - lo || 1, id = "rcSp" + (++curveN);
     const P = alts.map((a, i) => [8 + i / (alts.length - 1) * (W - 16), H - 10 - (a - lo) / k * (H - 26)]);
     const d = smoothPath(P), ti = P.reduce((b, p, i) => p[1] < P[b][1] ? i : b, 0), top = P[ti], L = P[P.length - 1];
-    return `<div class="rc-curve" style="--c:${color || "#ff3024"}"><small>उचाइ ${np(Math.round(lo))}–${np(Math.round(hi))} मि. · ↕ ${np(Math.round(hi - lo))} मि. · सबैभन्दा माथि ${clock(pts[ti].timestamp)}</small>
+    return `<div class="rc-curve" style="--c:${color || "var(--theme-accent,#ff3024)"}"><small>उचाइ ${np(Math.round(lo))}–${np(Math.round(hi))} मि. · ↕ ${np(Math.round(hi - lo))} मि. · सबैभन्दा माथि ${clock(pts[ti].timestamp)}</small>
       <svg viewBox="0 0 ${W} ${H}" aria-label="उचाइको ग्राफ ${np(Math.round(lo))}–${np(Math.round(hi))} मि.">${fadeDefs(id, W)}
       <line x1="0" x2="${W}" y1="${H - 4}" y2="${H - 4}" class="rc-cv-base"/>
       <path d="${d}L${L[0].toFixed(1)},${H - 4}L${P[0][0].toFixed(1)},${H - 4}Z" fill="url(#${id}a)"/>
@@ -338,7 +338,7 @@
     if (!r) { picked = null; box.hidden = true; box.innerHTML = ""; return; }
     picked = id;
     const card = document.querySelector("#page-records .rc-map-card"); if (card && card.nextElementSibling !== box) card.after(box);
-    const m = markers.get(id); if (m) { m.setStyle({ radius: 12, weight: 4, color: "#C40014", fillColor: "#fff" }); m.bringToFront(); }
+    const m = markers.get(id); if (m) { m.setStyle({ radius: 12, weight: 4, color: "var(--theme-accent,#C40014)", fillColor: "#fff" }); m.bringToFront(); }
     const c = r.context || {};
     box.innerHTML = `<div class="rc-picked-head"><span><b>${esc(c.bsDate || bsOf(r.timestamp))}</b> · ${clock(r.timestamp)}</span><button type="button" class="rc-picked-x" data-rc-close aria-label="बन्द">×</button></div>
       ${itemHTML(r)}
@@ -402,7 +402,7 @@
   }
   function exportFile(kind) {
     const rows = filtered().slice().sort((a, b) => a.timestamp - b.timestamp);
-    if (!rows.length) return toast("Export गर्ने रेकर्ड छैन।");
+    if (!rows.length) return toast("निर्यात गर्ने रेकर्ड छैन।");
     const x = s => String(s ?? "").replace(/[<>&"]/g, c => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;" }[c]));
     let text, type, name;
     if (kind === "gpx") {

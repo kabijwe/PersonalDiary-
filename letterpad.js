@@ -46,13 +46,13 @@
   const SIDE = [["left", "बायाँ"], ["center", "बीच"], ["right", "दायाँ"]];
   const TABS = [
     ["थिम", []],
-    ["अक्षर", [["f", "लेखाइको अक्षर", "font"], ["hf", "नाम र शीर्षकको अक्षर", "font", "लेखाइ जस्तै"], ["fs", "लेखाइको आकार", "range", 13, 24, 1], ["hs", "शीर्षकको आकार", "range", 1, 2.2, .1], ["sp", "हरफको दूरी", "range", 1.5, 2.4, .05], ["iw", "मसीको गाढापन", "range", 0, .6, .1], ["ha", "शीर्षकको ठाउँ", "seg", SIDE], ["ta", "लेखाइ मिलाउने", "seg", [["auto", "आफैँ"], ["left", "बायाँ"], ["justify", "दुवै छेउ"], ["center", "बीच"]]], ["dc", "ठूलो पहिलो अक्षर", "check"]]],
+    ["अक्षर", [["f", "लेखाइको अक्षर", "font"], ["hf", "नाम र शीर्षकको अक्षर", "font", "लेखाइ जस्तै"], ["fs", "लेखाइको आकार", "range", 13, 24, 1], ["hs", "शीर्षकको आकार", "range", 1, 2.2, .1], ["sp", "हरफको दूरी", "range", 1.5, 2.4, .05], ["iw", "मसीको गाढापन", "range", 0, .6, .1], ["ha", "शीर्षकको ठाउँ", "seg", SIDE], ["ta", "लेखाइ मिलाउने", "seg", [["auto", "आफैँ"], ["left", "बायाँ"], ["justify", "दुवै छेउ"], ["center", "बीच"]]], ["dc", "ठुलो पहिलो अक्षर", "check"]]],
     ["कागज", [["shp", "पानाको आकार", "seg", [["auto", "लेख अनुसार"], ["a5", "किताब"], ["sq", "१:१ चौकोस"]]], ["cols", "लेखका स्तम्भ", "seg", [["1", "१"], ["2", "२"], ["3", "३"], ["4", "४"]]], ["pat", "धर्का", "seg", [["none", "सादा"], ["ruled", "धर्का"], ["dots", "थोप्ला"], ["grid", "कोठा"]]], ["edge", "छेउ", "seg", [["none", "सादा"], ["line", "रातो धर्का"], ["holes", "प्वाल"]]], ["tex", "कागजको किसिम", "seg", [["none", "सादा"], ["lokta", "नेपाली कागज"], ["grad", "मिसिने रङ"]]], ["p2", "माथिको रङ (मिसिने रङमा)", "color"], ["bg", "पछाडि आफ्नो फोटो", "bgi"], ["bga", "पछाडिको फोटोको गाढापन", "range", .05, .6, .05], ["mar", "छेउको खाली ठाउँ", "range", 18, 52, 2], ["grain", "कागजको बनोट", "check"]]],
     ["घेरा", [["fr", "घेरा", "seg", [["none", "छैन"], ["thin", "पातलो"], ["dbl", "दोहोरो"], ["cor", "कुना"]]], ["frd", "घेराको दूरी", "range", 6, 20, 1], ["rad", "कुनाको गोलाइ", "range", 0, 28, 2]]],
     ["फोटो", [["ph", "फोटो", "seg", [["plain", "सादा"], ["round", "गोलो"], ["tape", "टाँसेको"]]], ["php", "ठाउँ", "seg", [["top", "माथि"], ["bottom", "तल"]]], ["phs", "फोटोको आकार", "range", 40, 100, 5]]],
     ["शिर", [["nick", "उपनाम", "text"], ["al", "नामको ठाउँ", "seg", SIDE], ["ns", "नामको आकार", "range", 15, 34, 1], ["seal", "गोल छाप", "check"], ["date", "मिति देखाउने", "check"], ["orn", "सजावट", "seg", orn], ["th", "रेखाको मोटाइ", "range", .4, 2.4, .2]]],
     ["फुटर", [["sg", "हस्ताक्षर", "seg", [["none", "छैन"], ["name", "उपनाम"], ["draw", "मेरो सही"]]], ["sign", "औँलाले सही गर्ने", "sign"], ["sgs", "हस्ताक्षरको आकार", "range", .8, 2.4, .1], ["ft", "फुटरमा आफ्नो वाक्य", "line"], ["forn", "सजावट", "seg", orn], ["i", "", "info"], ["num", "पाना नम्बर", "check"]]],
-    ["रङ", [["pal", "तयार रङ", "pal"], ["paper", "कागजको रङ", "color"], ["pi", "मसीको रङ", "color"], ["ac", "नाम र शीर्षकको रङ", "color"], ["dot", "सानो चिन्हको रङ", "color"]]]
+    ["रङ", [["pal", "तयार रङ", "pal"], ["paper", "कागजको रङ", "color"], ["pi", "मसीको रङ", "color"], ["ac", "नाम र शीर्षकको रङ", "color"], ["dot", "सानो चिह्नको रङ", "color"]]]
   ];
   const RULES = {}, STORED = { sign: 1 }; TABS.forEach(t => t[1].forEach(c => { if (!STORED[c[2]]) RULES[c[0]] = c; }));
 
@@ -73,6 +73,14 @@
     });
     return o;
   }
+  // the red of a theme follows the colour chosen for the whole app, kept strong enough to be seen on its paper
+  const REDS = ["#c4161c", "#e2403a", "#c8102e", "#d8343a"], lum = h => { const [r, g, b] = [1, 3, 5].map(i => { const v = parseInt(h.slice(i, i + 2), 16) / 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }); return .2126 * r + .7152 * g + .0722 * b; };
+  function themeRed(own, paper) {
+    let c = document.documentElement.style.getPropertyValue("--theme-accent").trim(); if (!/^#[0-9a-f]{6}$/i.test(c) || c.toLowerCase() === "#c40014") return own;
+    const P = lum(paper), to = P < .2 ? 255 : 0, ratio = () => { const a = lum(c); return (Math.max(a, P) + .05) / (Math.min(a, P) + .05); };
+    for (let i = 0; i < 8 && ratio() < 3; i++) c = "#" + [1, 3, 5].map(j => Math.round(parseInt(c.slice(j, j + 2), 16) * .85 + to * .15).toString(16).padStart(2, "0")).join("");
+    return c;
+  }
   const mine = settings => { const o = store(settings).own; return o && typeof o === "object" ? o : {}; };
   // a theme the user saved keeps complete values, checked like everything else that is stored
   const defaults = (k, settings) => THEMES[k] ? Object.assign({}, BASE, THEMES[k], { i: Object.assign({}, BASE.i) }) : clean(mine(settings)[k]?.v, Object.assign({}, BASE, THEMES.saf));
@@ -81,7 +89,8 @@
   const isLook = x => x && typeof x === "object" ? x : null;
   const pick = (settings, entry) => isLook(entry?.pageStyle?.lp) || isLook(store(settings).by?.[kind(entry)]) || store(settings);
   const keyOf = (src, settings) => THEMES[src.k] || (typeof src.k === "string" && Object.hasOwn(mine(settings), src.k)) ? src.k : document.body.classList.contains("dark") ? "kalo" : "rekha";
-  const look = (settings, entry) => { const src = pick(settings, entry), k = keyOf(src, settings), t = clean(src.t?.[k], defaults(k, settings)), own = entry?.pageStyle?.shp; if (["auto", "a5", "sq"].includes(own)) t.shp = own; if (["1", "2", "3", "4"].includes(entry?.pageStyle?.cols)) t.cols = entry.pageStyle.cols; return { k, t }; };
+  const look = (settings, entry) => { const src = pick(settings, entry), k = keyOf(src, settings), t = clean(src.t?.[k], defaults(k, settings)), view = settings.bookView; if (view >= 1 && view <= 4) { t.shp = "sq"; t.cols = String(+view); }   // 1:1 … 4:4 stays on while pages turn
+    if (THEMES[k] && REDS.includes(THEMES[k].dot) && t.dot === THEMES[k].dot) t.dot = themeRed(t.dot, t.paper); return { k, t }; };
   const photoOf = settings => { const v = store(settings).bg; return typeof v === "string" && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(v) ? v : ""; };
   const signOf = settings => { const g = store(settings).sign; return g && /^[ML\d. ]{4,60000}$/.test(g.d || "") && g.w > 0 && g.h > 0 ? { w: +g.w, h: +g.h, d: g.d } : null; };
   function nickname(settings) {
@@ -98,7 +107,7 @@
     const media = `<div class="book-media">${p.media}</div>`, cls = ["lpg", t.grain && "lpg-grain", p.poem && "is-poem", t.tex !== "none" && "lpg-" + t.tex, t.edge !== "none" && "lpg-e-" + t.edge, "lpg-ph-" + t.ph, t.dc && !p.poem && "lpg-dc"].filter(Boolean).join(" ");
     const cf = [1, .86, .74, .64][t.cols - 1];   // narrow columns need smaller letters
     const mar = Math.max(t.mar, t.fr === "none" ? 0 : t.frd + 11);
-    return `<article class="${cls}"${p.live ? ' id="activeBookPage"' : ""} data-theme="${esc(k)}" data-shape="${t.shp}" data-cols="${t.cols}" lang="${HINDI.includes(t.f) ? "hi" : "ne"}" style="--paper:${t.paper};--pi:${t.pi};--ac:${t.ac};--dot:${t.dot};--p2:${t.p2};--lf:'${t.f}';--hf:'${head}';--fs:${+(t.fs * cf).toFixed(2)};--tf:${(cf ** -.6).toFixed(2)};--ns:${t.ns};--hs:${t.hs};--ha:${t.ha};--ta:${p.poem && (t.ta === "auto" || t.ta === "justify") ? "center" : t.ta === "auto" ? "left" : t.ta};--iw:${t.iw};--th:${t.th};--mar:${mar};--frd:${t.frd};--rad:${t.rad};--phs:${t.phs}%;--sgs:${t.sgs};--lhn:${(t.fs * t.sp * cf).toFixed(1)}${p.zoom > 1 ? ";zoom:" + p.zoom : ""}">`
+    return `<article class="${cls}"${p.live ? ' id="activeBookPage"' : ""} data-theme="${esc(k)}" data-shape="${t.shp}" data-cols="${t.cols}" lang="${HINDI.includes(t.f) ? "hi" : "ne"}" style="--paper:${t.paper};--pi:${t.pi};--ac:${t.ac};--dot:${t.dot};--p2:${t.p2};--lf:'${t.f}';--hf:'${head}';--fs:${+(t.fs * cf).toFixed(2)};--tf:${(cf ** -.6).toFixed(2)};--ns:${t.ns};--hs:${t.hs};--ha:${t.ha};--ta:${p.poem && (t.ta === "auto" || t.ta === "justify") ? "center" : t.ta === "auto" ? "left" : t.ta};--iw:${t.iw};--th:${t.th};--mar:${mar};--frd:${t.frd};--rad:${t.rad};--phs:${t.phs}%;--sgs:${t.sgs};--lhn:${(t.fs * t.sp * cf).toFixed(1)}${p.zoom > 1 ? ";--zm:" + p.zoom : ""}">`
       + (bg ? `<img class="lpg-bg" src="${bg}" alt="" style="opacity:${t.bga}">` : "") + (t.edge !== "none" ? '<i class="lpg-edge" aria-hidden="true"></i>' : "") + (t.fr !== "none" ? `<i class="lpg-fr ${t.fr}" aria-hidden="true"></i>` : "")
       + (p.live ? '<button type="button" class="day-dot" id="dayDot" aria-label="दिनपत्र: यस दिनको पूरा विवरण" title="दिनपत्र"></button>' : "")
       + `<header class="lpg-hd ${t.al}">${t.seal ? `<div class="lpg-seal" data-no-i18n aria-hidden="true">${esc(initial(nick))}</div>` : ""}<b data-no-i18n>${esc(nick)}</b>${t.date && p.info.date ? `<span>${esc(p.info.date)}</span>` : ""}</header>${ORN[t.orn][1]()}`
@@ -109,33 +118,46 @@
      Returns false when it did not fit. */
   function fit(el) {
     if (!el || el.dataset.shape !== "sq") return true;
-    const zoom = parseFloat(el.style.zoom) || 1, st = el.style; if (zoom > 1) return true;
+    const st = el.style, bd = el.closest(".lpg-read") && el.querySelector(".lpg-bd"); if (bd && +st.getPropertyValue("--zm") > 1) return true;
     if (!el.dataset.fs) { el.dataset.fs = st.getPropertyValue("--fs"); el.dataset.lh = st.getPropertyValue("--lhn"); }
     const set = k => { st.setProperty("--fs", (el.dataset.fs * k).toFixed(2)); st.setProperty("--lhn", (el.dataset.lh * k).toFixed(2)); st.setProperty("--fit", k.toFixed(2)); };
     const least = st.minHeight; st.minHeight = ""; let ok = false;
-    for (let k = 1; k >= .6 && !ok; k -= .05) { set(k); ok = el.offsetHeight <= el.offsetWidth + 2; }
+    for (let k = 1; k >= .6 && !ok; k -= .05) { set(k); ok = bd ? bd.scrollHeight <= bd.clientHeight + 1 : el.offsetHeight <= el.offsetWidth + 2; }
     if (!ok) set(1); st.minHeight = least; return ok;
   }
+
+  /* The open book: every page gets the same height, long writing scrolls inside its page. Square pages are as high as wide,
+     others use the free height of the screen, so nothing jumps while turning. shape: the shape all pages share. */
+  function frame(stage, shell, shape) {
+    const z = parseFloat(getComputedStyle(document.body).zoom) || 1, W = stage.clientWidth; stage.classList.add("lpg-read");
+    if (shape === "sq") return stage.style.setProperty("--bh", W + "px");
+    stage.style.setProperty("--bh", "0px"); const rest = shell.scrollHeight;
+    stage.style.setProperty("--bh", Math.round(Math.min(W * (shape === "a5" ? 1.41 : 1.7), Math.max(330, innerHeight / z * .94 - rest - 4))) + "px");
+  }
+  // a soft edge tells that the writing goes on below
+  function more(el) { const b = el?.querySelector(".lpg-bd"); if (!b) return; const f = () => b.classList.toggle("lpg-more", b.scrollHeight - b.clientHeight - b.scrollTop > 6); b.addEventListener("scroll", f, { passive: true }); b.addEventListener("load", f, true); f(); }
 
   /* ── page curl: the fold is the perpendicular bisector between the lifted corner C and the finger Q ──
      Only the part of the page that is on screen is folded, so a very long page turns as smoothly as a short one. */
   const still = window.matchMedia("(prefers-reduced-motion:reduce)");
   function curl({ stage, shell, live, other, forward, low }) {
     const sr = stage.getBoundingClientRect(), vr = shell.getBoundingClientRect();
-    const from = Math.max(0, vr.top - sr.top), till = Math.min(live.offsetHeight || sr.height, sr.height, vr.bottom - sr.top), H = till - from, W = stage.clientWidth;
+    const fixed = stage.classList.contains("lpg-read"), from = Math.max(0, vr.top - sr.top), till = Math.min(live.offsetHeight || sr.height, sr.height, vr.bottom - sr.top), H = till - from, W = stage.clientWidth;
     if (H < 160 || still.matches) return null;
     const box = document.createElement("div"); box.className = "lpg-turn"; box.setAttribute("aria-hidden", "true"); box.style.cssText = `top:${from}px;height:${H}px`;
     box.innerHTML = '<div class="lpg-lay un"></div><div class="lpg-lay"><div class="lpg-strip"></div></div><div class="lpg-lay tp"></div><div class="lpg-lay bk"></div>';
     const [un, us, tp, bk] = box.children;
     const now = live.cloneNode(true); now.removeAttribute("id"); now.querySelectorAll("[id]").forEach(x => x.remove());
-    now.style.position = "absolute"; now.style.left = "0"; now.style.top = -from / (parseFloat(live.style.zoom) || 1) + "px"; now.style.minHeight = live.offsetHeight + "px";
+    now.style.position = "absolute"; now.style.left = "0"; now.style.top = -from + "px"; now.style.minHeight = live.offsetHeight + "px";
     const next = document.createElement("div"); next.innerHTML = other; const nx0 = next.firstElementChild;
-    nx0.style.minHeight = H / (parseFloat(nx0.style.zoom) || 1) + "px";
+    if (fixed) { nx0.style.position = "absolute"; nx0.style.left = "0"; nx0.style.top = -from + "px"; } else nx0.style.minHeight = H + "px";
     window.MeroApp?.hydrateMedia?.(next);
     const top = forward ? now : nx0; un.appendChild(forward ? nx0 : now); tp.appendChild(top); bk.appendChild(top.cloneNode(true));
     bk.insertAdjacentHTML("beforeend", `<div class="lpg-veil" style="background:${top.style.getPropertyValue("--paper")}"></div><div class="lpg-strip"></div>`);
     window.MeroApp?.hydrateMedia?.(bk);
-    stage.appendChild(box); [un, tp, bk].forEach(x => fit(x.firstElementChild)); live.style.visibility = "hidden";
+    stage.appendChild(box); [un, tp, bk].forEach(x => fit(x.firstElementChild));
+    const read = live.querySelector(".lpg-bd")?.scrollTop; if (read) (forward ? [tp, bk] : [un]).forEach(x => { const b = x.querySelector(".lpg-bd"); if (b) b.scrollTop = read; });   // the leaving page stays where it was read
+    live.style.visibility = "hidden";
     // light glides over white paper, only a trace of it over black
     const rgb = parseInt(top.style.getPropertyValue("--paper").slice(1), 16), shine = ((rgb >> 16) + (rgb >> 8 & 255) + (rgb & 255)) / 3 < 110 ? "#fff2" : "#fff7";
     const C = [W, low ? H : 0]; let Q = forward ? [W - 1, C[1] + (low ? -1 : 1)] : [-W, C[1]];
@@ -156,7 +178,7 @@
     }
     fold(Q);
     return {
-      from,
+      from: fixed ? 0 : from,
       // finger movement since the touch began → fold
       drag(dx, dy) { const s = low ? -1 : 1; fold([forward ? W + Math.min(0, dx) * 1.7 : -W + Math.max(0, dx) * 1.7, C[1] + s * Math.min(H * .16, Math.abs(dx) * .35) + dy * .5]); },
       // lay the sheet flat on the left (turned) or on the right (not turned)
@@ -206,7 +228,7 @@
     let tab = 0, scope = "";
     const S = () => store(settings), src = () => pick(settings, getEntry()), key = () => keyOf(src(), settings), val = (k = key()) => clean(src().t?.[k], defaults(k, settings));
     const now = () => { const e = getEntry(); return isLook(e?.pageStyle?.lp) ? "page" : isLook(S().by?.[kind(e)]) ? kind(e) : scope === "poem" || scope === "trip" ? scope : "all"; };
-    const put = o => { const s = src(), k = key(), e = getEntry(); for (const x of ["shp", "cols"]) if (x in o && e?.pageStyle?.[x]) { delete e.pageStyle[x]; tidy(e); } s.t ||= {}; s.t[k] = Object.assign({}, s.t[k], o); changed(); };
+    const put = o => { const s = src(), k = key(); if ("shp" in o || "cols" in o) delete settings.bookView; s.t ||= {}; s.t[k] = Object.assign({}, s.t[k], o); changed(); };
     const tidy = e => { if (e.pageStyle && !Object.keys(e.pageStyle).length) delete e.pageStyle; };
     const say = m => window.MeroApp?.toast(m);
     function use(to) {
@@ -235,7 +257,7 @@
       const s = src(), t = val(), y = box.scrollTop, keep = [".lpg-tabs", ".lpg-themes"].map(q => box.querySelector(q)?.scrollLeft || 0), own = mine(settings), dark = document.body.classList.contains("dark");
       const sw = (k, n) => { const c = val(k === "auto" ? (dark ? "kalo" : "rekha") : k), on = k === "auto" ? !THEMES[s.k] && !own[s.k] : s.k === k; return `<button type="button" data-theme-key="${esc(k)}" aria-pressed="${on}"${own[k] ? " data-no-i18n" : ""}><i style="background:${k === "auto" ? "linear-gradient(100deg,#fbfbf9 50%,#121213 50%)" : c.tex === "grad" ? `linear-gradient(${c.p2},${c.paper})` : c.paper};color:${k === "auto" ? "#888" : c.dot};font-family:'${c.f}'">${k === "auto" ? "" : "अ"}</i>${esc(n)}</button>`; };
       const use = scopes(), at = now();
-      box.innerHTML = `<div class="lpg-top">${done ? '<div class="lpg-bar"><b>Letterpad डिजाइन</b><button type="button" data-done>सकियो</button></div>' : ""}<div class="lpg-tabs" role="tablist">${TABS.map((q, i) => `<button type="button" role="tab" data-tab="${i}" aria-selected="${tab === i}">${q[0]}</button>`).join("")}</div></div>`
+      box.innerHTML = `<div class="lpg-top">${done ? '<div class="lpg-bar"><b>लेटरप्याड डिजाइन</b><button type="button" data-done>सकियो</button></div>' : ""}<div class="lpg-tabs" role="tablist">${TABS.map((q, i) => `<button type="button" role="tab" data-tab="${i}" aria-selected="${tab === i}">${q[0]}</button>`).join("")}</div></div>`
         + (tab === 0 ? `<div class="lpg-themes">${sw("auto", "आफैँ")}${Object.keys(own).map(k => sw(k, String(own[k]?.n || "मेरो").slice(0, 20))).join("")}${Object.keys(THEMES).map(k => sw(k, THEMES[k].n)).join("")}</div>
           <div class="lpg-ctl in"><span>कहाँ लागू गर्ने</span><div class="lpg-seg">${use.map(k => `<button type="button" data-scope="${k}" aria-pressed="${at === k}">${SCOPES[k]}</button>`).join("")}</div></div>
           <div class="lpg-seg lpg-do"><button type="button" data-keep-theme>मेरो थिममा राख्नुहोस्</button>${own[key()] ? '<button type="button" data-drop>यो थिम मेटाउनुहोस्</button>' : '<button type="button" data-reset>सुरुकै जस्तो बनाउनुहोस्</button>'}${at === "all" ? "" : '<button type="button" data-unscope>छुट्टै डिजाइन हटाउनुहोस्</button>'}</div>` : TABS[tab][1].map(c => control(c, t)).join(""));
@@ -271,7 +293,6 @@
     };
     return { draw, scope: () => now(), tab: () => TABS[tab][0] };
   }
-  const setShape = (settings, entry, shp, cols = "1") => { entry.pageStyle = Object.assign({}, entry.pageStyle, { shp, cols }); };
 
-  window.MeroLetter = { page, curl, panel, nickname, fit, setShape, kind, shape: (settings, entry) => look(settings, entry).t.shp, columns: (settings, entry) => +look(settings, entry).t.cols };
+  window.MeroLetter = { page, curl, panel, nickname, fit, frame, more, kind, shape: (settings, entry) => look(settings, entry).t.shp, columns: (settings, entry) => +look(settings, entry).t.cols };
 })();

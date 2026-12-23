@@ -38,8 +38,8 @@ async function letterpad(browser) {
   const title = () => page.locator("#activeBookPage h1").innerText();
   ok("dragging lifts the paper", await drag(350, 130, 480, "curl") === 1);
   ok("the page turned and the curl is cleaned up", await title() === "पहाडको बाटो" && await page.locator("#postViewDialog .lpg-turn").count() === 0, await title());
-  await page.evaluate(() => { document.querySelector(".post-view-shell").scrollTop = 700; }); await page.waitForTimeout(100);
-  await drag(330, 290, 500); ok("a short drag falls back", await title() === "पहाडको बाटो" && await page.evaluate(() => document.querySelector(".post-view-shell").scrollTop > 600 && document.querySelector("#activeBookPage").style.visibility === ""));
+  await page.evaluate(() => { document.querySelector("#activeBookPage .lpg-bd").scrollTop = 200; }); await page.waitForTimeout(100);
+  await drag(330, 290, 500); ok("a short drag falls back", await title() === "पहाडको बाटो" && await page.evaluate(() => document.querySelector("#activeBookPage .lpg-bd").scrollTop > 150 && document.querySelector("#activeBookPage").style.visibility === ""));
   await drag(350, 120, 500, "curl-long"); ok("a long, scrolled page turns too", await title() === "एउटा सानो कविता");
   await drag(60, 330, 500); ok("dragging right goes back", await title() === "पहाडको बाटो");
   await page.evaluate(() => { document.querySelector("#bookPrev").click(); }); await page.waitForTimeout(1200); ok("the button turns the page", await title() === "आजको डायरी");

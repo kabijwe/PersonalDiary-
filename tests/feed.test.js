@@ -1,6 +1,6 @@
 /* My feed: endless list of my pages, friends' pages (answers of server.py are played back here), likes, comments, locked pages.
    Run:  python3 -m http.server 8765 --bind 127.0.0.1   and   node tests/feed.test.js   (SHOTS=dir saves pictures) */
-const { chromium } = require("playwright");
+const { chromium } = require("./daytime.js");
 const URL0 = `http://localhost:${process.env.PORT || 8765}/`;
 let pass = 0, fail = 0; const ok = (n, c, d) => { (c ? pass++ : fail++); console.log((c ? "PASS " : "FAIL ") + n + (d !== undefined ? "  — " + d : "")); };
 const PIC = "data:image/svg+xml;utf8," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300"><rect width="400" height="300" fill="#8fa8bc"/><path d="M0 300 130 70 210 190 270 120 400 300z" fill="#e6edf1"/></svg>');

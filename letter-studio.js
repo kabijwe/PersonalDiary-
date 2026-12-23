@@ -53,7 +53,7 @@
     const box = $("#page-letterpad");
     box.innerHTML = `<div class="lp-head"><h1>Letterpad</h1><span id="lpTitleNow"></span></div>
       <div class="lp-view"><div class="lpg-stage" id="lpStage"></div></div>
-      <section class="lpg-panel" id="lpPanel" aria-label="Letterpad डिजाइन"></section>
+      <section class="lpg-panel" id="lpPanel" aria-label="लेटरप्याड डिजाइन"></section>
       <section class="lp-desk"><input id="lpTitle" placeholder="शीर्षक" aria-label="शीर्षक" maxlength="120"><textarea id="lpBody" rows="5" placeholder="यहाँ आफ्ना पङ्क्तिहरू लेख्नुहोस्..." aria-label="लेख"></textarea>
         <div class="lpg-seg"><button type="button" data-kind="poem">कविता</button><button type="button" data-kind="diary">डायरी</button><label class="lpg-pick">फोटो<input type="file" id="lpImage" accept="image/*"></label><button type="button" id="lpKeep">डायरीमा राख्नुहोस्</button><button type="button" id="saveTemplate">पछिका लागि राख्नुहोस्</button></div><div id="templateList"></div></section>
       <div class="lp-do"><button type="button" class="btn primary" id="lpWrite">यो पानामा लेख्नुहोस्</button><button type="button" class="btn secondary" id="lpShare">साझा</button><button type="button" class="btn secondary" id="printLetter">PDF / छाप्नुहोस्</button></div>`;

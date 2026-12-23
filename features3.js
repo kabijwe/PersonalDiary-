@@ -204,7 +204,7 @@
     const before = gps.find(h => today(h.timestamp) !== d && km(h, now) < .3);
     if (before) {
       const e = st().entries.find(x => x.date === today(before.timestamp));
-      toast(`तपाईं यहाँ ${np(today(before.timestamp))} मा पनि आउनुभएको थियो${e ? ` — त्यो दिन “${e.title || "पाना"}” लेख्नुभएको थियो` : ""}।`);
+      toast(`तपाईँ यहाँ ${np(today(before.timestamp))} मा पनि आउनुभएको थियो${e ? ` — त्यो दिन “${e.title || "पाना"}” लेख्नुभएको थियो` : ""}।`);
     }
   }
 
@@ -262,7 +262,7 @@
     const M = window.MeroPatro, title = $("#ptMonth")?.textContent || "", ad = $("#ptAd")?.textContent || "";
     const cells = [...$$("#ptGrid > *")].map(c => c.classList.contains("pt-blank") ? "<td></td>" : `<td class="${c.classList.contains("hol") ? "hol" : ""}"><small>${esc(c.querySelector(".pt-tithi")?.textContent || "")}</small><b>${esc(c.querySelector("b")?.textContent || "")}</b><em>${esc(c.querySelector(".pt-ad")?.textContent || "")}</em><span>${esc(c.querySelector(".pt-ev")?.textContent || "")}</span></td>`);
     const rows = []; for (let i = 0; i < cells.length; i += 7) rows.push("<tr>" + cells.slice(i, i + 7).join("") + "</tr>");
-    const w = window.open("", "_blank"); if (!w) return toast("popup अनुमति दिनुहोस्।");
+    const w = window.open("", "_blank"); if (!w) return toast("पपअप अनुमति दिनुहोस्।");
     w.document.write(`<!doctype html><html lang="ne"><head><meta charset="utf-8"><title>${esc(title)}</title><style>@page{size:A4 landscape;margin:12mm}body{font-family:"Mukta",sans-serif;margin:0}h1{margin:0 0 4px;color:#C40014}p{margin:0 0 10px;color:#555}table{width:100%;border-collapse:collapse;table-layout:fixed}th{background:#111;color:#fff;padding:6px;font-size:13px}th:last-child{background:#C40014}td{border:1px solid #ccc;height:70px;vertical-align:top;padding:4px;position:relative}td b{display:block;font-size:24px;text-align:center}td small{font-size:9px;color:#666}td em{position:absolute;top:3px;right:4px;font-size:10px;color:#888;font-style:normal}td span{display:block;font-size:9px;text-align:center;color:#C40014}td.hol b{color:#C40014}button{margin:10px 0;padding:8px 16px;border-radius:16px;border:0;background:#C40014;color:#fff}@media print{button{display:none}}</style></head><body><button onclick="print()">छाप्नुहोस् / PDF</button><h1>${esc(title)}</h1><p>${esc(ad)} · Mero Diary</p><table><tr>${["आइतबार", "सोमबार", "मङ्गलबार", "बुधबार", "बिहीबार", "शुक्रबार", "शनिबार"].map(d => `<th>${d}</th>`).join("")}</tr>${rows.join("")}</table></body></html>`);
     w.document.close();
   }
@@ -311,8 +311,8 @@
         const [, , iv, ct] = d.data.split("."); const key = await crypto.subtle.importKey("raw", unb64(k.key), "AES-GCM", false, ["decrypt"]);
         const pt = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: unb64(iv) }, key, unb64(ct))));
         localStorage.setItem("mero.backup.verified", String(Date.now()));
-        if (!quiet) setTimeout(() => toast(`Backup जाँचियो ✓ — ${np((pt.entries || []).length)} पाना फर्काउन मिल्ने अवस्थामा।`), 2600);
-      } catch { toast("⚠ Backup पठाइयो तर जाँच्दा खोल्न सकिएन। फेरि backup गर्नुहोस्।"); }
+        if (!quiet) setTimeout(() => toast(`ब्याकअप जाँचियो ✓ — ${np((pt.entries || []).length)} पाना फर्काउन मिल्ने अवस्थामा।`), 2600);
+      } catch { toast("⚠ ब्याकअप पठाइयो तर जाँच्दा खोल्न सकिएन। फेरि ब्याकअप गर्नुहोस्।"); }
       return ok;
     };
     const btn = $("#bkNow"); if (btn) btn.onclick = () => b.backupNow(false);
@@ -334,8 +334,8 @@
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot); else boot();
 })();
 
-/* लेख्दा सूची जारी राख्ने: "- ", "• ", "☐ "/"☑ ", "१. "/"1. " भएको लाइनमा Enter थिच्दा अर्को लाइनमा उही चिन्ह आउँछ।
-   खाली वस्तुमा Enter थिच्दा चिन्ह हट्छ (सूची सकिन्छ)। Android किबोर्डमा पनि चल्न beforeinput प्रयोग गरिएको छ। */
+/* लेख्दा सूची जारी राख्ने: "- ", "• ", "☐ "/"☑ ", "१. "/"1. " भएको लाइनमा Enter थिच्दा अर्को लाइनमा उही चिह्न आउँछ।
+   खाली वस्तुमा Enter थिच्दा चिह्न हट्छ (सूची सकिन्छ)। Android किबोर्डमा पनि चल्न beforeinput प्रयोग गरिएको छ। */
 (function () {
   "use strict";
   const NE = "०१२३४५६७८९";
@@ -354,7 +354,7 @@
     const v = el.value, ls = v.lastIndexOf("\n", s - 1) + 1, le = v.indexOf("\n", s) === -1 ? v.length : v.indexOf("\n", s);
     const line = v.slice(ls, le), mk = marker(line); if (!mk || s < ls + mk.full.length) return;
     e.preventDefault();
-    if (!line.slice(mk.full.length).trim()) {           // खाली वस्तु: चिन्ह हटाएर सूची सकाउने
+    if (!line.slice(mk.full.length).trim()) {           // खाली वस्तु: चिह्न हटाएर सूची सकाउने
       el.value = v.slice(0, ls) + v.slice(le); el.selectionStart = el.selectionEnd = ls;
     } else {
       const ins = "\n" + mk.next; el.value = v.slice(0, s) + ins + v.slice(s); el.selectionStart = el.selectionEnd = s + ins.length;

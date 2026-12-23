@@ -192,7 +192,7 @@
       ["meet", "बैठक नोट", "विषय, सहभागी, निर्णय, अर्को काम", () => T("बैठक", ["विषय: ", "सहभागी: ", "मुख्य कुरा:", "- ", "निर्णय:", "- ", "अर्को काम:", "☐ "]), "work"],
       ["win", "आजको उपलब्धि", "के सकेँ, के सिकेँ", () => T("आजको उपलब्धि", ["आज सकेको काम: ", "राम्रो भएको कुरा: ", "अझ राम्रो गर्न सकिने: "]), "work"]]],
     ["स्वास्थ्य", [
-      ["workout", "व्यायाम / Workout", "के गरेँ, कति बेर, कस्तो लाग्यो", () => T("व्यायाम", ["प्रकार: (हिँडाइ / दौड / योग / जिम)", "समय: ___ मिनेट", "दूरी / दोहोर्याइ: ", "कस्तो लाग्यो: ", "पानी: ___ गिलास"]), "health"],
+      ["workout", "व्यायाम / Workout", "के गरेँ, कति बेर, कस्तो लाग्यो", () => T("व्यायाम", ["प्रकार: (हिँडाइ / दौड / योग / जिम)", "समय: ___ मिनेट", "दूरी / दोहोर्‍याइ: ", "कस्तो लाग्यो: ", "पानी: ___ गिलास"]), "health"],
       ["habits", "आजका बानी", "बानी पेजबाट आजको स्थिति", habitsToday, "health"],
       ["sleep", "निद्रा र खाना", "कति सुतेँ, के खाएँ", () => T("निद्रा र खाना", ["सुतेको: ___ घण्टा", "बिहान: ", "दिउँसो: ", "बेलुका: ", "शरीर कस्तो छ: "]), "health"],
       ["med", "औषधि / जाँच", "औषधि, डाक्टर, जाँच", () => T("स्वास्थ्य नोट", ["औषधि: ", "समय: ", "डाक्टर / जाँच: ", "अर्को भेट: "]), "health"]]],
@@ -251,7 +251,7 @@
   async function aiWrite(btn) {
     const body = $("#entryContent"), title = ($("#entryTitle")?.value || "").trim(), draft = (body?.value || "").trim();
     if (!title && !draft) { toast("पहिले शीर्षक वा केही शब्द लेख्नुहोस्, त्यसैको विषयमा AI ले लेख्छ।"); $("#entryTitle")?.focus(); return; }
-    const note = $("#wtAiNote"), old = btn.textContent; btn.disabled = true; btn.textContent = "AI लेख्दैछ…";
+    const note = $("#wtAiNote"), old = btn.textContent; btn.disabled = true; btn.textContent = "AI लेख्दै छ…";
     try {
       const facts = strip(fullDay()).replace(/\n*(आज मनमा|राम्रो भएको कुरा|भोलिका लागि):\s*/g, "").trim();
       const r = await fetch("/api/ai/write", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ title, draft, facts, topic: guess(title, draft) }) });
@@ -328,7 +328,7 @@
     lines.push("", "— " + (stamp ? stamp + " · " : "") + "Mero Diary");
     const text = lines.join("\n");
     try { if (navigator.share) { await navigator.share({ title: e.title || "Mero Diary", text }); return; } } catch (x) { if (x?.name === "AbortError") return; }
-    try { await navigator.clipboard.writeText(text); toast("पाना copy भयो, जहाँ चाहियो paste गर्नुहोस्।"); } catch { toast("साझा गर्न सकिएन।"); }
+    try { await navigator.clipboard.writeText(text); toast("पाना प्रति भयो, जहाँ चाहियो त्यहीँ टाँस्नुहोस्।"); } catch { toast("साझा गर्न सकिएन।"); }
   }
 
   /* ---- diary list category filter ---- */

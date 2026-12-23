@@ -92,7 +92,7 @@
   function renderAuth() {
     if (serverOk === false) return renderNoServer(false);
     const A = acct();
-    const tabs = [["signup", "नयाँ खाता"], ["login", "खाता छ, लगइन"], ["forgot", "पासवर्ड बिर्सें"]];
+    const tabs = [["signup", "नयाँ खाता"], ["login", "खाता छ, लगइन"], ["forgot", "पासवर्ड बिर्सेँ"]];
     const star = `<em class="fr-req">*</em>`, optl = `<span class="fr-opt">ऐच्छिक</span>`;
     let form = "";
     if (authTab === "login") form = `
@@ -124,7 +124,7 @@
       </div>
       <div class="fx-card fr-connect" id="frConnect">
         <div class="fr-connect-head"><h3>अनलाइन खाता जोड्नुहोस्</h3>
-          <details class="fr-why"><summary>किन चाहिन्छ?</summary><p>खोज्न खाता चाहिँदैन। तर साथी थप्न, अनुरोध स्वीकार्न, सन्देश पठाउन र पाना साझा गर्न सर्भरले तपाईं को हो भनेर चिन्नुपर्छ, त्यसैले एक पटक खाता जोड्नुपर्छ। डायरी पहिलेजस्तै यही फोनमा निजी रहन्छ; “साथीहरू”, “छानिएका साथी” वा “सार्वजनिक” छानेका पाना मात्र सर्भरमा जान्छन्।${localUser() ? ` एक पटक जोडेपछि ६० दिनसम्म फेरि माग्दैन, र डायरीमा इमेल राखेको छ भने डायरी खोल्दा आफैँ जोडिन्छ।` : ""}</p></details></div>
+          <details class="fr-why"><summary>किन चाहिन्छ?</summary><p>खोज्न खाता चाहिँदैन। तर साथी थप्न, अनुरोध स्वीकार्न, सन्देश पठाउन र पाना साझा गर्न सर्भरले तपाईँ को हो भनेर चिन्नुपर्छ, त्यसैले एक पटक खाता जोड्नुपर्छ। डायरी पहिलेजस्तै यही फोनमा निजी रहन्छ; “साथीहरू”, “छानिएका साथी” वा “सार्वजनिक” छानेका पाना मात्र सर्भरमा जान्छन्।${localUser() ? ` एक पटक जोडेपछि ६० दिनसम्म फेरि माग्दैन, र डायरीमा इमेल राखेको छ भने डायरी खोल्दा आफैँ जोडिन्छ।` : ""}</p></details></div>
         <div class="fx-tabs">${tabs.map(([k, l]) => `<button type="button" data-frtab="${k}" class="${k === authTab ? "on" : ""}">${l}</button>`).join("")}</div>
         <form id="frAuthForm" class="fr-form" novalidate>${form}<p class="fr-msg" id="frMsg" role="status"></p></form>
       </div>`;
@@ -145,7 +145,7 @@
       } else if (authTab === "signup") {
         const A = acct();
         const r = await api("POST", "/api/signup", { name: $("#frName").value, email: $("#frEmail").value, password: $("#frPass").value, phone: $("#frPhone").value, birthday: A.dob ? A.dob.slice(5) : "" });
-        afterConnect(r); toast("खाता बन्यो · तपाईंको साथी कोड " + r.user.code); render();
+        afterConnect(r); toast("खाता बन्यो · तपाईँको साथी कोड " + r.user.code); render();
       } else if (!resetEmail) {
         await sendReset($("#frEmail").value.trim());
       } else {
@@ -189,12 +189,12 @@
         <p class="muted small">यो सर्भरमा खाता बनाएका सबै जना। “＋ साथी” थिचे अनुरोध जान्छ।</p>
         <div class="fr-searchbox"><span aria-hidden="true">⌕</span><input type="search" id="frSearch" placeholder="नाम, फोन, इमेल वा साथी कोड" autocomplete="off"></div>
         <div id="frResults" class="fr-list"></div>
-        <div id="frPeople" class="fr-list"><p class="muted small">लोड हुँदैछ…</p></div>
+        <div id="frPeople" class="fr-list"><p class="muted small">लोड हुँदै छ…</p></div>
       </div>
       <div class="fx-card"><h3>मेरा साथीहरू <span class="fr-count" id="frCount"></span></h3><div id="frFriends" class="fr-list"></div>
         <div id="frOutgoingWrap" hidden><p class="eyebrow fr-sub">पठाइएका अनुरोध</p><div id="frOutgoing" class="fr-list"></div></div></div>
       <div class="fx-card"><div class="fr-feed-head"><h3>साथीहरूका पानाहरू</h3><button class="small-btn" type="button" id="frSync">⟳ सिंक</button></div>
-        <div id="frFeed" class="fr-feed"><p class="muted small">लोड हुँदैछ…</p></div></div>
+        <div id="frFeed" class="fr-feed"><p class="muted small">लोड हुँदै छ…</p></div></div>
 `;
     $("#frLogout").onclick = async () => { try { await api("POST", "/api/logout"); } catch {} setSession("", null); authTab = "login"; render(); };
     $("#frCopy").onclick = () => copy(me.code, "साथी कोड कपी भयो।");
@@ -309,7 +309,7 @@
     let d = $("#frChat");
     if (!d) { d = document.createElement("dialog"); d.id = "frChat"; d.className = "fr-chat"; document.body.appendChild(d); }
     d.innerHTML = `<header><div class="fr-avatar sm">${esc(name.charAt(0))}</div><b>${esc(name)}</b><button type="button" class="icon-btn" data-x aria-label="बन्द">×</button></header>
-      <div class="fr-chat-list" id="frChatList"><p class="muted small">लोड हुँदैछ…</p></div>
+      <div class="fr-chat-list" id="frChatList"><p class="muted small">लोड हुँदै छ…</p></div>
       <form class="fr-chat-form"><input maxlength="2000" placeholder="सन्देश लेख्नुहोस्…" enterkeyhint="send" aria-label="सन्देश" value="${esc(preset)}"><button class="btn primary sm" type="submit">पठाउनुहोस्</button></form>`;
     const list = d.querySelector("#frChatList"), input = d.querySelector("input");
     const paint = msgs => {
@@ -351,7 +351,7 @@
   }
   async function comments(box, pid, count, force) {
     if (!box.hidden && !force) { box.hidden = true; return; }
-    box.hidden = false; if (!force) box.innerHTML = `<p class="muted small">लोड हुँदैछ…</p>`;
+    box.hidden = false; if (!force) box.innerHTML = `<p class="muted small">लोड हुँदै छ…</p>`;
     try { renderComments(box, pid, (await api("GET", "/api/posts/comments?post_id=" + pid)).comments, count); }
     catch (e) { box.innerHTML = `<p class="fr-msg">${esc(e.message)}</p>`; }
   }
@@ -466,8 +466,8 @@
         });
         if (!res.ok) skipped++;
       }
-      if (skipped && !quiet) toast(`${np(skipped)} फाइल धेरै ठूलो वा नमिल्ने भएकाले सेयर भएन (४० MB सम्म मात्र)।`);
-      else if (skipped) toast(`${np(skipped)} फाइल सेयर भएन (४० MB भन्दा ठूलो)।`);
+      if (skipped && !quiet) toast(`${np(skipped)} फाइल धेरै ठुलो वा नमिल्ने भएकाले सेयर भएन (४० MB सम्म मात्र)।`);
+      else if (skipped) toast(`${np(skipped)} फाइल सेयर भएन (४० MB भन्दा ठुलो)।`);
     } catch {}
   }
   async function syncAll(quiet) {

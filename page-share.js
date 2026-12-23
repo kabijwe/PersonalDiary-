@@ -49,14 +49,20 @@
     return out.concat(h);
   }
 
-  // what: number of an open book page, or the HTML of a page
-  async function picture(what) {
-    const box = document.createElement("div"); box.innerHTML = typeof what === "string" ? what : app().bookPageHTML(what); const page = box.firstElementChild; if (!page) throw new Error("page");
-    page.style.zoom = ""; await app().hydrateMedia(page);
+  // photos and first frames of videos become part of the page itself; a recording becomes a small note
+  async function bake(page) {
+    await app().hydrateMedia(page);
     for (const v of page.querySelectorAll(".book-video-wrap")) { const src = await still(v.querySelector("video")); if (src) { const i = new Image(); i.src = src; i.style.width = "100%"; v.replaceWith(i); } else v.outerHTML = "<p>▶ भिडियो</p>"; }
     page.querySelectorAll(".book-audio").forEach(a => { a.outerHTML = "<p>♫ आवाज</p>"; });
     for (const i of page.querySelectorAll("img")) { if (i.src.startsWith("data:image/jpeg")) continue; i.removeAttribute("loading"); const src = i.src ? await still(i) : ""; if (src) i.src = src; else i.remove(); }
-    const square = page.dataset.shape === "sq", used = v => Object.keys(FACES).find(f => page.style.getPropertyValue(v).includes(f)) || "Kalam", faces = [...new Set([used("--lf"), used("--hf")])];
+  }
+  const facesOf = page => { const used = v => Object.keys(FACES).find(f => page.style.getPropertyValue(v).includes(f)) || "Kalam"; return [...new Set([used("--lf"), used("--hf")])]; };
+
+  // what: number of an open book page, or the HTML of a page
+  async function picture(what) {
+    const box = document.createElement("div"); box.innerHTML = typeof what === "string" ? what : app().bookPageHTML(what); const page = box.firstElementChild; if (!page) throw new Error("page");
+    page.style.removeProperty("--zm"); await bake(page);
+    const square = page.dataset.shape === "sq", faces = facesOf(page);
     const css = (await Promise.all(["Mukta", ...faces].map(font))).join("") + pageCss() + `*{box-sizing:border-box}.sheet{container-type:inline-size;width:${WIDTH}px}.lpg{min-height:${WIDTH * ({ sq: 1, a5: 1.41 }[page.dataset.shape] || .75)}px!important;border-radius:0!important;box-shadow:none!important}.lpg::after{display:none}.lpg:not(.lpg-ph-tape) .book-photos{overflow:hidden}`;
     // measured in a clean frame, so the picture is laid out exactly like it will be drawn
     const frame = document.createElement("iframe"); frame.setAttribute("aria-hidden", "true"); frame.tabIndex = -1; frame.style.cssText = `position:fixed;left:-9999px;top:0;width:${WIDTH}px;height:600px;border:0;visibility:hidden`; document.body.appendChild(frame);
@@ -100,7 +106,7 @@
     function choose() {
       draw("कसरी साझा गर्ने?", `<div class="ps-opts">
         <button type="button" data-how="text"><i>अ</i><span><b>शब्द मात्र</b><small>शीर्षक र लेख, फोटो बिना</small></span></button>
-        <button type="button" data-how="one"><i class="ps-one"></i><span><b>यो पानाको फोटो</b><small>Letterpad जस्तो देखिन्छ त्यस्तै</small></span></button>
+        <button type="button" data-how="one"><i class="ps-one"></i><span><b>यो पानाको फोटो</b><small>लेटरप्याड जस्तो देखिन्छ त्यस्तै</small></span></button>
         <button type="button" data-how="many"><i class="ps-one ps-many"></i><span><b>धेरै पानाका फोटो</b><small>एकै पटक १० पानासम्म छान्नुहोस्</small></span></button></div><p class="ps-msg" role="status"></p>`);
       dialog.querySelector(".ps-opts").onclick = e => {
         const how = e.target.closest("[data-how]")?.dataset.how; if (!how) return;
@@ -117,7 +123,7 @@
       go.onclick = () => make(picked()); count();
     }
     async function make(indexes) {
-      const mine = ++run, files = []; let done = 0; draw("फोटो तयार हुँदैछ", `<p class="ps-msg" role="status">० / ${np(indexes.length)}</p>`);
+      const mine = ++run, files = []; let done = 0; draw("फोटो तयार हुँदै छ", `<p class="ps-msg" role="status">० / ${np(indexes.length)}</p>`);
       try {
         for (const i of indexes) { const blobs = await picture(i); if (mine !== run) return; blobs.forEach(blob => files.push(new File([blob], `mero-diary-${String((html ? pages[0] : pages[i]).date).slice(0, 10)}-${files.length + 1}.jpg`, { type: "image/jpeg" }))); say(`${np(++done)} / ${np(indexes.length)}`); }
       } catch (err) { console.error("page picture failed", err); if (mine === run) say("फोटो बनाउन सकिएन। फेरि प्रयास गर्नुहोस्।"); return; }
@@ -130,5 +136,5 @@
     }
     if (html) make([html]); else choose(); dialog.showModal();
   }
-  window.MeroShare = { open, openPage, picture };
+  window.MeroShare = { open, openPage, picture, bake, font, pageCss, faces: page => ["Mukta", ...facesOf(page)] };
 })();

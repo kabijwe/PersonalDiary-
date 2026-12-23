@@ -57,7 +57,7 @@
       <div class="pg-head"><b>${esc(cfg.title)}</b><div class="pg-seg" role="tablist">${[["day", "दिन"], ["week", "हप्ता"], ["month", "महिना"]].map(([k, l]) => `<button type="button" role="tab" aria-selected="${st.period === k}" data-pg="${k}" class="${st.period === k ? "on" : ""}">${l}</button>`).join("")}</div></div>
       <p class="pg-cur"><span>${esc(cur.long)}</span><b>${cfg.fmt(cur.value || 0)}</b>${diff != null ? `<em class="${diff >= 0 ? "up" : "dn"}">${diff >= 0 ? "▲" : "▼"} ${np(Math.abs(diff))}%</em>` : ""}</p>
       ${vmax > 0 ? `<svg class="pg-svg" style="aspect-ratio:${W}/${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(cfg.metric)} ग्राफ">
-        <defs><linearGradient id="${id}a" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#ff3024" stop-opacity=".28"/><stop offset="1" stop-color="#ff3024" stop-opacity="0"/></linearGradient>
+        <defs><linearGradient id="${id}a" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="var(--theme-accent,#ff3024)" stop-opacity=".28"/><stop offset="1" stop-color="var(--theme-accent,#ff3024)" stop-opacity="0"/></linearGradient>
         <linearGradient id="${id}l" x1="0" x2="${W}" y1="0" y2="0" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="currentColor" stop-opacity=".25"/><stop offset=".5" stop-color="currentColor" stop-opacity=".95"/><stop offset="1" stop-color="currentColor" stop-opacity=".7"/></linearGradient></defs>
         <line x1="0" x2="${W}" y1="${bot}" y2="${bot}" class="pg-base"/>
         <line x1="${X(sel).toFixed(1)}" x2="${X(sel).toFixed(1)}" y1="${top - 8}" y2="${bot}" class="pg-guide"/>

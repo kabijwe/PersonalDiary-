@@ -36,7 +36,7 @@
     if (form && (form.hidden || !$("#pf-phone")) && document.activeElement?.form !== form) fillForm(a);
     const last = (() => { try { return JSON.parse(localStorage.getItem("kabijwe.v1") || "{}").settings?.lastExport; } catch { return null; } })();
     const note = $("#stBackupNote");
-    if (note) note.textContent = last ? "अन्तिम backup: " + np(new Date(last).toISOString().slice(0, 10)) + "। नियमित Export गर्नुहोस्।" : "अहिलेसम्म backup लिइएको छैन। Export गरेर सुरक्षित ठाउँमा राख्नुहोस्।";
+    if (note) note.textContent = last ? "अन्तिम ब्याकअप: " + np(new Date(last).toISOString().slice(0, 10)) + "। नियमित निर्यात गर्नुहोस्।" : "अहिलेसम्म ब्याकअप लिइएको छैन। निर्यात गरेर सुरक्षित ठाउँमा राख्नुहोस्।";
   }
 
   /* ---- profile photo / logo and cover photo (kept on this phone, copied to the online account if linked) ---- */
@@ -74,7 +74,7 @@
         const g = c.getContext("2d"); g.fillStyle = "#000"; g.fillRect(0, 0, c.width, c.height);
         g.drawImage(img, (img.width - sw) / 2, (img.height - sh) / 2, sw, sh, 0, 0, c.width, c.height);
         for (let q = 0.85; q >= 0.4; q -= 0.08) { const d = c.toDataURL("image/jpeg", q); if (d.length <= limit) return resolve(d); }
-        reject(new Error("फोटो धेरै ठूलो भयो।"));
+        reject(new Error("फोटो धेरै ठुलो भयो।"));
       };
       img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("यो फोटो खोल्न सकिएन।")); };
       img.src = url;

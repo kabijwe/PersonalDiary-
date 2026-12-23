@@ -19,7 +19,7 @@
   }
   function hash(str) { let h = 0x811c9dc5; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 0x01000193); } return (h >>> 0).toString(36) + "." + str.length.toString(36); }
   const idOf = it => it && it.id != null && it.id !== "" ? String(it.id) : "h" + hash(JSON.stringify(it));
-  // ठूलो इनलाइन मिडिया (data:…) पठाउँदा हटाउने; IndexedDB का मिडिया यही डिभाइसमा रहन्छन्
+  // ठुलो इनलाइन मिडिया (data:…) पठाउँदा हटाउने; IndexedDB का मिडिया यही डिभाइसमा रहन्छन्
   function slim(kind, it) {
     if (kind !== "entries" || !Array.isArray(it.media) || !it.media.some(m => m && m.data && m.data.length > MEDIA_INLINE_MAX)) return it;
     return Object.assign({}, it, { media: it.media.map(m => m && m.data && m.data.length > MEDIA_INLINE_MAX ? Object.assign({}, m, { data: undefined, tooBig: true }) : m) });
@@ -31,7 +31,7 @@
   async function post(body) {
     const r = await fetch("/api/sync", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + tok() }, body: JSON.stringify(body) });
     let d = {}; try { d = await r.json(); } catch {}
-    if (!r.ok) { const e = new Error(d.error || ("sync भएन (" + r.status + ")")); e.status = r.status; throw e; }
+    if (!r.ok) { const e = new Error(d.error || ("सिंक भएन (" + r.status + ")")); e.status = r.status; throw e; }
     return d;
   }
 
@@ -90,14 +90,14 @@
         try { app().persist ? app().persist() : localStorage.setItem(STATE_KEY, JSON.stringify(s)); } catch {}
         try { app().renderAll?.(); } catch {}
       }
-      setStatus(`अन्तिम sync: ${np(new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }))}` + (pushedH.size || pulled ? ` · पठाइयो ${np(pushedH.size)}, आयो ${np(pulled)}` : " · सबै मिलेको छ"));
+      setStatus(`अन्तिम सिंक: ${np(new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }))}` + (pushedH.size || pulled ? ` · पठाइयो ${np(pushedH.size)}, आयो ${np(pulled)}` : " · सबै मिलेको छ"));
       if (manual) app()?.toast?.(pulled ? `${np(pulled)} वटा नयाँ/बदलिएका कुरा आए।` : "सबै डिभाइस मिलेका छन्।");
       return true;
     } catch (e) {
       lastErr = e.message;
       if (e.status === 401) setStatus("अनलाइन खाताको लगइन सकियो। “साथीहरू” पानामा फेरि लगइन गर्नुहोस्।");
-      else setStatus("sync भएन: " + (e.message || "सर्भर भेटिएन") + " · पछि आफैँ फेरि प्रयास हुन्छ।");
-      if (manual) app()?.toast?.("sync भएन: " + e.message);
+      else setStatus("सिंक भएन: " + (e.message || "सर्भर भेटिएन") + " · पछि आफैँ फेरि प्रयास हुन्छ।");
+      if (manual) app()?.toast?.("सिंक भएन: " + e.message);
       return false;
     } finally {
       busy = false; lastSnap = snap();
@@ -105,24 +105,24 @@
     }
   }
 
-  /* ---- सेटिङ → डाटा मा "केन्द्रीय डाटाबेस sync" ---- */
+  /* ---- सेटिङ → डाटा मा "केन्द्रीय डाटाबेस सिंक" ---- */
   async function renderBox(box) {
     let info = null;
     if (tok()) { try { const r = await fetch("/api/sync/info", { headers: { Authorization: "Bearer " + tok() } }); if (r.ok) info = await r.json(); } catch {} }
     const k = info?.kinds || {}, total = Object.values(k).reduce((a, b) => a + b, 0);
     box.innerHTML = `
-      <p class="st-note">डायरीका पाना, खर्च, रिमाइन्डर र पाइला केन्द्रीय डाटाबेस (PostgreSQL) मा बस्छन्। फोन, PC वा अर्को browser बाट उही अनलाइन खाताले खोल्दा सबै उही देखिन्छ।</p>
-      <label class="st-row st-toggle"><span>आफैँ sync (लेख्दा, मेटाउँदा र हरेक मिनेट)</span><input type="checkbox" id="syOn" ${on() ? "checked" : ""}><b class="st-switch" aria-hidden="true"></b></label>
-      <div class="sy-row"><span><b>${tok() ? "डाटाबेसमा: " + np(k.entries || 0) + " पाना · कुल " + np(total) : "अनलाइन खाता जोडिएको छैन"}</b><small id="sySt">${status || (tok() ? "तयार" : "“साथीहरू” पानामा अनलाइन खाता जोडेपछि sync सुरु हुन्छ।")}</small></span><button type="button" class="btn secondary sm" id="syNow">अहिले sync</button></div>
+      <p class="st-note">डायरीका पाना, खर्च, रिमाइन्डर र पाइला केन्द्रीय डाटाबेस (PostgreSQL) मा बस्छन्। फोन, PC वा अर्को ब्राउजरबाट उही अनलाइन खाताले खोल्दा सबै उही देखिन्छ।</p>
+      <label class="st-row st-toggle"><span>आफैँ सिंक (लेख्दा, मेटाउँदा र हरेक मिनेट)</span><input type="checkbox" id="syOn" ${on() ? "checked" : ""}><b class="st-switch" aria-hidden="true"></b></label>
+      <div class="sy-row"><span><b>${tok() ? "डाटाबेसमा: " + np(k.entries || 0) + " पाना · कुल " + np(total) : "अनलाइन खाता जोडिएको छैन"}</b><small id="sySt">${status || (tok() ? "तयार" : "“साथीहरू” पानामा अनलाइन खाता जोडेपछि सिंक सुरु हुन्छ।")}</small></span><button type="button" class="btn secondary sm" id="syNow">अहिले सिंक</button></div>
       ${info?.db ? `<p class="st-note">डाटाबेस: <b>${info.db}</b> · यो डिभाइस: ${device()}</p>` : ""}
-      <p class="st-note">ठूला फोटो/भिडियो अहिले लेखिएकै डिभाइसमा रहन्छन्; पाठ, मिति, मूड, स्थान र सानो मिडिया sync हुन्छ।</p>`;
+      <p class="st-note">ठुला फोटो/भिडियो अहिले लेखिएकै डिभाइसमा रहन्छन्; पाठ, मिति, मूड, स्थान र सानो मिडिया sync हुन्छ।</p>`;
     box.querySelector("#syOn").onchange = e => { localStorage.setItem(ON_KEY, e.target.checked ? "1" : "0"); if (e.target.checked) sync(true); };
-    box.querySelector("#syNow").onclick = async () => { const b = box.querySelector("#syNow"); b.disabled = true; b.textContent = "sync हुँदैछ…"; await sync(true); renderBox(box); };
+    box.querySelector("#syNow").onclick = async () => { const b = box.querySelector("#syNow"); b.disabled = true; b.textContent = "सिंक हुँदै छ…"; await sync(true); renderBox(box); };
   }
   function mount() {
     const body = document.querySelector('.st-sec[data-sec="data"] .st-sec-body'); if (!body) return false;
     if (document.getElementById("sySync")) return true;
-    body.insertAdjacentHTML("afterbegin", `<h4 class="st-title">केन्द्रीय डाटाबेस sync</h4><div class="st-group sy-group" id="sySync"><p class="st-note">जाँच्दैछ…</p></div>`);
+    body.insertAdjacentHTML("afterbegin", `<h4 class="st-title">केन्द्रीय डाटाबेस सिंक</h4><div class="st-group sy-group" id="sySync"><p class="st-note">जाँच्दै छ…</p></div>`);
     const box = document.getElementById("sySync"); renderBox(box);
     body.closest(".st-sec")?.addEventListener("toggle", e => { if (e.target.open) renderBox(box); });
     return true;

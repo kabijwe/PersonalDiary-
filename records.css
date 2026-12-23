@@ -236,8 +236,8 @@
 .ds-trip .ds-trh{margin:14px 0 2px;font-size:.78rem;font-weight:700;letter-spacing:.02em;color:var(--theme-accent,#ff3024);text-transform:none;border-left:3px solid var(--theme-accent,#C40014);padding-left:8px}
 .ds-trip .ds-trh:first-of-type{margin-top:4px}
 .ds-trip dl .ds-row{padding:6px 0}
-.ds-trip dd .ds-sub{display:block;margin-top:2px;color:#9a9a9a!important;font-weight:400!important;font-size:.78rem!important;line-height:1.35}
-.ds-trip .ds-red{color:#ff3024}
+.ds-trip dd .ds-sub{display:block;margin-top:2px;color:var(--ds-mu)!important;font-weight:400!important;font-size:.78rem!important;line-height:1.35}
+.ds-trip .ds-red{color:var(--ds-rd)}
 .tr-popdot-only{display:inline-block;margin:6px 0 0 8px;vertical-align:middle}
 /* यात्रा विवरण: फर्कने/बन्द गर्ने */
 .tr-pop .tr-mhead{grid-template-columns:1fr auto;top:-14px;margin:-14px -16px 8px;padding:12px 16px 10px;border-bottom:1px solid var(--line,#222);background:var(--b0b0b0b,#0b0b0b)}
@@ -260,14 +260,14 @@
 .rc-curve svg{width:100%;height:70px;display:block;overflow:visible}
 .rc-curve .rc-cv-base,.tr-elev .tr-el-base{stroke:currentColor;stroke-opacity:.35;stroke-dasharray:4 5;stroke-width:1}
 .rc-curve .rc-cv-end,.tr-elev .tr-el-end{fill:var(--paper,#0b0b0b);stroke:currentColor;stroke-width:1.6}
-.rc-curve .rc-cv-top,.tr-elev .tr-el-top{fill:var(--tff3024,#ff3024)}
+.rc-curve .rc-cv-top,.tr-elev .tr-el-top{fill:var(--theme-accent,#ff3024)}
 .tr-elev svg{width:100%;height:76px;display:block;color:var(--ink,#f2f2f2);overflow:visible}
 /* यात्रा उचाइ ग्राफ: सुरु, बीच, अन्त्य चिन्ह */
 .tr-elev svg{height:auto!important;aspect-ratio:320/168;overflow:visible}
 .tr-elev .tr-el-grid{stroke:currentColor;stroke-opacity:.08;stroke-width:1}
 .tr-elev .tr-el-tick{stroke:currentColor;stroke-opacity:.22;stroke-dasharray:2 3;stroke-width:1}
 .tr-elev .tr-el-mid{fill:currentColor}
-.tr-elev .tr-el-low{fill:var(--paper,#0b0b0b);stroke:#ff3024;stroke-width:1.4}
+.tr-elev .tr-el-low{fill:var(--paper,#0b0b0b);stroke:var(--theme-accent,#ff3024);stroke-width:1.4}
 .tr-elev text{font-size:9.5px;fill:currentColor}
 .tr-elev .tr-el-v{font-weight:700}
 .tr-elev .tr-el-t{fill:var(--t8f8f8f,#8f8f8f);font-size:8.5px}
@@ -294,8 +294,8 @@
 .pg-cur em{font-style:normal;font-size:.74rem}.pg-cur em.up{color:var(--tff6a5f,#ff6a5f)}.pg-cur em.dn{color:var(--t5dcaa5,#5DCAA5)}
 .pg-svg{width:100%;height:auto;aspect-ratio:320/132;display:block;overflow:visible}
 .pg-base{stroke:currentColor;stroke-opacity:.3;stroke-dasharray:4 5}
-.pg-guide{stroke:#ff3024;stroke-opacity:.45;stroke-dasharray:2 3}
-.pg-dot{fill:var(--paper,#000);stroke:currentColor;stroke-width:1.3}.pg-zero{fill:#333}.pg-sel{fill:var(--tff3024,#ff3024)}
+.pg-guide{stroke:var(--theme-accent,#ff3024);stroke-opacity:.45;stroke-dasharray:2 3}
+.pg-dot{fill:var(--paper,#000);stroke:currentColor;stroke-width:1.3}.pg-zero{fill:#333}.pg-sel{fill:var(--theme-accent,#ff3024)}
 .pg-v{font-size:10px;font-weight:700;fill:var(--tff6a5f,#ff6a5f)}
 .pg-x{font-size:8.5px;fill:var(--t8f8f8f,#8f8f8f)}.pg-x.on{fill:#fff;font-weight:700}
 .pg-empty{font-size:.82rem;color:var(--t9a9a9a,#9a9a9a);margin:10px 0}
@@ -324,3 +324,6 @@
 .pg-compact .pg-stats small{font-size:.64rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pg-compact .pg-stats b{font-size:.78rem;text-align:right;white-space:nowrap}
 body:not(.dark) .pg-compact .pg-stats div{background:#f3f3f3}
+
+/* the red of maps follows the chosen theme colour (map lines are SVG, so CSS can colour them) */
+.mr-line,.mr-ring{stroke:var(--theme-accent,#ff3024)!important}.mr-fill{fill:var(--theme-accent,#ff3024)!important}

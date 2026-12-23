@@ -8,7 +8,7 @@
   const esc = (s = "") => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const DAY = 864e5, KEY = "mero.srj.period";
   const ymd = t => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kathmandu" }).format(new Date(t));
-  const MONTHS = ["वैशाख", "जेठ", "असार", "साउन", "भदौ", "असोज", "कात्तिक", "मंसिर", "पुस", "माघ", "फागुन", "चैत"];
+  const MONTHS = ["वैशाख", "जेठ", "असार", "साउन", "भदौ", "असोज", "कात्तिक", "मङ्सिर", "पुस", "माघ", "फागुन", "चैत"];
   function bsOf(d) {                                   // d = "YYYY-MM-DD"
     const ms = Date.parse(d + "T00:00:00Z");
     try { const r = window.MeroPatro?.adToBsAny?.(ms) || window.MeroPatro?.adToBs?.(ms); if (r) return r; } catch {}

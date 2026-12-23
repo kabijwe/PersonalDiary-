@@ -12,7 +12,7 @@
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const ymd = (t = Date.now()) => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kathmandu" }).format(new Date(t));
   const dayMs = d => Date.parse(d + "T00:00:00Z");
-  const CATS = [["food", "खाना", "◒"], ["market", "बजार / किनमेल", "▤"], ["fuel", "इन्धन / पेट्रोल", "⊙"], ["travel", "यातायात", "⇄"], ["vehicle", "सवारी मर्मत", "⚙"], ["rent", "घर भाडा", "⌂"], ["home", "घरायसी सामान", "⊞"], ["util", "बिजुली / पानी", "ϟ"], ["net", "मोबाइल / इन्टरनेट", "◉"], ["bill", "अन्य बिल", "≡"], ["insurance", "बीमा", "◈"], ["tax", "कर / शुल्क", "§"], ["interest", "ब्याज / किस्ता", "%"], ["health", "स्वास्थ्य", "✚"], ["edu", "शिक्षा", "✎"], ["clothes", "पोसाक / जुत्ता", "◊"], ["personal", "व्यक्तिगत हेरचाह", "✂"], ["social", "सामाजिक / पाहुना", "☰"], ["fun", "मनोरञ्जन", "♪"], ["work", "कामको सामग्री", "⚒"], ["gift", "उपहार / सहयोग", "❖"], ["other", "अन्य", "•"]];
+  const CATS = [["food", "खाना", "◒"], ["market", "बजार / किनमेल", "▤"], ["fuel", "इन्धन / पेट्रोल", "⊙"], ["travel", "यातायात", "⇄"], ["vehicle", "सवारी मर्मत", "⚙"], ["rent", "घर भाडा", "⌂"], ["home", "घरायसी सामान", "⊞"], ["util", "बिजुली / पानी", "ϟ"], ["net", "मोबाइल / इन्टरनेट", "◉"], ["bill", "अन्य बिल", "≡"], ["insurance", "बिमा", "◈"], ["tax", "कर / शुल्क", "§"], ["interest", "ब्याज / किस्ता", "%"], ["health", "स्वास्थ्य", "✚"], ["edu", "शिक्षा", "✎"], ["clothes", "पोसाक / जुत्ता", "◊"], ["personal", "व्यक्तिगत हेरचाह", "✂"], ["social", "सामाजिक / पाहुना", "☰"], ["fun", "मनोरञ्जन", "♪"], ["work", "कामको सामग्री", "⚒"], ["gift", "उपहार / सहयोग", "❖"], ["other", "अन्य", "•"]];
   const INC = [["salary", "तलब", "◆"], ["business", "व्यापार", "▲"], ["commission", "कमिसन", "%"], ["rent", "भाडा आम्दानी", "⌂"], ["interest", "ब्याज आम्दानी", "◎"], ["bonus", "बोनस", "★"], ["side", "अतिरिक्त काम", "⚒"], ["gift", "उपहार", "❖"], ["other", "अन्य", "•"]];
   const PAY = ["नगद", "eSewa / Khalti", "बैंक", "कार्ड"];
   const catInfo = (type, k) => (type === "income" ? INC : CATS).find(c => c[0] === k) || ["other", "अन्य", "•"];
@@ -74,7 +74,7 @@
 
   /* ───── ऋण र सम्पत्ति: दैनिक खर्चबाट छुट्टै राखिन्छ (कुल खर्च/आम्दानीमा गनिँदैन) ───── */
   const FIN_TYPES = [["borrowed", "ऋण लिएँ"], ["lent", "ऋण दिएँ"], ["asset", "सम्पत्ति"]];
-  const ASSET_CATS = ["जग्गा", "घर / फ्ल्याट", "सुन / चाँदी", "गाडी / मोटरसाइकल", "बैंक / बचत", "लगानी / शेयर", "अन्य"];
+  const ASSET_CATS = ["जग्गा", "घर / फ्ल्याट", "सुन / चाँदी", "गाडी / मोटरसाइकल", "बैंक / बचत", "लगानी / सेयर", "अन्य"];
   let finType = "borrowed", finAsset = ASSET_CATS[0], finEdit = null;
   const loansArr = () => (S().loans ||= []), assetsArr = () => (S().assets ||= []);
   const loanBal = l => Math.max(0, (+l.amount || 0) - (l.repaid || []).reduce((a, r) => a + (+r.amount || 0), 0));
@@ -173,7 +173,7 @@
       const amt = +$("#feAmt").value, party = $("#feParty").value.trim(), paid = (l.repaid || []).reduce((a, r) => a + (+r.amount || 0), 0);
       if (!(amt > 0)) { toast("रकम लेख्नुहोस्।"); return; }
       if (!party) { toast("नाम लेख्नुहोस्।"); return; }
-      if (amt < paid && !confirm(`फिर्ता/तिरेको ${rs(paid)} भन्दा कम रकम राख्दै हुनुहुन्छ। ठीक हो?`)) return;
+      if (amt < paid && !confirm(`फिर्ता/तिरेको ${rs(paid)} भन्दा कम रकम राख्दै हुनुहुन्छ। ठिक हो?`)) return;
       Object.assign(l, { amount: amt, party, date: $("#feDate").value || l.date, note: $("#feNote").value.trim(), updated: Date.now() });
       // ऋण लिँदा/दिँदा खातामा गएको कारोबार पनि सँगै मिलाउने
       list().filter(x => x.loanId === l.id && (x.loanKind === "open" || (!x.loanKind && /^ऋण (लिएको|दिएको):/.test(x.note || "")))).forEach(x => { x.amount = amt; x.date = l.date; x.note = (l.dir === "borrowed" ? "ऋण लिएको: " : "ऋण दिएको: ") + party; x.updated = Date.now(); });
@@ -337,7 +337,7 @@
       ${sec("habit", "बानी र ढाँचा", `<h5>कुन बार कति (दिनको औसत)</h5><div class="mn-wd">${p.wdAvg.map((v, i) => `<div class="${i === p.topWd && v ? "top" : ""}"><i style="height:${(v / wmax * 100).toFixed(1)}%"></i><small>${WD[i].slice(0, 2)}</small></div>`).join("")}</div>
         ${Object.values(p.slots).some(Boolean) ? `<h5>दिनको कुन समय</h5>${Object.entries(p.slots).map(([k, v]) => `<div class="mn-cat"><span>${k}</span><i><s style="width:${(v / smax * 100).toFixed(1)}%"></s></i><b>${rs(v)}</b></div>`).join("")}` : ""}
         <div class="mn-3"><div><small>बिनाखर्च दिन</small><b>${np(p.noSpend)}/${np(p.days)}</b><em>लहर ${np(p.streak)} · उत्कृष्ट ${np(p.bestStreak)}</em></div><div><small>साना खर्च (≤रु ३००)</small><b>${rs(p.smallSum)}</b><em>${np(p.small)} पटक</em></div><div><small>शनिबार</small><b>${np(Math.round(p.weekendShare * 100))}%</b><em>महिनाको खर्च</em></div></div>
-        <p class="mn-mu">साना-साना खर्च आफैँमा सानो लाग्छ तर जम्मा ठूलो हुन्छ। बिनाखर्च दिनको लहरले बानी बलियो बनाउँछ।</p>`)}
+        <p class="mn-mu">साना-साना खर्च आफैँमा सानो लाग्छ तर जम्मा ठुलो हुन्छ। बिनाखर्च दिनको लहरले बानी बलियो बनाउँछ।</p>`)}
       ${mood ? sec("mood", "मन र खर्च (डायरीको मूड)", mood.rows.map(x => `<div class="mn-cat"><span>${esc(x.mood)}</span><i><s style="width:${Math.min(100, x.avg / (Math.max(...mood.rows.map(y => y.avg)) || 1) * 100).toFixed(1)}%" class="${x.diff >= 0.25 ? "warn" : ""}"></s></i><b>${rs(x.avg)}<small> ${x.diff >= 0 ? "+" : "−"}${np(Math.abs(Math.round(x.diff * 100)))}%</small></b></div>`).join("") + `<p class="mn-mu">डायरी लेखेका दिनको औसत खर्च (सबै दिनको औसत ${rs(mood.avgAll)})। भावनामा आएर हुने खर्च चिन्न मद्दत गर्छ।</p>`) : ""}
       ${sec("rec", "नियमित बिल र आम्दानी", rec.length ? rec.map((b, i) => `<div class="mn-rec"><span><b>${esc(cleanNote(b.note) || catInfo(b.type, b.cat)[1])}</b><small>${b.type === "income" ? "आम्दानी" : catInfo("expense", b.cat)[1]} · ${np(b.months)} महिना · अर्को करिब ${bs(b.next)}</small></span><b class="${b.type === "income" ? "mn-g" : "mn-r"}">${rs(b.amount)}</b>${b.type === "expense" ? `<button type="button" class="mn-link" data-mn-rem="${i}">रिमाइन्डर</button>` : ""}</div>`).join("") + `<p class="mn-mu">हरेक महिना दोहोरिने बिल आफैँ चिनिएको। सदस्यता र बिल चुपचाप बढ्छन्, यहाँ हेरिरहनुहोस्।</p>` : `<p class="mn-empty">२ महिनाभन्दा बढी लगातार दोहोरिएका कारोबार भेटिएनन्।</p>`)}
       ${fest.length || trips.length ? sec("fest", "चाडपर्व र यात्रा", (fest.length ? `<h5>चाडपर्वको बेला (५ दिन अघिदेखि)</h5>${fest.map(f => `<div class="mn-rec"><span><b>${esc(f.name)}</b><small>${bs(f.date)}${f.end !== f.date ? " – " + bs(f.end) : ""} · ${np(f.days)} दिनको खर्च</small></span><b class="mn-r">${rs(f.amount)}</b></div>`).join("")}` : "") + (trips.length ? `<h5>यात्रा</h5>${trips.map(f => `<div class="mn-rec"><span><b>${esc(f.name)}</b></span><b class="mn-r">${rs(f.amount)}</b></div>`).join("")}` : "")) : ""}
@@ -356,7 +356,7 @@
         <div class="mn-accform"><input type="number" inputmode="decimal" placeholder="सुरुको बाँकी" value="${a.openingSet ? a.opening : ""}" data-mn-open="${esc(a.id)}"><input type="date" value="${a.openingDate || ymd()}" max="${ymd()}" data-mn-opend="${esc(a.id)}"><button type="button" class="btn secondary sm" data-mn-saveacc="${esc(a.id)}">राख्नुहोस्</button>${DEF_ACC.some(d => d.id === a.id) ? "" : `<button type="button" class="mn-x" data-mn-delacc="${esc(a.id)}" aria-label="खाता हटाउनुहोस्">×</button>`}</div>
       </div>`).join("")}
       <form class="mn-newacc" id="mnNewAcc"><input id="mnAccName" maxlength="30" placeholder="नयाँ खाता (जस्तै NIC Asia, Khalti)"><select id="mnAccKind"><option value="bank">बैंक</option><option value="wallet">वालेट</option><option value="cash">नगद</option><option value="card">कार्ड</option></select><button class="btn primary sm" type="submit">थप्नुहोस्</button></form>
-      <p class="mn-mu">बैंक/वालेटका SMS ले पठाएको “Avl Bal” भए त्यही देखाइन्छ। सुरुको बाँकी राखे app ले आफ्नो हिसाबसँग मिलाएर छुटेको कारोबार देखाउँछ।</p>`;
+      <p class="mn-mu">बैंक/वालेटका SMS ले पठाएको “Avl Bal” भए त्यही देखाइन्छ। सुरुको बाँकी राखे एपले आफ्नो हिसाबसँग मिलाएर छुटेको कारोबार देखाउँछ।</p>`;
   }
 
   /* ---------- थप्ने पाना (किप्याड) ---------- */
@@ -444,7 +444,7 @@
     const byCat = {}; t.xs.filter(x => x.type === "expense").forEach(x => byCat[x.cat] = (byCat[x.cat] || 0) + +x.amount);
     const ins = M().insights(ctx(items, m, today, rec, fc, M().budgetStatus(items, m, budget(), today))).map(i => i.t.replace(/<[^>]+>/g, ""));
     const rows = t.xs.slice().sort((a, b) => (a.date > b.date ? 1 : -1)).map(x => `<tr><td>${bs(x.date)}</td><td>${x.type === "income" ? "आम्दानी" : x.type === "transfer" ? "सारेको" : "खर्च"}</td><td>${esc(x.type === "transfer" ? accName(x.from) + " → " + accName(x.to) : catInfo(x.type, x.cat)[1])}</td><td>${esc([x.memo, x.note].filter(Boolean).join(" · "))}</td><td style="text-align:right">${rs(x.amount)}</td></tr>`).join("");
-    const w = window.open("", "_blank"); if (!w) { toast("Popup रोकियो — browser मा popup अनुमति दिनुहोस्।"); return; }
+    const w = window.open("", "_blank"); if (!w) { toast("पपअप रोकियो — ब्राउजरमा पपअप अनुमति दिनुहोस्।"); return; }
     w.document.write(`<!doctype html><html lang="ne"><meta charset="utf-8"><title>आय-व्यय रिपोर्ट · ${esc(m.name)} ${np(m.year)}</title><style>body{font-family:system-ui,"Noto Sans Devanagari",sans-serif;margin:24px;color:#111}h1{color:#C40014;margin:0}h2{font-size:15px;margin:18px 0 6px;color:#C40014}table{width:100%;border-collapse:collapse;font-size:12px}td,th{border-bottom:1px solid #ddd;padding:5px;text-align:left}.k{display:flex;gap:12px}.k div{border:1px solid #ddd;border-radius:10px;padding:8px 12px;flex:1}.k b{display:block;font-size:18px}li{margin:3px 0}@media print{button{display:none}}</style>
       <h1>आय-व्यय रिपोर्ट</h1><p>${esc(m.name)} ${np(m.year)} · ${bs(m.start)} – ${bs(m.end)}</p>
       <div class="k"><div>आम्दानी<b>${rs(t.inc)}</b></div><div>खर्च<b>${rs(t.exp)}</b></div><div>बचत<b>${rs(t.inc - t.exp)}</b></div><div>बचत दर<b>${t.inc ? np(Math.round((t.inc - t.exp) / t.inc * 100)) + "%" : "—"}</b></div></div>

@@ -148,7 +148,7 @@
   let goalsOpen = false;
   function permHTML() {
     const s = "Notification" in window ? Notification.permission : "none";
-    return `<div class="dn-perm"><p class="dn-m">${s === "granted" ? "एप खुला वा पृष्ठभूमिमा हुँदा समयमा सूचना आउँछ। फोनले एप पूरै बन्द गरे ढिलो हुन सक्छ।" : s === "denied" ? "सूचना रोकिएको छ — फोनको browser सेटिङबाट खोल्नुहोस्।" : s === "none" ? "यो browser मा सूचना चल्दैन; एप खुला हुँदा सन्देश देखिन्छ।" : "समयमा सम्झाउन सूचना खोल्नुहोस्।"}</p>${s === "default" ? `<button type="button" data-perm>सूचना खोल्नुहोस्</button>` : ""}</div>`;
+    return `<div class="dn-perm"><p class="dn-m">${s === "granted" ? "एप खुला वा पृष्ठभूमिमा हुँदा समयमा सूचना आउँछ। फोनले एप पूरै बन्द गरे ढिलो हुन सक्छ।" : s === "denied" ? "सूचना रोकिएको छ — फोनको ब्राउजर सेटिङबाट खोल्नुहोस्।" : s === "none" ? "यो ब्राउजरमा सूचना चल्दैन; एप खुला हुँदा सन्देश देखिन्छ।" : "समयमा सम्झाउन सूचना खोल्नुहोस्।"}</p>${s === "default" ? `<button type="button" data-perm>सूचना खोल्नुहोस्</button>` : ""}</div>`;
   }
   function habitHTML(hs) {
     if (!hs.length) return `<div class="dn-all"><h2>एउटा सानो बानी रोजौँ</h2><p class="dn-m">हरेक दिन एक दाना, १०८ मा माला पूरा।</p><div class="dn-ch c">${["१० मिनेट ध्यान", "३० मिनेट हिँडाइ", "८ गिलास पानी", "५ पाना पढ्ने"].map(x => `<button type="button" data-new="${x}">${x}</button>`).join("")}</div></div>`;

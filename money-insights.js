@@ -42,7 +42,7 @@
   /* ---- मुख्य हिसाब ---- */
   function totals(items, r) { const xs = items.filter(x => inRange(x, r)); return { inc: sumA(xs.filter(isInc)), exp: sumA(xs.filter(isExp)), n: xs.length, xs }; }
 
-  // खर्चको गति: महिनाको बाँकी दिनमा यही गतिले कति पुग्छ (ठूला एकपटके/नियमित बिल छुट्टै)
+  // खर्चको गति: महिनाको बाँकी दिनमा यही गतिले कति पुग्छ (ठुला एकपटके/नियमित बिल छुट्टै)
   function forecast(items, m, today, recurring) {
     const xs = items.filter(x => isExp(x) && x.date >= m.start && x.date <= today);
     const spent = sumA(xs), daysDone = Math.max(1, (dayMs(today) - dayMs(m.start)) / 864e5 + 1), daysAll = (dayMs(m.end) - dayMs(m.start)) / 864e5 + 1;
@@ -136,7 +136,7 @@
     // नजिकका (६ दिनभित्र) बिदालाई एउटै चाड मान्ने: जस्तै फूलपाती–दशमी, तिहार
     const groups = []; hits.forEach(h => { const g = groups[groups.length - 1]; if (g && dayMs(h.d) - dayMs(g.end) <= 6 * 864e5) { g.end = h.d; g.names.push(...h.names); } else groups.push({ start: h.d, end: h.d, names: [...h.names] }); });
     const out = groups.map(g => { const s = addDays(g.start, -5), e = addDays(g.end, 1), names = [...new Set(g.names)];
-      const big = names.some(n => /विजया दशमी|फूलपाती|महाअष्टमी|महानवमी/.test(n)) ? "दशैं" : names.some(n => /लक्ष्मी पूजा|भाइटीका|गोवर्धन|कुकुर तिहार|काग तिहार/.test(n)) ? "तिहार" : names.some(n => /तीज/.test(n)) ? "तीज" : names.some(n => /छठ/.test(n)) ? "छठ" : names.some(n => /होली|फागु/.test(n)) ? "होली" : "";
+      const big = names.some(n => /विजया दशमी|फूलपाती|महाअष्टमी|महानवमी/.test(n)) ? "दसैँ" : names.some(n => /लक्ष्मी पूजा|भाइटीका|गोवर्धन|कुकुर तिहार|काग तिहार/.test(n)) ? "तिहार" : names.some(n => /तीज/.test(n)) ? "तीज" : names.some(n => /छठ/.test(n)) ? "छठ" : names.some(n => /होली|फागु/.test(n)) ? "होली" : "";
       return { name: (big ? big + " · " : "") + (names.length > 2 ? names[0] + " – " + names[names.length - 1] : names.join(" · ")), date: g.start, end: g.end, days: Math.round((dayMs(e) - dayMs(s)) / 864e5) + 1, amount: sumA(items.filter(x => isExp(x) && x.date >= s && x.date <= e)) }; }).filter(g => g.amount > 0);
     festCache = { key, out: out.sort((a, b) => b.amount - a.amount).slice(0, 6) };
     return festCache.out;
@@ -197,7 +197,7 @@
     if (rule.inc && rule.pS < 0.2) out.push({ k: "save", t: `यो महिना आम्दानीको <b>${np(Math.max(0, Math.round(rule.pS * 100)))}%</b> मात्र बचेको छ। तलब आउनेबित्तिकै २०% छुट्टै राख्नुहोस् (पहिले आफूलाई तिर्नुहोस्)।` });
     const due = rec.filter(b => b.type === "expense" && !b.overdue).slice(0, 1)[0];
     if (due) out.push({ k: "bill", t: `अर्को नियमित बिल: <b>${String(due.note || "").replace(/^SMS · [^·]+(?: · |$)/, "").trim() || catName(due.cat)}</b> करिब ${rs(due.amount)}।` });
-    if (hourly > 0 && fc.spent > 0) out.push({ k: "time", t: `यो महिनाको खर्च तपाईंको करिब <b>${np(Math.round(fc.spent / hourly))} घण्टा</b> कामबराबर हो।` });
+    if (hourly > 0 && fc.spent > 0) out.push({ k: "time", t: `यो महिनाको खर्च तपाईँको करिब <b>${np(Math.round(fc.spent / hourly))} घण्टा</b> कामबराबर हो।` });
     return out.slice(0, 4);
   }
 

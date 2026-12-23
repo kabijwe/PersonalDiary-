@@ -45,7 +45,7 @@
     box.innerHTML = '<div class="fd-list"></div><div class="fd-end" role="status"></div>';
     const list = box.firstChild, end = box.lastChild; let busy = false, over = false, stopped = false;
     async function more() {
-      if (busy || over || stopped) return; busy = true; end.textContent = "लोड हुँदैछ…";
+      if (busy || over || stopped) return; busy = true; end.textContent = "लोड हुँदै छ…";
       try {
         const r = await next(); if (stopped) return;
         const t = document.createElement("template"); t.innerHTML = r.html; const added = [...t.content.children]; list.append(t.content); done(added);

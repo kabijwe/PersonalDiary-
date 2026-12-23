@@ -126,7 +126,7 @@ window.meroInitial=function(name){
     const b = mount(`<form class="auth-card" novalidate>
       <div class="auth-logo" aria-hidden="true">मे</div>
       <h1>खाता बनाउनुहोस्</h1>
-      <p class="sub">तपाईंको डायरी यही फोनमा सुरक्षित रहन्छ। <em class="auth-req">*</em> चिन्ह भएका मात्र अनिवार्य छन्।</p>
+      <p class="sub">तपाईँको डायरी यही फोनमा सुरक्षित रहन्छ। <em class="auth-req">*</em> चिह्न भएका मात्र अनिवार्य छन्।</p>
       <label>${req("पूरा नाम")}<input id="su-name" autocomplete="name" required></label>
       <label>${req("प्रयोगकर्ता नाम")}<input id="su-user" autocomplete="username" autocapitalize="none" required placeholder="जस्तै: bikram"></label>
       ${pw("su-pass", req("पासवर्ड (कम्तीमा ८ अक्षर)"), "new-password")}
@@ -153,7 +153,7 @@ window.meroInitial=function(name){
       if (p1.length < 8) return err("पासवर्ड कम्तीमा ८ अक्षरको हुनुपर्छ।");
       if (p1 !== p2) return err("दुवै पासवर्ड मिलेनन्।");
       let d; try { d = readDetails(b, "su"); } catch (x) { b.querySelector(".auth-more").open = true; return err(x.message); }
-      const btn = b.querySelector(".auth-btn"); btn.disabled = true; btn.textContent = "बनाउँदैछ…";
+      const btn = b.querySelector(".auth-btn"); btn.disabled = true; btn.textContent = "बनाउँदै छ…";
       try {
         const salt = randHex(16), code = recoveryCode(), rsalt = randHex(16);
         save({ v: 1, name, user, salt, hash: await hash(p1, salt), rsalt, rhash: await hash(code.replace(/-/g, ""), rsalt), ...d, created: Date.now() });
@@ -173,7 +173,7 @@ window.meroInitial=function(name){
       ${pw("ol-pass", "पासवर्ड", "current-password")}
       <p class="auth-err" role="alert"></p>
       <button class="auth-btn" type="submit">लगइन गर्नुहोस्</button>
-      <p class="auth-note">लगइन server.py चलिरहेको फोनमार्फत हुन्छ। खाता बनाउँदा इमेल राखेको भए मात्र अनलाइन खाता बनेको हुन्छ। सर्भरमा backup छ भने डायरीका पाना पनि यहाँ फर्किन्छन्।</p>
+      <p class="auth-note">लगइन server.py चलिरहेको फोनमार्फत हुन्छ। खाता बनाउँदा इमेल राखेको भए मात्र अनलाइन खाता बनेको हुन्छ। सर्भरमा ब्याकअप छ भने डायरीका पाना पनि यहाँ फर्किन्छन्।</p>
       <button class="auth-link" type="button" id="ol-back">‹ नयाँ खाता बनाउनुहोस्</button>
     </form>`);
     b.querySelector("#ol-back").onclick = showSignup;
@@ -181,7 +181,7 @@ window.meroInitial=function(name){
       e.preventDefault(); err("");
       const id = b.querySelector("#ol-id").value.trim(), password = b.querySelector("#ol-pass").value;
       if (!id || !password) return err("इमेल/फोन र पासवर्ड दुवै लेख्नुहोस्।");
-      const btn = b.querySelector(".auth-btn"); btn.disabled = true; btn.textContent = "जाँच्दैछ…";
+      const btn = b.querySelector(".auth-btn"); btn.disabled = true; btn.textContent = "जाँच्दै छ…";
       try {
         let r, d;
         try { r = await fetch("/api/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: id, password }) }); d = await r.json(); }
@@ -206,7 +206,7 @@ window.meroInitial=function(name){
       if (!(window.MeroBackup && document.getElementById("importData"))) { if (++tries < 40) setTimeout(go, 250); return; }
       window.MeroBackup.restore(password).catch(() => {
         const t = document.getElementById("toast");
-        if (t) { t.textContent = "सर्भरमा backup छ तर backup पासवर्ड फरक रहेछ। सेटिङ → डाटा → Backup बाट फर्काउनुहोस्।"; t.classList.add("show"); setTimeout(() => t.classList.remove("show"), 7000); }
+        if (t) { t.textContent = "सर्भरमा ब्याकअप छ तर ब्याकअप पासवर्ड फरक रहेछ। सेटिङ → डाटा → ब्याकअपबाट फर्काउनुहोस्।"; t.classList.add("show"); setTimeout(() => t.classList.remove("show"), 7000); }
       });
     })();
   }
@@ -260,7 +260,7 @@ window.meroInitial=function(name){
       const f = JSON.parse(localStorage.getItem("mero.auth.fails") || "[]"); localStorage.removeItem("mero.auth.fails");
       if (!f.length) return;
       const last = new Date(f[f.length - 1]).toLocaleString("ne-NP", { timeZone: "Asia/Kathmandu", dateStyle: "medium", timeStyle: "short" });
-      setTimeout(() => { const t = document.getElementById("toast"); if (t) { t.textContent = `सावधान: तपाईंले खोल्नुअघि ${String(f.length).replace(/\d/g, d => "०१२३४५६७८९"[d])} पटक गलत पासवर्ड हालिएको थियो (पछिल्लो: ${last})।`; t.classList.add("show"); setTimeout(() => t.classList.remove("show"), 6000); } }, 800);
+      setTimeout(() => { const t = document.getElementById("toast"); if (t) { t.textContent = `सावधान: तपाईँले खोल्नुअघि ${String(f.length).replace(/\d/g, d => "०१२३४५६७८९"[d])} पटक गलत पासवर्ड हालिएको थियो (पछिल्लो: ${last})।`; t.classList.add("show"); setTimeout(() => t.classList.remove("show"), 6000); } }, 800);
     } catch {}
   }
 
@@ -307,7 +307,7 @@ window.meroInitial=function(name){
   async function bioSupported() { try { return !onIp() && !!(window.PublicKeyCredential && await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable()); } catch { return false; } }
   async function bioRegister() {
     const a = load(); if (!a) throw new Error("पहिले खाता बनाउनुहोस्।");
-    if (!(await bioSupported())) throw new Error("यो फोन वा browser मा औँठाछाप अनलक उपलब्ध छैन।");
+    if (!(await bioSupported())) throw new Error("यो फोन वा ब्राउजरमा औँठाछाप अनलक उपलब्ध छैन।");
     let cred; try { cred = await navigator.credentials.create({ publicKey: {
       challenge: crypto.getRandomValues(new Uint8Array(32)), rp: { name: "Mero Diary" },
       user: { id: new TextEncoder().encode(a.user || "me"), name: a.user || "me", displayName: a.name || "Mero Diary" },

@@ -63,16 +63,16 @@
   async function backupNow(quiet) {
     const k = storedKey();
     if (!token()) { if (!quiet) toast("पहिले “साथीहरू” पेजमा अनलाइन खातामा लगइन गर्नुहोस्।"); return false; }
-    if (!k) { if (!quiet) toast("पहिले backup पासवर्ड राख्नुहोस्।"); return false; }
+    if (!k) { if (!quiet) toast("पहिले ब्याकअप पासवर्ड राख्नुहोस्।"); return false; }
     try {
-      if (!quiet) setStatus("Backup तयार हुँदैछ…");
+      if (!quiet) setStatus("ब्याकअप तयार हुँदै छ…");
       const { text, entries, skipped } = await buildPlain();
       const body = await seal(text);
       const res = await fetch("/api/backup?entries=" + entries, { method: "POST", headers: { "Content-Type": "text/plain", Authorization: "Bearer " + token() }, body });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || "सर्भरमा पठाउन सकिएन।");
       localStorage.setItem(LAST_LS, String(Date.now()));
-      if (!quiet) toast(`Backup भयो · ${np(entries)} पाना` + (skipped ? ` (${np(skipped)} ठूला मिडिया छुटे)` : ""));
+      if (!quiet) toast(`ब्याकअप भयो · ${np(entries)} पाना` + (skipped ? ` (${np(skipped)} ठुला मिडिया छुटे)` : ""));
       renderStatus();
       return true;
     } catch (e) { if (!quiet) toast(e.message); renderStatus(); return false; }
@@ -81,16 +81,16 @@
   async function restore(password, versionId) {
     const res = await fetch("/api/backup" + (versionId ? "?id=" + versionId : ""), { headers: { Authorization: "Bearer " + token() } });
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data.error || "backup ल्याउन सकिएन।");
+    if (!res.ok) throw new Error(data.error || "ब्याकअप ल्याउन सकिएन।");
     return restoreText(data.data, password);
   }
   async function restoreText(sealed, password) {
     const [tag, salt, iv, ct] = sealed.split(".");
-    if (tag !== "MDB1" || !ct) throw new Error("backup मिलेन।");
+    if (tag !== "MDB1" || !ct) throw new Error("ब्याकअप मिलेन।");
     const raw = await deriveRaw(password, unb64(salt));
     let plain;
     try { plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: unb64(iv) }, await aesKey(raw), unb64(ct)); }
-    catch { throw new Error("Backup पासवर्ड मिलेन।"); }
+    catch { throw new Error("ब्याकअप पासवर्ड मिलेन।"); }
     localStorage.setItem(KEY_LS, JSON.stringify({ salt, key: b64(raw) }));
     // hand the decrypted backup to the app's own Import, so media go back into IndexedDB the usual way
     const file = new File([new TextDecoder().decode(plain)], "mero-diary-server-backup.json", { type: "application/json" });
@@ -102,12 +102,12 @@
   async function renderStatus() {
     const k = storedKey(), last = +localStorage.getItem(LAST_LS) || 0;
     const auto = $("#bkAuto"); if (auto) auto.checked = localStorage.getItem(AUTO_LS) === "1";
-    const passBtn = $("#bkSetPass span"); if (passBtn) passBtn.textContent = k ? "Backup पासवर्ड बदल्नुहोस्" : "Backup पासवर्ड राख्नुहोस्";
-    if (!token()) return setStatus("सर्भर backup का लागि “साथीहरू” पेजमा अनलाइन खातामा लगइन गर्नुहोस्।");
+    const passBtn = $("#bkSetPass span"); if (passBtn) passBtn.textContent = k ? "ब्याकअप पासवर्ड बदल्नुहोस्" : "ब्याकअप पासवर्ड राख्नुहोस्";
+    if (!token()) return setStatus("सर्भर ब्याकअपका लागि “साथीहरू” पेजमा अनलाइन खातामा लगइन गर्नुहोस्।");
     let info = null;
     try { const r = await fetch("/api/backup/info", { headers: { Authorization: "Bearer " + token() } }); if (r.ok) info = (await r.json()).backup; } catch {}
-    setStatus((k ? "पासवर्ड राखिएको छ। " : "पहिले backup पासवर्ड राख्नुहोस्। ") +
-      (info ? `सर्भरमा अन्तिम backup: ${npDate(Date.parse(info.updated_at.replace(" ", "T").replace(/\+(\d\d):(\d\d)$/, "+$1:$2")) || last)} · ${np(info.entries)} पाना · ${np((info.size / 1048576).toFixed(1))} MB` : "सर्भरमा अझै backup छैन।"));
+    setStatus((k ? "पासवर्ड राखिएको छ। " : "पहिले ब्याकअप पासवर्ड राख्नुहोस्। ") +
+      (info ? `सर्भरमा अन्तिम ब्याकअप: ${npDate(Date.parse(info.updated_at.replace(" ", "T").replace(/\+(\d\d):(\d\d)$/, "+$1:$2")) || last)} · ${np(info.entries)} पाना · ${np((info.size / 1048576).toFixed(1))} MB` : "सर्भरमा अझै ब्याकअप छैन।"));
   }
 
   async function autoBackup() {
@@ -141,21 +141,21 @@
     if (passForm) passForm.onsubmit = async e => {
       e.preventDefault();
       const a = $("#bkPass1").value, b = $("#bkPass2").value;
-      if (a.length < 8) return toast("Backup पासवर्ड कम्तीमा ८ अक्षरको।");
+      if (a.length < 8) return toast("ब्याकअप पासवर्ड कम्तीमा ८ अक्षरको।");
       if (a !== b) return toast("दुवै पासवर्ड मिलेनन्।");
       await setPass(a);
       passForm.reset(); passForm.hidden = true;
-      toast("Backup पासवर्ड राखियो। यो पासवर्ड बिर्सिए backup खोल्न सकिँदैन।");
+      toast("ब्याकअप पासवर्ड राखियो। यो पासवर्ड बिर्सिए ब्याकअप खोल्न सकिँदैन।");
     };
     const now = $("#bkNow"); if (now) now.onclick = () => backupNow(false);
-    const auto = $("#bkAuto"); if (auto) auto.onchange = () => { localStorage.setItem(AUTO_LS, auto.checked ? "1" : "0"); if (auto.checked) autoBackup(); toast(auto.checked ? "हरेक दिन आफैँ backup हुनेछ।" : "आफैँ backup बन्द भयो।"); };
+    const auto = $("#bkAuto"); if (auto) auto.onchange = () => { localStorage.setItem(AUTO_LS, auto.checked ? "1" : "0"); if (auto.checked) autoBackup(); toast(auto.checked ? "हरेक दिन आफैँ ब्याकअप हुनेछ।" : "आफैँ ब्याकअप बन्द भयो।"); };
     const rBtn = $("#bkRestore"), rForm = $("#bkRestoreForm");
     if (rBtn) rBtn.onclick = async () => {
       if (!token()) return toast("पहिले “साथीहरू” पेजमा लगइन गर्नुहोस्।"); rForm.hidden = !rForm.hidden; passForm.hidden = true;
       if (rForm.hidden) return; $("#bkRestorePass").focus();
       try {
         const r = await fetch("/api/backup/versions", { headers: { Authorization: "Bearer " + token() } }); const v = r.ok ? (await r.json()).versions : [];
-        let sel = $("#bkVersion"); if (!sel) { const l = document.createElement("label"); l.className = "st-field"; l.innerHTML = `<span>कुन backup?</span><select id="bkVersion"></select>`; rForm.insertBefore(l, rForm.firstChild); sel = $("#bkVersion"); }
+        let sel = $("#bkVersion"); if (!sel) { const l = document.createElement("label"); l.className = "st-field"; l.innerHTML = `<span>कुन ब्याकअप?</span><select id="bkVersion"></select>`; rForm.insertBefore(l, rForm.firstChild); sel = $("#bkVersion"); }
         sel.innerHTML = `<option value="">सबैभन्दा नयाँ</option>` + v.map(x => `<option value="${x.id}">${npDate(Date.parse(String(x.created).replace(" ", "T").replace(/\+(\d\d)$/, "+$1:00")))} · ${np(x.entries)} पाना</option>`).join("");
       } catch {}
     };

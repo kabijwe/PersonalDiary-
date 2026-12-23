@@ -9,12 +9,13 @@
     ["reminders", "⏰", "रिमाइन्डर", "रिमाइन्डर"], ["tasks", "☑", "काम", "काम र लक्ष्य"], ["habits", "◎", "बानी", "बानी"], ["mind", "◔", "मेरो मन", "मेरो मन"],
     ["album", "▣", "एल्बम", "एल्बम"], ["people", "☺", "मान्छे", "मान्छेहरू"], ["friends", "♧", "साथी", "साथीहरू"],
     ["records", "⌖", "मेरा पाइलाहरू", "मेरा पाइलाहरू"], ["calendar", "▦", "पात्रो", "नेपाली पात्रो"], ["expenses", "रु", "खर्च", "खर्च"], ["sky", "✦", "आकाश", "आकाश"],
-    ["poetry", "✎", "सिर्जना", "सिर्जना"], ["letterpad", "▧", "Letterpad", "Letterpad Studio"], ["memories", "◷", "सम्झना", "सम्झनाहरू"], ["feed", "▤", "My feed", "My feed"]
+    ["poetry", "✎", "सिर्जना", "सिर्जना"], ["letterpad", "▧", "लेटरप्याड", "लेटरप्याड"], ["feed", "▤", "My feed", "My feed"]
   ];
   const F = p => FEATURES.find(f => f[0] === p);
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   function load() {
     let c = {}; try { c = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch {}
+    if (Array.isArray(c.bottom) && c.bottom.includes("memories")) c.bottom = c.bottom.map(p => p === "memories" ? ["album", "poetry", "mind", "tasks"].find(x => !c.bottom.includes(x)) : p);   // no longer in the menu
     const bottom = Array.isArray(c.bottom) && c.bottom.length === 3 && c.bottom.every(F) ? c.bottom : DEFAULT_BOTTOM.slice();
     return { bottom, hidden: Array.isArray(c.hidden) ? c.hidden.filter(F) : [], quicks: Array.isArray(c.quicks) && c.quicks.length === 2 && c.quicks.every(F) ? c.quicks : ["expenses", "mind"] };
   }
@@ -46,7 +47,7 @@
   }
 
   // गृहपृष्ठको अन्त्यमा एक लहर: तलको पट्टीमा नभएका पहिलो ५ सुविधा + "सबै" (☰ मेनु)
-  const HOME_ORDER = ["expenses", "reminders", "tasks", "habits", "mind", "friends", "album", "people", "sky", "memories", "letterpad", "records", "calendar", "poetry", "feed"];
+  const HOME_ORDER = ["expenses", "reminders", "tasks", "habits", "mind", "friends", "album", "people", "sky", "letterpad", "records", "calendar", "poetry", "feed"];
   const svg = d => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
   const HOME_ICONS = {
     poetry: svg('<path d="m4.5 19.5.9-4L16.2 4.7a2.2 2.2 0 0 1 3.1 3.1L8.5 18.6zM14 7l3 3"/>'),

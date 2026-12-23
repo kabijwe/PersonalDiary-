@@ -1,4 +1,4 @@
-/* Mero Diary · थिमका रङ साँच्चै लाग्ने: तयार थिम (रातो-कालो, रात्रि नीलो, हिमाल सेतो, वन हरियो) वा आफ्नै रङ छान्दा
+/* Mero Diary · थिमका रङ साँच्चै लाग्ने: तयार थिम (रातो-कालो, रात्रि निलो, हिमाल सेतो, वन हरियो) वा आफ्नै रङ छान्दा
    मुख्य रङ (--theme-accent), पृष्ठभूमि र कार्डको रङ पूरै एपमा लाग्छ। Until the user applies a theme the original
    red-black look stays exactly as it was. Also keeps diary pages in step with light/dark mode. */
 (function () {

@@ -20,7 +20,7 @@
   }
 
   /* ───── menu drawer ───── */
-  const ORDER = ["poetry", "calendar", "expenses", "reminders", "friends", "records", "memories", "tasks", "habits", "mind", "album", "people", "sky", "letterpad", "feed"];
+  const ORDER = ["poetry", "calendar", "expenses", "reminders", "friends", "records", "tasks", "habits", "mind", "album", "people", "sky", "letterpad", "feed"];
   let drawer;
   function openMenu() {
     if (drawer.open) return drawer.close();
@@ -28,7 +28,7 @@
     const acc = window.MeroAuth?.account?.(), name = acc?.name || "मेरो प्रोफाइल"; let photo = ""; try { photo = JSON.parse(localStorage.getItem("mero.profile.media") || "{}").avatar || ""; } catch {}
     drawer.innerHTML = `<button type="button" class="md-me" data-menu-tool="profile"><i aria-hidden="true">${photo ? `<img src="${esc(photo)}" alt="">` : esc(window.meroInitial(name))}</i><span><b data-no-i18n>${esc(name)}</b><small>प्रोफाइल हेर्नुहोस्</small></span><em aria-hidden="true">›</em></button>
       <div class="md-list">${ORDER.filter(p => !c.hidden.includes(p) || c.bottom.includes(p)).map(p => `<button type="button" data-menu-page="${p}"${p === here ? ' class="on" aria-current="page"' : ""}><span aria-hidden="true">${nav().icon(p)}</span><b>${esc(nav().feature(p)[document.documentElement.lang === "en" && !["letterpad", "calendar", "records"].includes(p) ? 3 : 2])}</b>${badge(p)}</button>`).join("")}</div>
-      <div class="md-foot">${[["settings", "सेटिङ"], ["theme", document.body.classList.contains("dark") ? "उज्यालो" : "अँध्यारो"], ["lang", document.documentElement.lang === "en" ? "नेपाली" : "English"], ["lock", "लक"], ["out", "लगआउट"]].map(([k, t]) => `<button type="button" data-menu-tool="${k}"><span aria-hidden="true">${nav().icon(k)}</span><b${k === "lang" ? " data-no-i18n" : ""}>${t}</b>${k === "settings" && $("#insBackup") ? '<i class="fr-badge" aria-label="Backup बाँकी">!</i>' : ""}</button>`).join("")}</div>`;
+      <div class="md-foot">${[["settings", "सेटिङ"], ["theme", document.body.classList.contains("dark") ? "उज्यालो" : "अँध्यारो"], ["lang", document.documentElement.lang === "en" ? "नेपाली" : "English"], ["lock", "लक"], ["out", "लगआउट"]].map(([k, t]) => `<button type="button" data-menu-tool="${k}"><span aria-hidden="true">${nav().icon(k)}</span><b${k === "lang" ? " data-no-i18n" : ""}>${t}</b>${k === "settings" && $("#insBackup") ? '<i class="fr-badge" aria-label="ब्याकअप बाँकी">!</i>' : ""}</button>`).join("")}</div>`;
     drawer.showModal(); $("#menuToggle").setAttribute("aria-expanded", "true");
   }
   function bootMenu() {

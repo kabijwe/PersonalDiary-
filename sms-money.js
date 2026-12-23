@@ -95,7 +95,7 @@
       <h3 class="ex-h">SMS अनुसार आय-व्यय</h3>
       <div class="ov-tabs">${[["month", "यो महिना"], ["last", "गत महिना"], ["3m", "३ महिना"], ["all", "सबै"]].map(([k, l]) => `<button type="button" data-ov="${k}" class="${k === ovPeriod ? "on" : ""}">${l}</button>`).join("")}</div>
       <div class="ov-tot"><div><small>आम्दानी</small><b class="ov-pos">${rs(I)}</b><em>${np(inc.length)} पटक</em></div><div><small>खर्च</small><b class="ov-neg">${rs(E)}</b><em>${np(exp.length)} पटक</em></div><div><small>बचत</small><b class="${N < 0 ? "ov-neg" : "ov-pos"}">${N < 0 ? "−" : ""}${rs(Math.abs(N))}</b><em>${I ? np(Math.round(N / I * 100)) + "% बचत" : "—"}</em></div></div>
-      ${days ? `<p class="ov-line">${np(days)} दिनमा ${np(cur.length)} कारोबार · दैनिक औसत खर्च ${rs(E / days)}${big ? " · सबैभन्दा ठूलो खर्च " + rs(big.amount) + (big.note ? " (" + esc(big.note) + ")" : "") : ""}${bigI ? " · सबैभन्दा ठूलो आम्दानी " + rs(bigI.amount) + (bigI.note ? " (" + esc(bigI.note) + ")" : "") : ""}</p>` : `<p class="ov-line">यो अवधिमा SMS कारोबार छैन।</p>`}
+      ${days ? `<p class="ov-line">${np(days)} दिनमा ${np(cur.length)} कारोबार · दैनिक औसत खर्च ${rs(E / days)}${big ? " · सबैभन्दा ठुलो खर्च " + rs(big.amount) + (big.note ? " (" + esc(big.note) + ")" : "") : ""}${bigI ? " · सबैभन्दा ठुलो आम्दानी " + rs(bigI.amount) + (bigI.note ? " (" + esc(bigI.note) + ")" : "") : ""}</p>` : `<p class="ov-line">यो अवधिमा SMS कारोबार छैन।</p>`}
       <h4 class="ov-h">पछिल्ला ६ महिना</h4>${bars}
       ${accRows ? `<h4 class="ov-h">खाता / वालेटअनुसार</h4>${accRows}` : ""}
       ${catRows ? `<h4 class="ov-h">खर्च कहाँ गयो</h4>${catRows}` : ""}

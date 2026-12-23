@@ -22,7 +22,7 @@
   // place of each mood on the sky: x = भारी → हल्का, y = जोस कम → धेरै
   const POS = { "खुसी": [.72, .38], "उत्साहित": [.5, .85], "कृतज्ञ": [.72, -.2], "शान्त": [.45, -.78], "सोचमग्न": [0, -.3], "थकित": [-.35, -.85], "चिन्तित": [-.5, .28], "उदास": [-.78, -.45], "रिसाएको": [-.72, .85] };
   const WHY = ["काम", "घर", "साथी", "स्वास्थ्य", "निद्रा", "पैसा", "मौसम"];
-  const PROMPTS = ["आज कसले तपाईंलाई हँसायो?", "आज कुन सानो कुराले मन छोयो?", "आज कसलाई धन्यवाद भन्न मन लाग्यो?", "आज के कुरा सजिलो भयो?", "आजको सबैभन्दा मीठो क्षण?",
+  const PROMPTS = ["आज कसले तपाईँलाई हँसायो?", "आज कुन सानो कुराले मन छोयो?", "आज कसलाई धन्यवाद भन्न मन लाग्यो?", "आज के कुरा सजिलो भयो?", "आजको सबैभन्दा मिठो क्षण?",
     "आज के सिक्नुभयो?", "आज शरीरले के राम्रो गर्‍यो?", "आज कुन ठाउँ मनपर्‍यो?", "कसको सम्झना आयो र किन?", "आज आफैँलाई के मा स्याबासी दिनुहुन्छ?"];
   const LVL = { energy: ["धेरै कम", "कम", "ठिकै", "राम्रो", "भरपूर"], stress: ["छैन", "थोरै", "मध्यम", "धेरै", "अत्यधिक"] };
 
@@ -62,7 +62,7 @@
     const test = (name, has, since) => { const y = [], n = []; Object.entries(D).forEach(([d, r]) => { if (d < since || d > t || !place(r)) return; const h = has(d, r); if (h != null) (h ? y : n).push(light(r)); }); if (y.length < 5 || n.length < 5) return; const a = y.filter(Boolean).length, b = n.filter(Boolean).length, gap = Math.abs(a / y.length - b / n.length); if (gap >= .2 && (!best || gap > best.gap)) best = { name, gap, a, b, y: y.length, n: n.length }; };
     H.list.forEach(h => { const first = Object.keys(H.log).filter(d => H.log[d]?.includes(h.id)).sort()[0]; if (first) test(h.name, d => !!H.log[d]?.includes(h.id), first > from ? first : from); });
     test(null, (d, r) => r.sleep == null ? null : r.sleep >= 7, from);
-    if (!best) { const n = Object.keys(D).filter(d => d > addD(t, -30)).length; return n < 10 ? "केही दिन मन छानेपछि यहाँ तपाईंको ढाँचा एक वाक्यमा देखिन्छ।" : ""; }
+    if (!best) { const n = Object.keys(D).filter(d => d > addD(t, -30)).length; return n < 10 ? "केही दिन मन छानेपछि यहाँ तपाईँको ढाँचा एक वाक्यमा देखिन्छ।" : ""; }
     const s = `${np(best.y)} दिनमध्ये ${np(best.a)} दिन मन हल्का थियो।`, o = `${np(best.n)} दिनमध्ये ${np(best.b)} दिन।`;
     return best.name ? `<b data-no-i18n>${esc(best.name)}</b> <span>गरेका ${s}</span> <span>नगरेका ${o}</span>` : `<span>७ घण्टा वा बढी सुतेका ${s}</span> <span>कम सुतेका ${o}</span>`;
   }

@@ -1,0 +1,193 @@
+/* Mero Diary · वर्षको किताब: the pages of one year as a real book in one file: cloth cover, title page, contents,
+   a page for every month, every diary page in its own letterpad look, page curl, search-free and offline.
+   The file is made on this phone. Locked pages and letters to the future are never put into it. */
+(function () {
+  "use strict";
+  const app = () => window.MeroApp, np = s => String(s).replace(/\d/g, d => "०१२३४५६७८९"[d]);
+  const esc = s => String(s ?? "").replace(/[&<>"']/g, c => "&#" + c.charCodeAt() + ";");
+  const MONTHS = ["वैशाख", "जेठ", "असार", "साउन", "भदौ", "असोज", "कात्तिक", "मङ्सिर", "पुस", "माघ", "फागुन", "चैत"];
+  const CLOTH = [["#6d1a22", "#e9cf9a"], ["#1f3044", "#dcc48e"], ["#24402f", "#e2cc98"], ["#5a3a22", "#eed3a0"], ["#1c1c1e", "#d8b974"], ["#e8dfcc", "#7a1f28"]];
+  const day = e => String(e.date || "").slice(0, 10);
+  function bs(e) { const d = window.KabijwePanchang?.bsEstimate(Date.parse(day(e) + "T12:00:00+05:45"), 12); return d && d.monthName ? { y: d.year, m: MONTHS.indexOf(d.monthName) + 1 || d.month, d: d.day, name: d.monthName } : null; }
+  const closed = e => (e.locked && !window.MeroLock?.isOpen?.(e)) || !!e.locked || (e.openOn && e.openOn > new Date(Date.now() + 20700000).toISOString().slice(0, 10));
+
+  /* ── what the finished file runs (written out as text; it must not use anything from outside itself) ── */
+  function viewer(B, curl) {
+    const $ = s => document.querySelector(s), np = s => String(s).replace(/\d/g, d => "०१२३४५६७८९"[d]), stage = $("#stage"), shell = $("#desk"), KEY = "mero.book." + B.id;
+    const fill = h => h.replace(/data-im="(\d+)"/g, (m, i) => `src="${B.im[i]}"`).replace(/<i data-sg><\/i>/g, B.sg);
+    const el = h => { const d = document.createElement("div"); d.innerHTML = h; return d.firstElementChild; };
+    let P = [], at = 0, busy = false;
+    const html = i => {
+      const p = P[i]; if (!p) return ""; if (p.h) return p.h;
+      const a = el(fill(B.pages[p.e])), b = a.querySelector(".lpg-bd"), n = a.querySelector(".lpg-info span:last-child"); if (n) n.textContent = n.textContent.trim() ? np(i) : "";
+      if (p.cut) { const w = document.createElement("div"); while (b.firstChild) w.appendChild(b.firstChild); w.style.marginTop = -p.y * 100 + "cqw"; b.appendChild(w); b.style.cssText = `flex:none;height:${p.t * 100}cqw;padding-top:0;padding-bottom:0;margin-top:${p.g * 100}cqw;margin-bottom:auto`; }
+      return a.outerHTML;
+    };
+    // long writing is cut between two lines into as many pages as it needs, never through a line or a photo
+    async function split() {
+      const probe = document.createElement("div"); probe.className = "lpg-stage lpg-read probe"; stage.after(probe); const W = probe.clientWidth, out = [];
+      for (let e = 0; e < B.pages.length; e++) {
+        probe.innerHTML = fill(B.pages[e]); await Promise.all([...probe.querySelectorAll("img")].map(i => i.decode().catch(() => {})));
+        const b = probe.querySelector(".lpg-bd"), cs = getComputedStyle(b), pad = parseFloat(cs.paddingTop), V = b.clientHeight - pad - 2, T = b.scrollHeight - pad - parseFloat(cs.paddingBottom);
+        if (b.scrollHeight <= b.clientHeight + 1) { out.push([{ e }]); continue; }
+        const top = b.getBoundingClientRect().top + pad, solid = [], walk = document.createTreeWalker(b, NodeFilter.SHOW_TEXT), rg = document.createRange();
+        while (walk.nextNode()) { rg.selectNodeContents(walk.currentNode); for (const q of rg.getClientRects()) solid.push([q.top - top + q.height * .1, q.bottom - top - q.height * .1]); }
+        b.querySelectorAll("img,svg").forEach(x => { const q = x.getBoundingClientRect(); solid.push([q.top - top, q.bottom - top]); });
+        const part = []; let y = 0;
+        while (T - y > 4 && part.length < 400) {
+          let c = y + V; if (c < T) { const ink = v => solid.some(([a, z]) => a < v && z > v); while (c > y + V * .35 && ink(c)) c--; if (ink(c)) c = y + V; }
+          const last = c < T ? Math.max(y + 8, ...solid.filter(s => s[1] <= c + 1 && s[1] > y).map(s => s[1])) + 3 : T + 2;   // up to the last whole line
+          part.push({ e, cut: 1, y: Math.max(0, y) / W, t: (Math.min(c, last) - y) / W, g: (pad + parseFloat(cs.marginTop)) / W }); y = c;
+          const next = Math.min(...solid.filter(s => s[1] > y).map(s => s[0])); if (!Number.isFinite(next)) break; y = next - 2;   // no empty line on top of the next page
+        }
+        out.push(part); if (e % 12 === 0) { $("#wait b").textContent = np(Math.round(e / B.pages.length * 100)) + "%"; await new Promise(r => setTimeout(r)); }
+      }
+      probe.remove(); return out;
+    }
+    const page = (cls, body, st = "") => `<article class="lpg yb ${cls}" style="--paper:${B.paper};--pi:${B.ink};${st}">${body}</article>`;
+    async function bind() {
+      const parts = await split(), rows = []; let m = -1;
+      B.info.forEach((x, e) => { if (x.m !== m) { m = x.m; rows.push({ month: m }); } rows.push({ e }); });
+      const PER = 17, sheets = [[]]; let n = 0; rows.forEach(r => { const w = r.month != null ? 1.6 : 1; if (n + w > PER || (r.month != null && n + w + 1 > PER)) { sheets.push([]); n = 0; } sheets[sheets.length - 1].push(r); n += w; });
+      const first = 2 + sheets.length, no = {}, mo = {}, body = []; m = -1;
+      parts.forEach((pp, e) => { if (B.info[e].m !== m) { m = B.info[e].m; mo[m] = first + body.length; body.push({ h: page("yb-month", B.months[m], "") }); } no[e] = first + body.length; pp.forEach(p => body.push(p)); });
+      const toc = sheets.map((s, i) => ({ h: page("yb-toc", `<h2>${i ? "सूची (क्रमशः)" : "विषय सूची"}</h2><div>${s.map(r => r.month != null ? `<a class="m" data-go="${mo[r.month]}"><b>${B.info.find(x => x.m === r.month).name}</b><i></i><u>${np(mo[r.month])}</u></a>` : `<a data-go="${no[r.e]}"><span>${np(B.info[r.e].d)}</span><em>${B.info[r.e].t}</em><i></i><u>${np(no[r.e])}</u></a>`).join("")}</div><footer>${np(2 + i)}</footer>`) }));
+      P = [{ h: B.cover }, { h: page("yb-title", B.title) }, ...toc, ...body, { h: page("yb-end", B.end) }, { h: B.back }];
+    }
+    function show(i) {
+      at = Math.max(0, Math.min(P.length - 1, i)); stage.querySelectorAll(":scope>.lpg").forEach(x => x.remove()); const a = el(html(at)); a.id = "live"; stage.prepend(a);
+      const k = P.length < 2 ? 0 : at / (P.length - 1), inside = at > 0 && at < P.length - 1; stage.style.setProperty("--l", inside ? 1 + k * 5 : 0); stage.style.setProperty("--r", inside ? 6 - k * 5 : at ? 0 : 3); stage.classList.toggle("shut", !inside);
+      $("#num").textContent = at === 0 ? "आवरण" : at === P.length - 1 ? "पछिल्लो आवरण" : np(at) + " / " + np(P.length - 2); $("#slide").value = at; $("#prev").disabled = !at; $("#next").disabled = at === P.length - 1;
+      document.body.dataset.at = at; try { localStorage.setItem(KEY, at); } catch {}
+    }
+    const lift = (n, low) => curl({ stage, shell, live: $("#live"), other: html(at + n), forward: n > 0, low });
+    async function turn(n) { const to = at + n; if (busy || !P[to]) return; busy = true; try { const c = lift(n, true); if (c) await c.settle(n > 0, 800); show(to); } finally { busy = false; } }
+    async function go(to) { if (busy || to === at || !P[to]) return; const n = to > at ? 1 : -1; busy = true; try { const c = curl({ stage, shell, live: $("#live"), other: html(to), forward: n > 0, low: true }); if (c) await c.settle(n > 0, 650); show(to); } finally { busy = false; } }
+    function size() { const z = Math.min((innerWidth - 36) / 1, (innerHeight - $("#bar").offsetHeight - 40) / 1.414, 620); stage.style.width = z + "px"; stage.style.setProperty("--bh", z * 1.414 + "px"); return z; }
+    async function start() {
+      size(); await document.fonts.ready; try { await Promise.all([...document.fonts].map(f => f.load().catch(() => {}))); } catch {}
+      stage.style.visibility = "hidden"; await bind(); $("#slide").max = P.length - 1; let was = 0; try { was = +localStorage.getItem(KEY) || 0; } catch {}
+      show(0); stage.style.visibility = ""; $("#wait").remove(); document.body.classList.add("ready"); window.BOOK = { count: () => P.length, at: () => at, go, turn, show };
+      if (was > 1 && was < P.length - 1) { const b = $("#cont"); b.hidden = false; b.textContent = "पहिले पढेको पाना " + np(was) + " खोल्नुहोस्"; b.onclick = () => { b.hidden = true; go(was); }; setTimeout(() => { b.hidden = true; }, 9000); }
+    }
+    addEventListener("resize", size); $("#prev").onclick = () => turn(-1); $("#next").onclick = () => turn(1); $("#toc").onclick = () => go(2);
+    $("#slide").oninput = e => { const v = +e.target.value; $("#num").textContent = v ? np(v) : "आवरण"; }; $("#slide").onchange = e => go(+e.target.value);
+    addEventListener("keydown", e => { const n = { ArrowRight: 1, PageDown: 1, " ": 1, ArrowLeft: -1, PageUp: -1 }[e.key]; if (n && e.target.tagName !== "INPUT") { e.preventDefault(); turn(n); } else if (e.key === "Home") go(0); else if (e.key === "End") go(P.length - 1); });
+    const full = $("#full"); if (!document.documentElement.requestFullscreen) full.hidden = true; full.onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {});
+    // paper: every page after the other, A5
+    const lay = () => { if (!$("#all")) { const a = document.createElement("div"); a.id = "all"; a.innerHTML = P.map((p, i) => `<div class="lpg-stage lpg-read">${html(i)}</div>`).join(""); document.body.appendChild(a); } };
+    addEventListener("beforeprint", lay); addEventListener("afterprint", () => $("#all")?.remove());
+    $("#print").onclick = async () => { lay(); await Promise.all([...document.querySelectorAll("#all img")].map(i => i.decode().catch(() => {}))); print(); };
+    // drag like paper; a tap on the right or left edge turns too
+    let st = null, moved = 0;
+    stage.addEventListener("pointerdown", e => { if (busy || (e.pointerType === "mouse" && e.button)) return; st = { x: e.clientX, y: e.clientY, t: Date.now(), dx: 0, w: stage.clientWidth, low: e.clientY - stage.getBoundingClientRect().top > stage.clientHeight * .35 }; moved = 0; });
+    addEventListener("pointermove", e => {
+      if (!st) return; const dx = e.clientX - st.x, dy = e.clientY - st.y;
+      if (!st.c) { if (Math.abs(dy) > 12 && Math.abs(dy) >= Math.abs(dx)) { st = null; return; } if (Math.abs(dx) < 12 || Math.abs(dx) < Math.abs(dy) * 1.7) return; st.d = dx < 0 ? 1 : -1; if (!P[at + st.d]) { st = null; return; } st.c = lift(st.d, st.low); if (!st.c) { const d = st.d; st = null; moved = Date.now(); turn(d); return; } busy = true; }
+      moved = Date.now(); st.dx = dx; st.c.drag(dx, dy);
+    });
+    const end = async e => { const s = st; st = null; if (!s) return; if (!s.c) return; const far = s.dx * s.d < 0 && (Math.abs(s.dx) > s.w / 3 || (Math.abs(s.dx) > s.w * .15 && Math.abs(s.dx) / (Date.now() - s.t + 1) > .45)); try { await s.c.settle(s.d > 0 ? far : !far, 460); if (far) show(at + s.d); } finally { busy = false; } };
+    addEventListener("pointerup", end); addEventListener("pointercancel", end);
+    stage.addEventListener("click", e => { if (Date.now() - moved < 350) return; const a = e.target.closest("[data-go]"); if (a) return go(+a.dataset.go); const r = stage.getBoundingClientRect(), x = (e.clientX - r.left) / r.width; if (x > .72) turn(1); else if (x < .28) turn(-1); });
+    start();
+  }
+
+  const CSS = `*{box-sizing:border-box}html,body{margin:0;height:100%}body{font-family:Mukta,sans-serif;background:radial-gradient(120% 90% at 50% 30%,#3a322a,#17130f 75%);color:#efe6d6;overflow:hidden;-webkit-text-size-adjust:100%}
+#desk{position:fixed;inset:0 0 var(--barh,76px);display:grid;place-items:center}
+.lpg-stage{max-width:none;margin:0;touch-action:pan-y pinch-zoom;user-select:none;-webkit-user-select:none}.lpg-stage .lpg{--u:calc(100cqw/360);width:100%;box-shadow:none;cursor:default}.probe{position:fixed;left:0;top:0;visibility:hidden;width:min(100vw,400px);--bh:calc(min(100vw,400px)*1.414)}
+#stage::before,#stage::after{content:"";position:absolute;z-index:-1;top:4px;bottom:-4px;border-radius:3px;background:repeating-linear-gradient(90deg,#efe7d6 0 1.2px,#b9ad97 1.2px 2px)}
+#stage::before{left:calc(var(--l)*-1.6px);width:12px;transition:left .3s}#stage::after{right:calc(var(--r)*-1.6px);width:12px;transition:right .3s}#stage{isolation:isolate;filter:drop-shadow(0 18px 26px #000a)}#stage.shut::before{display:none}
+.lpg-read .lpg-bd{overflow:hidden;-webkit-mask:none;mask:none}.lpg .book-photos.n1 img{max-height:92cqw!important}.lpg .book-photos img{cursor:default}
+#bar{position:fixed;left:0;right:0;bottom:0;min-height:76px;padding:6px max(12px,env(safe-area-inset-left)) calc(8px + env(safe-area-inset-bottom));display:grid;grid-template-columns:auto 1fr auto;gap:0 10px;align-items:center;max-width:720px;margin:auto;opacity:0;transition:opacity .3s}.ready #bar{opacity:1}
+#bar button{min-width:48px;height:48px;border:0;border-radius:14px;background:#ffffff14;color:inherit;font:600 15px Mukta,sans-serif;padding:0 14px;cursor:pointer}#bar button:disabled{opacity:.3}#bar button:focus-visible,#slide:focus-visible{outline:2px solid #e9cf9a;outline-offset:2px}
+.mid{display:grid;gap:0;text-align:center;font-size:14px}.mid input{width:100%;height:28px;margin:0;accent-color:#e9cf9a}.mid div{display:flex;justify-content:center;align-items:center;gap:4px}#bar .mid button{height:36px;background:none;min-width:44px;font-weight:500;font-size:14px;padding:0 10px;opacity:.85}
+#wait{position:fixed;inset:0;display:grid;place-content:center;text-align:center;font-size:18px;z-index:9}#cont{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--barh,76px) + 14px);z-index:8;border:0;border-radius:999px;background:#e9cf9a;color:#2a2016;font:600 15px Mukta,sans-serif;padding:11px 20px;white-space:nowrap}#cont[hidden]{display:none}
+.yb{padding:calc(44*var(--u)) calc(38*var(--u)) calc(30*var(--u))!important;color:var(--pi);font-family:var(--bf),Mukta,sans-serif}.yb h1,.yb h2,.yb p{margin:0}
+.yb-cover,.yb-back{padding:0!important;color:var(--foil);background-color:var(--paper);border-radius:3px 9px 9px 3px!important;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='6' height='6'%3E%3Cpath d='M0 1h3M3 4h3' stroke='%23fff' stroke-opacity='.09'/%3E%3Cpath d='M1 3v3M4 0v3' stroke='%23000' stroke-opacity='.16'/%3E%3C/svg%3E"),linear-gradient(90deg,#0005 0,#0001 4%,#fff2 5.4%,#0003 7%,#0000 12%,#0000 80%,#0003)!important}
+.yb-cover::after,.yb-back::after{display:none!important}.yb-f{position:absolute;inset:calc(24*var(--u)) calc(22*var(--u)) calc(24*var(--u)) calc(40*var(--u));border:calc(1.4*var(--u)) solid;outline:calc(.7*var(--u)) solid;outline-offset:calc(-6*var(--u));font-family:var(--bf),Mukta,sans-serif;display:flex;flex-direction:column;align-items:center;text-align:center;padding:calc(54*var(--u)) calc(20*var(--u)) calc(34*var(--u))}
+.yb-f svg{width:calc(170*var(--u));height:auto;fill:none;stroke:currentColor;stroke-width:1.1;stroke-linejoin:round;overflow:visible}.yb-f svg .s{fill:currentColor;stroke:none}.yb-f h1{font-size:calc(var(--ts,40)*var(--u));line-height:1.35;font-weight:400;margin-top:calc(30*var(--u));overflow-wrap:anywhere}.yb-f .y{font-size:calc(25*var(--u));margin-top:calc(10*var(--u));letter-spacing:.06em}.yb-f .n{margin-top:auto;font-size:calc(20*var(--u))}
+.yb-back .yb-f{justify-content:center;border:0;outline:0;opacity:.9}
+.yb-title{align-items:center;text-align:center}.yb-title h1{font-size:calc(34*var(--u));font-weight:400;margin-top:calc(70*var(--u));line-height:1.4;overflow-wrap:anywhere}.yb-title .y{font-size:calc(20*var(--u));opacity:.75}.yb-title .k{display:grid;grid-template-columns:1fr 1fr;gap:calc(20*var(--u)) calc(34*var(--u));margin:calc(54*var(--u)) 0 auto;font:calc(14*var(--u))/1.4 Mukta,sans-serif}.yb-title .k b{display:block;font:calc(28*var(--u))/1.2 var(--bf),Mukta,sans-serif;font-weight:400;color:var(--red)}.yb-title .o{font:calc(13*var(--u))/1.6 Mukta,sans-serif;opacity:.7}
+.yb-toc h2{font-size:calc(27*var(--u));font-weight:400;margin-bottom:calc(12*var(--u))}.yb-toc>div{flex:1;min-height:0;overflow:hidden}.yb-toc a{display:flex;align-items:baseline;gap:calc(8*var(--u));height:calc(22*var(--u));font:calc(14.5*var(--u))/calc(22*var(--u)) Mukta,sans-serif;cursor:pointer}.yb-toc a.m{height:calc(35*var(--u));padding-top:calc(11*var(--u));color:var(--red);font-size:calc(16*var(--u))}
+.yb-toc a>span{min-width:calc(20*var(--u));opacity:.65}.yb-toc em{font-style:normal;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}.yb-toc i{flex:1;min-width:calc(16*var(--u));border-bottom:1px dotted;opacity:.45}.yb-toc u{text-decoration:none}.yb-toc footer{text-align:center;font:calc(12.5*var(--u)) Mukta,sans-serif;opacity:.7}
+.yb-month{align-items:center;text-align:center;justify-content:center}.yb-month h2{font-size:calc(54*var(--u));font-weight:400;line-height:1.4}.yb-month p{font:calc(15*var(--u))/1.6 Mukta,sans-serif;opacity:.75}.yb-month svg{width:calc(150*var(--u));fill:none;stroke:currentColor;stroke-width:.9;overflow:visible;margin-bottom:calc(16*var(--u))}.yb-month svg .s{fill:var(--red);stroke:none}.yb-month .g{display:grid;grid-template-columns:repeat(8,1fr);gap:calc(9*var(--u));margin-top:calc(34*var(--u))}.yb-month .g i{width:calc(20*var(--u));height:calc(20*var(--u));border-radius:50%;border:1px solid color-mix(in srgb,var(--pi) 28%,transparent);font:normal calc(10*var(--u))/calc(19*var(--u)) Mukta,sans-serif;color:color-mix(in srgb,var(--pi) 60%,transparent)}.yb-month .g .on{background:var(--red);border-color:var(--red);color:#fff}
+.yb-end{align-items:center;justify-content:center;text-align:center}.yb-end h2{font-size:calc(36*var(--u));font-weight:400}.yb-end p{font-size:calc(17*var(--u));line-height:1.8;margin-top:calc(14*var(--u));opacity:.85}
+#all{display:none}@media print{@page{size:A5;margin:0}#all .lpg-grain::before,#all .lpg::after{display:none}#all .lpg-lokta{background-image:none}#all .yb-cover,#all .yb-back{background-image:none!important}html,body{height:auto;overflow:visible;background:#fff}body>*{display:none!important}#all{display:block!important}#all .lpg-stage{width:148mm;height:209mm!important;--bh:209mm;break-after:page;overflow:hidden;print-color-adjust:exact;-webkit-print-color-adjust:exact}#all .lpg-stage .lpg{height:209mm!important;border-radius:0!important}}`;
+
+  const RIDGE = '<svg viewBox="0 0 300 70" aria-hidden="true"><path d="M0 68H50L92 30 104 38 140 6 166 32 178 24 214 68H300"/><path d="M200 50L232 26 244 33 262 18 292 60" opacity=".65"/><circle class="s" cx="206" cy="14" r="5"/></svg>';
+  function look() { const st = app().state.settings, lp = st.letterpad || {}; return { dark: document.body.classList.contains("dark"), auto: !lp.k || lp.k === "auto" }; }
+  // entries → the whole book as one HTML text
+  async function make({ list, title, year, name, cloth, photos, tell }) {
+    const S = window.MeroShare, st = app().state.settings, lp = Object.assign({}, st.letterpad || {}), L = look();
+    if (L.auto) lp.k = "rekha";   // a book is printed on light paper unless a design was chosen
+    const settings = Object.assign({}, st, { letterpad: lp }), im = [], seen = new Map(), pages = [], info = [], faces = new Set(["Mukta"]); let sg = "", paper = "#fbfbf9", ink = "#1d1d1d", face = "Kalam", shots = 0, words = 0; const places = new Set();
+    for (let i = 0; i < list.length; i++) {
+      const e = list[i], d = bs(e), src = photos ? e : Object.assign({}, e, { media: [] });
+      const box = document.createElement("div"); box.innerHTML = app().letterPage(src, { number: 1, total: 1, settings, entry: Object.assign({}, e) }); const p = box.firstElementChild;
+      p.dataset.shape = "a5"; p.style.removeProperty("--zm"); p.querySelectorAll(".book-photos [hidden]").forEach(x => x.removeAttribute("hidden")); p.querySelectorAll(".book-photos-more,.day-dot").forEach(x => x.remove());
+      await S.bake(p); p.querySelectorAll(".book-photos").forEach(g => { if (!g.querySelector("img")) g.remove(); });
+      p.querySelectorAll("img").forEach(x => { if (!x.closest(".lpg-bg") && !x.classList.contains("lpg-bg")) shots++; if (!seen.has(x.src)) { seen.set(x.src, im.length); im.push(x.src); } x.setAttribute("data-im", seen.get(x.src)); x.removeAttribute("src"); x.removeAttribute("data-media-id"); x.removeAttribute("loading"); });
+      const sign = p.querySelector("svg.lpg-sg"); if (sign) { sg = sign.outerHTML; const t = document.createElement("i"); t.setAttribute("data-sg", ""); sign.replaceWith(t); }
+      S.faces(p).forEach(f => faces.add(f)); if (!i) { paper = p.style.getPropertyValue("--paper"); ink = p.style.getPropertyValue("--pi"); face = p.style.getPropertyValue("--hf").replace(/["']/g, "") || face; }
+      pages.push(p.outerHTML); info.push({ m: d.y * 12 + d.m, name: d.name + (year ? "" : " " + np(d.y)), d: d.d, t: esc(e.title || "आजको डायरी") });
+      words += (String(e.content || "").match(/\S+/g) || []).length; if (e.context?.place) places.add(e.context.place);
+      if (i % 5 === 0) { tell?.(i / list.length); await new Promise(r => setTimeout(r)); }
+    }
+    const months = {}; for (const m of new Set(info.map(x => x.m))) { const of = info.filter(x => x.m === m), on = new Set(of.map(x => x.d)); let last = 30; try { last = window.MeroPatro?.monthDays?.(Math.floor((m - 1) / 12), (m - 1) % 12 + 1) || Math.max(30, ...on); } catch {} months[m] = `${RIDGE}<h2>${esc(of[0].name)}</h2><p>${np(of.length)} पाना</p><div class="g" aria-hidden="true">${Array.from({ length: last }, (_, i) => `<i${on.has(i + 1) ? ' class="on"' : ""}>${np(i + 1)}</i>`).join("")}</div>`; }
+    const T = esc(title), Y = year ? np(year) : np(Math.floor((info[0].m - 1) / 12)) + "–" + np(Math.floor((info[info.length - 1].m - 1) / 12)), N = esc(name), [cl, foil] = CLOTH[cloth] || CLOTH[0], size = [...title].length > 18 ? 30 : 40;
+    const cs = `--paper:${cl};--pi:${foil};--foil:${foil};--ts:${size}`, red = document.documentElement.style.getPropertyValue("--theme-accent") || "#b3202a";
+    const B = { id: Date.now().toString(36), paper, ink, pages, info, im, sg, months,
+      cover: `<article class="lpg yb-cover" style="${cs}"><div class="yb-f">${RIDGE}<h1>${T}</h1><div class="y">वि.सं. ${Y}</div><div class="n">${N}</div></div></article>`,
+      back: `<article class="lpg yb-back" style="${cs}"><div class="yb-f">${RIDGE}</div></article>`,
+      title: `<h1>${T}</h1><p class="y">वि.सं. ${Y}</p><div class="k"><div><b>${np(list.length)}</b>पाना</div><div><b>${np(words)}</b>शब्द</div><div><b>${np(places.size)}</b>ठाउँ</div><div><b>${np(shots)}</b>तस्बिर</div></div><p class="o">यो किताब ${N}को हो।<br>भेट्नुभयो भने कृपया फिर्ता गरिदिनुहोस्।</p>`,
+      end: `<h2>समाप्त</h2><p>${np(list.length)} दिनका कुरा,<br>${np(words)} शब्दमा।</p><p>— ${N}</p>` };
+    const fonts = (await Promise.all([...faces].map(S.font))).join(""), js = `const still=matchMedia("(prefers-reduced-motion:reduce)"),fit=()=>true;(${viewer.toString()})(${JSON.stringify(B).replace(/</g, "\\u003c")},${window.MeroLetter.curl.toString()});`;
+    return `<!DOCTYPE html><html lang="ne"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#17130f"><title>${T} · ${Y}</title><style>${fonts}${S.pageCss()}${CSS}:root{--bf:"${esc(face)}";--red:${esc(red)}}</style></head><body><div id="desk"><div class="lpg-stage lpg-read" id="stage" aria-live="polite"></div></div>
+<button id="cont" type="button" hidden></button><div id="bar"><button id="prev" type="button" aria-label="अघिल्लो पाना">‹</button><div class="mid"><input id="slide" type="range" min="0" value="0" aria-label="पाना छान्नुहोस्"><div><button id="toc" type="button">सूची</button><span id="num"></span><button id="print" type="button">छाप्नुहोस्</button><button id="full" type="button" aria-label="पूरा पर्दा">⛶</button></div></div><button id="next" type="button" aria-label="अर्को पाना">›</button></div><div id="wait"><span>किताब बाँधिँदै छ<br><b></b></span></div><script>${js}<\/script></body></html>`;
+  }
+
+  /* ── choosing, reading, keeping ── */
+  let box, run = 0;
+  function open() {
+    const all = (app().state.entries || []).filter(e => !e.archived && bs(e)), can = all.filter(e => !closed(e)).sort((a, b) => day(a).localeCompare(day(b)) || a.created - b.created);
+    if (!can.length) return app().toast("किताब बनाउन पाना छैन।");
+    if (!box) { box = document.createElement("dialog"); box.id = "yearBook"; box.className = "ps yb-ask"; document.body.appendChild(box); box.addEventListener("click", e => { if (e.target === box) box.close(); }); box.addEventListener("close", () => { run++; box.innerHTML = ""; }); }
+    const years = [...new Set(can.map(e => bs(e).y))].sort((a, b) => b - a), pick = { year: years[0], cloth: 0, photos: true };
+    const nick = window.MeroLetter.nickname(app().state.settings);
+    box.innerHTML = `<div class="ps-in"><div class="ps-head"><b>वर्षको किताब</b><button type="button" class="icon-btn" data-x aria-label="बन्द गर्नुहोस्">×</button></div><div class="yb-body">
+      <div class="yb-pick"><div class="yb-mini" data-no-i18n><b></b><span></span><small></small></div><div class="yb-set"><div class="lpg-seg" data-years>${years.map(y => `<button type="button" data-y="${y}">${np(y)}</button>`).join("")}${years.length > 1 ? '<button type="button" data-y="0">सबै वर्ष</button>' : ""}</div>
+      <div class="yb-cl" role="group" aria-label="आवरणको रङ">${CLOTH.map((c, i) => `<button type="button" data-c="${i}" aria-label="रङ ${np(i + 1)}" style="background:${c[0]};color:${c[1]}">✦</button>`).join("")}</div></div></div>
+      <label class="yb-in">किताबको नाम<input name="t" maxlength="40" value="मेरो डायरी"></label><label class="yb-in">लेखक<input name="n" maxlength="40" value="${esc(nick)}"></label>
+      <label class="yb-ck"><input type="checkbox" name="p" checked> फोटो पनि राख्ने</label><p class="ps-msg" data-count></p></div>
+      <p class="ps-msg" role="status"></p><div class="ps-btns"><button type="button" class="btn primary" data-read>किताब खोल्नुहोस्</button><button type="button" class="btn secondary" data-save>फाइल राख्नुहोस्</button></div></div>`;
+    const q = s => box.querySelector(s), chosen = () => can.filter(e => !pick.year || bs(e).y === pick.year); let made = null, key = "";
+    const paint = () => {
+      const m = q(".yb-mini"), n = all.filter(e => closed(e) && (!pick.year || bs(e).y === pick.year)).length; m.style.background = CLOTH[pick.cloth][0]; m.style.color = CLOTH[pick.cloth][1]; m.children[0].textContent = q("[name=t]").value || "मेरो डायरी"; m.children[1].textContent = pick.year ? np(pick.year) : np(years[years.length - 1]) + "–" + np(years[0]); m.children[2].textContent = q("[name=n]").value;
+      box.querySelectorAll("[data-y]").forEach(b => b.setAttribute("aria-pressed", +b.dataset.y === pick.year)); box.querySelectorAll("[data-c]").forEach(b => b.setAttribute("aria-pressed", +b.dataset.c === pick.cloth));
+      q("[data-count]").textContent = np(chosen().length) + " पाना किताबमा जान्छन्।" + (n ? " ताल्चा लगाएका वा भविष्यका " + np(n) + " पाना राखिँदैनन्।" : "");
+    };
+    async function build() {
+      const k = JSON.stringify([pick, q("[name=t]").value, q("[name=n]").value]); if (made && key === k) return made; const mine = ++run, say = q('[role="status"]'); box.querySelectorAll(".ps-btns button").forEach(b => { b.disabled = true; });
+      try { const h = await make({ list: chosen(), title: q("[name=t]").value.trim() || "मेरो डायरी", name: q("[name=n]").value.trim() || nick, year: pick.year, cloth: pick.cloth, photos: pick.photos, tell: x => { if (mine === run) say.textContent = "किताब तयार हुँदै छ… " + np(Math.round(x * 100)) + "%"; } }); if (mine !== run) return null; made = h; key = k; say.textContent = ""; return h; }
+      catch (e) { console.warn(e); if (mine === run) say.textContent = "किताब बनेन। फोटो नराखी फेरि प्रयास गर्नुहोस्।"; return null; }
+      finally { if (mine === run) box.querySelectorAll(".ps-btns button").forEach(b => { b.disabled = false; }); }
+    }
+    box.oninput = () => { pick.photos = q("[name=p]").checked; paint(); };
+    box.onclick = async e => {
+      const b = e.target.closest("button"); if (!b) return; const d = b.dataset;
+      if ("x" in d) return box.close(); if (d.y) pick.year = +d.y; if (d.c) pick.cloth = +d.c; if (d.y || d.c) return paint();
+      if ("read" in d) { const h = await build(); if (h) read(h); }
+      if ("save" in d) { const h = await build(); if (h) await keep(h, "Mero-Diary-" + (pick.year || years[years.length - 1] + "-" + years[0]) + ".html"); }
+    };
+    paint(); box.showModal();
+  }
+  function read(html) {
+    const d = document.createElement("dialog"); d.className = "yb-read"; d.setAttribute("aria-label", "वर्षको किताब"); const f = document.createElement("iframe"); f.setAttribute("sandbox", "allow-scripts allow-modals"); f.setAttribute("allow", "fullscreen"); f.title = "वर्षको किताब"; f.srcdoc = html;
+    const x = document.createElement("button"); x.type = "button"; x.textContent = "×"; x.setAttribute("aria-label", "बन्द गर्नुहोस्"); x.onclick = () => d.close(); d.append(f, x); d.onclose = () => d.remove(); document.body.appendChild(d); d.showModal(); f.focus();
+  }
+  async function keep(html, name) {
+    const say = box.querySelector('[role="status"]'), blob = new Blob([html], { type: "text/html" }), a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+    say.textContent = "Download मा राखियो: " + name + " (" + np((blob.size / 1048576).toFixed(1)) + " MB)। जुनसुकै फोन वा कम्प्युटरमा इन्टरनेट बिना खुल्छ। यो फाइल जसले पाउँछ, उसले सबै पाना पढ्न सक्छ।";
+  }
+  window.MeroBook = { open, make };
+})();

@@ -6,8 +6,8 @@
   const SECTIONS = [
     { key: "look", icon: "◐", title: "रूप र अनुकूलन", sub: "थिम, रङ, डायरी पाना, अक्षर, गृहपृष्ठ, मेनु", titles: ["तयार थिम", "रूप रङ", "डायरी पाना", "अक्षरको आकार", "पढ्न र प्रयोग गर्न सजिलो", "गृहपृष्ठमा के देखाउने", "मेनु मिलाउनुहोस्", "पहिचान"] },
     { key: "safe", icon: "⚿", title: "खाता र सुरक्षा", sub: "पासवर्ड, लक, औँठाछाप, गोपनीयता", titles: ["खाता र सुरक्षा", "थप सुरक्षा", "गोपनीयता"] },
-    { key: "notify", icon: "⏰", title: "सूचना र एप", sub: "रिमाइन्डर, सूचना, आफैँ GPS, install, अरूसँग साझा", titles: ["दैनिक रिमाइन्डर", "एप र सूचना"] },
-    { key: "data", icon: "⛁", title: "Backup र डाटा", sub: "फोनबाहिरको copy, सर्भर backup, Export/Import, किताब, क्यालेन्डर, रद्दी टोकरी, सफाइ", titles: ["फोनबाहिरको copy", "सर्भर backup (encrypted)", "डाटा", "किताब र फोन बदल्दा", "क्यालेन्डर निर्यात", "काम र आयात", "रद्दी टोकरी", "भण्डारण र सफाइ", "सर्भर (मालिक मात्र)"] }
+    { key: "notify", icon: "⏰", title: "सूचना र एप", sub: "रिमाइन्डर, सूचना, आफैँ GPS, इन्स्टल, अरूसँग साझा", titles: ["दैनिक रिमाइन्डर", "एप र सूचना"] },
+    { key: "data", icon: "⛁", title: "ब्याकअप र डाटा", sub: "फोनबाहिरको प्रति, सर्भर ब्याकअप, निर्यात/आयात, किताब, क्यालेन्डर, रद्दी टोकरी, सफाइ", titles: ["फोनबाहिरको प्रति", "सर्भर ब्याकअप (गोप्य)", "डाटा", "किताब र फोन बदल्दा", "क्यालेन्डर निर्यात", "काम र आयात", "रद्दी टोकरी", "भण्डारण र सफाइ", "सर्भर (मालिक मात्र)"] }
   ];
 
   function blockFor(h4) {
@@ -30,7 +30,7 @@
       d.innerHTML = `<summary><span class="st-sec-ic" aria-hidden="true">${sec.icon}</span><span class="st-sec-t"><b>${sec.title}</b><small>${sec.sub}</small></span><span class="st-sec-ch" aria-hidden="true">›</span></summary><div class="st-sec-body"></div>`;
       const body = d.querySelector(".st-sec-body");
       sec.titles.forEach(t => { const h = heads.find(x => x.textContent.trim() === t); if (h) blockFor(h).forEach(n => body.appendChild(n)); });
-      if (sec.key === "look") body.insertAdjacentHTML("beforeend", `<h4 class="st-title">डायरी पानाको डिजाइन</h4><div class="st-group"><button class="st-row" type="button" data-page-go="letterpad"><span>Letterpad Studio: कागज, अक्षर, डिजाइन</span><i>›</i></button></div>`);
+      if (sec.key === "look") body.insertAdjacentHTML("beforeend", `<h4 class="st-title">डायरी पानाको डिजाइन</h4><div class="st-group"><button class="st-row" type="button" data-page-go="letterpad"><span>लेटरप्याड Studio: कागज, अक्षर, डिजाइन</span><i>›</i></button></div>`);
       d.addEventListener("toggle", () => { const o = new Set(JSON.parse(localStorage.getItem("mero.settings.open") || "[]")); d.open ? o.add(sec.key) : o.delete(sec.key); localStorage.setItem("mero.settings.open", JSON.stringify([...o])); });
       host.appendChild(d);
     });
@@ -94,7 +94,7 @@
         <button type="button" role="menuitem" data-pm="pass">⚿ पासवर्ड बदल्नुहोस्</button>
         <button type="button" role="menuitem" data-pm="theme">◐ रूप र अनुकूलन</button>
         <button type="button" role="menuitem" data-pm="friends">♧ साथीहरू र अनलाइन खाता</button>
-        <button type="button" role="menuitem" data-pm="backup">⛁ Backup गर्नुहोस्</button>
+        <button type="button" role="menuitem" data-pm="backup">⛁ ब्याकअप गर्नुहोस्</button>
         <button type="button" role="menuitem" data-pm="lock">🔒 अहिले लक</button>
         <button type="button" role="menuitem" data-pm="out" class="danger">⎋ लगआउट</button>
       </div></div>`);

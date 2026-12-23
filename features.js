@@ -1,4 +1,4 @@
-/* Mero Diary · features.js — writing helpers, search, insights, PDF book, settings tools.
+/* Mero Diary · features.js — writing helpers, search, insights, settings tools.
    Everything here works on this phone; it reads/writes the diary through window.MeroApp. */
 (function () {
   "use strict";
@@ -47,7 +47,7 @@
     tools.insertBefore(mic, $("#cmpCount"));
     let rec = null;
     mic.onclick = () => {
-      if (!SR) return toast("यो browser मा बोलेर लेख्ने सुविधा छैन (Chrome मा चल्छ)।");
+      if (!SR) return toast("यो ब्राउजरमा बोलेर लेख्ने सुविधा छैन (Chrome मा चल्छ)।");
       if (rec) { rec.stop(); return; }
       rec = new SR(); rec.lang = "ne-NP"; rec.interimResults = true; rec.continuous = true;
       let base = body.value; const start = base && !/\s$/.test(base) ? base + " " : base;
@@ -155,50 +155,19 @@
     box.querySelectorAll("[data-open]").forEach(b => b.onclick = () => app().openPostView(all.find(e => e.id === b.dataset.open)));
   }
 
-  /* ───────── 16 · डायरी किताब (PDF) ───────── */
-  async function makeBook() {
-    const all = entries().slice().sort((a, b) => (a.date || "").localeCompare(b.date || "") || a.created - b.created);
-    if (!all.length) return toast("किताब बनाउन पाना छैन।");
-    const w = window.open("", "_blank"); if (!w) return toast("नयाँ ट्याब खोल्न दिनुहोस् (popup अनुमति)।");
-    w.document.write("<p style='font-family:sans-serif;padding:20px'>किताब तयार हुँदैछ…</p>");
-    const urls = new Map();
-    const idbGet = id => new Promise(res => { try { const r = indexedDB.open("mero-diary-media", 1); r.onsuccess = () => { try { const g = r.result.transaction("files").objectStore("files").get(id); g.onsuccess = () => res(g.result || null); g.onerror = () => res(null); } catch { res(null); } }; r.onerror = () => res(null); } catch { res(null); } });
-    const toData = b => new Promise(r => { const f = new FileReader(); f.onload = () => r(f.result); f.onerror = () => r(""); f.readAsDataURL(b); });
-    for (const e of all) for (const m of (e.media || []).filter(m => (m.type || "").startsWith("image/"))) {
-      if (m.data) urls.set(m, m.data); else if (m.id) { const b = await idbGet(m.id); if (b) urls.set(m, await toData(b)); }
-    }
-    const name = app().state.settings?.brand || "Mero Diary", sign = app().state.settings?.signature || "";
-    const pages = all.map(e => `<section class="pg"><div class="meta">${esc(e.context?.bsDate || e.date || "")}${e.context?.tithi ? " · " + esc(e.context.tithi) : ""}${e.context?.place ? " · " + esc(e.context.place) : ""}</div>
-      <h2>${esc(e.title || "")}</h2><div class="txt">${esc(e.content || "").replace(/\n/g, "<br>")}</div>
-      ${(e.media || []).filter(m => urls.get(m)).map(m => `<img src="${urls.get(m)}" alt="">`).join("")}
-      ${e.gratitude?.length ? `<p class="grat">कृतज्ञता: ${e.gratitude.map(esc).join(" · ")}</p>` : ""}${e.mood ? `<p class="mood">मूड: ${esc(e.mood)}</p>` : ""}</section>`).join("");
-    w.document.open();
-    w.document.write(`<!doctype html><html lang="ne"><head><meta charset="utf-8"><title>${esc(name)} · डायरी किताब</title><style>
-      @page{size:A5;margin:16mm 14mm}body{font-family:"Mukta","Noto Sans Devanagari",serif;color:#111;margin:0}
-      .cover{height:90vh;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;page-break-after:always}
-      .cover h1{font-size:34px;margin:0;color:#C40014}.cover p{color:#555}
-      .pg{page-break-after:always}.meta{font-size:11px;color:#C40014;border-bottom:1px solid #C40014;padding-bottom:4px;margin-bottom:10px}
-      h2{font-size:20px;margin:6px 0}.txt{font-size:13.5px;line-height:1.75}img{max-width:100%;max-height:60vh;display:block;margin:10px auto;border-radius:6px}
-      .grat,.mood{font-size:12px;color:#444}.bar{position:sticky;top:0;background:#fff;padding:10px;border-bottom:1px solid #ddd;text-align:center}
-      .bar button{font-size:16px;padding:8px 18px;border-radius:20px;border:0;background:#C40014;color:#fff}@media print{.bar{display:none}}</style></head>
-      <body><div class="bar"><button onclick="print()">PDF बनाउनुहोस् / छाप्नुहोस्</button></div>
-      <div class="cover"><h1>${esc(name)}</h1><p>${np(all.length)} पाना · ${esc(all[0].date || "")} – ${esc(all[all.length - 1].date || "")}</p><p>${esc(sign)}</p></div>${pages}</body></html>`);
-    w.document.close();
-  }
-
   /* ───────── settings: 26 औँठाछाप, 29 नयाँ फोन, 30 install, 31 बिहानको सूचना, 33 थिम, 36 सर्भर, 37 सफाइ, 1 आफैँ GPS ───────── */
   let installEvt = null;
   window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); installEvt = e; const b = $("#ftInstall"); if (b) b.hidden = false; });
   const THEMES = {
     "रातो-कालो (मूल)": { theme: "dark", accent: "#c40014", darkBg: "#000000", darkCard: "#111111", diaryBg: "#000000", diaryText: "#ffffff", diaryBold: "#e53935" },
-    "रात्रि नीलो": { theme: "dark", accent: "#1e88e5", darkBg: "#070b14", darkCard: "#111a2b", diaryBg: "#0b1220", diaryText: "#e8eefc", diaryBold: "#64b5f6" },
+    "रात्रि निलो": { theme: "dark", accent: "#1e88e5", darkBg: "#070b14", darkCard: "#111a2b", diaryBg: "#0b1220", diaryText: "#e8eefc", diaryBold: "#64b5f6" },
     "हिमाल सेतो": { theme: "light", accent: "#153b66", lightBg: "#f5f5f3", lightCard: "#ffffff", diaryBg: "#fbf8f1", diaryText: "#1a1a1a", diaryBold: "#b71c1c" },
     "वन हरियो": { theme: "light", accent: "#2e7d32", lightBg: "#f1f6f0", lightCard: "#ffffff", diaryBg: "#f6fbf4", diaryText: "#1b2a1b", diaryBold: "#2e7d32" }
   };
   // Copies the diary from 127.0.0.1 to localhost on the same phone (move.html is the receiving side). Nothing here is deleted.
   function moveToLocalhost() {
     if (!confirm("डायरीको प्रतिलिपि localhost मा लैजाने? यहाँको डायरी जस्ताको तस्तै रहन्छ, तर त्यसपछि localhost मा मात्र लेख्नुहोस्।")) return;
-    const to = location.origin.replace("127.0.0.1", "localhost"), win = window.open(to + "/move.html"); if (!win) return toast("नयाँ ट्याब खुलेन। Popup अनुमति दिनुहोस्।");
+    const to = location.origin.replace("127.0.0.1", "localhost"), win = window.open(to + "/move.html"); if (!win) return toast("नयाँ ट्याब खुलेन। पपअप अनुमति दिनुहोस्।");
     let ids = null;
     const store = () => new Promise((res, rej) => { const r = indexedDB.open("mero-diary-media", 1); r.onupgradeneeded = () => r.result.createObjectStore("files"); r.onsuccess = () => res(r.result.transaction("files").objectStore("files")); r.onerror = () => rej(r.error); });
     const ask = async fn => { const q = fn(await store()); return new Promise((res, rej) => { q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); }); };
@@ -235,9 +204,9 @@
       </div>
       <h4 class="st-title">किताब र फोन बदल्दा</h4>
       <div class="st-group">
-        <button class="st-row" type="button" id="ftBook"><span>डायरी किताब बनाउनुहोस् (PDF / छाप्न)</span><i>▤</i></button>
+        <button class="st-row" type="button" id="ftBook"><span>वर्षको किताब बनाउनुहोस्</span><i>▤</i></button>
         <details class="st-more"><summary>नयाँ फोनमा सबै कसरी फर्काउने?</summary>
-          <ol class="ft-steps"><li>पुरानो फोनमा: सेटिङ → सर्भर backup → “अहिले backup गर्नुहोस्” (वा Export फाइल राख्नुहोस्)।</li><li>नयाँ फोनमा एप खोलेर उही नाम/पासवर्डले खाता बनाउनुहोस्।</li><li>साथीहरू पेजमा उही इमेलले लगइन गर्नुहोस्।</li><li>सेटिङ → “सर्भरबाट फर्काउनुहोस्” मा backup पासवर्ड लेख्नुहोस् (वा Import मा Export फाइल छान्नुहोस्)।</li><li>तस्बिर/भिडियोसहित सबै पाना, पाइला, रिमाइन्डर फर्किन्छन्।</li></ol></details>
+          <ol class="ft-steps"><li>पुरानो फोनमा: सेटिङ → सर्भर ब्याकअप → “अहिले ब्याकअप गर्नुहोस्” (वा निर्यात फाइल राख्नुहोस्)।</li><li>नयाँ फोनमा एप खोलेर उही नाम/पासवर्डले खाता बनाउनुहोस्।</li><li>साथीहरू पेजमा उही इमेलले लगइन गर्नुहोस्।</li><li>सेटिङ → “सर्भरबाट फर्काउनुहोस्” मा ब्याकअप पासवर्ड लेख्नुहोस् (वा आयातमा निर्यात फाइल छान्नुहोस्)।</li><li>तस्बिर/भिडियोसहित सबै पाना, पाइला, रिमाइन्डर फर्किन्छन्।</li></ol></details>
       </div>
       <h4 class="st-title">भण्डारण र सफाइ</h4>
       <div class="st-group"><p class="st-note" id="ftStorage">हिसाब गर्दै…</p>
@@ -250,7 +219,7 @@
     const bio = $("#ftBio");
     (async () => {
       const sup = await window.MeroAuth?.bio?.supported?.(); bio.checked = !!window.MeroAuth?.bio?.enabled?.();
-      if (!sup) { bio.disabled = true; const ip = location.hostname === "127.0.0.1"; $("#ftBioMove").hidden = !ip; $("#ftBioNote").textContent = ip ? "127.0.0.1 ठेगानामा browser ले औँठाछाप चल्न दिँदैन; localhost मा चल्छ। तलको बटनले डायरीको प्रतिलिपि त्यहाँ लैजान्छ। यहाँको डायरी मेटिँदैन।" : "यो फोन/browser मा औँठाछाप अनलक उपलब्ध छैन (HTTPS वा localhost र स्क्रिन लक चाहिन्छ)।"; }
+      if (!sup) { bio.disabled = true; const ip = location.hostname === "127.0.0.1"; $("#ftBioMove").hidden = !ip; $("#ftBioNote").textContent = ip ? "127.0.0.1 ठेगानामा ब्राउजरले औँठाछाप चल्न दिँदैन; localhost मा चल्छ। तलको बटनले डायरीको प्रतिलिपि त्यहाँ लैजान्छ। यहाँको डायरी मेटिँदैन।" : "यो फोन/ब्राउजरमा औँठाछाप अनलक उपलब्ध छैन (HTTPS वा localhost र स्क्रिन लक चाहिन्छ)।"; }
     })();
     $("#ftBioMove").onclick = () => moveToLocalhost();
     bio.onchange = async () => {
@@ -265,7 +234,7 @@
     $("#ftMorningTime").onchange = () => { const m = ls.get("mero.morning", mo); m.time = $("#ftMorningTime").value || "06:30"; m.last = ""; ls.set("mero.morning", m); };
     $("#ftAutoGps").value = String(ls.get("mero.autogps", 0));
     $("#ftAutoGps").onchange = e => { ls.set("mero.autogps", +e.target.value); setupAutoGps(); toast(+e.target.value ? "एप खुला हुँदा आफैँ GPS रेकर्ड हुनेछ (ब्याट्री बढी खान सक्छ)।" : "आफैँ GPS बन्द भयो।"); };
-    $("#ftBook").onclick = makeBook;
+    $("#ftBook").onclick = () => window.MeroBook.open();
     $("#ftDupes").onclick = findDupes;
     const page = $("#page-settings");
     if (page) new MutationObserver(() => { if (page.classList.contains("active")) { renderStorage(); renderServerStats(); } }).observe(page, { attributes: true, attributeFilter: ["class"] });
@@ -291,7 +260,7 @@
     el.textContent = `पाना र सेटिङ: ${mb(lsBytes)} · तस्बिर/भिडियो: ${np(items.length)} फाइल, ${mb(total)}${quota}`;
     const big = items.filter(i => used.has(i.id)).sort((a, b) => b.size - a.size).slice(0, 4);
     $("#ftBig").innerHTML = (orphans.length ? `<button class="st-row" type="button" id="ftOrphans"><span>कुनै पानामा नजोडिएका ${np(orphans.length)} फाइल (${mb(orphans.reduce((a, b) => a + b.size, 0))}) हटाउनुहोस्</span><i>✕</i></button>` : "") +
-      (big.length ? `<p class="st-note">सबैभन्दा ठूला: ${big.map(b => { const e = entries().find(x => (x.media || []).some(m => m.id === b.id)); return `${esc(e?.title || "पाना")} (${mb(b.size)})`; }).join(" · ")}</p>` : "");
+      (big.length ? `<p class="st-note">सबैभन्दा ठुला: ${big.map(b => { const e = entries().find(x => (x.media || []).some(m => m.id === b.id)); return `${esc(e?.title || "पाना")} (${mb(b.size)})`; }).join(" · ")}</p>` : "");
     const o = $("#ftOrphans"); if (o) o.onclick = () => {
       if (!confirm("यी फाइलहरू कुनै पानामा छैनन्। हटाउने?")) return;
       const r = indexedDB.open("mero-diary-media", 1); r.onsuccess = () => { const st = r.result.transaction("files", "readwrite").objectStore("files"); orphans.forEach(x => st.delete(x.id)); st.transaction.oncomplete = () => { toast("हटाइयो।"); renderStorage(); }; };
@@ -350,6 +319,6 @@
     setTimeout(checkMorning, 5000); setInterval(checkMorning, 60000);
     document.addEventListener("visibilitychange", () => { if (!document.hidden) checkMorning(); });
   }
-  window.MeroFeatures = { makeBook, renderInsights2, refresh: () => apply() };
+  window.MeroFeatures = { renderInsights2, refresh: () => apply() };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot); else boot();
 })();

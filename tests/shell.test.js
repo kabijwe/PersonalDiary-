@@ -1,6 +1,6 @@
 /* Menu drawer, one-screen home, My feed, back button, small map.
    Run: python3 -m http.server 8765 (repo root), then node tests/shell.test.js   (SHOTS=dir saves pictures) */
-const { chromium } = require("playwright");
+const { chromium } = require("./daytime.js");
 const BASE = process.env.BASE || "http://localhost:8765/", SHOTS = process.env.SHOTS;
 let pass = 0, fail = 0; const ok = (n, c, d) => { c ? pass++ : fail++; console.log((c ? "PASS " : "FAIL ") + n + (d ? "  — " + d : "")); };
 const weather = { elevation: 1879, timezone: "Asia/Kathmandu", current: { time: "2026-12-06T12:00", temperature_2m: 14, relative_humidity_2m: 50, apparent_temperature: 13, weather_code: 1, wind_speed_10m: 8, wind_gusts_10m: 12, cloud_cover: 10, visibility: 9000 }, daily: { sunrise: ["2026-12-06T06:40"], sunset: ["2026-12-06T17:10"], temperature_2m_max: [18], temperature_2m_min: [6], precipitation_probability_max: [5] } };
@@ -28,7 +28,7 @@ const T = {
   async menu(b) {
     const p = await open(b, 390, 780); await p.click("#menuToggle"); await p.waitForTimeout(300); await shot(p, "sh-menu");
     const m = await p.evaluate(() => { const d = document.querySelector("#menuDrawer"), r = d.getBoundingClientRect(); return { w: r.width / innerWidth, full: r.height === innerHeight, scroll: d.scrollHeight - d.clientHeight, n: d.querySelectorAll("button").length }; });
-    ok("menu takes 80% of the screen", Math.abs(m.w - .8) < .01 && m.full, JSON.stringify(m)); ok("profile, 15 features, settings, theme, language, lock and logout on one screen", m.n === 21 && m.scroll <= 0);
+    ok("menu takes 80% of the screen", Math.abs(m.w - .8) < .01 && m.full, JSON.stringify(m)); ok("profile, 14 features, settings, theme, language, lock and logout on one screen", m.n === 20 && m.scroll <= 0);
     ok("menu starts with the profile", await p.evaluate(() => { const d = document.querySelector("#menuDrawer"); return d.firstElementChild.matches(".md-me") && d.querySelector(".md-me b").textContent === "राम" && d.querySelector(".md-me i").textContent === "रा"; }));
     await p.mouse.click(30, 400); ok("a tap outside closes it", await p.locator("#menuDrawer[open]").count() === 0);
     const wrong = []; for (const k of await p.evaluate(() => { document.querySelector("#navMenu").click(); return [...document.querySelectorAll("[data-menu-page]")].map(x => x.dataset.menuPage); })) { if (!await p.locator("#menuDrawer[open]").count()) await p.click("#navMenu"); await p.click(`[data-menu-page="${k}"]`); if (await active(p) !== k) wrong.push(k); }
