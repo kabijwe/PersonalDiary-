@@ -45,6 +45,30 @@
     window.MeroSide?.refresh?.();
   }
 
+  // गृहपृष्ठको माथि एक लहर: तलको पट्टीमा नभएका पहिलो ५ सुविधा + "सबै" (☰ मेनु)
+  const HOME_ORDER = ["expenses", "reminders", "tasks", "habits", "mind", "friends", "album", "people", "sky", "memories", "letterpad", "records", "calendar", "poetry"];
+  const svg = d => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+  const HOME_ICONS = {
+    reminders: svg('<circle cx="12" cy="13" r="7.5"/><path d="M12 9v4l2.5 2M4 5.5 6.5 3.5M20 5.5l-2.5-2"/>'),
+    tasks: svg('<rect x="4" y="4" width="16" height="16" rx="4"/><path d="m8.5 12 2.5 2.5 4.5-5"/>'),
+    habits: svg('<path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M19.5 3.5v4h-4"/>'),
+    mind: svg('<circle cx="12" cy="12" r="8.5"/><path d="M8.5 14.2c1.9 2.3 5.1 2.3 7 0M9 9.5v.4M15 9.5v.4"/>'),
+    all: svg('<rect x="4" y="4" width="6.5" height="6.5" rx="2"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="2"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="2"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="2"/>')
+  };
+  function applyHome(c) {
+    const page = $("#page-home"); if (!page) return;
+    let row = $("#homeFeatures");
+    if (!row) { row = document.createElement("nav"); row.id = "homeFeatures"; row.className = "home-features"; row.setAttribute("aria-label", "सुविधा"); page.prepend(row); }
+    const picks = HOME_ORDER.filter(p => !c.bottom.includes(p) && !c.hidden.includes(p)).slice(0, 5);
+    row.innerHTML = picks.map(p => `<button type="button" data-home-feature="${p}"><span>${HOME_ICONS[p] || F(p)[1]}</span><small>${esc(F(p)[2])}</small></button>`).join("")
+      + `<button type="button" data-home-feature="all"><span>${HOME_ICONS.all}</span><small>सबै</small></button>`;
+    row.querySelectorAll("button").forEach(b => b.addEventListener("click", e => {
+      e.stopPropagation(); // otherwise the click-outside handler closes the menu "सबै" just opened
+      const p = b.dataset.homeFeature;
+      if (p === "all") $("#menuToggle")?.click(); else window.MeroApp?.showPage(p);
+    }));
+  }
+
   function renderSettings(c) {
     const box = $("#navCustom"); if (!box) return;
     const opts = sel => FEATURES.map(([p, , , name]) => `<option value="${p}"${p === sel ? " selected" : ""}>${esc(name)}</option>`).join("");
@@ -62,12 +86,12 @@
     box.querySelectorAll("[data-side]").forEach(ch => ch.addEventListener("change", () => {
       const cur = load(), p = ch.dataset.side;
       cur.hidden = ch.checked ? cur.hidden.filter(x => x !== p) : [...new Set([...cur.hidden, p])];
-      save(cur); applySide(cur);
+      save(cur); applySide(cur); applyHome(cur);
       if (!ch.checked && cur.bottom.includes(p)) toast("यो तलको पट्टीमा छ, त्यसैले साइड मेनुमा पनि देखिन्छ।");
     }));
     $("#navReset").onclick = () => { localStorage.removeItem(KEY); apply(); toast("मेनु पहिलेजस्तै भयो।"); };
   }
-  function apply() { const c = load(); applyBottom(c); applySide(c); renderSettings(c); }
+  function apply() { const c = load(); applyBottom(c); applySide(c); applyHome(c); renderSettings(c); }
   window.MeroNav = { apply, features: FEATURES };
 
   function boot() {

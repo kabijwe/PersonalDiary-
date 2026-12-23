@@ -583,3 +583,14 @@ html body:not(.dark) #editorDialog .cmp-voice{background:#fff3f4!important;borde
 html body:not(.dark) #editorDialog .cmp-voice-row{color:#7a1018!important}html body:not(.dark) #editorDialog .cmp-voice-row .voice-timer{color:#141414!important}
 /* मूड, अवस्था, कृतज्ञता अब “मेरो मन” मा */
 #editorDialog .cmp-mind{display:none!important}
+
+/* गृहपृष्ठको सुविधा लहर: सबै बटन एकै लहरमा अट्छन्, scroll हुँदैन */
+.home-features{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px;margin:0 0 10px}
+.home-features button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-width:0;min-height:60px;padding:7px 1px;border:1px solid var(--line);border-radius:14px;background:var(--paper);color:var(--ink)}
+.home-features button:active{border-color:var(--accent)}
+.home-features span{display:grid;place-items:center;height:22px;font-size:1.1rem;font-weight:700;line-height:1;color:var(--accent)}
+.home-features svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.home-features small{max-width:100%;font-size:clamp(.58rem,2.8vw,.74rem);line-height:1.25;white-space:nowrap}
+.home-features small{letter-spacing:0}
+html[lang="en"] .home-features{gap:4px}
+html[lang="en"] .home-features small{font-size:clamp(.5rem,2.4vw,.74rem);letter-spacing:-.01em}

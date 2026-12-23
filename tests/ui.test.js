@@ -32,6 +32,14 @@ const go = (page, n) => page.evaluate(n => document.querySelector(`.nav-item[dat
   await page.click("#rc-done"); await page.waitForTimeout(500);
   ok("app unlocked", await page.locator(".auth-wrap").count() === 0);
 
+  // home feature row
+  ok("home row: 5 features + all, fits without scrolling", await page.evaluate(() => { const r = document.querySelector("#homeFeatures"); return r.children.length === 6 && r.scrollWidth <= r.clientWidth && [...r.querySelectorAll("small")].every(x => x.scrollWidth <= x.clientWidth + 1); }));
+  await page.click('[data-home-feature="expenses"]');
+  ok("home row opens a feature", await page.locator("#page-expenses.active").count() === 1);
+  await go(page, "home"); await page.click('[data-home-feature="all"]');
+  ok("home row सबै opens the menu", await page.evaluate(() => document.querySelector("#sidebar").classList.contains("open")));
+  await page.evaluate(() => document.querySelector("#menuToggle").click()); await page.waitForTimeout(400);
+
   // composer
   await page.click("#homeDiaryFab"); await page.waitForTimeout(500);
   ok("composer opens", await page.evaluate(() => document.querySelector("#editorDialog").open));
