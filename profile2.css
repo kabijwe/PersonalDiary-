@@ -816,3 +816,6 @@ body:not(.dark) .s2-ctrl button:not(.on){background:#eef0f6}
 
 /* a card in the list of pages stays inside the screen */
 .creation-pages,.entry-list{grid-template-columns:minmax(0,1fr)}.entry-row{min-width:0}.entry-row>div:first-child{min-width:0;flex:1 1 0}
+
+/* any number of favourites: the rows get lower as the list grows */
+.menu-drawer .md-list{grid-auto-rows:minmax(28px,54px);min-height:calc(var(--n,7)*28px + 8px)}

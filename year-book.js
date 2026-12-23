@@ -1,6 +1,7 @@
 /* Mero Diary · वर्षको किताब: the pages of one year as a real book in one file: cloth cover, title page, contents,
    a page for every month, every diary page in its own letterpad look, page curl, search-free and offline.
-   The file is made on this phone. Locked pages and letters to the future are never put into it. */
+   The file is made on this phone. Every page has its place in it. A locked page and a letter to the
+   future stand there closed, without their title or words (an opened one goes in only when asked for). */
 (function () {
   "use strict";
   const app = () => window.MeroApp, np = s => String(s).replace(/\d/g, d => "०१२३४५६७८९"[d]);
@@ -8,8 +9,15 @@
   const MONTHS = ["वैशाख", "जेठ", "असार", "साउन", "भदौ", "असोज", "कात्तिक", "मङ्सिर", "पुस", "माघ", "फागुन", "चैत"];
   const CLOTH = [["#6d1a22", "#e9cf9a"], ["#1f3044", "#dcc48e"], ["#24402f", "#e2cc98"], ["#5a3a22", "#eed3a0"], ["#1c1c1e", "#d8b974"], ["#e8dfcc", "#7a1f28"]];
   const day = e => String(e.date || "").slice(0, 10);
-  function bs(e) { const d = window.KabijwePanchang?.bsEstimate(Date.parse(day(e) + "T12:00:00+05:45"), 12); return d && d.monthName ? { y: d.year, m: MONTHS.indexOf(d.monthName) + 1 || d.month, d: d.day, name: d.monthName } : null; }
-  const closed = e => (e.locked && !window.MeroLock?.isOpen?.(e)) || !!e.locked || (e.openOn && e.openOn > new Date(Date.now() + 20700000).toISOString().slice(0, 10));
+  function bs(e) { if (!/^\d{4}-\d\d-\d\d$/.test(day(e)) || Number.isNaN(Date.parse(day(e)))) return null; const d = window.KabijwePanchang?.bsEstimate(Date.parse(day(e) + "T12:00:00+05:45"), 12); return d && d.monthName ? { y: d.year, m: MONTHS.indexOf(d.monthName) + 1 || d.month, d: d.day, name: d.monthName } : null; }
+  const npDay = t => new Date(t + 20700000).toISOString().slice(0, 10), future = e => !!(e.openOn && e.openOn > npDay(Date.now())), opened = e => !!e.locked && !future(e) && !!window.MeroLock?.isOpen?.(e);
+  const dated = e => bs(e) ? e : Object.assign({}, e, { date: npDay(+e.created || +e.updated || Date.now()) });   // a page without a proper date stands on the day it was written
+  // what may be printed of a page
+  function printable(e, unlock) {
+    if (future(e) || (e.locked && !(unlock && opened(e)))) return { id: e.id, date: e.date, created: e.created, updated: e.updated, type: "diary", visibility: "private", media: [], context: {}, title: future(e) ? "भविष्यमा खुल्ने पत्र" : "ताल्चा लगाएको पाना", content: future(e) ? "यो पत्र तोकिएको दिनमा मात्र खुल्छ।" : "यो पाना ताल्चामा छ। डायरी एपमा पासवर्डले खुल्छ।" };
+    if (e.locked) { const v = Object.assign({}, window.MeroLock.display(e)); delete v.locked; return v; }
+    return e;
+  }
 
   /* ── what the finished file runs (written out as text; it must not use anything from outside itself) ── */
   function viewer(B, curl) {
@@ -149,30 +157,30 @@
   /* ── choosing, reading, keeping ── */
   let box, run = 0;
   function open() {
-    const all = (app().state.entries || []).filter(e => !e.archived && bs(e)), can = all.filter(e => !closed(e)).sort((a, b) => day(a).localeCompare(day(b)) || a.created - b.created);
+    const can = (app().state.entries || []).map(dated).sort((a, b) => day(a).localeCompare(day(b)) || a.created - b.created);
     if (!can.length) return app().toast("किताब बनाउन पाना छैन।");
     if (!box) { box = document.createElement("dialog"); box.id = "yearBook"; box.className = "ps yb-ask"; document.body.appendChild(box); box.addEventListener("click", e => { if (e.target === box) box.close(); }); box.addEventListener("close", () => { run++; box.innerHTML = ""; }); }
-    const years = [...new Set(can.map(e => bs(e).y))].sort((a, b) => b - a), pick = { year: years[0], cloth: 0, photos: true };
+    const years = [...new Set(can.map(e => bs(e).y))].sort((a, b) => b - a), pick = { year: years.length > 1 ? 0 : years[0], cloth: 0, photos: true, unlock: false };
     const nick = window.MeroLetter.nickname(app().state.settings);
     box.innerHTML = `<div class="ps-in"><div class="ps-head"><b>वर्षको किताब</b><button type="button" class="icon-btn" data-x aria-label="बन्द गर्नुहोस्">×</button></div><div class="yb-body">
-      <div class="yb-pick"><div class="yb-mini" data-no-i18n><b></b><span></span><small></small></div><div class="yb-set"><div class="lpg-seg" data-years>${years.map(y => `<button type="button" data-y="${y}">${np(y)}</button>`).join("")}${years.length > 1 ? '<button type="button" data-y="0">सबै वर्ष</button>' : ""}</div>
+      <div class="yb-pick"><div class="yb-mini" data-no-i18n><b></b><span></span><small></small></div><div class="yb-set"><div class="lpg-seg" data-years>${years.length > 1 ? '<button type="button" data-y="0">सबै वर्ष</button>' : ""}${years.map(y => `<button type="button" data-y="${y}">${np(y)}</button>`).join("")}</div>
       <div class="yb-cl" role="group" aria-label="आवरणको रङ">${CLOTH.map((c, i) => `<button type="button" data-c="${i}" aria-label="रङ ${np(i + 1)}" style="background:${c[0]};color:${c[1]}">✦</button>`).join("")}</div></div></div>
       <label class="yb-in">किताबको नाम<input name="t" maxlength="40" value="मेरो डायरी"></label><label class="yb-in">लेखक<input name="n" maxlength="40" value="${esc(nick)}"></label>
-      <label class="yb-ck"><input type="checkbox" name="p" checked> फोटो पनि राख्ने</label><p class="ps-msg" data-count></p></div>
+      <label class="yb-ck"><input type="checkbox" name="p" checked> फोटो पनि राख्ने</label>${can.some(opened) ? '<label class="yb-ck"><input type="checkbox" name="u"> खोलिसकेका ताल्चाका पाना पनि पढ्न मिल्ने</label>' : ""}<p class="ps-msg" data-count></p></div>
       <p class="ps-msg" role="status"></p><div class="ps-btns"><button type="button" class="btn primary" data-read>किताब खोल्नुहोस्</button><button type="button" class="btn secondary" data-save>फाइल राख्नुहोस्</button></div></div>`;
     const q = s => box.querySelector(s), chosen = () => can.filter(e => !pick.year || bs(e).y === pick.year); let made = null, key = "";
     const paint = () => {
-      const m = q(".yb-mini"), n = all.filter(e => closed(e) && (!pick.year || bs(e).y === pick.year)).length; m.style.background = CLOTH[pick.cloth][0]; m.style.color = CLOTH[pick.cloth][1]; m.children[0].textContent = q("[name=t]").value || "मेरो डायरी"; m.children[1].textContent = pick.year ? np(pick.year) : np(years[years.length - 1]) + "–" + np(years[0]); m.children[2].textContent = q("[name=n]").value;
+      const m = q(".yb-mini"), n = chosen().filter(e => (future(e) || (e.locked && !(pick.unlock && opened(e))))).length; m.style.background = CLOTH[pick.cloth][0]; m.style.color = CLOTH[pick.cloth][1]; m.children[0].textContent = q("[name=t]").value || "मेरो डायरी"; m.children[1].textContent = pick.year ? np(pick.year) : np(years[years.length - 1]) + "–" + np(years[0]); m.children[2].textContent = q("[name=n]").value;
       box.querySelectorAll("[data-y]").forEach(b => b.setAttribute("aria-pressed", +b.dataset.y === pick.year)); box.querySelectorAll("[data-c]").forEach(b => b.setAttribute("aria-pressed", +b.dataset.c === pick.cloth));
-      q("[data-count]").textContent = np(chosen().length) + " पाना किताबमा जान्छन्।" + (n ? " ताल्चा लगाएका वा भविष्यका " + np(n) + " पाना राखिँदैनन्।" : "");
+      q("[data-count]").textContent = np(chosen().length) + " पाना किताबमा जान्छन्।" + (n ? " ताल्चा लगाएका वा भविष्यका " + np(n) + " पाना बन्दै देखिन्छन्।" : "");
     };
     async function build() {
       const k = JSON.stringify([pick, q("[name=t]").value, q("[name=n]").value]); if (made && key === k) return made; const mine = ++run, say = q('[role="status"]'); box.querySelectorAll(".ps-btns button").forEach(b => { b.disabled = true; });
-      try { const h = await make({ list: chosen(), title: q("[name=t]").value.trim() || "मेरो डायरी", name: q("[name=n]").value.trim() || nick, year: pick.year, cloth: pick.cloth, photos: pick.photos, tell: x => { if (mine === run) say.textContent = "किताब तयार हुँदै छ… " + np(Math.round(x * 100)) + "%"; } }); if (mine !== run) return null; made = h; key = k; say.textContent = ""; return h; }
+      try { const h = await make({ list: chosen().map(e => printable(e, pick.unlock)), title: q("[name=t]").value.trim() || "मेरो डायरी", name: q("[name=n]").value.trim() || nick, year: pick.year, cloth: pick.cloth, photos: pick.photos, tell: x => { if (mine === run) say.textContent = "किताब तयार हुँदै छ… " + np(Math.round(x * 100)) + "%"; } }); if (mine !== run) return null; made = h; key = k; say.textContent = ""; return h; }
       catch (e) { console.warn(e); if (mine === run) say.textContent = "किताब बनेन। फोटो नराखी फेरि प्रयास गर्नुहोस्।"; return null; }
       finally { if (mine === run) box.querySelectorAll(".ps-btns button").forEach(b => { b.disabled = false; }); }
     }
-    box.oninput = () => { pick.photos = q("[name=p]").checked; paint(); };
+    box.oninput = () => { pick.photos = q("[name=p]").checked; pick.unlock = !!q("[name=u]")?.checked; paint(); };
     box.onclick = async e => {
       const b = e.target.closest("button"); if (!b) return; const d = b.dataset;
       if ("x" in d) return box.close(); if (d.y) pick.year = +d.y; if (d.c) pick.cloth = +d.c; if (d.y || d.c) return paint();

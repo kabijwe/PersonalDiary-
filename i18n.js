@@ -22,9 +22,8 @@
   const N = "[०-९0-9][०-९0-9.,]*";
   const PRE = [
     [new RegExp("^(" + N + ") वटा( · )?(" + N + ")? ?(नयाँ)?$"), (m, a, b, c) => a + " in all" + (c ? " · " + c + " new" : "")],
-    [new RegExp("^मेनुमा राख्न वा हटाउन थिच्नुहोस् \\(बढीमा (" + N + ")\\)$"), "Tap to add or remove (at most $1)"],
     [new RegExp("^(" + N + ") पाना किताबमा जान्छन्।"), "$1 pages go into the book."],
-    [new RegExp("ताल्चा लगाएका वा भविष्यका (" + N + ") पाना राखिँदैनन्।$"), "$1 locked or future pages are left out."],
+    [new RegExp("ताल्चा लगाएका वा भविष्यका (" + N + ") पाना बन्दै देखिन्छन्।$"), "$1 locked or future pages stay closed in it."],
     [new RegExp("^किताब तयार हुँदै छ… (" + N + ")%$"), "Making the book… $1%"],
     [new RegExp("^◷ पहिले राखेका सम्झना · (" + N + ")$"), "◷ Earlier memories · $1"],
     [new RegExp("^७ घण्टा वा बढी सुतेका (" + N + ") दिनमध्ये (" + N + ") दिन मन हल्का थियो।$"), "With 7 hours of sleep or more, the mood was light on $2 of $1 days."],

@@ -436,5 +436,7 @@ window.MERO_EN = {
 "ठाउँ, पैसा, आकाश":"Places, money, sky",
 "नयाँ":"New",
 "कम्तीमा एउटा राख्नुहोस्।":"Keep at least one.",
-"सबै पाना एउटै किताबमा, पल्टाएर पढ्न मिल्ने":"All pages in one book you can leaf through"
+"सबै पाना एउटै किताबमा, पल्टाएर पढ्न मिल्ने":"All pages in one book you can leaf through",
+"मेनुमा राख्न वा हटाउन थिच्नुहोस्":"Tap to add or remove",
+"खोलिसकेका ताल्चाका पाना पनि पढ्न मिल्ने":"Unlocked pages can be read too"
 };
