@@ -43,7 +43,6 @@
     ["#ftSettings", "#f2Settings", "#f3Settings"].forEach(s => { const el = $(s); if (el && !el.querySelector(".st-group, h4")) el.remove(); });
     host.querySelectorAll("[data-page-go]").forEach(b => b.onclick = () => window.MeroApp?.showPage(b.dataset.pageGo));
     const about = wrap.querySelector(".st-about"); if (about) wrap.appendChild(about);
-    const menu = $("#menuFeatures"); if (menu) profile.after(menu);
     profileCard();
     searchBox(host);
   }

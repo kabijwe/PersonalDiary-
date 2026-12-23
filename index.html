@@ -32,7 +32,7 @@
     <a class="brand" href="#" data-page="home" aria-label="Mero diary home"><span class="brand-mark" id="brandMark">ब</span><span><b id="brandName">Mero diary</b><small id="brandSignature">~ बिक्रमादित्य</small></span></a>
     <div class="top-actions">
       <button class="icon-btn" id="themeToggle" aria-label="Toggle theme">◐</button>
-      <button class="icon-btn" id="menuToggle" aria-label="मेनु" aria-controls="page-settings">☰<i class="fr-badge menu-badge" data-fr-badge hidden></i></button>
+      <button class="icon-btn" id="menuToggle" aria-label="मेनु" aria-haspopup="dialog" aria-expanded="false">☰<i class="fr-badge menu-badge" data-fr-badge hidden></i></button>
     </div>
   </header>
 
@@ -59,6 +59,7 @@
       <button class="nav-item" data-page="poetry"><span>✎</span> सिर्जना</button>
       <button class="nav-item" data-page="letterpad"><span>▧</span> Letterpad Studio</button>
       <button class="nav-item" data-page="memories"><span>◷</span> सम्झनाहरू</button>
+      <button class="nav-item" data-page="feed"><span>▤</span> My feed</button>
       <button class="nav-item" data-page="settings"><span>⚙</span> सेटिङ</button>
       <button type="button" class="nav-item side-logout" id="sideLogout"><span>⎋</span> लगआउट</button>
       <div class="sidebar-note"><b>एउटा डायरी,</b><br>हजारौँ सम्झनाहरू।</div>
@@ -193,14 +194,22 @@
             <p class="time-privacy">GPS बटन थिचेपछि मात्र स्थान माग्छ; पृष्ठभूमिमा ट्र्याक गर्दैन।</p>
           </article>
         </div>
-        <section id="diaryInsights" class="diary-insights" aria-label="डायरीको सारांश"></section>
+        <button type="button" class="home-steps" id="homeSteps" aria-label="पछिल्लो पाइला"></button>
+        <div class="home-pages">
         <button type="button" class="paper-card diary-pages-card" id="diaryPagesCard" aria-label="मेरो डायरीका पानाहरू खोल्नुहोस्">
           <span class="diary-pages-icon" aria-hidden="true">▤</span>
           <span class="diary-pages-copy"><strong>मेरो डायरीका पानाहरू</strong><small>तपाईंले अहिलेसम्म लेखेका सबै पोस्टहरू एकै ठाउँमा</small></span>
           <span class="diary-pages-count" id="diaryPagesCount">० पाना</span>
           <span class="diary-pages-arrow" aria-hidden="true">↗</span>
         </button>
+          <button type="button" class="home-write" id="homeWrite" aria-label="आजको डायरी लेख्नुहोस्" title="आजको डायरी लेख्नुहोस्">✎</button>
+        </div>
 
+      </section>
+
+      <section class="page" id="page-feed">
+        <h1>My feed</h1>
+        <section id="diaryInsights" class="diary-insights" aria-label="डायरीको सारांश"></section>
       </section>
 
       <section class="page" id="page-reminders">
@@ -308,7 +317,7 @@
       </section>
 
       <section class="page" id="page-settings">
-        <h1 class="st-sr">मेनु</h1>
+        <h1 class="st-sr">सेटिङ</h1>
         <div class="st-wrap">
 
           <div class="st-profile" id="profileCard">
@@ -432,10 +441,10 @@
     <button data-page="records"><span>⌖</span><small>मेरा पाइलाहरू</small></button>
     <button data-page="calendar"><span>▦</span><small>पात्रो</small></button>
     <button data-page="poetry"><span>✎</span><small>सिर्जना</small></button>
-    <button data-page="settings"><span>☰</span><small>मेनु</small></button>
+    <button type="button" id="navMenu" aria-haspopup="dialog"><span>☰</span><small>मेनु</small></button>
   </nav>
 
-  <button type="button" class="home-diary-fab" id="homeDiaryFab" aria-label="आजको डायरी लेख्नुहोस्" title="आजको डायरी लेख्नुहोस्">
+  <button type="button" class="home-diary-fab" id="homeDiaryFab" hidden aria-label="आजको डायरी लेख्नुहोस्" title="आजको डायरी लेख्नुहोस्">
     <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L8 18l-4 1 1-4Z"/></svg>
   </button>
 
@@ -570,6 +579,7 @@
   <script src="patro-tabs.js"></script>
   <script src="side-menu.js"></script>
   <script src="nav-custom.js"></script>
+  <script src="home-shell.js"></script>
   <script src="voice-player.js"></script>
   <script src="gratitude.js"></script>
   <script src="writing-tools.js"></script>

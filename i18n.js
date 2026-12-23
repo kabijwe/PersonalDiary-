@@ -23,6 +23,8 @@
   const PRE = [
     [new RegExp("सदस्य\\s+(.+?)\\s+देखि"), "Member since $1"],
     [new RegExp("दिन\\s+(" + N + ")", "g"), "Day $1"],
+    [new RegExp("(" + N + ")\\s*को सारांश", "g"), "$1 summary"],
+    [new RegExp("(" + N + "(?:\\." + N + ")?)\\s*किमी", "g"), "$1 km"],
     [new RegExp("(" + N + ")\\s*दिनअघि", "g"), "$1 days ago"],
     [new RegExp("(" + N + ")\\s*वर्षअघि", "g"), "$1 years ago"],
     [new RegExp("(" + N + ")\\s*दिन(?![\u0900-\u097F])", "g"), (m, n) => n + (/^[१1]$/.test(n) ? " day" : " days")],

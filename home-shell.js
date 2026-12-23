@@ -1,0 +1,141 @@
+/* Mero Diary · the parts around the pages on a phone:
+   the menu drawer (45% of the screen, opened by ☰ and by the bottom bar), the shortcut button next to dark/light,
+   the last-footstep line on the home page, and the phone's back button (page → home → "really leave?"). */
+(function () {
+  "use strict";
+  const $ = s => document.querySelector(s), app = () => window.MeroApp, nav = () => window.MeroNav;
+  const np = v => String(v).replace(/\d/g, d => "०१२३४५६७८९"[d]);
+  const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const page = () => $(".page.active")?.id.replace("page-", "") || "home";
+  const locked = () => !!$(".auth-wrap");
+  const day = t => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kathmandu" }).format(new Date(t));
+  const clock = t => {
+    const [h, m] = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kathmandu", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(t)).split(":").map(Number);
+    return (h < 4 ? "राति " : h < 12 ? "बिहान " : h < 16 ? "दिउँसो " : h < 19 ? "साँझ " : "राति ") + np((h % 12 || 12) + ":" + String(m).padStart(2, "0"));
+  };
+  function dialog(id, cls, label) {
+    const d = document.createElement("dialog"); d.id = id; d.className = cls; d.setAttribute("aria-label", label);
+    d.addEventListener("click", e => { if (e.target === d) d.close(); });   // a tap outside
+    document.body.append(d); return d;
+  }
+
+  /* ───── menu drawer ───── */
+  const ORDER = ["poetry", "calendar", "expenses", "reminders", "friends", "records", "memories", "tasks", "habits", "mind", "album", "people", "sky", "letterpad", "feed"];
+  const TOOLS = [["backup", "⛁", "Backup"], ["lock", "⚿", "लक"], ["settings", "⚙", "सेटिङ"]];
+  let drawer;
+  function openMenu() {
+    if (drawer.open) return drawer.close();
+    const c = nav().config(), here = page(), badge = p => { const b = $(`#sidebar [data-page="${p}"] .fr-badge`); return b && !b.hidden ? `<i class="fr-badge">${esc(b.textContent)}</i>` : ""; };
+    drawer.innerHTML = ORDER.filter(p => !c.hidden.includes(p) || c.bottom.includes(p)).map(p => {
+      const f = nav().feature(p);
+      return `<button type="button" data-menu-page="${p}"${p === here ? ' class="on" aria-current="page"' : ""}><span aria-hidden="true">${nav().icon(p)}</span><b>${esc(p === "records" ? "पाइलाहरू" : f[p === "letterpad" || p === "calendar" ? 2 : 3])}</b>${badge(p)}</button>`;
+    }).join("") + TOOLS.map(([k, icon, name]) => `<button type="button" data-menu-tool="${k}"${k === here ? ' class="on" aria-current="page"' : ""}><span aria-hidden="true">${icon}</span><b>${name}</b>${k === "backup" && $("#insBackup") ? '<i class="fr-badge" aria-label="Backup बाँकी">!</i>' : ""}</button>`).join("");
+    drawer.showModal(); $("#menuToggle").setAttribute("aria-expanded", "true");
+  }
+  function bootMenu() {
+    drawer = dialog("menuDrawer", "menu-drawer", "मेनु");
+    drawer.addEventListener("close", () => $("#menuToggle").setAttribute("aria-expanded", "false"));
+    drawer.addEventListener("click", e => {
+      const b = e.target.closest("button"); if (!b) return; drawer.close();
+      if (b.dataset.menuPage) return app().showPage(b.dataset.menuPage);
+      if (b.dataset.menuTool === "lock") return $("#accLock")?.click();
+      app().showPage("settings");
+      if (b.dataset.menuTool === "backup") { const s = $('.st-sec[data-sec="data"]'); if (s) { s.open = true; setTimeout(() => s.scrollIntoView({ block: "start" }), 60); } }
+    });
+    let x0 = null;   // swipe right closes it
+    drawer.addEventListener("touchstart", e => { x0 = e.touches[0].clientX; }, { passive: true });
+    drawer.addEventListener("touchend", e => { if (x0 != null && e.changedTouches[0].clientX - x0 > 60) drawer.close(); x0 = null; });
+    ["#menuToggle", "#navMenu"].forEach(s => $(s)?.addEventListener("click", e => { e.preventDefault(); e.stopPropagation(); openMenu(); }));
+  }
+
+  /* ───── one chosen feature next to dark/light: tap opens it, hold changes it ───── */
+  let quick, chooser;
+  function paintQuick() { const p = nav().config().quick, name = nav().feature(p)[3]; quick.innerHTML = nav().icon(p); quick.title = quick.ariaLabel = name; quick.dataset.quick = p; }
+  function choose() {
+    const now = nav().config().quick;
+    chooser.innerHTML = `<h2>यो बटनमा के राख्ने?</h2><div class="quick-grid">${ORDER.map(p => `<button type="button" data-q="${p}"${p === now ? ' class="on"' : ""}><span aria-hidden="true">${nav().icon(p)}</span><small>${esc(nav().feature(p)[2])}</small></button>`).join("")}</div>`;
+    chooser.showModal();
+  }
+  function bootQuick() {
+    quick = document.createElement("button"); quick.type = "button"; quick.id = "quickBtn"; quick.className = "icon-btn quick-btn"; $("#themeToggle").before(quick);
+    chooser = dialog("quickChooser", "quick-chooser", "यो बटनमा के राख्ने?");
+    chooser.addEventListener("click", e => { const b = e.target.closest("[data-q]"); if (!b) return; nav().setQuick(b.dataset.q); chooser.close(); });
+    let timer = 0, held = false; const stop = () => clearTimeout(timer);
+    quick.addEventListener("pointerdown", () => { held = false; stop(); timer = setTimeout(() => { held = true; navigator.vibrate?.(20); choose(); }, 550); });
+    ["pointerup", "pointerleave", "pointercancel"].forEach(n => quick.addEventListener(n, stop));
+    quick.addEventListener("contextmenu", e => e.preventDefault());
+    quick.addEventListener("click", e => {
+      e.stopPropagation(); if (held) { held = false; return; }
+      app().showPage(quick.dataset.quick);
+      if (!localStorage.getItem("mero.quick.tip")) { localStorage.setItem("mero.quick.tip", "1"); app().toast("यो बटन थिचिराखे अर्को सुविधा छान्न मिल्छ।"); }
+    });
+    paintQuick();
+  }
+
+  /* ───── last footstep on the home page ───── */
+  const km = (a, b) => { const r = Math.PI / 180, h = Math.sin((b.latitude - a.latitude) * r / 2) ** 2 + Math.cos(a.latitude * r) * Math.cos(b.latitude * r) * Math.sin((b.longitude - a.longitude) * r / 2) ** 2; return 12742 * Math.asin(Math.sqrt(h)); };
+  let lastSteps = "";
+  function paintSteps() {
+    const el = $("#homeSteps"), s = app()?.state; if (!el || !s || page() !== "home") return;
+    const all = (s.locationHistory || []).filter(h => h.source === "gps" && Number.isFinite(h.latitude)), trip = (s.trips || []).find(t => !t.end);
+    const key = [all.length, all[0]?.id, all[all.length - 1]?.id, trip?.id, day(Date.now())].join(); if (key === lastSteps) return; lastSteps = key;
+    const at = h => +new Date(h.timestamp), rows = all.slice().sort((a, b) => at(a) - at(b)), last = rows[rows.length - 1];
+    let head = "अहिलेसम्म पाइला छैन", sub = "माथिको रातो बटन थिच्दा पहिलो पाइला बन्छ";
+    if (last) {
+      const d = day(at(last)), same = rows.filter(h => day(at(h)) === d), dist = same.reduce((n, h, i) => n + (i ? km(same[i - 1], h) : 0), 0);
+      const ago = Math.round((Date.parse(day(Date.now())) - Date.parse(d)) / 864e5);
+      head = "पछिल्लो पाइला · " + (last.label || last.place || "स्थान");
+      sub = [(ago <= 0 ? "आज " : ago === 1 ? "हिजो " : np(ago) + " दिनअघि ") + clock(at(last)), np(same.length) + " पाइला", dist >= .1 ? np(dist.toFixed(1)) + " किमी" : ""].filter(Boolean).join(" · ");
+    }
+    if (trip) sub = "यात्रा चलिरहेको छ" + (last ? " · " + sub : "");
+    el.innerHTML = `<i aria-hidden="true">⌖</i><span><b>${esc(head)}</b><small>${esc(sub)}</small></span><em aria-hidden="true">›</em>`;
+  }
+
+  /* ───── phone back button ─────
+     One extra history entry sits above the first. Going back lands on the first entry, and this decides what that means.
+     It is added on a tap, because browsers skip entries a page adds by itself. */
+  let exitBox, leaving = false;
+  const guard = () => { if (!leaving && !locked() && !history.state && !exitBox.open) try { history.pushState({ meroGuard: 1 }, ""); } catch {} };
+  function left() {
+    const now = Date.now(), list = (app().state.reminders || []).filter(r => !r.done && !(r.dismissed && !r.repeat) && Number.isFinite(+new Date(r.dueAt)) && day(r.dueAt) <= day(now)).sort((a, b) => new Date(a.dueAt) - new Date(b.dueAt));
+    if (!list.length) return "";
+    const r = list[0], t = +new Date(r.dueAt);
+    return `<p class="exit-left"><span aria-hidden="true">⏰</span> <span>आज बाँकी: <b>${esc(r.title || "रिमाइन्डर")}</b> · ${day(t) === day(now) ? clock(t) : "समय बितिसक्यो"}${list.length > 1 ? " · अरू " + np(list.length - 1) : ""}</span></p>`;
+  }
+  function askExit() {
+    exitBox.innerHTML = `<h2>साँच्चै निस्कने?</h2><p>केही कुरा टिप्न त बिर्सनु भएन?</p>${left()}<div><button type="button" class="btn secondary" data-exit>निस्कनुहोस्</button><button type="button" class="btn primary" data-write>✎ लेख्छु</button></div>`;
+    exitBox.showModal();
+  }
+  function bootBack() {
+    exitBox = dialog("exitBox", "exit-box", "साँच्चै निस्कने?");
+    exitBox.addEventListener("click", e => {
+      if (e.target.closest("[data-write]")) { exitBox.close(); guard(); $("#homeDiaryFab").click(); }
+      else if (e.target.closest("[data-exit]")) {
+        leaving = true; exitBox.close(); history.back();
+        // a page may not close itself; when there is nothing before it, the next back press closes the app
+        setTimeout(() => { if (document.visibilityState === "visible") app().toast("back फेरि एक पटक थिच्नुहोस्, एप बन्द हुन्छ।"); }, 500);
+        setTimeout(() => { leaving = false; }, 6000);
+      }
+    });
+    exitBox.addEventListener("close", () => { if (!leaving) guard(); });
+    ["pointerdown", "keydown", "click"].forEach(n => document.addEventListener(n, guard, true));
+    window.addEventListener("popstate", e => {
+      if (e.state || leaving || locked()) return;
+      const open = [...document.querySelectorAll("dialog[open]")].pop();
+      if (open) { if (open.dispatchEvent(new Event("cancel", { cancelable: true }))) open.close(); return guard(); }
+      if (page() !== "home") { app().showPage("home"); return guard(); }
+      askExit();
+    });
+  }
+
+  function boot() {
+    if (!window.MeroApp || !window.MeroNav?.config) return setTimeout(boot, 100);
+    bootMenu(); bootQuick(); bootBack();
+    $("#homeWrite").addEventListener("click", () => $("#homeDiaryFab").click());
+    $("#homeSteps").addEventListener("click", () => app().showPage("records"));
+    paintSteps(); setInterval(paintSteps, 3000);
+    new MutationObserver(paintSteps).observe($("#page-home"), { attributes: true, attributeFilter: ["class"] });
+    window.addEventListener("mero:nav", paintQuick);
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot); else boot();
+})();

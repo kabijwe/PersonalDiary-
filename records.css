@@ -310,6 +310,11 @@
 .rc-ov[data-tab] .rc-map-card{flex:1 1 auto;min-height:200px;border:0;border-radius:0;display:flex;flex-direction:column}
 .rc-ov[data-tab] .rc-map{flex:1 1 auto;height:auto;min-height:200px}
 .rc-ov[data-tab] .rc-map-note{display:none}
+.rc-ov[data-tab]:not(.map-big){height:auto}
+.rc-ov[data-tab]:not(.map-big) .rc-map-card{min-height:0}
+.rc-ov[data-tab]:not(.map-big) .rc-map{flex:none;height:150px;min-height:0}
+.rc-map-card{position:relative}
+.rc-map-size{position:absolute;top:8px;right:8px;z-index:500;width:40px;height:40px;border-radius:12px;border:1px solid var(--line);background:var(--paper);color:var(--ink);font-size:19px;line-height:1;cursor:pointer}
 .rc-ov[data-tab] #rcPeriod,.rc-ov[data-tab] #trPeriod{flex:none;border-top:1px solid var(--line)}
 .pg-compact{border:0!important;border-radius:0!important;margin:0!important;padding:8px 12px 10px!important}
 .pg-compact .pg-cur{margin:6px 0 0}

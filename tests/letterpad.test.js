@@ -72,18 +72,6 @@ async function letterpad(browser) {
   ok("add-later button is with the other buttons", await page.locator(".book-actions .f3-addlater").count() === 1);
   await page.evaluate(() => document.querySelector("#postViewDialog").close());
 
-  // one menu: ☰ and the bottom bar open the same page
-  const active = () => page.evaluate(() => document.querySelector(".page.active").id);
-  await page.evaluate(() => window.MeroApp.showPage("calendar")); await page.click("#menuToggle"); ok("☰ opens the menu page", await active() === "page-settings"); await page.waitForTimeout(200); await shot(page, "menu");
-  await page.click("#menuToggle"); ok("☰ again goes back", await active() === "page-calendar");
-  await page.click('.mobile-nav [data-page="settings"]'); ok("the bottom bar opens the same page", await active() === "page-settings" && /मेनु/.test(await page.locator('.mobile-nav [data-page="settings"]').innerText()));
-  ok("menu: profile, then all 14 features, then search and settings", await page.evaluate(() => { const y = s => document.querySelector(s).getBoundingClientRect().top; return document.querySelectorAll("[data-menu-page]").length === 14 && y("#profileCard") < y("#menuFeatures") && y("#menuFeatures") < y(".st-search") && y(".st-search") < y(".st-sections"); }));
-  const pages = await page.evaluate(() => [...document.querySelectorAll("[data-menu-page]")].map(b => b.dataset.menuPage)), wrong = [];
-  for (const k of pages) { await page.evaluate(() => window.MeroApp.showPage("settings")); await page.click(`[data-menu-page="${k}"]`); if (await active() !== "page-" + k) wrong.push(k); } ok("every feature opens from the menu", !wrong.length, wrong.join() || undefined);
-  await page.evaluate(() => window.MeroApp.showPage("settings")); await page.fill("#stSearch", "खर्च"); await page.click("#stResults [data-sti]"); ok("menu search finds features", await active() === "page-expenses");
-  await page.evaluate(() => { window.MeroApp.showPage("settings"); document.querySelector('[data-side="sky"]').click(); }); ok("a feature can be hidden from the menu", await page.locator('[data-menu-page="sky"]').count() === 0);
-  await page.evaluate(() => { document.querySelector('[data-side="sky"]').click(); document.querySelector("#langToggle").click(); }); await page.waitForTimeout(400); await page.setViewportSize({ width: 320, height: 640 }); await page.evaluate(() => window.scrollTo(0, 0)); await page.waitForTimeout(200); await shot(page, "menu-en");
-  ok("menu fits a narrow phone in English", await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth && [...document.querySelectorAll(".menu-grid small")].every(x => x.scrollWidth <= x.clientWidth + 1 && !/[ऀ-ॿ]/.test(x.textContent))), await page.evaluate(() => [...document.querySelectorAll(".menu-grid small")].map(x => x.textContent).join(", ")));
   ok("no page errors (letterpad)", !errors.length, errors.join("; ") || undefined); await ctx.close();
 }
 

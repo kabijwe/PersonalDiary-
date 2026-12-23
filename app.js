@@ -198,10 +198,9 @@ const stripEnd=v=>v==null?"":String(v).replace(/^\s*समाप्ति\s*[:·
     if(name==="diary")name="poetry";
     const target=$("#page-"+name);
     if(!target){toast("यो मेनु उपलब्ध छैन।");return}
-    const diaryFab=$("#homeDiaryFab");if(diaryFab)diaryFab.hidden=!["home","poetry"].includes(name);
+    const diaryFab=$("#homeDiaryFab");if(diaryFab)diaryFab.hidden=name!=="poetry";
     $$(".page").forEach(p=>p.classList.toggle("active",p===target));
     $$("[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===name));
-    $("#menuToggle").setAttribute("aria-expanded",String(name==="settings"));
     if(name==="calendar"){renderCalendar();renderCalendarDetails();}
     if(name==="records"){renderLocationHistory();setTimeout(()=>historyMap?.invalidateSize(),180)}
     if(name==="poetry")renderDiary();
@@ -216,13 +215,6 @@ const stripEnd=v=>v==null?"":String(v).replace(/^\s*समाप्ति\s*[:·
     });
   });
   $$("[data-record-target]").forEach(b=>b.addEventListener("click",()=>$("#"+b.dataset.recordTarget).scrollIntoView({behavior:"smooth",block:"start"})));
-  // ☰ and the last button of the bottom bar open the same menu page; ☰ again goes back to where you were
-  let beforeMenu="home";
-  $("#menuToggle").addEventListener("click",e=>{
-    e.preventDefault();e.stopPropagation();
-    const now=$(".page.active")?.id.replace("page-","")||"home";
-    if(now==="settings")showPage(beforeMenu);else{beforeMenu=now;showPage("settings")}
-  });
   $("#panchangMore").addEventListener("click",()=>{
     const panel=$("#panchangPanel"),expanded=panel.classList.toggle("expanded");
     $("#panchangMore").setAttribute("aria-expanded",String(expanded));

@@ -39,14 +39,14 @@ const go = (page, n) => page.evaluate(n => document.querySelector(`.nav-item[dat
   ok("home row: 5 features + all, fits without scrolling", await page.evaluate(() => { const r = document.querySelector("#homeFeatures"); return r.children.length === 6 && r.scrollWidth <= r.clientWidth && [...r.querySelectorAll("small")].every(x => x.scrollWidth <= x.clientWidth + 1); }));
   ok("home row is last on the page and the quote card is gone", await page.evaluate(() => document.querySelector("#page-home").lastElementChild.id === "homeFeatures" && !document.querySelector("#f2Quote")));
   await page.evaluate(() => window.scrollTo(0, 99999)); await page.waitForTimeout(200);
-  ok("write button does not cover the home row", await page.evaluate(() => document.querySelector("#homeFeatures").getBoundingClientRect().bottom <= document.querySelector("#homeDiaryFab").getBoundingClientRect().top));
+  ok("write button does not cover the home row", await page.evaluate(() => document.querySelector("#homeWrite").getBoundingClientRect().bottom <= document.querySelector("#homeFeatures").getBoundingClientRect().top && document.querySelector("#homeDiaryFab").hidden));
   await page.click('[data-home-feature="expenses"]');
   ok("home row opens a feature", await page.locator("#page-expenses.active").count() === 1);
   await go(page, "home"); await page.click('[data-home-feature="all"]');
-  ok("home row सबै opens the menu", await page.locator("#page-settings.active #menuFeatures").count() === 1); await go(page, "home");
+  ok("home row सबै opens the menu", await page.locator("#menuDrawer[open]").count() === 1); await page.keyboard.press("Escape");
 
   // composer
-  await page.click("#homeDiaryFab"); await page.waitForTimeout(500);
+  await page.click("#homeWrite"); await page.waitForTimeout(500);
   ok("composer opens", await page.evaluate(() => document.querySelector("#editorDialog").open));
   ok("mood section moved out of composer", await page.evaluate(() => getComputedStyle(document.querySelector("#editorDialog .cmp-mind")).display === "none"));
   await page.fill("#entryTitle", "परीक्षण पाना"); await page.fill("#entryContent", "यो परीक्षण हो।");
@@ -104,7 +104,7 @@ const go = (page, n) => page.evaluate(n => document.querySelector(`.nav-item[dat
   await page.click('[data-seg-for="settingFontScale"] [data-v="normal"]');
 
   // menu profile + logout
-  await go(page, "home"); await page.click("#menuToggle"); await page.waitForTimeout(300);
+  await go(page, "home"); await page.click("#menuToggle"); await page.click('[data-menu-tool="settings"]'); await page.waitForTimeout(300);
   ok("menu shows profile", (await page.locator("#profName").innerText()) === "परीक्षक");
   await page.click("#stPMenuBtn"); await page.click('[data-pm="out"]'); await page.waitForTimeout(1500);
   ok("logout returns to the password screen", await page.locator(".auth-wrap").count() === 1);

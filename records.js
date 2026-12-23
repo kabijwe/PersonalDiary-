@@ -68,7 +68,7 @@
           <button type="button" role="tab" id="rcTabSteps" data-rctab="steps" aria-controls="rcStepsPane">पाइलाहरू</button>
         </div>
         <div class="rc-ov" id="rcOv">
-          <div class="rc-map-card"><div id="locationMap" class="rc-map" role="region" aria-label="GPS स्थान नक्सा"></div><p class="rc-map-note" id="rcMapNote"></p></div>
+          <div class="rc-map-card"><div id="locationMap" class="rc-map" role="region" aria-label="GPS स्थान नक्सा"></div><button type="button" class="rc-map-size" id="rcMapSize" aria-label="नक्सा ठूलो बनाउनुहोस्" aria-expanded="false">⤢</button><p class="rc-map-note" id="rcMapNote"></p></div>
           <div id="rcPeriod"></div><div id="trPeriod"></div>
         </div>
         <div id="rcTripsPane" role="tabpanel" aria-labelledby="rcTabTrips"><div id="rcTrips"></div></div>
@@ -106,6 +106,8 @@
     const activeTrip = (window.MeroApp?.state?.trips || []).some(t => !t.end);
     let saved = ""; try { saved = localStorage.getItem("mero.rc.tab") || ""; } catch {}
     setTab(activeTrip ? "trips" : (saved === "trips" ? "trips" : "steps"));
+    // the map starts small; ⤢ or a tap on the empty map makes it fill the screen, ⤢ again shrinks it
+    $("#rcMapSize").addEventListener("click", () => bigMap(!$("#rcOv").classList.contains("map-big")));
     window.MeroRecordsTab = setTab;
     $("#rcSearch").addEventListener("input", e => { query = e.target.value; render(); });
     page.querySelectorAll("[data-rcf]").forEach(b => b.addEventListener("click", () => { filter = b.dataset.rcf; pickDay = ""; range = null; $("#rcDay").value = ""; render(); }));
@@ -138,6 +140,10 @@
   function refit() {
     if (!map) return; map.invalidateSize();
     try { const ls = layer?.getLayers() || []; if (ls.length) { const b = L.featureGroup(ls).getBounds(); if (b.isValid()) map.fitBounds(b, { padding: [28, 28], maxZoom: 16 }); } } catch {}
+  }
+  function bigMap(on) {
+    $("#rcOv").classList.toggle("map-big", on); const b = $("#rcMapSize"); b.setAttribute("aria-expanded", String(on)); b.setAttribute("aria-label", on ? "नक्सा सानो बनाउनुहोस्" : "नक्सा ठूलो बनाउनुहोस्");
+    fitOverview();
   }
   function fitOverview() {
     const ov = $("#rcOv"); if (!ov) return;
@@ -302,6 +308,7 @@
       map = L.map(el, { zoomControl: true, attributionControl: true });
       L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "© OpenStreetMap" }).addTo(map);
       layer = L.layerGroup().addTo(map);
+      map.on("click", () => { if (!$("#rcOv").classList.contains("map-big")) bigMap(true); });
     }
     layer.clearLayers(); markers.clear();
     const pts = [];

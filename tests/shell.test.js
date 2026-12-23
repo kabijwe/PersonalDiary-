@@ -1,0 +1,70 @@
+/* Menu drawer, one-screen home, My feed, back button, small map.
+   Run: python3 -m http.server 8765 (repo root), then node tests/shell.test.js   (SHOTS=dir saves pictures) */
+const { chromium } = require("playwright");
+const BASE = process.env.BASE || "http://localhost:8765/", SHOTS = process.env.SHOTS;
+let pass = 0, fail = 0; const ok = (n, c, d) => { c ? pass++ : fail++; console.log((c ? "PASS " : "FAIL ") + n + (d ? "  — " + d : "")); };
+const weather = { elevation: 1879, timezone: "Asia/Kathmandu", current: { time: "2026-12-06T12:00", temperature_2m: 14, relative_humidity_2m: 50, apparent_temperature: 13, weather_code: 1, wind_speed_10m: 8, wind_gusts_10m: 12, cloud_cover: 10, visibility: 9000 }, daily: { sunrise: ["2026-12-06T06:40"], sunset: ["2026-12-06T17:10"], temperature_2m_max: [18], temperature_2m_min: [6], precipitation_probability_max: [5] } };
+async function open(browser, w, h, lang, theme) {
+  const ctx = await browser.newContext({ viewport: { width: w, height: h }, timezoneId: "Asia/Kathmandu", hasTouch: true }), p = await ctx.newPage(); p.errors = []; p.on("pageerror", e => p.errors.push(e.message));
+  await p.route("**/api.open-meteo.com/**", r => r.fulfill({ json: weather })); await p.route(/air-quality|bigdatacloud|unpkg|trisambat|fonts\.g|tile/, r => r.abort());
+  await p.goto(BASE + "move.html"); await p.evaluate(([lang, theme]) => {
+    const at = (d, m = 0) => new Date(Date.now() - d * 864e5 - m * 6e4).toISOString(), day = i => at(i).slice(0, 10), M = ["शान्त", "खुसी", "उत्साहित", "सोचमग्न"];
+    localStorage.setItem("mero.auth", JSON.stringify({ name: "राम", user: "ram", salt: "0", hash: "0", created: at(40) })); if (lang) localStorage.setItem("mero.lang", lang);
+    localStorage.setItem("kabijwe.v1", JSON.stringify({
+      entries: Array.from({ length: 24 }, (_, i) => ({ id: "e" + i, title: "आजको डायरी", content: "आज राम्रो दिन। रु ५००", type: "diary", date: day(i % 19), mood: M[i % 4], energy: 1 + i * 7 % 5, stress: 1 + i * 3 % 5, media: [], created: Date.now() - i * 864e5 })),
+      reminders: [{ id: "r1", title: "औषधि खाने", dueAt: at(0, -1), category: "medicine" }],
+      locationHistory: [0, 20, 45].map(m => ({ id: "g" + m, source: "gps", timestamp: Date.now() - m * 6e4, latitude: 27.7172 + m / 4000, longitude: 85.324, place: "काठमाडौँ", context: {} })),
+      settings: { signature: "~ राम", theme } }));
+  }, [lang, theme]);
+  await p.addInitScript(() => sessionStorage.setItem("mero.auth.session", "1"));
+  await p.goto(BASE); await p.waitForTimeout(1500); return p;
+}
+const active = p => p.evaluate(() => document.querySelector(".page.active").id.replace("page-", ""));
+const shot = async (p, n) => SHOTS && p.screenshot({ path: `${SHOTS}/${n}.png` });
+// everything a page shows must end above the bottom bar, without scrolling
+const fits = (p, last) => p.evaluate(s => { const n = document.querySelector(".mobile-nav").getBoundingClientRect().top, b = Math.max(...[...document.querySelectorAll(s)].map(x => x.getBoundingClientRect().bottom)); return { ok: b <= n + 1 && document.documentElement.scrollHeight <= innerHeight + 1, d: Math.round(n - b) + "px spare, page " + document.documentElement.scrollHeight + "/" + innerHeight }; }, last);
+
+const T = {
+  async menu(b) {
+    const p = await open(b, 390, 780); await p.click("#menuToggle"); await p.waitForTimeout(300); await shot(p, "sh-menu");
+    const m = await p.evaluate(() => { const d = document.querySelector("#menuDrawer"), r = d.getBoundingClientRect(); return { w: r.width / innerWidth, full: r.height === innerHeight, scroll: d.scrollHeight - d.clientHeight, n: d.querySelectorAll("button").length }; });
+    ok("menu takes 45% of the screen", Math.abs(m.w - .45) < .01 && m.full, JSON.stringify(m)); ok("all 18 items on one screen", m.n === 18 && m.scroll <= 0);
+    await p.mouse.click(30, 400); ok("a tap outside closes it", await p.locator("#menuDrawer[open]").count() === 0);
+    const wrong = []; for (const k of await p.evaluate(() => { document.querySelector("#navMenu").click(); return [...document.querySelectorAll("[data-menu-page]")].map(x => x.dataset.menuPage); })) { if (!await p.locator("#menuDrawer[open]").count()) await p.click("#navMenu"); await p.click(`[data-menu-page="${k}"]`); if (await active(p) !== k) wrong.push(k); }
+    ok("bottom button opens the same menu and every feature opens", !wrong.length, wrong.join());
+    await p.click("#navMenu"); await p.click('[data-menu-tool="backup"]'); ok("backup opens its settings", await active(p) === "settings" && await p.locator('.st-sec[data-sec="data"][open]').count() === 1);
+    await p.click("#navMenu"); await p.click('[data-menu-tool="lock"]'); await p.waitForTimeout(500); ok("lock locks", await p.locator(".auth-wrap").count() === 1, await p.locator(".auth-logo").first().innerText().catch(() => "")); ok("no errors (menu)", !p.errors.length, p.errors.join());
+  },
+  async home(b) {
+    await Promise.all([[390, 780], [412, 760], [390, 690], [360, 640]].map(async ([w, h]) => { const p = await open(b, w, h); const f = await fits(p, "#homeFeatures"); if (h > 660) ok(`home fits one screen ${w}×${h}`, f.ok, f.d); else ok(`very small phone ${w}×${h}: only a little to scroll`, parseInt(f.d) > -60, f.d); ok("one write button", await p.locator("#homeDiaryFab:visible, #homeWrite:visible").count() === 1); await shot(p, `sh-home-${h}`);
+      if (h === 780) { ok("home shows the last footstep", /काठमाडौँ/.test(await p.innerText("#homeSteps")) && /३ पाइला/.test(await p.innerText("#homeSteps")), (await p.innerText("#homeSteps")).replace(/\n/g, " | ")); ok("write button is clear of the home row", await p.evaluate(() => document.querySelector("#homeWrite").getBoundingClientRect().bottom <= document.querySelector("#homeFeatures").getBoundingClientRect().top));
+        await p.click("#homeSteps"); ok("footstep line opens footsteps", await active(p) === "records"); } ok("no errors (home)", !p.errors.length, p.errors.join()); }));
+  },
+  async feed(b) {
+    await Promise.all([["", "dark"], ["", "light"], ["en", "dark"]].map(async ([lang, theme]) => { const p = await open(b, 390, 780, lang, theme); await p.evaluate(t => document.body.classList.toggle("dark", t === "dark"), theme); await p.evaluate(() => MeroApp.showPage("feed")); await p.waitForTimeout(300); const n = `sh-feed-${lang || "ne"}-${theme}`; await shot(p, n);
+      const f = await fits(p, "#page-feed .ins-stats,#page-feed .ins-heat-card,#page-feed .ft-card,#page-feed .f3-expcard"); ok("feed cards fit one screen " + n, f.d[0] !== "-", f.d); ok("feed has all five cards", await p.locator("#page-feed :is(.ins-stats,.ins-heat-card,.ft-card)").count() >= 5);
+      await p.evaluate(() => MeroApp.showPage("home")); await p.waitForTimeout(200); await shot(p, `sh-home-${lang || "ne"}-${theme}`); ok("no errors (feed)", !p.errors.length, p.errors.join()); }));
+  },
+  async back(b) {
+    const p = await open(b, 390, 780), back = async () => { await p.evaluate(() => history.back()); await p.waitForTimeout(250); };
+    await p.click('.mobile-nav [data-page="calendar"]'); await p.click('.mobile-nav [data-page="poetry"]'); await back(); ok("back from any page goes home", await active(p) === "home");
+    await p.click("#navMenu"); await back(); ok("back closes the menu first", await p.locator("#menuDrawer[open]").count() === 0 && await p.locator("#exitBox[open]").count() === 0);
+    await p.mouse.click(200, 90); await back(); ok("back on home asks", await p.locator("#exitBox[open]").count() === 1, (await p.innerText("#exitBox")).replace(/\n+/g, " | ")); ok("it shows today's reminder", /औषधि/.test(await p.innerText("#exitBox"))); await shot(p, "sh-exit");
+    await p.click("[data-write]"); await p.waitForTimeout(400); ok("Write opens the editor", await p.locator("#editorDialog[open]").count() === 1);
+    await back(); ok("back closes the editor", await p.locator("#editorDialog[open]").count() === 0 && await active(p) === "home");
+    await p.mouse.click(200, 90); await back(); await p.click("[data-exit]"); await p.waitForTimeout(400); ok("Exit leaves the app", !/localhost:8765\/$/.test(p.url()), p.url()); ok("no errors (back)", !p.errors.length, p.errors.join());
+  },
+  async quick(b) {
+    const p = await open(b, 320, 640, "en"); await shot(p, "sh-320");
+    ok("top bar fits 320px", await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth && document.querySelector(".brand").getBoundingClientRect().right <= document.querySelector("#quickBtn").getBoundingClientRect().left + 1));
+    await p.click("#quickBtn"); ok("shortcut opens its feature", await active(p) === "records");
+    const r = await p.locator("#quickBtn").boundingBox(); await p.mouse.move(r.x + 9, r.y + 9); await p.mouse.down(); await p.waitForTimeout(700); await p.mouse.up(); ok("holding it asks what to put there", await p.locator("#quickChooser[open]").count() === 1); await shot(p, "sh-quick");
+    await p.click('[data-q="expenses"]'); await p.click("#quickBtn"); ok("the new feature opens", await active(p) === "expenses"); await p.reload(); await p.waitForTimeout(900); ok("the choice is kept", await p.getAttribute("#quickBtn", "data-quick") === "expenses");
+    await p.click("#menuToggle"); await p.waitForTimeout(350); await shot(p, "sh-menu-en"); ok("English menu fits 320px", await p.evaluate(() => { const d = document.querySelector("#menuDrawer"); return d.scrollHeight <= d.clientHeight + 1 && d.scrollWidth <= d.clientWidth + 1; })); ok("no errors (quick)", !p.errors.length, p.errors.join());
+  },
+  async map(b) {
+    const p = await open(b, 390, 780), h = () => p.evaluate(() => Math.round(document.querySelector("#locationMap").getBoundingClientRect().height)); await p.click('.mobile-nav [data-page="records"]'); await p.waitForTimeout(500); const a = await h(); await shot(p, "sh-map"); await p.click("#rcMapSize"); await p.waitForTimeout(300); const c = await h(); await p.click("#rcMapSize"); await p.waitForTimeout(300);
+    ok("map is small, grows and shrinks", a === 150 && c > 280 && await h() === 150, `${a} → ${c} → ${await h()}`); ok("no errors (map)", !p.errors.length, p.errors.join());
+  }
+};
+(async () => { const b = await chromium.launch(), pick = process.argv.slice(2); await Promise.all(Object.entries(T).filter(([k]) => !pick.length || pick.includes(k)).map(([k, f]) => f(b).catch(e => ok(k + " finished", false, e.message.slice(0, 300))))); await b.close(); console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0); })();
