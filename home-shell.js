@@ -1,5 +1,5 @@
 /* Mero Diary · the parts around the pages on a phone:
-   the menu drawer (45% of the screen, opened by ☰ and by the bottom bar), the shortcut button next to dark/light,
+   the menu drawer (profile, every feature, settings; opened by ☰ and by the bottom bar), the shortcut button next to dark/light,
    the last-footstep line on the home page, and the phone's back button (page → home → "really leave?"). */
 (function () {
   "use strict";
@@ -21,15 +21,19 @@
 
   /* ───── menu drawer ───── */
   const ORDER = ["poetry", "calendar", "expenses", "reminders", "friends", "records", "memories", "tasks", "habits", "mind", "album", "people", "sky", "letterpad", "feed"];
-  const TOOLS = [["backup", "⛁", "Backup"], ["lock", "⚿", "लक"], ["settings", "⚙", "सेटिङ"]];
+  // the groups of the settings page (settings-ui.js), opened directly
+  const SETTINGS = [["look", "◐", "रूप र थिम"], ["safe", "⚿", "सुरक्षा"], ["notify", "⏰", "सूचना"], ["data", "⛁", "Backup"]];
   let drawer;
   function openMenu() {
     if (drawer.open) return drawer.close();
     const c = nav().config(), here = page(), badge = p => { const b = $(`#sidebar [data-page="${p}"] .fr-badge`); return b && !b.hidden ? `<i class="fr-badge">${esc(b.textContent)}</i>` : ""; };
-    drawer.innerHTML = ORDER.filter(p => !c.hidden.includes(p) || c.bottom.includes(p)).map(p => {
-      const f = nav().feature(p);
-      return `<button type="button" data-menu-page="${p}"${p === here ? ' class="on" aria-current="page"' : ""}><span aria-hidden="true">${nav().icon(p)}</span><b>${esc(p === "records" ? "पाइलाहरू" : f[p === "letterpad" || p === "calendar" ? 2 : 3])}</b>${badge(p)}</button>`;
-    }).join("") + TOOLS.map(([k, icon, name]) => `<button type="button" data-menu-tool="${k}"${k === here ? ' class="on" aria-current="page"' : ""}><span aria-hidden="true">${icon}</span><b>${name}</b>${k === "backup" && $("#insBackup") ? '<i class="fr-badge" aria-label="Backup बाँकी">!</i>' : ""}</button>`).join("");
+    const acc = window.MeroAuth?.account?.(), name = acc?.name || "मेरो प्रोफाइल"; let photo = ""; try { photo = JSON.parse(localStorage.getItem("mero.profile.media") || "{}").avatar || ""; } catch {}
+    const label = p => p === "records" ? "पाइलाहरू" : nav().feature(p)[p === "letterpad" || p === "calendar" ? 2 : 3];
+    drawer.innerHTML = `<button type="button" class="md-me" data-menu-tool="profile"><i aria-hidden="true">${photo ? `<img src="${esc(photo)}" alt="">` : esc(window.meroInitial(name))}</i><span><b data-no-i18n>${esc(name)}</b><small>प्रोफाइल हेर्नुहोस्</small></span><em aria-hidden="true">›</em></button>
+      <div class="md-grid">${ORDER.filter(p => !c.hidden.includes(p) || c.bottom.includes(p)).map(p => `<button type="button" data-menu-page="${p}"${p === here ? ' class="on" aria-current="page"' : ""}><span aria-hidden="true">${nav().icon(p)}</span><b>${esc(label(p))}</b>${badge(p)}</button>`).join("")}</div>
+      <button type="button" class="md-set" data-menu-tool="settings"><span aria-hidden="true">⚙</span><b>सेटिङ</b><em aria-hidden="true">›</em></button>
+      <div class="md-secs">${SETTINGS.map(([k, icon, t]) => `<button type="button" data-menu-sec="${k}"><span aria-hidden="true">${icon}</span><b>${t}</b>${k === "data" && $("#insBackup") ? '<i class="fr-badge" aria-label="Backup बाँकी">!</i>' : ""}</button>`).join("")}</div>
+      <div class="md-foot"><button type="button" data-menu-tool="lock"><span aria-hidden="true">🔒</span><b>लक</b></button><button type="button" data-menu-tool="out"><span aria-hidden="true">⎋</span><b>लगआउट</b></button></div>`;
     drawer.showModal(); $("#menuToggle").setAttribute("aria-expanded", "true");
   }
   function bootMenu() {
@@ -39,8 +43,10 @@
       const b = e.target.closest("button"); if (!b) return; drawer.close();
       if (b.dataset.menuPage) return app().showPage(b.dataset.menuPage);
       if (b.dataset.menuTool === "lock") return $("#accLock")?.click();
+      if (b.dataset.menuTool === "out") return $("#accOut")?.click();
       app().showPage("settings");
-      if (b.dataset.menuTool === "backup") { const s = $('.st-sec[data-sec="data"]'); if (s) { s.open = true; setTimeout(() => s.scrollIntoView({ block: "start" }), 60); } }
+      const s = b.dataset.menuSec && $(`.st-sec[data-sec="${b.dataset.menuSec}"]`);
+      if (s) { s.open = true; setTimeout(() => s.scrollIntoView({ block: "start" }), 60); }
     });
     let x0 = null;   // swipe right closes it
     drawer.addEventListener("touchstart", e => { x0 = e.touches[0].clientX; }, { passive: true });
