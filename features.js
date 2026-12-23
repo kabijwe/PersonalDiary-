@@ -162,7 +162,15 @@
     "रातो-कालो (मूल)": { theme: "dark", accent: "#c40014", darkBg: "#000000", darkCard: "#111111", diaryBg: "#000000", diaryText: "#ffffff", diaryBold: "#e53935" },
     "रात्रि निलो": { theme: "dark", accent: "#1e88e5", darkBg: "#070b14", darkCard: "#111a2b", diaryBg: "#0b1220", diaryText: "#e8eefc", diaryBold: "#64b5f6" },
     "हिमाल सेतो": { theme: "light", accent: "#153b66", lightBg: "#f5f5f3", lightCard: "#ffffff", diaryBg: "#fbf8f1", diaryText: "#1a1a1a", diaryBold: "#b71c1c" },
-    "वन हरियो": { theme: "light", accent: "#2e7d32", lightBg: "#f1f6f0", lightCard: "#ffffff", diaryBg: "#f6fbf4", diaryText: "#1b2a1b", diaryBold: "#2e7d32" }
+    "वन हरियो": { theme: "light", accent: "#2e7d32", lightBg: "#f1f6f0", lightCard: "#ffffff", diaryBg: "#f6fbf4", diaryText: "#1b2a1b", diaryBold: "#2e7d32" },
+    "नेपाली कागज": { theme: "light", accent: "#9c2f22", lightBg: "#f3ead6", lightCard: "#fcf6e8", diaryBg: "#f4ead3", diaryText: "#33261a", diaryBold: "#9c2f22" },
+    "गुराँस": { theme: "light", accent: "#b8294a", lightBg: "#fbf0f0", lightCard: "#ffffff", diaryBg: "#fdf5f3", diaryText: "#3b2226", diaryBold: "#b8294a" },
+    "रारा ताल": { theme: "light", accent: "#0f6780", lightBg: "#ebf4f7", lightCard: "#ffffff", diaryBg: "#f0f7f9", diaryText: "#16313c", diaryBold: "#0f6780" },
+    "चिया": { theme: "light", accent: "#80421d", lightBg: "#efe4d4", lightCard: "#fbf5ec", diaryBg: "#f6eddf", diaryText: "#3a2618", diaryBold: "#80421d" },
+    "काठमाडौँ साँझ": { theme: "dark", accent: "#c4512c", darkBg: "#171121", darkCard: "#241c31", diaryBg: "#1c1528", diaryText: "#f5e9e0", diaryBold: "#f2a65a" },
+    "पन्ना": { theme: "dark", accent: "#1c8a5a", darkBg: "#07120d", darkCard: "#10211a", diaryBg: "#0b1912", diaryText: "#e5f2ea", diaryBold: "#5fcf9b" },
+    "सुन र कालो": { theme: "dark", accent: "#9a6f1d", darkBg: "#0c0b09", darkCard: "#1a1814", diaryBg: "#12110e", diaryText: "#f0e8d8", diaryBold: "#dcb663" },
+    "खरानी": { theme: "dark", accent: "#5b7089", darkBg: "#121416", darkCard: "#1d2023", diaryBg: "#17191c", diaryText: "#e9ecef", diaryBold: "#a9c0d8" }
   };
   // Copies the diary from 127.0.0.1 to localhost on the same phone (move.html is the receiving side). Nothing here is deleted.
   function moveToLocalhost() {
@@ -191,6 +199,7 @@
       <div class="st-group"><div class="ft-themes">${Object.keys(THEMES).map(k => `<button type="button" data-theme-preset="${k}" style="--a:${THEMES[k].accent};--b:${THEMES[k].darkBg || THEMES[k].lightBg}"><i></i>${k}</button>`).join("")}</div></div>
       <h4 class="st-title">थप सुरक्षा</h4>
       <div class="st-group">
+        <label class="st-row st-toggle"><span>एप छोड्दा नलेखेको सम्झाउने</span><input type="checkbox" id="ftBye"><b class="st-switch" aria-hidden="true"></b></label>
         <label class="st-row st-toggle"><span>औँठाछाप / फेस अनलक</span><input type="checkbox" id="ftBio"><b class="st-switch" aria-hidden="true"></b></label>
         <p class="st-note" id="ftBioNote">पासवर्डको सट्टा यही फोनको औँठाछापले डायरी खोल्नुहोस्।</p>
         <button class="st-row" type="button" id="ftBioMove" hidden><span>औँठाछापका लागि localhost मा सार्नुहोस्</span><i>→</i></button>
@@ -234,6 +243,8 @@
     $("#ftMorningTime").onchange = () => { const m = ls.get("mero.morning", mo); m.time = $("#ftMorningTime").value || "06:30"; m.last = ""; ls.set("mero.morning", m); };
     $("#ftAutoGps").value = String(ls.get("mero.autogps", 0));
     $("#ftAutoGps").onchange = e => { ls.set("mero.autogps", +e.target.value); setupAutoGps(); toast(+e.target.value ? "एप खुला हुँदा आफैँ GPS रेकर्ड हुनेछ (ब्याट्री बढी खान सक्छ)।" : "आफैँ GPS बन्द भयो।"); };
+    const by = $("#ftBye"); by.checked = localStorage.getItem("mero.bye") !== "0" && "Notification" in window && Notification.permission === "granted";
+    by.onchange = async () => { localStorage.setItem("mero.bye", by.checked ? "1" : "0"); if (!by.checked) return; const p = "Notification" in window ? await Notification.requestPermission() : "denied"; if (p !== "granted") { by.checked = false; toast("ब्राउजरको सेटिङमा सूचना (notification) खोल्नुहोस्।"); } else toast("अब एप छोड्दा सम्झाउनेछु।"); };
     $("#ftBook").onclick = () => window.MeroBook.open();
     $("#ftDupes").onclick = findDupes;
     const page = $("#page-settings");

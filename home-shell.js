@@ -119,13 +119,40 @@
     const r = list[0], t = +new Date(r.dueAt);
     return `<p class="exit-left"><span aria-hidden="true">⏰</span> <span>आज बाँकी: <b>${esc(r.title || "रिमाइन्डर")}</b> · ${day(t) === day(now) ? clock(t) : "समय बितिसक्यो"}${list.length > 1 ? " · अरू " + np(list.length - 1) : ""}</span></p>`;
   }
+  // what of today is still open; leaving the app reminds of it once
+  const BYE = "mero.bye", byeOn = () => localStorage.getItem(BYE) !== "0";
+  function today() {
+    const s = app().state, d = day(Date.now()), ed = $("#editorDialog"), half = !!(ed?.open && ($("#entryContent")?.value || "").trim());
+    return { half, wrote: (s.entries || []).some(e => String(e.date || "").slice(0, 10) === d || (e.updated && day(e.updated) === d)), mood: !!s.mind?.days?.[d] };
+  }
+  const canTell = () => "Notification" in window && Notification.permission === "granted";
+  function bye(wait) {
+    if (!byeOn() || !canTell() || locked()) return; const t = today(); if (t.wrote && !t.half) return;
+    const last = +localStorage.getItem("mero.bye.last") || 0; if (!t.half && Date.now() - last < 3 * 36e5) return;
+    const sw = navigator.serviceWorker?.controller; if (!sw) return;
+    byeSent = Date.now(); localStorage.setItem("mero.bye.last", byeSent); sw.postMessage({ type: "BYE", wait, body: t.half ? "लेख अधुरै छ, सुरक्षित गर्नुभएको छैन। फर्केर पूरा गर्नुहोस्।" : "आज केही लेख्न वा अपडेट गर्न बिर्सनुभयो कि? दुई लाइन भए पनि लेख्नुहोस्।" });
+  }
+  let byeSent = 0;
+  function bootBye() {
+    // a reload also looks like leaving
+    if (Date.now() - (+localStorage.getItem("mero.bye.last") || 0) < 12000) { localStorage.removeItem("mero.bye.last"); navigator.serviceWorker?.controller?.postMessage({ type: "BYE_CANCEL" }); }
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) return bye(leaving ? 0 : 12000);
+      if (byeSent && Date.now() - byeSent < 12000) { navigator.serviceWorker?.controller?.postMessage({ type: "BYE_CANCEL" }); localStorage.removeItem("mero.bye.last"); } byeSent = 0;
+    });
+    const write = () => { if (!locked() && !$("#editorDialog")?.open) $("#homeDiaryFab").click(); };
+    navigator.serviceWorker?.addEventListener("message", e => { if (e.data?.type === "WRITE") write(); });
+    if (/[?&]write=1/.test(location.search)) { history.replaceState(history.state, "", location.pathname); const wait = setInterval(() => { if (!locked()) { clearInterval(wait); write(); } }, 600); }
+  }
   function askExit() {
-    exitBox.innerHTML = `<h2>साँच्चै निस्कने?</h2><p>केही कुरा टिप्न त बिर्सनु भएन?</p>${left()}<div><button type="button" class="btn secondary" data-exit>निस्कनुहोस्</button><button type="button" class="btn primary" data-write>✎ लेख्छु</button></div>`;
+    const t = today(), ask = "Notification" in window && Notification.permission === "default";
+    exitBox.innerHTML = `<h2>साँच्चै निस्कने?</h2><p>${t.wrote ? "आजको डायरी लेखिसक्नुभयो।" : "आज केही लेख्न वा अपडेट गर्न बिर्सनुभयो कि?"}</p><ul class="exit-list"><li${t.wrote ? ' class="ok"' : ""}>आजको डायरी</li><li${t.mood ? ' class="ok"' : ""}>आजको मन</li></ul>${left()}${ask ? '<button type="button" class="exit-ask" data-allow>एप बन्द गर्दा पनि सम्झाउनुहोस्</button>' : ""}<div><button type="button" class="btn secondary" data-exit>निस्कनुहोस्</button><button type="button" class="btn primary" data-write>✎ लेख्छु</button></div>`;
     exitBox.showModal();
   }
   function bootBack() {
     exitBox = dialog("exitBox", "exit-box", "साँच्चै निस्कने?");
     exitBox.addEventListener("click", e => {
+      const allow = e.target.closest("[data-allow]"); if (allow) { Notification.requestPermission().then(p => { allow.textContent = p === "granted" ? "ठिक छ, सम्झाउनेछु ✓" : "ब्राउजरले सूचना रोकेको छ।"; }); return; }
       if (e.target.closest("[data-write]")) { exitBox.close(); guard(); $("#homeDiaryFab").click(); }
       else if (e.target.closest("[data-exit]")) {
         leaving = true; exitBox.close(); history.back();
@@ -147,7 +174,7 @@
 
   function boot() {
     if (!window.MeroApp || !window.MeroNav?.config) return setTimeout(boot, 100);
-    bootMenu(); bootQuick(); bootBack();
+    bootMenu(); bootQuick(); bootBack(); bootBye();
     $("#homeWrite").addEventListener("click", () => $("#homeDiaryFab").click());
     $("#homeSteps").addEventListener("click", () => app().showPage("records"));
     paintSteps(); setInterval(() => { paintSteps(); fitHome(); }, 3000);

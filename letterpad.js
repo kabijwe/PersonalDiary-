@@ -21,7 +21,12 @@
     dbl: ["दोहोरो", () => or(6, '<path d="M0 1H300M0 5H300"/>')],
     ridge: ["हिमाल", foot => foot ? or(12, '<path d="M0 11H196L212 5 218 7.5 228 1.5 238 8 243 6 252 11H300" style="stroke:var(--pi)"/>') : or(32, '<path d="M0 31H64L88 18 96 22 118 3 134 18 141 13 162 31H300" style="stroke:var(--pi)"/><path d="M152 22.4L170 14 178 18 190 10 214 31" opacity=".6"/><circle class="d" cx="160" cy="6" r="3.2"/>')],
     moon: ["जूनका कला", () => or(16, `<path d="M0 8H88M212 8H300"/>${moon(102, .12) + moon(126, .5) + moon(150, 1) + wane(174, .5) + wane(198, .12)}`)],
-    wave: ["लहर", () => or(10, '<path d="M0 5' + Array(10).fill("q7.5-6 15 0t15 0").join("") + '"/>')]
+    wave: ["लहर", () => or(10, '<path d="M0 5' + Array(10).fill("q7.5-6 15 0t15 0").join("") + '"/>')],
+    dhaka: ["ढाका", () => or(16, '<path d="M0 1H300M0 15H300"/><path class="d" d="' + Array.from({ length: 15 }, (_, i) => `M${i * 20 + 2} 13L${i * 20 + 10} 3 ${i * 20 + 18} 13Z`).join("") + '"/><path d="' + Array.from({ length: 15 }, (_, i) => `M${i * 20 + 6} 3h-4.5l2.25 3.5ZM${i * 20 + 14} 3h4.5l-2.25 3.5Z`).join("") + '" style="stroke:var(--pi)"/>')],
+    kamal: ["कमल", () => or(22, '<path d="M0 18H112M188 18H300"/><path class="a" d="M150 20C141 14 142 6 150 1 158 6 159 14 150 20ZM150 20C139 19 133 13 134 6 141 7 146 11 150 20ZM150 20C161 19 167 13 166 6 159 7 154 11 150 20ZM150 20C137 22 127 19 122 13 131 11 142 13 150 20ZM150 20C163 22 173 19 178 13 169 11 158 13 150 20Z"/>')],
+    patti: ["लहरा", () => or(18, '<path d="M0 9' + Array(6).fill("q12.5-7 25 0t25 0").join("") + '" style="stroke:var(--pi)" opacity=".55"/><path class="d" d="' + Array.from({ length: 12 }, (_, i) => { const x = i * 25 + 13, u = i % 2 ? 1 : -1, y = 9 + 3.5 * u; return `M${x} ${y}q1 ${5 * u} 8 ${5 * u}q-1 ${-5 * u}-8 ${-5 * u}Z`; }).join("") + '"/>')],
+    mandir: ["मन्दिर", () => or(34, '<path d="M0 33H124M176 33H300"/><path class="a" d="M124 33V31H176V33M133 31V24M167 31V24M145 31V25H155V31M124 25Q136 23 139 18H161Q164 23 176 25ZM142 18V14M158 18V14M133 15Q142 13 145 9H155Q158 13 167 15ZM147 9L150 4 153 9M150 4V1"/>')],
+    dhwaja: ["लुङ्दर", () => or(24, '<path d="M0 2Q75 16 150 5T300 3" style="stroke:var(--pi)"/>' + Array.from({ length: 13 }, (_, i) => { const x = 12 + i * 22, q = x / 150, y = x < 150 ? 2 * (1 - q) ** 2 + 32 * q * (1 - q) + 5 * q * q : (t => 5 * (1 - t) ** 2 - 12 * t * (1 - t) + 3 * t * t)(q - 1); return `<path class="d" opacity="${[1, .3, .75, .15, .5][i % 5]}" d="M${x} ${(y + .5).toFixed(1)}h13v10l-6.5-2-6.5 2Z"/>`; }).join(""))]
   };
   const FONTS = ["Kalam", "Playpen Sans Deva", "Tillana", "Amita", "Dekko", "Gotu", "Martel", "Yatra One"], HINDI = ["Amita", "Yatra One"];
   const INFO = [["date", "मिति"], ["place", "स्थान"], ["wx", "मौसम"], ["tithi", "तिथि"], ["sun", "सूर्यास्त"]];
@@ -34,7 +39,20 @@
     kuhiro: { n: "कुहिरो", paper: "#e9ece6", pi: "#2b332c", ac: "#2b332c", dot: "#66785f", al: "right", orn: "dbl", pat: "dots", f: "Playpen Sans Deva", fs: 15, ns: 19 },
     kalo: { n: "कालो", paper: "#121213", pi: "#ebe6dc", ac: "#ebe6dc", dot: "#c8a76a", al: "center", orn: "short", forn: "short", grain: false },
     kapi: { n: "कापी", paper: "#fdfdfb", pi: "#1d2733", ac: "#1d2733", dot: "#c4161c", pat: "ruled", edge: "holes", orn: "none", sg: "name" },
-    lokta: { n: "नेपाली", paper: "#efe2c4", pi: "#3a2c1a", ac: "#7a2618", dot: "#a03322", f: "Amita", fs: 16, al: "center", seal: true, orn: "short", forn: "short", tex: "lokta", fr: "dbl", sg: "name" },
+    lokta: { n: "नेपाली कागज", paper: "#f4ead3", pi: "#33261a", ac: "#7a2618", dot: "#9c2f22", f: "Martel", hf: "Amita", fs: 15, ns: 23, sp: 1.95, mar: 38, al: "center", ha: "center", orn: "dhaka", forn: "short", tex: "lokta", fr: "thin", frd: 13, grain: false, sg: "name" },
+    loktanil: { n: "निलो कागज", paper: "#1f2b47", pi: "#f0e6cc", ac: "#e3c47c", dot: "#d8b25c", f: "Martel", hf: "Amita", fs: 15, ns: 23, sp: 1.95, mar: 38, al: "center", ha: "center", orn: "kamal", forn: "short", tex: "lokta", fr: "dbl", grain: false, sg: "name" },
+    pothi: { n: "पोथी", paper: "#ecdcb6", pi: "#2a1c10", ac: "#8f2a1a", dot: "#a8321f", f: "Martel", hf: "Yatra One", fs: 15, sp: 1.9, mar: 40, al: "center", ha: "center", ta: "justify", orn: "dbl", forn: "dbl", tex: "lokta", fr: "side", grain: false },
+    dhaka: { n: "ढाका", paper: "#fffdf8", pi: "#26211f", ac: "#26211f", dot: "#b3202a", orn: "none", forn: "none", fr: "band", sg: "name" },
+    mandir: { n: "मन्दिर", paper: "#f7efe3", pi: "#33241b", ac: "#8c2f1b", dot: "#8c2f1b", al: "center", ha: "center", orn: "mandir", forn: "short", fr: "cor" },
+    dhwaja: { n: "लुङ्दर", paper: "#fbfaf6", pi: "#232833", ac: "#232833", dot: "#2e6aa8", orn: "dhwaja", forn: "ridge" },
+    gurans: { n: "गुराँस", paper: "#fdf5f3", p2: "#f3c6cc", pi: "#3b2226", ac: "#8f2338", dot: "#c2334d", orn: "patti", forn: "patti", tex: "grad", sg: "name" },
+    himal: { n: "हिमाली बिहान", paper: "#fdf8f1", p2: "#f5c9a5", pi: "#33291f", ac: "#33291f", dot: "#d2571f", orn: "ridge", forn: "ridge", tex: "grad" },
+    sanjh: { n: "साँझ", paper: "#241c31", p2: "#7d4255", pi: "#f5e9e0", ac: "#ffd9b0", dot: "#f2a65a", orn: "ridge", forn: "short", tex: "grad", grain: false },
+    tara: { n: "तारे रात", paper: "#0e1528", pi: "#e6ebf7", ac: "#f2d479", dot: "#f2d479", al: "center", ha: "center", orn: "moon", forn: "line", tex: "tara", grain: false, f: "Tillana", fs: 18 },
+    rara: { n: "रारा ताल", paper: "#f0f7f9", p2: "#a5d2de", pi: "#16313c", ac: "#0f5468", dot: "#14708a", orn: "wave", forn: "wave", tex: "grad" },
+    ban: { n: "वन", paper: "#f0f4e8", pi: "#1f2e20", ac: "#2f5226", dot: "#4d7a3a", orn: "patti", forn: "line", ph: "round" },
+    chiya: { n: "चिया", paper: "#e8d9c3", pi: "#3a2618", ac: "#6b3617", dot: "#8a4b24", f: "Playpen Sans Deva", fs: 15, orn: "accent", tex: "lokta", ph: "tape", phs: 76 },
+    akhbar: { n: "अखबार", paper: "#f3f1ea", pi: "#161616", ac: "#161616", dot: "#161616", f: "Martel", hf: "Yatra One", fs: 14, hs: 1.8, sp: 1.8, al: "center", ha: "center", ta: "justify", orn: "dbl", forn: "dbl", ph: "plain" },
     akash: { n: "आकाश", paper: "#f7f5ef", pi: "#232b3a", ac: "#232b3a", dot: "#b8571b", f: "Tillana", orn: "ridge", forn: "ridge", tex: "grad", dc: true, sg: "name" },
     samjhana: { n: "सम्झना", paper: "#f6f1ea", pi: "#1d1d1d", ac: "#1d1d1d", dot: "#c4161c", orn: "none", forn: "none", ph: "tape", phs: 74, sg: "name" },
     kuna: { n: "कुना", paper: "#121213", pi: "#ebe6dc", ac: "#ebe6dc", dot: "#e2403a", orn: "none", forn: "short", grain: false, fr: "cor", sg: "name" },
@@ -47,8 +65,8 @@
   const TABS = [
     ["थिम", []],
     ["अक्षर", [["f", "लेखाइको अक्षर", "font"], ["hf", "नाम र शीर्षकको अक्षर", "font", "लेखाइ जस्तै"], ["fs", "लेखाइको आकार", "range", 13, 24, 1], ["hs", "शीर्षकको आकार", "range", 1, 2.2, .1], ["sp", "हरफको दूरी", "range", 1.5, 2.4, .05], ["iw", "मसीको गाढापन", "range", 0, .6, .1], ["ha", "शीर्षकको ठाउँ", "seg", SIDE], ["ta", "लेखाइ मिलाउने", "seg", [["auto", "आफैँ"], ["left", "बायाँ"], ["justify", "दुवै छेउ"], ["center", "बीच"]]], ["dc", "ठुलो पहिलो अक्षर", "check"]]],
-    ["कागज", [["shp", "पानाको आकार", "seg", [["auto", "लेख अनुसार"], ["a5", "किताब"], ["sq", "१:१ चौकोस"]]], ["cols", "लेखका स्तम्भ", "seg", [["1", "१"], ["2", "२"], ["3", "३"], ["4", "४"]]], ["pat", "धर्का", "seg", [["none", "सादा"], ["ruled", "धर्का"], ["dots", "थोप्ला"], ["grid", "कोठा"]]], ["edge", "छेउ", "seg", [["none", "सादा"], ["line", "रातो धर्का"], ["holes", "प्वाल"]]], ["tex", "कागजको किसिम", "seg", [["none", "सादा"], ["lokta", "नेपाली कागज"], ["grad", "मिसिने रङ"]]], ["p2", "माथिको रङ (मिसिने रङमा)", "color"], ["bg", "पछाडि आफ्नो फोटो", "bgi"], ["bga", "पछाडिको फोटोको गाढापन", "range", .05, .6, .05], ["mar", "छेउको खाली ठाउँ", "range", 18, 52, 2], ["grain", "कागजको बनोट", "check"]]],
-    ["घेरा", [["fr", "घेरा", "seg", [["none", "छैन"], ["thin", "पातलो"], ["dbl", "दोहोरो"], ["cor", "कुना"]]], ["frd", "घेराको दूरी", "range", 6, 20, 1], ["rad", "कुनाको गोलाइ", "range", 0, 28, 2]]],
+    ["कागज", [["shp", "पानाको आकार", "seg", [["auto", "लेख अनुसार"], ["a5", "किताब"], ["sq", "१:१ चौकोस"]]], ["cols", "लेखका स्तम्भ", "seg", [["1", "१"], ["2", "२"], ["3", "३"], ["4", "४"]]], ["pat", "धर्का", "seg", [["none", "सादा"], ["ruled", "धर्का"], ["dots", "थोप्ला"], ["grid", "कोठा"]]], ["edge", "छेउ", "seg", [["none", "सादा"], ["line", "रातो धर्का"], ["holes", "प्वाल"]]], ["tex", "कागजको किसिम", "seg", [["none", "सादा"], ["lokta", "नेपाली कागज"], ["grad", "मिसिने रङ"], ["tara", "तारा"]]], ["p2", "माथिको रङ (मिसिने रङमा)", "color"], ["bg", "पछाडि आफ्नो फोटो", "bgi"], ["bga", "पछाडिको फोटोको गाढापन", "range", .05, .6, .05], ["mar", "छेउको खाली ठाउँ", "range", 18, 52, 2], ["grain", "कागजको बनोट", "check"]]],
+    ["घेरा", [["fr", "घेरा", "seg", [["none", "छैन"], ["thin", "पातलो"], ["dbl", "दोहोरो"], ["cor", "कुना"], ["side", "दुवै छेउ"], ["band", "ढाका"]]], ["frd", "घेराको दूरी", "range", 6, 20, 1], ["rad", "कुनाको गोलाइ", "range", 0, 28, 2]]],
     ["फोटो", [["ph", "फोटो", "seg", [["plain", "सादा"], ["round", "गोलो"], ["tape", "टाँसेको"]]], ["php", "ठाउँ", "seg", [["top", "माथि"], ["bottom", "तल"]]], ["phs", "फोटोको आकार", "range", 40, 100, 5]]],
     ["शिर", [["nick", "उपनाम", "text"], ["al", "नामको ठाउँ", "seg", SIDE], ["ns", "नामको आकार", "range", 15, 34, 1], ["seal", "गोल छाप", "check"], ["date", "मिति देखाउने", "check"], ["orn", "सजावट", "seg", orn], ["th", "रेखाको मोटाइ", "range", .4, 2.4, .2]]],
     ["फुटर", [["sg", "हस्ताक्षर", "seg", [["none", "छैन"], ["name", "उपनाम"], ["draw", "मेरो सही"]]], ["sign", "औँलाले सही गर्ने", "sign"], ["sgs", "हस्ताक्षरको आकार", "range", .8, 2.4, .1], ["ft", "फुटरमा आफ्नो वाक्य", "line"], ["forn", "सजावट", "seg", orn], ["i", "", "info"], ["num", "पाना नम्बर", "check"]]],
@@ -294,5 +312,5 @@
     return { draw, scope: () => now(), tab: () => TABS[tab][0] };
   }
 
-  window.MeroLetter = { page, curl, panel, nickname, fit, frame, more, kind, shape: (settings, entry) => look(settings, entry).t.shp, columns: (settings, entry) => +look(settings, entry).t.cols };
+  window.MeroLetter = { page, curl, panel, nickname, fit, frame, more, kind, themes: () => Object.keys(THEMES), shape: (settings, entry) => look(settings, entry).t.shp, columns: (settings, entry) => +look(settings, entry).t.cols };
 })();

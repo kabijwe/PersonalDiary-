@@ -93,6 +93,7 @@
     const page = $("#page-sky"); if (!page || page.dataset.ready) return page;
     page.dataset.ready = "1";
     page.innerHTML = `<div class="page-heading"><div><p class="eyebrow">प्रत्यक्ष</p><h1>आकाश</h1><p class="muted">अहिले ग्रहहरू कहाँ छन्: सौर्यमण्डल र नेपाली राशि–नक्षत्र चक्र।</p></div></div>
+      <div class="sky-card" id="rashiCard"></div>
       <div class="sky-card">
         <button type="button" class="sky-ar-open" id="skyAROpen"><span class="orb"></span><span><b>3D आकाश दृश्य</b><small>फोन आकाशतिर फर्काउनुहोस् — GPS र गाइरोले ग्रह खोज्छ</small></span><span class="go">खोल्नुहोस्</span></button>
         <div class="sky-tabs sky-tabs3"><button type="button" data-skytab="solar" class="on">सौर्यमण्डल</button><button type="button" data-skytab="chakra">राशि चक्र</button><button type="button" data-skytab="birth">जन्म कुण्डली</button></div>
@@ -259,7 +260,7 @@
   function boot() {
     const page = $("#page-sky"); if (!page) return;
     new MutationObserver(() => {
-      if (page.classList.contains("active")) { lastEvents = 0; layout(); }
+      if (page.classList.contains("active")) { lastEvents = 0; layout(); window.MeroRashi?.draw(); }
       else clk.stop();
     }).observe(page, { attributes: true, attributeFilter: ["class"] });
   }
