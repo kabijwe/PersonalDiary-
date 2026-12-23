@@ -1,8 +1,6 @@
-/* Mero Diary · side menu (idea from Facebook's menu grid + X's drawer):
-   profile with small stats on top, 8 main features as 2-column cards (long-press a card to swap it),
-   "अरू सुविधा" folds the rest, settings/backup as small rows, theme and लगआउट at the bottom.
-   It opens over the whole screen height, heading included, has its own scroll and close button, and the page behind stays put.
-   Every feature button is the original element, moved — nothing is removed. */
+/* Mero Diary · the side column on wide screens (tablet, computer): profile with small stats, 8 main features as cards
+   (long-press a card to swap it), "अरू सुविधा" folds the rest. On phones the menu page (nav-custom.js) is used instead.
+   Every feature button is the original element, moved. */
 (function () {
   "use strict";
   const MAIN_KEY = "mero.side.main", OPEN_KEY = "mero.side.more";
@@ -49,7 +47,6 @@
     side.querySelectorAll(".nav-item[data-page]").forEach(caption);
     // profile + stats
     const top = document.createElement("div"); top.className = "side-top";
-    top.innerHTML = `<div class="side-head"><b>मेनु</b><button type="button" class="icon-btn" id="sideClose" aria-label="मेनु बन्द गर्नुहोस्">×</button></div>`;
     if (profile) top.appendChild(profile);
     top.insertAdjacentHTML("beforeend", `<div class="side-stats" id="sideStats"></div><div class="side-filter"><input type="search" id="sideFilter" placeholder="सुविधा खोज्नुहोस्…" autocomplete="off" aria-label="सुविधा खोज्नुहोस्"></div>`);
     side.prepend(top);
@@ -71,16 +68,10 @@
     top.after(label); label.after(grid); grid.after(more); more.after(rows); rows.after(foot);
     place(); stats();
 
-    const close = () => { side.classList.remove("open"); document.getElementById("menuToggle")?.setAttribute("aria-expanded", "false"); };
-    const back = document.createElement("div"); back.className = "side-backdrop"; document.body.appendChild(back);
-    back.addEventListener("click", close);
-    top.querySelector("#sideClose").addEventListener("click", () => { close(); document.getElementById("menuToggle")?.focus({ preventScroll: true }); });
-    document.addEventListener("keydown", e => { if (e.key === "Escape" && side.classList.contains("open")) close(); });
     side.addEventListener("click", e => {
-      const go = e.target.closest("[data-go]"); if (go) { window.MeroApp?.showPage(go.dataset.go); close(); return; }
-      if (e.target.closest("#sideBackup")) { window.MeroApp?.showPage("settings"); close(); setTimeout(() => { const d = document.querySelector('.st-sec[data-sec="data"]'); if (d) { d.open = true; d.scrollIntoView({ behavior: "smooth", block: "start" }); } }, 250); return; }
+      const go = e.target.closest("[data-go]"); if (go) { window.MeroApp?.showPage(go.dataset.go); return; }
+      if (e.target.closest("#sideBackup")) { window.MeroApp?.showPage("settings"); setTimeout(() => { const d = document.querySelector('.st-sec[data-sec="data"]'); if (d) { d.open = true; d.scrollIntoView({ behavior: "smooth", block: "start" }); } }, 250); return; }
       if (e.target.closest("#sideTheme")) { document.getElementById("themeToggle")?.click(); return; }
-      if (e.target.closest(".nav-item[data-page]") && !longFired) setTimeout(close, 0);
     });
     // long-press a main card to swap it
     let timer = 0, longFired = false;
@@ -97,15 +88,6 @@
     }
     input.addEventListener("input", filterNow);
     input.addEventListener("keydown", e => { if (e.key === "Enter") { const f = [...side.querySelectorAll(".side-main .nav-item, .side-more-list .nav-item")].find(el => !el.hidden && el.offsetParent); f?.click(); } });
-    new MutationObserver(() => {
-      const open = side.classList.contains("open");
-      document.body.classList.toggle("side-open", open); back.classList.toggle("on", open);
-      if (open) { side.scrollTop = 0; stats(); place(); } else if (input.value) { input.value = ""; filterNow(); more.open = localStorage.getItem(OPEN_KEY) === "1"; }
-    }).observe(side, { attributes: true, attributeFilter: ["class"] });
-    // safety: never leave the page locked if the menu closed some other way
-    const unlock = () => { if (!side.classList.contains("open")) { document.body.classList.remove("side-open"); back.classList.remove("on"); } };
-    ["touchstart", "wheel", "pointerdown"].forEach(ev => window.addEventListener(ev, unlock, { passive: true, capture: true }));
-    document.addEventListener("visibilitychange", unlock);
     window.MeroSide = { refresh: () => { place(); stats(); } };
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot); else boot();

@@ -129,7 +129,6 @@
     if (sideProfile) sideProfile.addEventListener("click", e => {
       e.preventDefault();
       document.querySelector('.nav-item[data-page="settings"]')?.click();
-      $("#sidebar")?.classList.remove("open");
       setTimeout(() => $("#profileCard")?.scrollIntoView({ behavior: "smooth", block: "start" }), 80);
     });
     const sideLogout = $("#sideLogout");
@@ -167,8 +166,6 @@
 
     const settingsPage = $("#page-settings");
     if (settingsPage) new MutationObserver(() => { if (settingsPage.classList.contains("active")) { renderProfile(); syncSegments(); } }).observe(settingsPage, { attributes: true, attributeFilter: ["class"] });
-    const sidebar = $("#sidebar");
-    if (sidebar) new MutationObserver(() => { if (sidebar.classList.contains("open")) renderProfile(); }).observe(sidebar, { attributes: true, attributeFilter: ["class"] });
     window.addEventListener("mero:unlocked", renderProfile);
     window.addEventListener("storage", renderProfile);
     renderProfile(); syncSegments();

@@ -1,5 +1,5 @@
-/* Mero Diary · मेनु मिलाउनुहोस्: the user picks the 3 middle buttons of the bottom bar (गृह and म stay fixed)
-   and which features show in the side menu. Saved on this phone in mero.nav */
+/* Mero Diary · मेनु मिलाउनुहोस्: the user picks the 3 middle buttons of the bottom bar (गृह and मेनु stay fixed)
+   and which features show in the menu. Saved on this phone in mero.nav */
 (function () {
   "use strict";
   const $ = s => document.querySelector(s);
@@ -64,19 +64,31 @@
     row.innerHTML = picks.map(p => `<button type="button" data-home-feature="${p}"><span>${HOME_ICONS[p] || F(p)[1]}</span><small>${esc(F(p)[2])}</small></button>`).join("")
       + `<button type="button" data-home-feature="all"><span>${HOME_ICONS.all}</span><small>सबै</small></button>`;
     row.querySelectorAll("button").forEach(b => b.addEventListener("click", e => {
-      e.stopPropagation(); // otherwise the click-outside handler closes the menu "सबै" just opened
+      e.stopPropagation();
       const p = b.dataset.homeFeature;
       if (p === "all") $("#menuToggle")?.click(); else window.MeroApp?.showPage(p);
     }));
   }
 
+  // The menu page: profile, then every feature, then settings (settings-ui.js arranges those)
+  const MENU_ORDER = ["poetry", "calendar", "expenses", "reminders", "friends", "records", "memories", "tasks", "habits", "mind", "album", "people", "sky", "letterpad"];
+  function applyMenu(c) {
+    const card = $("#profileCard"); if (!card) return;
+    let el = $("#menuFeatures");
+    if (!el) { el = document.createElement("section"); el.id = "menuFeatures"; el.className = "menu-features"; el.addEventListener("click", e => { const b = e.target.closest("[data-menu-page]"); if (b) window.MeroApp?.showPage(b.dataset.menuPage); }); }
+    if (card.nextElementSibling !== el) card.after(el);
+    const count = Object.fromEntries(["friends", "reminders"].map(p => { const b = document.querySelector(`#sidebar [data-page="${p}"] .fr-badge`); return [p, b && !b.hidden ? b.textContent : ""]; }));
+    const badge = { friends: "data-fr-badge", reminders: "data-rem-badge" };
+    el.innerHTML = `<h2>सुविधा</h2><div class="menu-grid">${MENU_ORDER.filter(p => !c.hidden.includes(p) || c.bottom.includes(p)).map(p => `<button type="button" data-menu-page="${p}"><span aria-hidden="true">${HOME_ICONS[p] || F(p)[1]}</span><small>${esc(p === "records" ? "पाइलाहरू" : F(p)[p === "letterpad" || p === "calendar" ? 2 : 3])}</small>${badge[p] ? `<i class="fr-badge" ${badge[p]}${count[p] ? "" : " hidden"}>${esc(count[p])}</i>` : ""}</button>`).join("")}</div><h2>सेटिङ</h2>`;
+  }
+
   function renderSettings(c) {
     const box = $("#navCustom"); if (!box) return;
     const opts = sel => FEATURES.map(([p, , , name]) => `<option value="${p}"${p === sel ? " selected" : ""}>${esc(name)}</option>`).join("");
-    box.innerHTML = `<p class="st-note">तलको पट्टीमा <b>गृह</b> र <b>म</b> सधैँ रहन्छन्। बीचका तीन ठाउँमा जुन सुविधा चाहियो, त्यही राख्नुहोस्।</p>
-      <div class="nav-preview" aria-hidden="true"><span>⌂<small>गृह</small></span>${c.bottom.map(p => `<span class="on">${F(p)[1]}<small>${esc(F(p)[2])}</small></span>`).join("")}<span>⚙<small>म</small></span></div>
+    box.innerHTML = `<p class="st-note">तलको पट्टीमा <b>गृह</b> र <b>मेनु</b> सधैँ रहन्छन्। बीचका तीन ठाउँमा जुन सुविधा चाहियो, त्यही राख्नुहोस्।</p>
+      <div class="nav-preview" aria-hidden="true"><span>⌂<small>गृह</small></span>${c.bottom.map(p => `<span class="on">${F(p)[1]}<small>${esc(F(p)[2])}</small></span>`).join("")}<span>☰<small>मेनु</small></span></div>
       ${["पहिलो", "दोस्रो", "तेस्रो"].map((n, i) => `<label class="st-field nav-slot"><span>${n} ठाउँ</span><select data-slot="${i}">${opts(c.bottom[i])}</select></label>`).join("")}
-      <p class="st-note nav-sub">साइड मेनु (☰) मा देखाउने सुविधा</p>
+      <p class="st-note nav-sub">मेनु (☰) मा देखाउने सुविधा</p>
       ${FEATURES.map(([p, icon, , name]) => `<label class="st-row st-toggle"><span>${icon} ${esc(name)}</span><input type="checkbox" data-side="${p}" ${c.hidden.includes(p) ? "" : "checked"}><b class="st-switch" aria-hidden="true"></b></label>`).join("")}
       <button type="button" class="btn secondary st-btn" id="navReset">पहिलेजस्तै बनाउनुहोस्</button>`;
     box.querySelectorAll("[data-slot]").forEach(sel => sel.addEventListener("change", () => {
@@ -87,17 +99,17 @@
     box.querySelectorAll("[data-side]").forEach(ch => ch.addEventListener("change", () => {
       const cur = load(), p = ch.dataset.side;
       cur.hidden = ch.checked ? cur.hidden.filter(x => x !== p) : [...new Set([...cur.hidden, p])];
-      save(cur); applySide(cur); applyHome(cur);
-      if (!ch.checked && cur.bottom.includes(p)) toast("यो तलको पट्टीमा छ, त्यसैले साइड मेनुमा पनि देखिन्छ।");
+      save(cur); applySide(cur); applyHome(cur); applyMenu(cur);
+      if (!ch.checked && cur.bottom.includes(p)) toast("यो तलको पट्टीमा छ, त्यसैले मेनुमा पनि देखिन्छ।");
     }));
     $("#navReset").onclick = () => { localStorage.removeItem(KEY); apply(); toast("मेनु पहिलेजस्तै भयो।"); };
   }
-  function apply() { const c = load(); applyBottom(c); applySide(c); applyHome(c); renderSettings(c); }
+  function apply() { const c = load(); applyBottom(c); applySide(c); applyHome(c); applyMenu(c); renderSettings(c); }
   window.MeroNav = { apply, features: FEATURES };
 
   function boot() {
     apply();
-    // the side menu is regrouped by side-menu.js; re-apply once it has run
+    // the desktop side column is regrouped by side-menu.js; re-apply once it has run
     setTimeout(() => applySide(load()), 300);
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot); else boot();

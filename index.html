@@ -32,7 +32,7 @@
     <a class="brand" href="#" data-page="home" aria-label="Mero diary home"><span class="brand-mark" id="brandMark">ब</span><span><b id="brandName">Mero diary</b><small id="brandSignature">~ बिक्रमादित्य</small></span></a>
     <div class="top-actions">
       <button class="icon-btn" id="themeToggle" aria-label="Toggle theme">◐</button>
-      <button class="icon-btn" id="menuToggle" aria-label="Open menu">☰<i class="fr-badge menu-badge" data-fr-badge hidden></i></button>
+      <button class="icon-btn" id="menuToggle" aria-label="मेनु" aria-controls="page-settings">☰<i class="fr-badge menu-badge" data-fr-badge hidden></i></button>
     </div>
   </header>
 
@@ -45,7 +45,7 @@
       </button>
       <div class="side-label">तपाईंको संसार</div>
       <button class="nav-item active" data-page="home"><span>⌂</span> गृहपृष्ठ</button>
-      <button class="nav-item" data-page="reminders"><span>⏰</span> रिमाइन्डर <i class="fr-badge" id="remBadge" hidden></i></button>
+      <button class="nav-item" data-page="reminders"><span>⏰</span> रिमाइन्डर <i class="fr-badge" data-rem-badge hidden></i></button>
       <button class="nav-item" data-page="tasks"><span>☑</span> काम र लक्ष्य</button>
       <button class="nav-item" data-page="habits"><span>◎</span> बानी</button>
       <button class="nav-item" data-page="mind"><span>◔</span> मेरो मन</button>
@@ -308,7 +308,7 @@
       </section>
 
       <section class="page" id="page-settings">
-        <h1 class="st-sr">सेटिङ</h1>
+        <h1 class="st-sr">मेनु</h1>
         <div class="st-wrap">
 
           <div class="st-profile" id="profileCard">
@@ -432,7 +432,7 @@
     <button data-page="records"><span>⌖</span><small>मेरा पाइलाहरू</small></button>
     <button data-page="calendar"><span>▦</span><small>पात्रो</small></button>
     <button data-page="poetry"><span>✎</span><small>सिर्जना</small></button>
-    <button data-page="settings"><span>⚙</span><small>म</small></button>
+    <button data-page="settings"><span>☰</span><small>मेनु</small></button>
   </nav>
 
   <button type="button" class="home-diary-fab" id="homeDiaryFab" aria-label="आजको डायरी लेख्नुहोस्" title="आजको डायरी लेख्नुहोस्">

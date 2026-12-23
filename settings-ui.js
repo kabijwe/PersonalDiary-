@@ -43,6 +43,7 @@
     ["#ftSettings", "#f2Settings", "#f3Settings"].forEach(s => { const el = $(s); if (el && !el.querySelector(".st-group, h4")) el.remove(); });
     host.querySelectorAll("[data-page-go]").forEach(b => b.onclick = () => window.MeroApp?.showPage(b.dataset.pageGo));
     const about = wrap.querySelector(".st-about"); if (about) wrap.appendChild(about);
+    const menu = $("#menuFeatures"); if (menu) profile.after(menu);
     profileCard();
     searchBox(host);
   }
@@ -55,8 +56,7 @@
   function searchBox(host) {
     if ($("#stSearch")) return;
     const box = document.createElement("div"); box.className = "st-search";
-    box.innerHTML = `<div class="st-search-in"><span aria-hidden="true">⌕</span><input type="search" id="stSearch" placeholder="सेटिङ खोज्नुहोस्: पासवर्ड, थिम, backup…" autocomplete="off"></div>
-      <div class="st-quick">${["पासवर्ड", "थिम", "अक्षर", "मेनु", "backup", "रिमाइन्डर", "लक", "GPS"].map(w => `<button type="button" data-stq="${w}">${w}</button>`).join("")}</div>
+    box.innerHTML = `<div class="st-search-in"><span aria-hidden="true">⌕</span><input type="search" id="stSearch" placeholder="खोज्नुहोस्: खर्च, पासवर्ड, थिम…" autocomplete="off"></div>
       <div class="st-results" id="stResults" hidden></div>`;
     host.before(box);
     const input = box.querySelector("input"), out = box.querySelector("#stResults");
@@ -68,19 +68,20 @@
       const raw = input.value.trim(); if (!raw) { out.hidden = true; out.innerHTML = ""; return; }
       const q = raw.toLowerCase(), terms = [q, SYN[q], window.MeroTranslit?.word?.(raw)].filter(Boolean).map(t => t.toLowerCase());
       Object.entries(SYN).forEach(([k, v]) => { if (k.startsWith(q) && q.length >= 3) terms.push(v.toLowerCase()); });
-      const hits = items().filter(x => terms.some(t => x.text.toLowerCase().includes(t)));
+      const features = (window.MeroNav?.features || []).filter(f => terms.some(t => (f[2] + " " + f[3] + " " + f[0]).toLowerCase().includes(t))).map(f => ({ page: f[0], secName: "सुविधा", text: f[3] }));
+      const hits = features.concat(items().filter(x => terms.some(t => x.text.toLowerCase().includes(t))));
       const seen = new Set(), list = hits.filter(x => { const k = x.text.slice(0, 60); if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, 10);
       out.hidden = false;
       out.innerHTML = list.length ? list.map((x, i) => `<button type="button" data-sti="${i}"><b>${x.text.slice(0, 70).replace(/[<>&]/g, "")}</b><small>${x.secName}</small></button>`).join("") : `<p>“${raw.replace(/[<>&]/g, "")}” भेटिएन। अर्को शब्द प्रयोग गर्नुहोस्।</p>`;
       out.querySelectorAll("[data-sti]").forEach(b => b.onclick = () => go(list[+b.dataset.sti]));
     }
     function go(x) {
+      if (x.page) { input.value = ""; search(); return window.MeroApp?.showPage(x.page); }
       x.sec.open = true; out.hidden = true;
       setTimeout(() => { x.el.scrollIntoView({ behavior: "smooth", block: "center" }); x.el.classList.add("st-flash"); setTimeout(() => x.el.classList.remove("st-flash"), 1800); }, 60);
     }
     input.addEventListener("input", search);
     input.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); out.querySelector("[data-sti]")?.click(); } });
-    box.querySelectorAll("[data-stq]").forEach(b => b.onclick = () => { input.value = b.dataset.stq; search(); });
   }
 
   /* ───── प्रोफाइल कार्ड: सम्पादन बटन र ⋯ मेनु ───── */

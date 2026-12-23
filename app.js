@@ -213,7 +213,7 @@ const stripEnd=v=>v==null?"":String(v).replace(/^\s*समाप्ति\s*[:·
     const diaryFab=$("#homeDiaryFab");if(diaryFab)diaryFab.hidden=!["home","poetry"].includes(name);
     $$(".page").forEach(p=>p.classList.toggle("active",p===target));
     $$("[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===name));
-    const sidebar=$("#sidebar");sidebar.classList.remove("open");sidebar.style.display="";
+    $("#menuToggle").setAttribute("aria-expanded",String(name==="settings"));
     if(name==="calendar"){renderCalendar();renderCalendarDetails();}
     if(name==="records"){renderLocationHistory();setTimeout(()=>historyMap?.invalidateSize(),180)}
     if(name==="poetry")renderDiary();
@@ -228,23 +228,12 @@ const stripEnd=v=>v==null?"":String(v).replace(/^\s*समाप्ति\s*[:·
     });
   });
   $$("[data-record-target]").forEach(b=>b.addEventListener("click",()=>$("#"+b.dataset.recordTarget).scrollIntoView({behavior:"smooth",block:"start"})));
-  const sidebar=$("#sidebar"),menuToggle=$("#menuToggle");
-  menuToggle.setAttribute("aria-expanded","false");
-  menuToggle.addEventListener("click",e=>{
+  // ☰ and the last button of the bottom bar open the same menu page; ☰ again goes back to where you were
+  let beforeMenu="home";
+  $("#menuToggle").addEventListener("click",e=>{
     e.preventDefault();e.stopPropagation();
-    const opened=sidebar.classList.toggle("open");
-    menuToggle.setAttribute("aria-expanded",String(opened));
-  });
-  document.addEventListener("pointerdown",e=>{
-    if(!sidebar.classList.contains("open"))return;
-    if(sidebar.contains(e.target)||menuToggle.contains(e.target))return;
-    sidebar.classList.remove("open");
-    menuToggle.setAttribute("aria-expanded","false");
-  },true);
-  document.addEventListener("keydown",e=>{
-    if(e.key==="Escape"&&sidebar.classList.contains("open")){
-      sidebar.classList.remove("open");menuToggle.setAttribute("aria-expanded","false");
-    }
+    const now=$(".page.active")?.id.replace("page-","")||"home";
+    if(now==="settings")showPage(beforeMenu);else{beforeMenu=now;showPage("settings")}
   });
   $("#panchangMore").addEventListener("click",()=>{
     const panel=$("#panchangPanel"),expanded=panel.classList.toggle("expanded");
@@ -1400,7 +1389,7 @@ const stripEnd=v=>v==null?"":String(v).replace(/^\s*समाप्ति\s*[:·
     else{alertBox.hidden=true;alertBox.textContent="";}
     const perm=$("#reminderPermState"),permBtn=$("#enableReminderNotifications");
     if(perm&&permBtn){const st="Notification" in window?Notification.permission:"unsupported";perm.textContent=st==="granted"?"सूचना सक्रिय छ।":st==="denied"?"सूचना रोकिएको छ — फोनको browser सेटिङबाट खोल्नुहोस्।":st==="unsupported"?"यो browser मा सूचना चल्दैन; एप खुला हुँदा सन्देश देखिन्छ।":"सूचना पाउन अनुमति दिनुहोस्।";permBtn.hidden=st!=="default";}
-    const badge=$("#remBadge");if(badge){badge.textContent=todayList.length?npN(todayList.length):"";badge.hidden=!todayList.length}
+    $$("[data-rem-badge]").forEach(badge=>{badge.textContent=todayList.length?npN(todayList.length):"";badge.hidden=!todayList.length})
   }
   function notifyReminder(reminder){
     const title="Mero diary · रिमाइन्डर";

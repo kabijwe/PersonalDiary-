@@ -40,8 +40,7 @@ const go = (page, n) => page.evaluate(n => document.querySelector(`.nav-item[dat
   await page.click('[data-home-feature="expenses"]');
   ok("home row opens a feature", await page.locator("#page-expenses.active").count() === 1);
   await go(page, "home"); await page.click('[data-home-feature="all"]');
-  ok("home row सबै opens the menu", await page.evaluate(() => document.querySelector("#sidebar").classList.contains("open")));
-  await page.evaluate(() => document.querySelector("#menuToggle").click()); await page.waitForTimeout(400);
+  ok("home row सबै opens the menu", await page.locator("#page-settings.active #menuFeatures").count() === 1); await go(page, "home");
 
   // composer
   await page.click("#homeDiaryFab"); await page.waitForTimeout(500);
@@ -101,10 +100,10 @@ const go = (page, n) => page.evaluate(n => document.querySelector(`.nav-item[dat
   ok("font size segment applies", await page.evaluate(() => document.querySelector("#settingFontScale").value) === "large");
   await page.click('[data-seg-for="settingFontScale"] [data-v="normal"]');
 
-  // side menu profile + logout
-  await page.click("#menuToggle"); await page.waitForTimeout(300);
-  ok("side menu shows profile", (await page.locator("#sideName").innerText()) === "परीक्षक");
-  await page.click("#sideLogout"); await page.waitForTimeout(1500);
+  // menu profile + logout
+  await go(page, "home"); await page.click("#menuToggle"); await page.waitForTimeout(300);
+  ok("menu shows profile", (await page.locator("#profName").innerText()) === "परीक्षक");
+  await page.click("#stPMenuBtn"); await page.click('[data-pm="out"]'); await page.waitForTimeout(1500);
   ok("logout returns to the password screen", await page.locator(".auth-wrap").count() === 1);
 
   ok("no horizontal scroll at 390px", await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
