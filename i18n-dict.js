@@ -438,5 +438,7 @@ window.MERO_EN = {
 "कम्तीमा एउटा राख्नुहोस्।":"Keep at least one.",
 "सबै पाना एउटै किताबमा, पल्टाएर पढ्न मिल्ने":"All pages in one book you can leaf through",
 "मेनुमा राख्न वा हटाउन थिच्नुहोस्":"Tap to add or remove",
-"खोलिसकेका ताल्चाका पाना पनि पढ्न मिल्ने":"Unlocked pages can be read too"
+"खोलिसकेका ताल्चाका पाना पनि पढ्न मिल्ने":"Unlocked pages can be read too",
+"शीर्षक (नलेखे आफैँ बन्छ)":"Title (made for you if left empty)",
+"कुन कुन पाना जान्छन्, हेर्नुहोस्":"See which pages go in"
 };

@@ -7,7 +7,7 @@ const ok = (n, c, d) => { (c ? pass++ : fail++); console.log((c ? "PASS " : "FAI
 const ctxInfo = { bsDate: "८ पुस २०८३", tithi: "पूर्णिमा", paksha: "शुक्ल पक्ष", weatherTemp: "१०°C", weatherCondition: "कुहिरो", place: "काठमाडौँ", sunset: "2026-12-23T17:14" };
 const entry = (n, title, content, more) => Object.assign({ id: "e" + n, title, content, date: "2026-12-2" + n, type: "diary", visibility: "private", tags: "", media: [], created: n, updated: n, context: ctxInfo }, more);
 const ENTRIES = [
-  entry(1, "आजको डायरी", "आज बिहान कुहिरो बाक्लो थियो। घाम झुल्किँदा पारिको डाँडा सुनौलो देखियो।\nचिया खाँदै केही बेर चुपचाप बसेँ, मन हल्का भयो।\n\n#बिहान #हेमन्त"),
+  entry(1, "आजको दिनको डायरी", "आज बिहान कुहिरो बाक्लो थियो। घाम झुल्किँदा पारिको डाँडा सुनौलो देखियो।\nचिया खाँदै केही बेर चुपचाप बसेँ, मन हल्का भयो।\n\n#बिहान #हेमन्त"),
   entry(2, "पहाडको बाटो", "उकालो सकिएपछि फर्केर हेरेँ, गाउँ सानो देखियो।\n\n" + "साथीहरूसँग धेरै हाँसियो। फर्किँदा जून पछि पछि आइरह्यो।\n".repeat(40), { gratitude: ["परिवार"], energy: 4 }),
   entry(3, "एउटा सानो कविता", "जून झर्‍यो आँगनमा,\nमैले मुठी खोलेँ,\n\nउज्यालो बस्यो हातमा,\nर म केही बोलिनँ।", { type: "poem" })];
 async function open(browser, url, seed = {}) {
@@ -42,10 +42,10 @@ async function letterpad(browser) {
   await drag(330, 290, 500); ok("a short drag falls back", await title() === "पहाडको बाटो" && await page.evaluate(() => document.querySelector("#activeBookPage .lpg-bd").scrollTop > 150 && document.querySelector("#activeBookPage").style.visibility === ""));
   await drag(350, 120, 500, "curl-long"); ok("a long, scrolled page turns too", await title() === "एउटा सानो कविता");
   await drag(60, 330, 500); ok("dragging right goes back", await title() === "पहाडको बाटो");
-  await page.evaluate(() => { document.querySelector("#bookPrev").click(); }); await page.waitForTimeout(1200); ok("the button turns the page", await title() === "आजको डायरी");
+  await page.evaluate(() => { document.querySelector("#bookPrev").click(); }); await page.waitForTimeout(1200); ok("the button turns the page", await title() === "आजको दिनको डायरी");
   await touch("touchStart", 350, 480); await touch("touchMove", 300, 482); await touch("touchMove", 200, 484); await cdp.send("Input.dispatchTouchEvent", { type: "touchCancel", touchPoints: [] }); await page.waitForTimeout(800);
   ok("an interrupted drag leaves nothing stuck", await page.locator("#postViewDialog .lpg-turn").count() === 0 && await page.evaluate(() => document.querySelector("#activeBookPage").style.visibility === ""));
-  while (await title() !== "आजको डायरी") { await page.evaluate(() => document.querySelector("#bookPrev").click()); await page.waitForTimeout(1200); }
+  while (await title() !== "आजको दिनको डायरी") { await page.evaluate(() => document.querySelector("#bookPrev").click()); await page.waitForTimeout(1200); }
 
   // design panel
   await page.click("#bookCustomize"); await page.waitForTimeout(150); await shot(page, "panel");

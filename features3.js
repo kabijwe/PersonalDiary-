@@ -23,7 +23,7 @@
     const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
     const plain = JSON.stringify({ content: e.content || "", gratitude: e.gratitude || [] });
     const ct = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, await keyFrom(pass, salt), new TextEncoder().encode(plain));
-    e.locked = { salt: b64(salt), iv: b64(iv), ct: b64(ct) }; e.content = ""; e.gratitude = [];
+    e.locked = { salt: b64(salt), iv: b64(iv), ct: b64(ct) }; e.content = ""; e.gratitude = []; if (e.autoTitle) e.title = "आजको डायरी";   // a name made from the writing would give it away
     unlocked.set(e.id, { pass, ...JSON.parse(plain) });
   }
   async function unlockEntry(e, pass) {

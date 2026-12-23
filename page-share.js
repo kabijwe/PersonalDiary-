@@ -18,7 +18,7 @@
     return out.join("\n");
   }
   // photos become part of the picture; a video gives its first frame, a recording only a small note
-  async function still(el) {
+  async function still(el, max = 1080, q = .9) {
     const video = el.tagName === "VIDEO";
     if (el.src) await new Promise(res => {
       const ready = () => video ? el.readyState >= 2 : el.complete; if (ready()) return res();
@@ -26,8 +26,8 @@
       if (video) { el.preload = "auto"; el.load(); }
     });
     const w = video ? el.videoWidth : el.naturalWidth, h = video ? el.videoHeight : el.naturalHeight; if (!w) return "";
-    const k = Math.min(1, 1080 / Math.max(w, h)), c = document.createElement("canvas"); c.width = Math.max(1, w * k); c.height = Math.max(1, h * k);
-    const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(el, 0, 0, c.width, c.height); return c.toDataURL("image/jpeg", .9);
+    const k = Math.min(1, max / Math.max(w, h)), c = document.createElement("canvas"); c.width = Math.max(1, w * k); c.height = Math.max(1, h * k);
+    const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(el, 0, 0, c.width, c.height); return c.toDataURL("image/jpeg", q);
   }
 
   // a long page becomes several pictures of readable size, cut only between lines and never through a photo
@@ -50,11 +50,11 @@
   }
 
   // photos and first frames of videos become part of the page itself; a recording becomes a small note
-  async function bake(page) {
+  async function bake(page, max, q) {
     await app().hydrateMedia(page);
     for (const v of page.querySelectorAll(".book-video-wrap")) { const src = await still(v.querySelector("video")); if (src) { const i = new Image(); i.src = src; i.style.width = "100%"; v.replaceWith(i); } else v.outerHTML = "<p>▶ भिडियो</p>"; }
     page.querySelectorAll(".book-audio").forEach(a => { a.outerHTML = "<p>♫ आवाज</p>"; });
-    for (const i of page.querySelectorAll("img")) { if (i.src.startsWith("data:image/jpeg")) continue; i.removeAttribute("loading"); const src = i.src ? await still(i) : ""; if (src) i.src = src; else i.remove(); }
+    for (const i of page.querySelectorAll("img")) { if (i.src.startsWith("data:image/jpeg")) continue; i.removeAttribute("loading"); const src = i.src ? await still(i, max, q) : ""; if (src) i.src = src; else i.remove(); }
   }
   const facesOf = page => { const used = v => Object.keys(FACES).find(f => page.style.getPropertyValue(v).includes(f)) || "Kalam"; return [...new Set([used("--lf"), used("--hf")])]; };
 

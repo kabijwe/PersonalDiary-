@@ -159,3 +159,4 @@ svg.lpg-sg{display:block;margin:calc(8*var(--u)) 0 0 auto;max-width:100%;fill:no
 .lpg.lpg-framed,.lpg-read .lpg.lpg-framed[data-shape=sq]{padding-top:calc(max(30,var(--frd) + 15)*var(--u));padding-bottom:calc((var(--frd) + 14)*var(--u))}
 .lpg-framed .day-dot{left:calc(var(--frd)*var(--u) - 5px);bottom:calc(var(--frd)*var(--u) - 5px)}
 .lpg-framed .lpg-hd b{line-height:1.3}
+.yb-list summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-size:14.5px;text-decoration:underline;text-underline-offset:4px}.yb-list ol{margin:0;padding:0 0 0 2em;max-height:40vh;overflow:auto;font-size:14.5px;line-height:1.9}.yb-list span{opacity:.65;margin-right:6px}

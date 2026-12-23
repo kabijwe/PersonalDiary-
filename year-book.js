@@ -32,8 +32,8 @@
       return a.outerHTML;
     };
     // long writing is cut between two lines into as many pages as it needs, never through a line or a photo
-    async function split() {
-      const probe = document.createElement("div"); probe.className = "lpg-stage lpg-read probe"; const z = size(); probe.style.cssText = `width:${z}px;--bh:${z * 1.414}px`; stage.after(probe); const W = probe.getBoundingClientRect().width, out = [];   // measured at the very width it is read at: lines must break at the same words
+    async function split(print) {
+      const probe = document.createElement("div"); probe.className = "lpg-stage lpg-read probe"; const z = size(); probe.style.cssText = print ? "width:148mm;--bh:209mm" : `width:${z}px;--bh:${z * 1.414}px`; stage.after(probe); const W = probe.getBoundingClientRect().width, out = [];   // measured at the very width it is read at: lines must break at the same words
       for (let e = 0; e < B.pages.length; e++) {
         probe.innerHTML = fill(B.pages[e]); await Promise.all([...probe.querySelectorAll("img")].map(i => i.decode().catch(() => {})));
         const b = probe.querySelector(".lpg-bd"), cs = getComputedStyle(b), pad = parseFloat(cs.paddingTop), V = b.clientHeight - pad - 2;
@@ -59,8 +59,8 @@
       probe.remove(); return out;
     }
     const page = (cls, body, st = "") => `<article class="lpg yb ${cls}" style="--paper:${B.paper};--pi:${B.ink};${st}">${body}</article>`;
-    async function bind() {
-      const parts = await split(), rows = []; let m = -1;
+    async function bind(print) {
+      const parts = await split(print), rows = []; let m = -1;
       B.info.forEach((x, e) => { if (x.m !== m) { m = x.m; rows.push({ month: m }); } rows.push({ e }); });
       const PER = 17, sheets = [[]]; let n = 0; rows.forEach(r => { const w = r.month != null ? 1.6 : 1; if (n + w > PER || (r.month != null && n + w + 1 > PER)) { sheets.push([]); n = 0; } sheets[sheets.length - 1].push(r); n += w; });
       const first = 2 + sheets.length, no = {}, mo = {}, body = []; m = -1;
@@ -93,7 +93,8 @@
     // paper: every page after the other, A5
     const lay = () => { if (!$("#all")) { const a = document.createElement("div"); a.id = "all"; a.innerHTML = P.map((p, i) => `<div class="lpg-stage lpg-read">${html(i)}</div>`).join(""); document.body.appendChild(a); } };
     addEventListener("beforeprint", lay); addEventListener("afterprint", () => $("#all")?.remove());
-    $("#print").onclick = async () => { lay(); await Promise.all([...document.querySelectorAll("#all img")].map(i => i.decode().catch(() => {}))); print(); };
+    // paper has its own width, so the lines are cut for it anew
+    $("#print").onclick = async () => { if (busy) return; busy = true; const kept = P; try { await bind(true); $("#all")?.remove(); lay(); } finally { P = kept; busy = false; } await Promise.all([...document.querySelectorAll("#all img")].map(i => i.decode().catch(() => {}))); print(); };
     // drag like paper; a tap on the right or left edge turns too
     let st = null, moved = 0;
     stage.addEventListener("pointerdown", e => { if (busy || (e.pointerType === "mouse" && e.button)) return; st = { x: e.clientX, y: e.clientY, t: Date.now(), dx: 0, w: stage.clientWidth, low: e.clientY - stage.getBoundingClientRect().top > stage.clientHeight * .35 }; moved = 0; });
@@ -136,12 +137,14 @@
   async function make({ list, title, year, name, cloth, photos, tell }) {
     const S = window.MeroShare, st = app().state.settings, lp = Object.assign({}, st.letterpad || {}), L = look();
     if (L.auto) lp.k = "rekha";   // a book is printed on light paper unless a design was chosen
-    const settings = Object.assign({}, st, { letterpad: lp }), im = [], seen = new Map(), pages = [], info = [], faces = new Set(["Mukta"]); let sg = "", paper = "#fbfbf9", ink = "#1d1d1d", face = "Kalam", shots = 0, words = 0; const places = new Set();
+    const settings = Object.assign({}, st, { letterpad: lp }), im = [], seen = new Map(), pages = [], info = [], faces = new Set(["Mukta"]); let sg = "", paper = "#fbfbf9", ink = "#1d1d1d", face = "Kalam", shots = 0, words = 0; const places = new Set(), many = photos && list.reduce((n, e) => n + (e.media || []).length, 0) > 60;   // a phone must be able to hold them all
     for (let i = 0; i < list.length; i++) {
       const e = list[i], d = bs(e), src = photos ? e : Object.assign({}, e, { media: [] });
       const box = document.createElement("div"); box.innerHTML = app().letterPage(src, { number: 1, total: 1, settings, entry: Object.assign({}, e) }); const p = box.firstElementChild;
       p.dataset.shape = "a5"; p.style.removeProperty("--zm"); p.querySelectorAll(".book-photos [hidden]").forEach(x => x.removeAttribute("hidden")); p.querySelectorAll(".book-photos-more,.day-dot").forEach(x => x.remove());
-      await S.bake(p); p.querySelectorAll(".book-photos").forEach(g => { if (!g.querySelector("img")) g.remove(); });
+      const want = p.querySelectorAll(".book-photos img").length; await S.bake(p, many ? 720 : 1080, many ? .8 : .9); const gone = want - p.querySelectorAll(".book-photos img").length;
+      if (gone > 0) { const m = p.querySelector(".book-media"), t = document.createElement("p"); t.className = "book-captions"; t.textContent = "▢ " + np(gone) + " फोटो यो फोनमा भेटिएन"; m?.append(t); }
+      p.querySelectorAll(".book-photos").forEach(g => { if (!g.querySelector("img")) g.remove(); });
       p.querySelectorAll("img").forEach(x => { if (!x.closest(".lpg-bg") && !x.classList.contains("lpg-bg")) shots++; if (!seen.has(x.src)) { seen.set(x.src, im.length); im.push(x.src); } x.setAttribute("data-im", seen.get(x.src)); x.removeAttribute("src"); x.removeAttribute("data-media-id"); x.removeAttribute("loading"); });
       const sign = p.querySelector("svg.lpg-sg"); if (sign) { sg = sign.outerHTML; const t = document.createElement("i"); t.setAttribute("data-sg", ""); sign.replaceWith(t); }
       S.faces(p).forEach(f => faces.add(f)); if (!i) { paper = p.style.getPropertyValue("--paper"); ink = p.style.getPropertyValue("--pi"); face = p.style.getPropertyValue("--hf").replace(/["']/g, "") || face; }
@@ -165,30 +168,33 @@
   /* ── choosing, reading, keeping ── */
   let box, run = 0;
   function open() {
-    const can = (app().state.entries || []).map(dated).sort((a, b) => day(a).localeCompare(day(b)) || a.created - b.created);
+    const old = (app().state.memories || []).map(m => ({ id: "m" + m.id, old: 1, title: m.title || "पुरानो सम्झना", content: m.text || "", date: m.date, type: "diary", visibility: "private", created: Date.parse(m.date) || 0, media: m.image ? [{ type: "image/jpeg", name: "", data: m.image }] : [], context: {} }));
+    const can = (app().state.entries || []).concat(old).map(dated).sort((a, b) => day(a).localeCompare(day(b)) || a.created - b.created);
     if (!can.length) return app().toast("किताब बनाउन पाना छैन।");
     if (!box) { box = document.createElement("dialog"); box.id = "yearBook"; box.className = "ps yb-ask"; document.body.appendChild(box); box.addEventListener("click", e => { if (e.target === box) box.close(); }); box.addEventListener("close", () => { run++; box.innerHTML = ""; }); }
-    const years = [...new Set(can.map(e => bs(e).y))].sort((a, b) => b - a), pick = { year: years.length > 1 ? 0 : years[0], cloth: 0, photos: true, unlock: false };
+    const years = [...new Set(can.map(e => bs(e).y))].sort((a, b) => b - a), pick = { year: years.length > 1 ? 0 : years[0], cloth: 0, photos: true, unlock: false, old: true };
     const nick = window.MeroLetter.nickname(app().state.settings);
     box.innerHTML = `<div class="ps-in"><div class="ps-head"><b>वर्षको किताब</b><button type="button" class="icon-btn" data-x aria-label="बन्द गर्नुहोस्">×</button></div><div class="yb-body">
       <div class="yb-pick"><div class="yb-mini" data-no-i18n><b></b><span></span><small></small></div><div class="yb-set"><div class="lpg-seg" data-years>${years.length > 1 ? '<button type="button" data-y="0">सबै वर्ष</button>' : ""}${years.map(y => `<button type="button" data-y="${y}">${np(y)}</button>`).join("")}</div>
       <div class="yb-cl" role="group" aria-label="आवरणको रङ">${CLOTH.map((c, i) => `<button type="button" data-c="${i}" aria-label="रङ ${np(i + 1)}" style="background:${c[0]};color:${c[1]}">✦</button>`).join("")}</div></div></div>
       <label class="yb-in">किताबको नाम<input name="t" maxlength="40" value="मेरो डायरी"></label><label class="yb-in">लेखक<input name="n" maxlength="40" value="${esc(nick)}"></label>
-      <label class="yb-ck"><input type="checkbox" name="p" checked> फोटो पनि राख्ने</label>${can.some(opened) ? '<label class="yb-ck"><input type="checkbox" name="u"> खोलिसकेका ताल्चाका पाना पनि पढ्न मिल्ने</label>' : ""}<p class="ps-msg" data-count></p></div>
+      <label class="yb-ck"><input type="checkbox" name="p" checked> फोटो पनि राख्ने</label>${can.some(opened) ? '<label class="yb-ck"><input type="checkbox" name="u"> खोलिसकेका ताल्चाका पाना पनि पढ्न मिल्ने</label>' : ""}${old.length ? `<label class="yb-ck"><input type="checkbox" name="m" checked> पुराना सम्झना पनि राख्ने (${np(old.length)})</label>` : ""}<p class="ps-msg" data-count></p><details class="yb-list"><summary>कुन कुन पाना जान्छन्, हेर्नुहोस्</summary><ol data-no-i18n></ol></details></div>
       <p class="ps-msg" role="status"></p><div class="ps-btns"><button type="button" class="btn primary" data-read>किताब खोल्नुहोस्</button><button type="button" class="btn secondary" data-save>फाइल राख्नुहोस्</button></div></div>`;
-    const q = s => box.querySelector(s), chosen = () => can.filter(e => !pick.year || bs(e).y === pick.year); let made = null, key = "";
+    const q = s => box.querySelector(s), chosen = () => can.filter(e => (!pick.year || bs(e).y === pick.year) && (pick.old || !e.old)); let made = null, key = "";
     const paint = () => {
       const m = q(".yb-mini"), n = chosen().filter(e => (future(e) || (e.locked && !(pick.unlock && opened(e))))).length; m.style.background = CLOTH[pick.cloth][0]; m.style.color = CLOTH[pick.cloth][1]; m.children[0].textContent = q("[name=t]").value || "मेरो डायरी"; m.children[1].textContent = pick.year ? np(pick.year) : np(years[years.length - 1]) + "–" + np(years[0]); m.children[2].textContent = q("[name=n]").value;
       box.querySelectorAll("[data-y]").forEach(b => b.setAttribute("aria-pressed", +b.dataset.y === pick.year)); box.querySelectorAll("[data-c]").forEach(b => b.setAttribute("aria-pressed", +b.dataset.c === pick.cloth));
       q("[data-count]").textContent = np(chosen().length) + " पाना किताबमा जान्छन्।" + (n ? " ताल्चा लगाएका वा भविष्यका " + np(n) + " पाना बन्दै देखिन्छन्।" : "");
+      if (q(".yb-list").open) q(".yb-list").dispatchEvent(new Event("toggle"));
     };
+    const listed = () => { if (q(".yb-list").open) q(".yb-list ol").innerHTML = chosen().map(e => { const d = bs(e), v = printable(e, pick.unlock); return `<li><span>${np(d.d)} ${d.name} ${np(d.y)}</span> ${esc(v.title || "आजको डायरी")}</li>`; }).join(""); }; q(".yb-list").addEventListener("toggle", listed);
     async function build() {
       const k = JSON.stringify([pick, q("[name=t]").value, q("[name=n]").value]); if (made && key === k) return made; const mine = ++run, say = q('[role="status"]'); box.querySelectorAll(".ps-btns button").forEach(b => { b.disabled = true; });
       try { const h = await make({ list: chosen().map(e => printable(e, pick.unlock)), title: q("[name=t]").value.trim() || "मेरो डायरी", name: q("[name=n]").value.trim() || nick, year: pick.year, cloth: pick.cloth, photos: pick.photos, tell: x => { if (mine === run) say.textContent = "किताब तयार हुँदै छ… " + np(Math.round(x * 100)) + "%"; } }); if (mine !== run) return null; made = h; key = k; say.textContent = ""; return h; }
       catch (e) { console.warn(e); if (mine === run) say.textContent = "किताब बनेन। फोटो नराखी फेरि प्रयास गर्नुहोस्।"; return null; }
       finally { if (mine === run) box.querySelectorAll(".ps-btns button").forEach(b => { b.disabled = false; }); }
     }
-    box.oninput = () => { pick.photos = q("[name=p]").checked; pick.unlock = !!q("[name=u]")?.checked; paint(); };
+    box.oninput = () => { pick.photos = q("[name=p]").checked; pick.unlock = !!q("[name=u]")?.checked; pick.old = q("[name=m]")?.checked !== false; paint(); };
     box.onclick = async e => {
       const b = e.target.closest("button"); if (!b) return; const d = b.dataset;
       if ("x" in d) return box.close(); if (d.y) pick.year = +d.y; if (d.c) pick.cloth = +d.c; if (d.y || d.c) return paint();
