@@ -599,20 +599,21 @@ body.dark .menu-drawer button>span:first-child,body.dark .quick-grid span,body.d
 .menu-drawer .md-me{flex:none;display:flex;align-items:center;gap:12px;padding:9px 12px;text-align:left}
 .md-me i{flex:0 0 46px;height:46px;border-radius:50%;overflow:hidden;display:grid;place-items:center;font-style:normal;font-size:21px;font-weight:700;background:var(--theme-accent,#C40014);color:#fff}.md-me img{width:100%;height:100%;object-fit:cover}
 .menu-drawer .md-me>span{min-width:0;color:inherit!important}.md-me span b{display:block;font-size:17px;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.md-me small{display:block;font-size:12px;opacity:.7}
-.md-grid{flex:1 0 auto;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:minmax(54px,1fr);gap:7px}
-.md-grid button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:2px}
-.md-grid button>span{height:26px;display:grid;place-items:center;font-size:24px;line-height:1}
-.md-grid b{font-size:13.5px;line-height:1.2;text-align:center}
-.menu-drawer .md-set{flex:none;display:flex;align-items:center;gap:10px;min-height:44px;padding:0 14px;border-color:transparent;background:var(--theme-accent,#C40014);color:#fff;text-align:left}
-.menu-drawer .md-set>span{color:#fff!important;font-size:21px;line-height:1}.md-set b{font-size:16px}
-.md-secs,.md-foot{flex:none;display:grid;grid-template-columns:1fr 1fr;gap:7px}
-.md-secs button,.md-foot button{display:flex;align-items:center;gap:9px;min-height:42px;padding:0 11px;text-align:left}
-.md-secs span,.md-foot span{flex:0 0 20px;text-align:center;font-size:18px;line-height:1}.md-secs b,.md-foot b{font-size:13.5px;line-height:1.2}
-.md-foot{border-top:1px solid var(--line);padding-top:8px}.md-foot button{justify-content:center;border-radius:999px}
+.md-grid{flex:1 0 auto;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:minmax(56px,1fr);gap:8px}
+.md-grid button,.md-row button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:4px 2px}
+.md-grid button>span{height:38px;display:grid;place-items:center}
+.menu-drawer .md-grid svg{width:38px;height:38px;stroke-width:1.5}
+.ico-text{display:block;font-family:Mukta,"Noto Sans Devanagari",sans-serif;font-size:30px;font-weight:700;line-height:1}.quick-btn .ico-text{font-size:19px}.quick-grid .ico-text,.home-features .ico-text{font-size:21px}
+.md-grid b,.md-row b{max-width:100%;text-align:center;line-height:1.2}.md-grid b{font-size:14px}.md-row b{font-size:12px;white-space:nowrap}
+.menu-drawer .md-set{flex:none;display:flex;align-items:center;gap:12px;min-height:46px;padding:0 14px;border-color:transparent;background:var(--theme-accent,#C40014);color:#fff;text-align:left}
+.menu-drawer .md-set>span{display:grid;color:#fff!important}.md-set b{font-size:16px}
+.md-row{flex:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.md-row button{min-height:58px;gap:4px}.md-row span{display:grid;place-items:center;height:26px}.menu-drawer .md-row svg{width:25px;height:25px}
+.md-foot{border-top:1px solid var(--line);padding-top:8px}
 .menu-drawer .md-grid button.on,.quick-grid button.on{background:var(--theme-accent,#C40014)!important;color:#fff}
 .menu-drawer .md-grid button.on>span,.quick-grid button.on span{color:#fff!important}
 .menu-drawer svg,.quick-grid svg,.quick-btn svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-@media (max-height:700px){.menu-drawer[open]{gap:6px}.md-me i{flex-basis:38px;height:38px}.menu-drawer .md-me{padding:6px 12px}.md-grid{grid-auto-rows:minmax(48px,1fr);gap:5px}.md-grid button{gap:2px}.menu-drawer .md-set{min-height:40px}.md-secs button,.md-foot button{min-height:38px}}
+@media (max-height:700px){.menu-drawer[open]{gap:6px}.md-me i{flex-basis:38px;height:38px}.menu-drawer .md-me{padding:6px 12px}.md-grid{grid-auto-rows:minmax(48px,1fr);gap:5px}.md-grid button,.md-row button{gap:2px}.md-grid button>span{height:27px}.menu-drawer .md-grid svg{width:27px;height:27px}.menu-drawer .md-set{min-height:38px}.md-row{gap:5px}.md-row button{min-height:46px;padding:2px}.md-row span{height:22px}.menu-drawer .md-row svg{width:21px;height:21px}.md-foot{padding-top:6px}}
 .quick-btn{display:grid;place-items:center;font-size:18px;touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 @media (max-width:360px){.topbar .top-actions{gap:5px}.topbar{padding:0 10px!important}.brand{gap:7px}.brand b{font-size:15px}}
 .quick-chooser,.exit-box{width:min(360px,calc(100vw - 28px));box-sizing:border-box;border:1px solid var(--line);border-radius:22px;background:var(--paper);color:var(--ink);padding:18px}
@@ -639,7 +640,7 @@ body:not(.dark) .home-pages :is(.diary-pages-card,.diary-pages-copy *,.diary-pag
   #page-home .hero-grid{flex:1 1 auto;display:grid!important;grid-template-rows:auto minmax(76px,1fr) auto;gap:6px!important}
   #page-home .hero-grid>.time-service-status,#page-home .hero-grid>p{display:none}
   #page-home #timeCard{margin-bottom:0!important}
-  #page-home .sun-card.sun-v2{container-type:size;display:flex;flex-direction:column;overflow:hidden;max-height:260px;margin:0!important;padding:4px 0!important}
+  #page-home .sun-card.sun-v2{container-type:size;display:flex;flex-direction:column;overflow:hidden;margin:0!important;padding:4px 0!important}
   #page-home .sun-v2 .sun2{flex:1;min-height:0;display:flex;flex-direction:column;margin:0}
   #page-home .sun-v2 .sun2-svg{flex:1;min-height:0;height:0}
   @container (max-height:140px){#page-home .sun-v2 .sun2-gp small{display:none}}
@@ -665,7 +666,7 @@ body:not(.dark) #page-feed .ft-past{background:#f3f3f3}
 body:not(.dark) #page-feed .ft-card :is(small,.ft-legend,.ft-legend span,.ft-card-head span){color:#666}
 body:not(.dark) #page-feed .ft-grid{stroke:#ddd}
 body:not(.dark) #page-feed .ins-heat-legend i.h1{background:#f3b3b8}body:not(.dark) #page-feed .ins-heat-legend i.h2{background:#e0606b}
-@media (max-width:360px){.menu-drawer{width:calc(86vw / var(--font-scale,1));padding-left:9px;padding-right:9px}.md-grid b,.md-secs b,.md-foot b{font-size:12.5px}}
+@media (max-width:360px){.menu-drawer{width:calc(86vw / var(--font-scale,1));padding-left:9px;padding-right:9px}.md-grid b{font-size:12.5px}.md-row b{font-size:10.5px}}
 /* shorter phones: tighten before anything has to scroll */
 @media (max-width:650px) and (max-height:740px){
   #page-home .hero-grid{gap:4px!important;grid-template-rows:auto minmax(66px,1fr) auto}
@@ -700,6 +701,18 @@ body:not(.dark) #page-feed .ins-heat-legend i.h1{background:#f3b3b8}body:not(.da
 html:is([data-font-scale="large"],[data-font-scale="xlarge"]) .menu-drawer[open]{gap:5px}
 html:is([data-font-scale="large"],[data-font-scale="xlarge"]) .menu-drawer .md-me{padding:5px 12px}
 html:is([data-font-scale="large"],[data-font-scale="xlarge"]) .md-grid{grid-auto-rows:minmax(46px,1fr);gap:5px}
-html:is([data-font-scale="large"],[data-font-scale="xlarge"]) :is(.md-secs button,.md-foot button){min-height:38px}
+html:is([data-font-scale="large"],[data-font-scale="xlarge"]) .md-row button{min-height:44px;gap:1px;padding:2px}
+html:is([data-font-scale="large"],[data-font-scale="xlarge"]) .menu-drawer .md-grid svg{width:26px;height:26px}
+html:is([data-font-scale="large"],[data-font-scale="xlarge"]) .md-grid button>span{height:26px}
+html:is([data-font-scale="large"],[data-font-scale="xlarge"]) .md-grid button{gap:2px}
 html body #hcBlock button{min-height:0}
 .home-pages .diary-pages-copy strong{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* top bar: name on the left, five equal buttons on the right */
+@media (max-width:650px){
+  .topbar .top-actions{gap:6px;flex:none}.topbar .top-actions .icon-btn{width:36px;height:36px;padding:0}
+  .topbar .brand{flex:1;min-width:0;gap:8px}.topbar .brand>span:last-child{min-width:0}
+  .topbar .brand b,.topbar .brand small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+}
+@media (max-width:360px){.topbar .top-actions{gap:4px}.topbar .top-actions .icon-btn{width:33px;height:33px}}
+#brandMark,.md-me i{font-family:Mukta,"Noto Sans Devanagari",sans-serif;line-height:1;padding-top:.12em;box-sizing:border-box}
+@media (max-width:340px){#page-home #hcBlock{zoom:.86!important}#page-home .sun2-sub{display:none}}

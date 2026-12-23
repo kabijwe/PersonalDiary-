@@ -313,5 +313,6 @@ window.MERO_EN = {
 "सुविधा":"Features","खोज्नुहोस्: खर्च, पासवर्ड, थिम…":"Search: expenses, password, theme…","मेनु (☰) मा देखाउने सुविधा":"Features shown in the menu (☰)","यो तलको पट्टीमा छ, त्यसैले मेनुमा पनि देखिन्छ।":"This is in the bottom bar, so it also shows in the menu.",
 "My feed":"My feed","यो बटनमा के राख्ने?":"What should this button open?","यो बटन थिचिराखे अर्को सुविधा छान्न मिल्छ।":"Hold this button to choose another feature.","माथि ◐ को छेउको बटन":"The button next to ◐ at the top","अहिलेसम्म पाइला छैन":"No footsteps yet","माथिको रातो बटन थिच्दा पहिलो पाइला बन्छ":"Tap the red button above to save the first one","पछिल्लो पाइला":"Last footstep","साँच्चै निस्कने?":"Do you really want to exit?","केही कुरा टिप्न त बिर्सनु भएन?":"Did you forget to note anything?","निस्कनुहोस्":"Exit","✎ लेख्छु":"✎ Write","back फेरि एक पटक थिच्नुहोस्, एप बन्द हुन्छ।":"Press back once more to close the app.","नक्सा ठूलो बनाउनुहोस्":"Enlarge the map","नक्सा सानो बनाउनुहोस्":"Shrink the map",
 "पछिल्लो ३० दिन":"Last 30 days","यो महिनाको खर्च":"This month's expenses","पानामा “रु ५००” जस्तो लेखेका रकमको जोड।":"The sum of amounts written like “रु ५००” in your pages.","मूड":"Mood","शब्द":"Words","सबैभन्दा ऊर्जावान दिन:":"Most energetic day:",
-"रूप र थिम":"Look & theme","सुरक्षा":"Security"
+"रूप र थिम":"Look & theme","सुरक्षा":"Security",
+"रूप":"Look","अँध्यारो":"Dark","माथि ◐ को छेउका दुई बटन":"The two buttons next to ◐ at the top","पहिलो बटन":"First button","दोस्रो बटन":"Second button"
 };

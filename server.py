@@ -1173,6 +1173,12 @@ RAW_ROUTES = {
 }
 
 
+class Server(ThreadingHTTPServer):
+    def handle_error(self, request, client_address):
+        # a browser that hangs up is normal; everything else is still printed
+        if not isinstance(sys.exc_info()[1], (BrokenPipeError, ConnectionResetError)): super().handle_error(request, client_address)
+
+
 class Handler(SimpleHTTPRequestHandler):
     def __init__(self, *a, **kw):
         super().__init__(*a, directory=HERE, **kw)
@@ -1192,11 +1198,15 @@ class Handler(SimpleHTTPRequestHandler):
 
     def _json(self, status, data):
         raw = json.dumps(data, ensure_ascii=False).encode()
-        self.send_response(status)
-        self.send_header("Content-Type", "application/json; charset=utf-8")
-        self.send_header("Content-Length", str(len(raw)))
-        self.end_headers()
-        self.wfile.write(raw)
+        try:
+            self.send_response(status)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Content-Length", str(len(raw)))
+            self.end_headers()
+            self.wfile.write(raw)
+        except (BrokenPipeError, ConnectionResetError):
+            # the browser left before the answer (page reloaded or closed); this says nothing about PostgreSQL
+            self.close_connection = True
 
     def _user(self, token=None):
         if token is None:
@@ -1444,7 +1454,7 @@ def start_https(lan):
             print("HTTPS प्रमाणपत्र बन्न सकेन:", e); return None
     try:
         ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER); ctx.load_cert_chain(cert, key)
-        hs = ThreadingHTTPServer((CFG["host"], port), Handler); hs.socket = ctx.wrap_socket(hs.socket, server_side=True)
+        hs = Server((CFG["host"], port), Handler); hs.socket = ctx.wrap_socket(hs.socket, server_side=True)
         threading.Thread(target=hs.serve_forever, daemon=True).start()
     except Exception as e:
         print("HTTPS सुरु हुन सकेन:", e); return None
@@ -1461,7 +1471,7 @@ def main():
     except (ConnectionError, OSError) as e:
         print(f"\nPostgreSQL सँग जोडिन सकिएन ({CFG['db_host']}:{CFG['db_port']}): {e}")
         print("Termux मा सुरु गर्न:  pg_ctl -D $PREFIX/var/lib/postgresql start\n"); sys.exit(1)
-    httpd = ThreadingHTTPServer((CFG["host"], CFG["port"]), Handler)
+    httpd = Server((CFG["host"], CFG["port"]), Handler)
     lan = "?"
     for target in ("8.8.8.8", "192.168.1.1", "10.255.255.255"):
         try:

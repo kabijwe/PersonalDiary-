@@ -1,5 +1,5 @@
 /* Mero Diary · the parts around the pages on a phone:
-   the menu drawer (profile, every feature, settings; opened by ☰ and by the bottom bar), the shortcut button next to dark/light,
+   the menu drawer (profile, every feature, settings; opened by ☰ and by the bottom bar), two shortcut buttons next to dark/light,
    the last-footstep line on the home page, and the phone's back button (page → home → "really leave?"). */
 (function () {
   "use strict";
@@ -22,7 +22,7 @@
   /* ───── menu drawer ───── */
   const ORDER = ["poetry", "calendar", "expenses", "reminders", "friends", "records", "memories", "tasks", "habits", "mind", "album", "people", "sky", "letterpad", "feed"];
   // the groups of the settings page (settings-ui.js), opened directly
-  const SETTINGS = [["look", "◐", "रूप र थिम"], ["safe", "⚿", "सुरक्षा"], ["notify", "⏰", "सूचना"], ["data", "⛁", "Backup"]];
+  const SETTINGS = () => [["look", "रूप"], ["safe", "सुरक्षा"], ["notify", document.documentElement.lang === "en" ? "Alerts" : "सूचना"], ["data", "Backup"]];
   let drawer;
   function openMenu() {
     if (drawer.open) return drawer.close();
@@ -31,9 +31,9 @@
     const label = p => p === "records" ? "पाइलाहरू" : nav().feature(p)[p === "letterpad" || p === "calendar" ? 2 : 3];
     drawer.innerHTML = `<button type="button" class="md-me" data-menu-tool="profile"><i aria-hidden="true">${photo ? `<img src="${esc(photo)}" alt="">` : esc(window.meroInitial(name))}</i><span><b data-no-i18n>${esc(name)}</b><small>प्रोफाइल हेर्नुहोस्</small></span><em aria-hidden="true">›</em></button>
       <div class="md-grid">${ORDER.filter(p => !c.hidden.includes(p) || c.bottom.includes(p)).map(p => `<button type="button" data-menu-page="${p}"${p === here ? ' class="on" aria-current="page"' : ""}><span aria-hidden="true">${nav().icon(p)}</span><b>${esc(label(p))}</b>${badge(p)}</button>`).join("")}</div>
-      <button type="button" class="md-set" data-menu-tool="settings"><span aria-hidden="true">⚙</span><b>सेटिङ</b><em aria-hidden="true">›</em></button>
-      <div class="md-secs">${SETTINGS.map(([k, icon, t]) => `<button type="button" data-menu-sec="${k}"><span aria-hidden="true">${icon}</span><b>${t}</b>${k === "data" && $("#insBackup") ? '<i class="fr-badge" aria-label="Backup बाँकी">!</i>' : ""}</button>`).join("")}</div>
-      <div class="md-foot"><button type="button" data-menu-tool="lock"><span aria-hidden="true">🔒</span><b>लक</b></button><button type="button" data-menu-tool="out"><span aria-hidden="true">⎋</span><b>लगआउट</b></button></div>`;
+      <button type="button" class="md-set" data-menu-tool="settings"><span aria-hidden="true">${nav().icon("settings")}</span><b>सेटिङ</b><em aria-hidden="true">›</em></button>
+      <div class="md-row">${SETTINGS().map(([k, t]) => `<button type="button" data-menu-sec="${k}"><span aria-hidden="true">${nav().icon(k)}</span><b>${t}</b>${k === "data" && $("#insBackup") ? '<i class="fr-badge" aria-label="Backup बाँकी">!</i>' : ""}</button>`).join("")}</div>
+      <div class="md-row md-foot">${[["theme", document.body.classList.contains("dark") ? "उज्यालो" : "अँध्यारो"], ["lang", document.documentElement.lang === "en" ? "नेपाली" : "English"], ["lock", "लक"], ["out", "लगआउट"]].map(([k, t]) => `<button type="button" data-menu-tool="${k}"><span aria-hidden="true">${nav().icon(k)}</span><b${k === "lang" ? " data-no-i18n" : ""}>${t}</b></button>`).join("")}</div>`;
     drawer.showModal(); $("#menuToggle").setAttribute("aria-expanded", "true");
   }
   function bootMenu() {
@@ -42,8 +42,7 @@
     drawer.addEventListener("click", e => {
       const b = e.target.closest("button"); if (!b) return; drawer.close();
       if (b.dataset.menuPage) return app().showPage(b.dataset.menuPage);
-      if (b.dataset.menuTool === "lock") return $("#accLock")?.click();
-      if (b.dataset.menuTool === "out") return $("#accOut")?.click();
+      const press = { theme: "#themeToggle", lang: "#langToggle", lock: "#accLock", out: "#accOut" }[b.dataset.menuTool]; if (press) return $(press)?.click();
       app().showPage("settings");
       const s = b.dataset.menuSec && $(`.st-sec[data-sec="${b.dataset.menuSec}"]`);
       if (s) { s.open = true; setTimeout(() => s.scrollIntoView({ block: "start" }), 60); }
@@ -54,28 +53,30 @@
     ["#menuToggle", "#navMenu"].forEach(s => $(s)?.addEventListener("click", e => { e.preventDefault(); e.stopPropagation(); openMenu(); }));
   }
 
-  /* ───── one chosen feature next to dark/light: tap opens it, hold changes it ───── */
-  let quick, chooser;
-  function paintQuick() { const p = nav().config().quick, name = nav().feature(p)[3]; quick.innerHTML = nav().icon(p); quick.title = quick.ariaLabel = name; quick.dataset.quick = p; }
-  function choose() {
-    const now = nav().config().quick;
+  /* ───── two chosen features next to dark/light: tap opens one, hold changes it ───── */
+  const quick = []; let chooser, slot = 0;
+  function paintQuick() { nav().config().quicks.forEach((p, i) => { const b = quick[i], name = nav().feature(p)[3]; b.innerHTML = nav().icon(p); b.title = b.ariaLabel = name; b.dataset.quick = p; }); }
+  function choose(i) {
+    slot = i; const now = nav().config().quicks[i];
     chooser.innerHTML = `<h2>यो बटनमा के राख्ने?</h2><div class="quick-grid">${ORDER.map(p => `<button type="button" data-q="${p}"${p === now ? ' class="on"' : ""}><span aria-hidden="true">${nav().icon(p)}</span><small>${esc(nav().feature(p)[2])}</small></button>`).join("")}</div>`;
     chooser.showModal();
   }
-  function bootQuick() {
-    quick = document.createElement("button"); quick.type = "button"; quick.id = "quickBtn"; quick.className = "icon-btn quick-btn"; $("#themeToggle").before(quick);
-    chooser = dialog("quickChooser", "quick-chooser", "यो बटनमा के राख्ने?");
-    chooser.addEventListener("click", e => { const b = e.target.closest("[data-q]"); if (!b) return; nav().setQuick(b.dataset.q); chooser.close(); });
+  function addQuick(i) {
+    const b = document.createElement("button"); b.type = "button"; b.className = "icon-btn quick-btn"; quick.push(b); $("#themeToggle").before(b);
     let timer = 0, held = false; const stop = () => clearTimeout(timer);
-    quick.addEventListener("pointerdown", () => { held = false; stop(); timer = setTimeout(() => { held = true; navigator.vibrate?.(20); choose(); }, 550); });
-    ["pointerup", "pointerleave", "pointercancel"].forEach(n => quick.addEventListener(n, stop));
-    quick.addEventListener("contextmenu", e => e.preventDefault());
-    quick.addEventListener("click", e => {
+    b.addEventListener("pointerdown", () => { held = false; stop(); timer = setTimeout(() => { held = true; navigator.vibrate?.(20); choose(i); }, 550); });
+    ["pointerup", "pointerleave", "pointercancel"].forEach(n => b.addEventListener(n, stop));
+    b.addEventListener("contextmenu", e => e.preventDefault());
+    b.addEventListener("click", e => {
       e.stopPropagation(); if (held) { held = false; return; }
-      app().showPage(quick.dataset.quick);
+      app().showPage(b.dataset.quick);
       if (!localStorage.getItem("mero.quick.tip")) { localStorage.setItem("mero.quick.tip", "1"); app().toast("यो बटन थिचिराखे अर्को सुविधा छान्न मिल्छ।"); }
     });
-    paintQuick();
+  }
+  function bootQuick() {
+    chooser = dialog("quickChooser", "quick-chooser", "यो बटनमा के राख्ने?");
+    chooser.addEventListener("click", e => { const b = e.target.closest("[data-q]"); if (!b) return; nav().setQuick(slot, b.dataset.q); chooser.close(); });
+    addQuick(0); addQuick(1); paintQuick();
   }
 
   /* ───── last footstep on the home page ───── */
@@ -104,9 +105,11 @@
     fitting = requestAnimationFrame(() => {
       const home = $("#page-home"), bar = $(".mobile-nav"); if (!home.classList.contains("active")) return;
       if (!bar || getComputedStyle(bar).display === "none") return home.removeAttribute("data-fit");
-      const zoom = parseFloat(getComputedStyle(document.body).zoom) || 1, low = innerHeight - bar.getBoundingClientRect().height, room = low - 7 * zoom;
-      home.style.setProperty("--home-h", Math.floor((low - $(".topbar").getBoundingClientRect().height) / zoom - 16) + "px");
-      for (let n = 0; n <= 5; n++) { home.dataset.fit = Array.from({ length: n }, (_, i) => i + 1).join(" "); if ($("#homeFeatures").getBoundingClientRect().bottom + scrollY <= room) break; }
+      const zoom = parseFloat(getComputedStyle(document.body).zoom) || 1, want = Math.floor((innerHeight - bar.getBoundingClientRect().height - $(".topbar").getBoundingClientRect().height) / zoom - 16);
+      home.style.setProperty("--home-h", want + "px");
+      // the height of the page itself, so where the page is scrolled to does not matter
+      const tall = () => ($("#homeFeatures").getBoundingClientRect().bottom - home.getBoundingClientRect().top) / zoom;
+      for (let n = 0; n <= 5; n++) { home.dataset.fit = Array.from({ length: n }, (_, i) => i + 1).join(" "); if (tall() <= want + 1.5) break; }
     });
   }
 
@@ -152,10 +155,10 @@
     bootMenu(); bootQuick(); bootBack();
     $("#homeWrite").addEventListener("click", () => $("#homeDiaryFab").click());
     $("#homeSteps").addEventListener("click", () => app().showPage("records"));
-    paintSteps(); setInterval(paintSteps, 3000);
+    paintSteps(); setInterval(() => { paintSteps(); fitHome(); }, 3000);
     new MutationObserver(paintSteps).observe($("#page-home"), { attributes: true, attributeFilter: ["class"] });
     window.addEventListener("mero:nav", paintQuick);
-    fitHome(); window.addEventListener("resize", fitHome); document.fonts?.ready.then(fitHome);
+    fitHome(); ["resize", "pageshow", "focus"].forEach(n => window.addEventListener(n, fitHome)); document.fonts?.ready.then(fitHome);
     new MutationObserver(fitHome).observe($("#page-home"), { attributes: true, attributeFilter: ["class"] });
     new MutationObserver(fitHome).observe(document.documentElement, { attributes: true, attributeFilter: ["class", "lang", "style", "data-font-scale"] });
     const watch = new ResizeObserver(fitHome); ["#timeCard", "#homeSteps", ".home-pages", "#homeFeatures"].forEach(s => watch.observe($(s)));

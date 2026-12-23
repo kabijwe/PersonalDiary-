@@ -16,7 +16,7 @@
   function load() {
     let c = {}; try { c = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch {}
     const bottom = Array.isArray(c.bottom) && c.bottom.length === 3 && c.bottom.every(F) ? c.bottom : DEFAULT_BOTTOM.slice();
-    return { bottom, hidden: Array.isArray(c.hidden) ? c.hidden.filter(F) : [], quick: F(c.quick) ? c.quick : "records" };
+    return { bottom, hidden: Array.isArray(c.hidden) ? c.hidden.filter(F) : [], quicks: Array.isArray(c.quicks) && c.quicks.length === 2 && c.quicks.every(F) ? c.quicks : ["expenses", "mind"] };
   }
   const save = c => { try { localStorage.setItem(KEY, JSON.stringify(c)); } catch {} };
   const toast = m => window.MeroApp?.toast?.(m);
@@ -49,6 +49,25 @@
   const HOME_ORDER = ["expenses", "reminders", "tasks", "habits", "mind", "friends", "album", "people", "sky", "memories", "letterpad", "records", "calendar", "poetry", "feed"];
   const svg = d => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
   const HOME_ICONS = {
+    poetry: svg('<path d="m4.5 19.5.9-4L16.2 4.7a2.2 2.2 0 0 1 3.1 3.1L8.5 18.6zM14 7l3 3"/>'),
+    calendar: svg('<rect x="4" y="5.5" width="16" height="14.5" rx="3"/><path d="M4 10.5h16M8.5 3.5v4M15.5 3.5v4M8.5 14.5h.1M12 14.5h.1M15.5 14.5h.1"/>'),
+    friends: svg('<circle cx="9" cy="8.5" r="3.3"/><path d="M3.3 19.5c.4-3.6 2.7-5.3 5.7-5.3s5.3 1.7 5.7 5.3M15.5 5.5a3.2 3.2 0 0 1 0 6M17 14.6c2.1.6 3.4 2.3 3.7 4.9"/>'),
+    records: svg('<path d="M12 21s-6.7-5.8-6.7-11.2a6.7 6.7 0 0 1 13.4 0C18.700 15.200 12 21 12 21z"/><circle cx="12" cy="9.8" r="2.4"/>'),
+    memories: svg('<circle cx="12" cy="12" r="8.5"/><path d="M12 7.300V12l3.200 2"/>'),
+    album: svg('<rect x="3.5" y="5" width="17" height="14" rx="3"/><circle cx="8.600" cy="9.800" r="1.500"/><path d="m4.500 17 4.300-4 3.200 2.700 3.500-4.200 4.500 5"/>'),
+    people: svg('<circle cx="12" cy="8" r="3.800"/><path d="M4.800 20c.6-4 3.500-5.800 7.200-5.800s6.600 1.800 7.200 5.800"/>'),
+    sky: svg('<path d="m11 4 2 5.500 5.500 2-5.500 2-2 5.500-2-5.500-5.500-2 5.500-2zM18.500 16v4M16.500 18h4M18.500 4v2.600"/>'),
+    letterpad: svg('<path d="M6 3.500h8l4.500 4.500v12.500H6zM14 3.500V8h4.500M9 12.500h6M9 16h6"/>'),
+    feed: svg('<path d="M5 20v-8M12 20V4M19 20v-5"/>'),
+    settings: svg('<path d="M4 7.500h8.500M17.500 7.500H20M4 16.500h2.500M11.500 16.500H20"/><circle cx="15" cy="7.500" r="2.500"/><circle cx="9" cy="16.500" r="2.500"/>'),
+    look: svg('<circle cx="12" cy="12" r="8.500"/><path d="M12 3.500a8.500 8.500 0 0 1 0 17z" fill="currentColor"/>'),
+    safe: svg('<path d="m12 3.500 7 2.500v5.500c0 4.500-3 7.500-7 9-4-1.500-7-4.500-7-9V6zM9 12l2.200 2.200L15.200 10"/>'),
+    notify: svg('<path d="M6.500 16.500V11a5.500 5.500 0 0 1 11 0v5.500L19 18H5zM10 20.700h4"/>'),
+    data: svg('<ellipse cx="12" cy="6" rx="7" ry="2.700"/><path d="M5 6v12c0 1.500 3.100 2.700 7 2.700s7-1.200 7-2.700V6M5 12c0 1.500 3.100 2.700 7 2.700s7-1.200 7-2.700"/>'),
+    theme: svg('<path d="M19.800 14.300A8 8 0 0 1 9.700 4.200a8.200 8.200 0 1 0 10.100 10.100z"/>'),
+    lang: svg('<circle cx="12" cy="12" r="8.500"/><path d="M3.500 12h17M12 3.500c3.300 3.200 3.300 13.800 0 17M12 3.500c-3.300 3.200-3.300 13.800 0 17"/>'),
+    lock: svg('<rect x="5.500" y="10.500" width="13" height="9.500" rx="2.500"/><path d="M8.500 10.500V8a3.500 3.500 0 0 1 7 0v2.500"/>'),
+    out: svg('<path d="M10.500 4.500H6.500a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h4M15 8l4 4-4 4M19 12H10"/>'),
     reminders: svg('<circle cx="12" cy="13" r="7.5"/><path d="M12 9v4l2.5 2M4 5.5 6.5 3.5M20 5.5l-2.5-2"/>'),
     tasks: svg('<rect x="4" y="4" width="16" height="16" rx="4"/><path d="m8.5 12 2.5 2.5 4.5-5"/>'),
     habits: svg('<path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M19.5 3.5v4h-4"/>'),
@@ -76,8 +95,8 @@
     box.innerHTML = `<p class="st-note">तलको पट्टीमा <b>गृह</b> र <b>मेनु</b> सधैँ रहन्छन्। बीचका तीन ठाउँमा जुन सुविधा चाहियो, त्यही राख्नुहोस्।</p>
       <div class="nav-preview" aria-hidden="true"><span>⌂<small>गृह</small></span>${c.bottom.map(p => `<span class="on">${F(p)[1]}<small>${esc(F(p)[2])}</small></span>`).join("")}<span>☰<small>मेनु</small></span></div>
       ${["पहिलो", "दोस्रो", "तेस्रो"].map((n, i) => `<label class="st-field nav-slot"><span>${n} ठाउँ</span><select data-slot="${i}">${opts(c.bottom[i])}</select></label>`).join("")}
-      <p class="st-note nav-sub">माथि ◐ को छेउको बटन</p>
-      <label class="st-field nav-slot"><span>सुविधा</span><select data-quick-pick>${opts(c.quick)}</select></label>
+      <p class="st-note nav-sub">माथि ◐ को छेउका दुई बटन</p>
+      ${["पहिलो", "दोस्रो"].map((t, i) => `<label class="st-field nav-slot"><span>${t} बटन</span><select data-quick-pick="${i}">${opts(c.quicks[i])}</select></label>`).join("")}
       <p class="st-note nav-sub">मेनु (☰) मा देखाउने सुविधा</p>
       ${FEATURES.map(([p, icon, , name]) => `<label class="st-row st-toggle"><span>${icon} ${esc(name)}</span><input type="checkbox" data-side="${p}" ${c.hidden.includes(p) ? "" : "checked"}><b class="st-switch" aria-hidden="true"></b></label>`).join("")}
       <button type="button" class="btn secondary st-btn" id="navReset">पहिलेजस्तै बनाउनुहोस्</button>`;
@@ -92,11 +111,11 @@
       save(cur); applySide(cur); applyHome(cur);
       if (!ch.checked && cur.bottom.includes(p)) toast("यो तलको पट्टीमा छ, त्यसैले मेनुमा पनि देखिन्छ।");
     }));
-    box.querySelector("[data-quick-pick]").addEventListener("change", e => window.MeroNav.setQuick(e.target.value));
+    box.querySelectorAll("[data-quick-pick]").forEach(s => s.addEventListener("change", () => window.MeroNav.setQuick(+s.dataset.quickPick, s.value)));
     $("#navReset").onclick = () => { localStorage.removeItem(KEY); apply(); toast("मेनु पहिलेजस्तै भयो।"); };
   }
   function apply() { const c = load(); applyBottom(c); applySide(c); applyHome(c); renderSettings(c); window.dispatchEvent(new Event("mero:nav")); }
-  window.MeroNav = { apply, features: FEATURES, config: load, feature: F, icon: p => HOME_ICONS[p] || F(p)[1], setQuick: p => { const c = load(); c.quick = p; save(c); apply(); } };
+  window.MeroNav = { apply, features: FEATURES, config: load, feature: F, icon: p => HOME_ICONS[p] || `<span class="ico-text">${F(p)[1]}</span>`, setQuick: (i, p) => { const c = load(); if (c.quicks[1 - i] === p) c.quicks[1 - i] = c.quicks[i]; c.quicks[i] = p; save(c); apply(); } };
 
   function boot() {
     apply();

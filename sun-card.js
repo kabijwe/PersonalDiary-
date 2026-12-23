@@ -68,7 +68,7 @@
     const sr = info.sunriseMins / 60, ss = info.sunsetMins / 60, noon = (sr + ss) / 2;
     const f = t => Math.cos(2 * Math.PI * (t - noon) / 24) - Math.cos(2 * Math.PI * (sr - noon) / 24);
     const g = v => (Math.exp(1.1 * v) - 1) / 1.1;               // smooth everywhere: taller day arc, shallow night
-    const top = g(f(noon)), bot = g(f(noon + 12)), k = Math.min(100, H - 26) / (top - bot), hz = Math.max(30, (H - (top - bot) * k) / 2 + top * k);
+    const top = g(f(noon)), bot = g(f(noon + 12)), k = Math.min(130, H - 26) / (top - bot), hz = Math.max(30, (H - (top - bot) * k) / 2 + top * k);
     const X = t => t / 24 * W, Y = t => hz - g(f(t)) * k;
     let d = ""; for (let i = 0; i <= 480; i++) { const t = i / 20; d += (i ? "L" : "M") + X(t).toFixed(2) + " " + Y(t).toFixed(2); }
     svg.querySelector(".sun2-path").setAttribute("d", d);
