@@ -235,18 +235,6 @@
     if (b.length && !localStorage.getItem(key)) { localStorage.setItem(key, "1"); notify("आज जन्मदिन", b.join(", ") + " 🎂", "mero-pbday"); }
   }
 
-  /* ───── 54 · मेरा मनपर्ने भनाइ ───── */
-  function renderQuote() {
-    const host = $("#ftInsights") || $("#diaryInsights"); if (!host) return;
-    let box = $("#f2Quote"); if (!box) { box = document.createElement("div"); box.id = "f2Quote"; box.className = "f2-quote"; host.after(box); }
-    const Q = st().quotes ||= [];
-    const pick = Q.length ? Q[Math.floor(isoMs(today()) / 864e5) % Q.length] : null;
-    box.innerHTML = `<div class="f2-head"><b>आजको भनाइ</b><button type="button" class="small-btn" id="f2QAdd">＋ थप्नुहोस्</button></div>${pick ? `<blockquote>${esc(pick.text)}${pick.by ? `<cite>— ${esc(pick.by)}</cite>` : ""}</blockquote>` : `<p class="muted small">आफूलाई मनपर्ने भनाइ थप्नुहोस्; हरेक दिन एउटा यहाँ देखिन्छ।</p>`}
-      <form id="f2QForm" class="f2-add" hidden><input maxlength="300" placeholder="भनाइ" required><input maxlength="60" placeholder="कसको (ऐच्छिक)"><button class="btn primary" type="submit">सुरक्षित</button></form>`;
-    $("#f2QAdd").onclick = () => { $("#f2QForm").hidden = !$("#f2QForm").hidden; };
-    $("#f2QForm").onsubmit = e => { e.preventDefault(); const [t, b] = e.target.querySelectorAll("input"); Q.push({ id: uid(), text: t.value.trim(), by: b.value.trim() }); save(); renderQuote(); toast("भनाइ थपियो।"); };
-  }
-
   /* ───── composer: 8 शब्द लक्ष्य, 9 फोकस, 10 कोर्ने, 11 भविष्यको पत्र, 49 शीर्षक, 72 हप्ताको समीक्षा ───── */
   function bootComposer2() {
     const dlg = $("#editorDialog"), bar = $("#editorDialog .ft-chips"), body = $("#entryContent"), title = $("#entryTitle");
@@ -377,7 +365,6 @@
     bootDiaryFlags(); bootComposer2(); bootReadAloud(); bootSettings2();
     const list = $("#diaryList"); if (list) { new MutationObserver(() => decorateDiary()).observe(list, { childList: true }); decorateDiary(); window.MeroFeatures.refresh?.(); }
     onPage("album", renderAlbum); onPage("habits", renderHabits); onPage("tasks", renderTasks); onPage("people", renderPeople);
-    renderQuote(); onPage("home", renderQuote);
     setTimeout(() => { try { renderPeople(); } catch {} }, 4000);
     setTimeout(pollFriends, 5000); setInterval(pollFriends, 120000);
   }

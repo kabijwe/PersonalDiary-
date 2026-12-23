@@ -34,6 +34,9 @@ const go = (page, n) => page.evaluate(n => document.querySelector(`.nav-item[dat
 
   // home feature row
   ok("home row: 5 features + all, fits without scrolling", await page.evaluate(() => { const r = document.querySelector("#homeFeatures"); return r.children.length === 6 && r.scrollWidth <= r.clientWidth && [...r.querySelectorAll("small")].every(x => x.scrollWidth <= x.clientWidth + 1); }));
+  ok("home row is last on the page and the quote card is gone", await page.evaluate(() => document.querySelector("#page-home").lastElementChild.id === "homeFeatures" && !document.querySelector("#f2Quote")));
+  await page.evaluate(() => window.scrollTo(0, 99999)); await page.waitForTimeout(200);
+  ok("write button does not cover the home row", await page.evaluate(() => document.querySelector("#homeFeatures").getBoundingClientRect().bottom <= document.querySelector("#homeDiaryFab").getBoundingClientRect().top));
   await page.click('[data-home-feature="expenses"]');
   ok("home row opens a feature", await page.locator("#page-expenses.active").count() === 1);
   await go(page, "home"); await page.click('[data-home-feature="all"]');

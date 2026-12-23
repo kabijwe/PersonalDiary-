@@ -275,7 +275,7 @@
   }
 
   /* ───── settings: गृहपृष्ठका कार्ड, साइट निर्यात, पाठ import ───── */
-  const CARDS = [["#diaryInsights", "दिन र वर्षको थोप्ले चित्र"], ["#ftInsights", "ग्राफ, सारांश, यही दिन"], ["#f2Quote", "आजको भनाइ"], [".solar-card, #solarCard, .sun-card", "सूर्योदय–सूर्यास्त चक्र"], ["#diaryPagesCard", "डायरीका पानाहरू"]];
+  const CARDS = [["#diaryInsights", "दिन र वर्षको थोप्ले चित्र"], ["#ftInsights", "ग्राफ, सारांश, यही दिन"], [".solar-card, #solarCard, .sun-card", "सूर्योदय–सूर्यास्त चक्र"], ["#diaryPagesCard", "डायरीका पानाहरू"]];
   function applyCards() { const hide = JSON.parse(localStorage.getItem("mero.hideCards") || "[]"); CARDS.forEach(([sel]) => $$(sel).forEach(el => el.classList.toggle("f3-hidden", hide.includes(sel)))); }
   function bootSettings3() {
     const host = $("#f2Settings") || $("#ftSettings"); if (!host || $("#f3Settings")) return;

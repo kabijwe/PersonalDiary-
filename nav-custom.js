@@ -45,7 +45,7 @@
     window.MeroSide?.refresh?.();
   }
 
-  // गृहपृष्ठको माथि एक लहर: तलको पट्टीमा नभएका पहिलो ५ सुविधा + "सबै" (☰ मेनु)
+  // गृहपृष्ठको अन्त्यमा एक लहर: तलको पट्टीमा नभएका पहिलो ५ सुविधा + "सबै" (☰ मेनु)
   const HOME_ORDER = ["expenses", "reminders", "tasks", "habits", "mind", "friends", "album", "people", "sky", "memories", "letterpad", "records", "calendar", "poetry"];
   const svg = d => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
   const HOME_ICONS = {
@@ -58,7 +58,8 @@
   function applyHome(c) {
     const page = $("#page-home"); if (!page) return;
     let row = $("#homeFeatures");
-    if (!row) { row = document.createElement("nav"); row.id = "homeFeatures"; row.className = "home-features"; row.setAttribute("aria-label", "सुविधा"); page.prepend(row); }
+    if (!row) { row = document.createElement("nav"); row.id = "homeFeatures"; row.className = "home-features"; row.setAttribute("aria-label", "सुविधा"); }
+    page.append(row); // always last, even after cards other files add
     const picks = HOME_ORDER.filter(p => !c.bottom.includes(p) && !c.hidden.includes(p)).slice(0, 5);
     row.innerHTML = picks.map(p => `<button type="button" data-home-feature="${p}"><span>${HOME_ICONS[p] || F(p)[1]}</span><small>${esc(F(p)[2])}</small></button>`).join("")
       + `<button type="button" data-home-feature="all"><span>${HOME_ICONS.all}</span><small>सबै</small></button>`;
