@@ -104,7 +104,7 @@
       const tall = () => ($("#homeFeatures").getBoundingClientRect().bottom - home.getBoundingClientRect().top) / zoom;
       for (let n = 0; n <= 5; n++) { home.dataset.fit = Array.from({ length: n }, (_, i) => i + 1).join(" "); if (tall() <= want + 1.5) break; }
       const sun = ($(".sun-card.sun-v2")?.getBoundingClientRect().height || 0) / zoom;
-      if (sun > 134) home.style.setProperty("--sun-h", Math.round(Math.max(132, sun - 70)) + "px");
+      if (sun > 134) home.style.setProperty("--sun-h", Math.round(Math.max(132, sun - 40)) + "px");
     });
   }
 

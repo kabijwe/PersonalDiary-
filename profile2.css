@@ -642,9 +642,9 @@ body:not(.dark) .home-pages :is(.diary-pages-card,.diary-pages-copy *,.diary-pag
   #page-home .sun-card.sun-v2{container-type:size;display:flex;flex-direction:column;overflow:hidden;margin:0!important;padding:4px 0!important}
   #page-home .sun-v2 .sun2{flex:1;min-height:0;display:flex;flex-direction:column;margin:0}
   #page-home .sun-v2 .sun2-svg{flex:1;min-height:0;height:0}
-  /* room to spare: the sun card keeps its own size and the lower rows share the rest (fitHome) */
+  /* room to spare: the sun card keeps its own size, the footstep line takes the rest, the menu row stays small (fitHome) */
   #page-home[style*="--sun-h"] .hero-grid{flex:none;grid-template-rows:auto var(--sun-h) auto}
-  #page-home[style*="--sun-h"] :is(#homeSteps,#homeFeatures){flex:1 1 auto}
+  #page-home[style*="--sun-h"] #homeSteps{flex:1 1 auto}
   #page-home .diary-pages-card{padding-top:8px;padding-bottom:8px}
   #page-home .home-features{margin-top:8px}#page-home .home-features button{min-height:54px;padding:5px 1px}
 }
