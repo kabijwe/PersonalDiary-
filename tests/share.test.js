@@ -1,0 +1,35 @@
+/* Sharing a page as text or pictures. Run:  python3 -m http.server 8765 --bind 127.0.0.1   and   node tests/share.test.js   (SHOTS=dir saves pictures) */
+const { chromium } = require("playwright"), fs = require("fs");
+const URL_ = `http://localhost:${process.env.PORT || 8765}/`; let pass = 0, fail = 0;
+const ok = (n, c, d) => { (c ? pass++ : fail++); console.log((c ? "PASS " : "FAIL ") + n + (d !== undefined ? "  — " + d : "")); };
+(async () => {
+  const b = await chromium.launch({ channel: "chromium" }), ctx = await b.newContext({ viewport: { width: 390, height: 780 }, deviceScaleFactor: process.env.SHOTS ? 2 : 1, timezoneId: "Asia/Kathmandu", acceptDownloads: true });
+  await ctx.route(/open-meteo|bigdatacloud|unpkg|trisambat|fonts\.g/, r => r.abort()); const p = await ctx.newPage(), errors = []; p.on("pageerror", e => errors.push(e.message)); p.on("console", m => /page picture/.test(m.text()) && console.log(m.text()));
+  await p.goto(URL_ + "move.html");
+  await p.evaluate(async () => {
+    const c = document.createElement("canvas"); c.width = 900; c.height = 600; const g = c.getContext("2d"); g.fillStyle = "#1565c0"; g.fillRect(0, 0, 900, 600); g.fillStyle = "#ffeb3b"; g.beginPath(); g.arc(450, 300, 160, 0, 7); g.fill();
+    const blob = await new Promise(r => c.toBlob(r, "image/png")); await new Promise(res => { const r = indexedDB.open("mero-diary-media", 1); r.onupgradeneeded = () => r.result.createObjectStore("files"); r.onsuccess = () => { const t = r.result.transaction("files", "readwrite"); t.objectStore("files").put(blob, "m1"); t.oncomplete = () => { r.result.close(); res(); }; }; });
+    const info = { bsDate: "८ पुस २०८३", tithi: "पूर्णिमा", paksha: "शुक्ल पक्ष", weatherTemp: "१०°C", weatherCondition: "कुहिरो", place: "काठमाडौँ" }, e = (n, title, content, more) => Object.assign({ id: "e" + n, title, content, date: "2026-12-" + (10 + n), type: "diary", media: [], created: n, updated: n, context: info }, more);
+    const entries = [e(1, "आजको डायरी", "आज बिहान कुहिरो बाक्लो थियो। घाम झुल्किँदा पारिको डाँडा सुनौलो देखियो।\n\n#बिहान & <b>", { media: [{ id: "m1", type: "image/png", store: "idb", name: "a" }] }), e(2, "लामो पाना", "साथीहरूसँग धेरै हाँसियो। फर्किँदा जून पछि पछि आइरह्यो।\n".repeat(60)), e(3, "ताल्चा", "", { locked: { x: 1 } }), e(4, "भविष्य", "गोप्य कुरा", { openOn: "2099-01-01" })];
+    for (let i = 5; i < 18; i++) entries.push(e(i, "पाना " + i, "लेख " + i));
+    localStorage.setItem("mero.auth", JSON.stringify({ name: "बिक्रमादित्य", user: "b", salt: "0", hash: "0", created: new Date().toISOString() })); sessionStorage.setItem("mero.auth.session", "1");
+    localStorage.setItem("kabijwe.v1", JSON.stringify({ entries, settings: { signature: "~ बिक्रमादित्य", letterpad: { k: "rekha", t: {} } } }));
+  });
+  await p.goto(URL_); await p.waitForTimeout(800); await p.evaluate(() => { document.querySelectorAll(".auth-wrap").forEach(x => x.remove()); window.sent = []; navigator.canShare = () => true; navigator.share = async d => { window.sent.push({ text: d.text, files: (d.files || []).map(f => [f.name, f.type, f.size]) }); }; });
+  const show = i => p.evaluate(i => { document.querySelectorAll("dialog[open]").forEach(d => d.close()); window.MeroApp.openPostView(window.MeroApp.state.entries[i]); document.querySelector("#bookShare").click(); }, i), shot = async n => { if (process.env.SHOTS) await p.screenshot({ path: `${process.env.SHOTS}/${n}.png` }); };
+  await show(0); await p.waitForTimeout(200); ok("three ways to share", await p.locator("#pageShare [data-how]").count() === 3); await shot("s1");
+  await p.click('[data-how="text"]'); ok("text only sends just text", await p.evaluate(() => sent.length === 1 && /कुहिरो/.test(sent[0].text) && !sent[0].files.length));
+  await show(0); let t = Date.now(); await p.click('[data-how="one"]'); await p.waitForSelector("[data-send]", { timeout: 15000 }); t = Date.now() - t; await p.waitForTimeout(200); await shot("s2");
+  const pix = await p.evaluate(async () => { const i = document.querySelector(".ps-pics img"); await i.decode(); const c = document.createElement("canvas"); c.width = i.naturalWidth; c.height = i.naturalHeight; const g = c.getContext("2d"); g.drawImage(i, 0, 0); const d = g.getImageData(0, 0, c.width, c.height).data; let blue = 0, dark = 0; for (let k = 0; k < d.length; k += 16) { if (d[k + 2] > 150 && d[k] < 60) blue++; if (d[k] < 80 && d[k + 2] < 90) dark++; } return { w: c.width, h: c.height, blue, dark, src: await fetch(i.src).then(r => r.blob()).then(b => new Promise(r => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(b); })) }; });
+  if (process.env.SHOTS) fs.writeFileSync(process.env.SHOTS + "/share-one.jpg", Buffer.from(pix.src.split(",")[1], "base64"));
+  ok("picture has the writing and the photo", pix.w === 1080 && pix.blue > 5000 && pix.dark > 500, `${pix.w}×${pix.h}, ${t} ms`);
+  const [dl] = await Promise.all([p.waitForEvent("download"), p.click("[data-save]")]); ok("picture can be saved", /mero-diary-2026-12-11-1\.jpg/.test(dl.suggestedFilename()));
+  await p.click("[data-send]"); ok("picture is shared as a file", await p.evaluate(() => sent[1].files.length === 1 && sent[1].files[0][1] === "image/jpeg")); ok("sheet closes after sharing", !(await p.evaluate(() => document.querySelector("#pageShare").open)));
+  await show(0); await p.click('[data-how="many"]'); ok("locked and future pages are not offered", !/ताल्चा|भविष्य/.test(await p.locator(".ps-list").innerText())); await p.locator('.ps-list input[value="1"]').check(); await p.locator('.ps-list input[value="4"]').check(); await shot("s3");
+  await p.click("[data-make]"); await p.waitForSelector("[data-send]", { timeout: 25000 }); await p.waitForTimeout(300); await shot("s4"); if (process.env.SHOTS) fs.writeFileSync(process.env.SHOTS + "/share-two.jpg", Buffer.from(await p.evaluate(async () => { const b = await (await fetch(document.querySelectorAll(".ps-pics img")[2].src)).blob(); return new Promise(r => { const f = new FileReader(); f.onload = () => r(f.result.split(",")[1]); f.readAsDataURL(b); }); }), "base64"));
+  await p.click("[data-send]"); ok("several pages become several pictures, a long page more than one", await p.evaluate(() => sent[2].files.length > 3 && sent[2].files.length <= 10), await p.evaluate(() => sent[2].files.map(f => Math.round(f[2] / 1024) + "KB").join(", ")));
+  await show(0); await p.click('[data-how="many"]'); await p.evaluate(() => document.querySelectorAll(".ps-list input").forEach(i => i.checked || i.click())); ok("at most 10 pages", await p.locator(".ps-list input:checked").count() === 10);
+  await show(3); await p.click('[data-how="one"]'); ok("a future letter cannot be shared early", /ताल्चामा/.test(await p.locator(".ps-msg").innerText())); await p.click('[data-how="text"]'); ok("nor as text", await p.evaluate(() => sent.length === 3));
+  ok("nothing is left behind", await p.evaluate(() => !document.querySelector("body > iframe"))); ok("no page errors", !errors.length, errors.join("; ") || undefined);
+  await b.close(); console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
+})();

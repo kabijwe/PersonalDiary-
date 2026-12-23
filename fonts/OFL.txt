@@ -1,3 +1,6 @@
+mukta:
+Copyright (c) 2014, Girish Dalvi, Ek Type. All rights reserved.
+
 kalam:
 Copyright (c) 2014, Indian Type Foundry (info@indiantypefoundry.com).
 
