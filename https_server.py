@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import unquote, urlsplit
 import os
 import ssl
 
@@ -15,9 +14,14 @@ class LocalOnlyHandler(SimpleHTTPRequestHandler):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=str(ROOT), **kwargs)
 
+    # only the app itself: known file types, never settings, code, uploads, logs or hidden folders
     def _is_private_path(self):
-        parts = Path(unquote(urlsplit(self.path).path)).parts
-        return any(part in {".certs", ".git", ".env"} for part in parts)
+        real = Path(self.translate_path(self.path)).resolve()
+        if real == ROOT: return False
+        if ROOT not in real.parents: return True
+        parts = [p.lower() for p in real.relative_to(ROOT).parts]
+        return parts[0] in {"uploads", "logs", "tests", "node_modules", "__pycache__"} or any(p.startswith(".") for p in parts) \
+            or not parts[-1].endswith((".html", ".css", ".js", ".webmanifest", ".woff2", ".png", ".jpg", ".jpeg", ".webp", ".svg", ".ico"))
 
     def do_GET(self):
         if self._is_private_path():

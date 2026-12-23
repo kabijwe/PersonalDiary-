@@ -60,7 +60,7 @@ const T = {
     ].map(async ([n, f]) => { const p = await open(b, 390, 823); await f(p); await p.waitForTimeout(500); const s = await state(p); ok("no empty strip on home: " + n, good(s), JSON.stringify(s)); }));
   },
   async feed(b) {
-    await Promise.all([["", "dark"], ["", "light"], ["en", "dark"]].map(async ([lang, theme]) => { const p = await open(b, 390, 780, lang, theme); await p.evaluate(t => document.body.classList.toggle("dark", t === "dark"), theme); await p.evaluate(() => MeroApp.showPage("feed")); await p.waitForTimeout(300); const n = `sh-feed-${lang || "ne"}-${theme}`; await shot(p, n);
+    await Promise.all([["", "dark"], ["", "light"], ["en", "dark"]].map(async ([lang, theme]) => { const p = await open(b, 390, 780, lang, theme); await p.evaluate(t => document.body.classList.toggle("dark", t === "dark"), theme); await p.evaluate(() => MeroApp.showPage("feed")); await p.click("[data-feed-view=sum]"); await p.waitForTimeout(300); const n = `sh-feed-${lang || "ne"}-${theme}`; await shot(p, n);
       const f = await fits(p, "#page-feed .ins-stats,#page-feed .ins-heat-card,#page-feed .ft-card,#page-feed .f3-expcard"); ok("feed cards fit one screen " + n, f.d[0] !== "-", f.d); ok("feed has all five cards", await p.locator("#page-feed :is(.ins-stats,.ins-heat-card,.ft-card)").count() >= 5);
       await p.evaluate(() => MeroApp.showPage("home")); await p.waitForTimeout(200); await shot(p, `sh-home-${lang || "ne"}-${theme}`); ok("no errors (feed)", !p.errors.length, p.errors.join()); }));
   },

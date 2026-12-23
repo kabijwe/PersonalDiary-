@@ -318,6 +318,8 @@ CREATE TABLE IF NOT EXISTS messages (
   read_at    TIMESTAMPTZ
 );
 CREATE INDEX IF NOT EXISTS messages_pair ON messages(sender, receiver, created_at);
+ALTER TABLE shared_posts ADD COLUMN IF NOT EXISTS entry_time TEXT NOT NULL DEFAULT '';
+CREATE INDEX IF NOT EXISTS shared_posts_date ON shared_posts(entry_date DESC, id DESC);
 ALTER TABLE users ADD COLUMN IF NOT EXISTS birthday TEXT NOT NULL DEFAULT '';
 ALTER TABLE users ADD COLUMN IF NOT EXISTS phone TEXT NOT NULL DEFAULT '';
 ALTER TABLE users ADD COLUMN IF NOT EXISTS avatar TEXT NOT NULL DEFAULT '';
@@ -401,14 +403,23 @@ SMS_CAT = [("util", r"\bnea\b|electric|बिजुली|khanepani|water"), ("n
            ("edu", r"school|college|tuition|fee"), ("insurance", r"insurance|बीमा"), ("tax", r"\btax\b|\btds\b|कर"), ("travel", r"bus|airlines|flight|ticket|pathao|indrive|taxi")]
 INC_CAT = [("salary", r"salary|\bsal\b|तलब|payroll"), ("interest", r"interest|ब्याज"), ("commission", r"commission|कमिसन"), ("bonus", r"bonus|बोनस")]
 
+def from_this_phone(handler):
+    """True only for a browser on this very phone. A tunnel (Cloudflare, ngrok …) also connects from 127.0.0.1,
+    but it adds forwarding headers or keeps the public host name, so its visitors are not taken for the owner."""
+    if (handler.client_address[0] or "") not in ("127.0.0.1", "::1", "::ffff:127.0.0.1"): return False
+    h = handler.headers
+    if any(h.get(k) for k in ("X-Forwarded-For", "X-Forwarded-Host", "X-Real-IP", "Forwarded", "Cf-Connecting-Ip", "Cf-Ray", "Via")): return False
+    here = lambda netloc: (urlparse("//" + netloc).hostname or "") in ("127.0.0.1", "localhost", "::1")
+    origin = h.get("Origin")
+    return here(h.get("Host") or "") and (not origin or here(urlparse(origin).netloc))
+
 def sms_owner_ok(handler):
-    local = (handler.client_address[0] or "") in ("127.0.0.1", "::1", "::ffff:127.0.0.1")
-    if local: return True
+    if from_this_phone(handler): return True
     user = handler._user()[0]
     if not user: return False
     own = CFG.get("owner_email")
     if own: return str(user.get("email", "")).lower() == own
-    first = q1("SELECT id FROM users ORDER BY id LIMIT 1")
+    first = q1("SELECT id FROM users WHERE email<>$1 ORDER BY id LIMIT 1", DEMO_EMAIL)
     return bool(first) and first["id"] == user["id"]
 
 SMS_HELP = ("Termux:API ले उत्तर दिएन। (१) Termux जहाँबाट install गर्नुभयो (F-Droid वा GitHub), Termux:API एप पनि त्यहीँबाट install गर्नुहोस् — "
@@ -909,13 +920,14 @@ def api_post_sync(body, user):
             drop_media_files(q("SELECT path FROM post_media WHERE post_id=$1", old["id"]))
             q("DELETE FROM shared_posts WHERE id=$1", old["id"])
         return {"shared": False}
-    post = q1("""INSERT INTO shared_posts(user_id,local_id,title,content,mood,visibility,entry_date,place,updated_at)
-         VALUES($1,$2,$3,$4,$5,$6,$7,$8,now())
+    post = q1("""INSERT INTO shared_posts(user_id,local_id,title,content,mood,visibility,entry_date,place,entry_time,updated_at)
+         VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,now())
          ON CONFLICT (user_id,local_id) DO UPDATE SET title=EXCLUDED.title, content=EXCLUDED.content, mood=EXCLUDED.mood,
-           visibility=EXCLUDED.visibility, entry_date=EXCLUDED.entry_date, place=EXCLUDED.place, updated_at=now()
+           visibility=EXCLUDED.visibility, entry_date=EXCLUDED.entry_date, place=EXCLUDED.place, entry_time=EXCLUDED.entry_time, updated_at=now()
          RETURNING id""",
       user["id"], local_id, str(body.get("title") or "")[:200], str(body.get("content") or "")[:20000],
-      str(body.get("mood") or "")[:20], vis, str(body.get("date") or "")[:10], str(body.get("place") or "")[:120])
+      str(body.get("mood") or "")[:20], vis, str(body.get("date") or "")[:10], str(body.get("place") or "")[:120],
+      str(body.get("time") or "") if re.fullmatch(r"[0-2]\d:[0-5]\d", str(body.get("time") or "")) else "")
     pid = post["id"]
     q("DELETE FROM post_audience WHERE post_id=$1", pid)
     if vis == "selected":
@@ -1017,7 +1029,7 @@ def api_unread(body, user):
     return {"unread": {str(r["sender"]): r["n"] for r in rows}, "total": sum(r["n"] for r in rows)}
 
 def api_stats(body, user):
-    if user["id"] != q1("SELECT min(id) AS m FROM users")["m"]: raise ApiError(403, "पहिलो (मालिक) खाताले मात्र हेर्न मिल्छ।")
+    if user["id"] != q1("SELECT min(id) AS m FROM users WHERE email<>$1", DEMO_EMAIL)["m"]: raise ApiError(403, "पहिलो (मालिक) खाताले मात्र हेर्न मिल्छ।")
     c = lambda t: q1(f"SELECT count(*)::int AS n FROM {t}")["n"]
     size = 0
     for root_dir, _, files in os.walk(UPLOADS):
@@ -1115,24 +1127,37 @@ def api_post_delete(body, user):
         q("DELETE FROM shared_posts WHERE id=$1", old["id"])
     return {"ok": True}
 
-def api_feed(body, user):
-    rows = q("""SELECT p.*, u.name, u.friend_code,
+FEED_PAGE = 10
+def api_feed(body, user, qs=None):
+    """Own shared pages and friends' pages, newest day first, a few at a time: ?before=<cursor of the last answer>."""
+    m = re.fullmatch(r"(\d{4}-\d\d-\d\d)?\|(\d{1,9})", ((qs or {}).get("before") or [""])[0])
+    day, last = (m.group(1) or "", int(m.group(2))) if m else ("9999-99-99", 0)
+    rows = q("""SELECT p.*, u.name, u.friend_code, u.avatar,
                   (SELECT count(*)::int FROM reactions r WHERE r.post_id=p.id) AS likes,
                   EXISTS (SELECT 1 FROM reactions r WHERE r.post_id=p.id AND r.user_id=$1) AS liked,
                   (SELECT count(*)::int FROM comments c WHERE c.post_id=p.id) AS ncomments
                 FROM shared_posts p JOIN users u ON u.id=p.user_id
-                WHERE p.user_id = $1 OR (p.visibility='friends' AND EXISTS (
+                WHERE (p.entry_date < $2 OR (p.entry_date = $2 AND p.id < $3)) AND (p.user_id = $1 OR (p.visibility='friends' AND EXISTS (
                   SELECT 1 FROM friendships f WHERE f.status='accepted' AND
-                  ((f.requester=$1 AND f.addressee=p.user_id) OR (f.addressee=$1 AND f.requester=p.user_id))))
-                ORDER BY p.updated_at DESC LIMIT 60""", user["id"])
-    out = []
+                  ((f.requester=$1 AND f.addressee=p.user_id) OR (f.addressee=$1 AND f.requester=p.user_id)))))
+                ORDER BY p.entry_date DESC, p.id DESC LIMIT $4""", user["id"], day, last, FEED_PAGE + 1)
+    more, rows = len(rows) > FEED_PAGE, rows[:FEED_PAGE]
+    out, people = [], {}
     for r in rows:
         media = q("SELECT id, kind, mime FROM post_media WHERE post_id=$1 ORDER BY position, id", r["id"])
+        people[r["friend_code"]] = {"name": r["name"], "avatar": r["avatar"]}   # once per person, not once per page
         out.append({"id": r["id"], "author": r["name"], "code": r["friend_code"], "mine": r["user_id"] == user["id"],
                     "title": r["title"], "content": r["content"], "mood": r["mood"], "visibility": r["visibility"],
-                    "date": r["entry_date"], "place": r["place"], "updated": r["updated_at"], "likes": r["likes"],
+                    "date": r["entry_date"], "time": r["entry_time"], "place": r["place"], "updated": r["updated_at"], "likes": r["likes"],
                     "liked": r["liked"], "comments": r["ncomments"], "media": media})
-    return {"posts": out}
+    return {"posts": out, "people": people, "next": f'{rows[-1]["entry_date"]}|{rows[-1]["id"]}' if more else None}
+
+def api_post_counts(body, user):
+    """How friends answered to the user's own shared pages, for the owner's list."""
+    rows = q("""SELECT p.id, p.local_id, (SELECT count(*)::int FROM reactions r WHERE r.post_id=p.id) AS likes,
+                  (SELECT count(*)::int FROM comments c WHERE c.post_id=p.id) AS comments
+                FROM shared_posts p WHERE p.user_id=$1""", user["id"])
+    return {"posts": {r["local_id"]: {"likes": r["likes"], "comments": r["comments"]} for r in rows}}
 
 ROUTES = {
     ("POST", "/api/signup"): (api_signup, False),
@@ -1152,6 +1177,7 @@ ROUTES = {
     ("POST", "/api/posts/sync"): (api_post_sync, True),
     ("POST", "/api/posts/delete"): (api_post_delete, True),
     ("GET", "/api/feed"): (api_feed, True),
+    ("GET", "/api/posts/counts"): (api_post_counts, True),
     ("POST", "/api/posts/like"): (api_like, True),
     ("GET", "/api/posts/comments"): (api_comments, True),
     ("POST", "/api/posts/comment"): (api_comment_add, True),
@@ -1253,7 +1279,7 @@ class Handler(SimpleHTTPRequestHandler):
             except Exception: pass
 
     def _track(self, method, url):
-        if self.client_address[0] not in ("127.0.0.1", "::1", "::ffff:127.0.0.1") and os.environ.get("MERO_TRACK_ANY") != "1":
+        if not from_this_phone(self) and os.environ.get("MERO_TRACK_ANY") != "1":
             return self._json(403, {"error": "यात्रा रेकर्ड यही फोनबाट मात्र।"})
         try:
             body = {}
@@ -1295,8 +1321,7 @@ class Handler(SimpleHTTPRequestHandler):
         if url.path != "/api/ai/write" or method != "POST": return self._json(404, {"error": "API भेटिएन।"})
         if not CFG.get("ai_key"): return self._json(503, {"error": "AI सेट छैन: server_config.json मा \"ANTHROPIC_API_KEY\" राखेर server फेरि चलाउनुहोस्।"})
         # शुल्क लाग्ने भएकाले: यही फोन (localhost) वा लगइन भएको प्रयोगकर्ता मात्र
-        local = (self.client_address[0] or "") in ("127.0.0.1", "::1", "::ffff:127.0.0.1")
-        if not local and not self._user()[0]: return self._json(401, {"error": "AI प्रयोग गर्न लगइन गर्नुहोस्।"})
+        if not from_this_phone(self) and not self._user()[0]: return self._json(401, {"error": "AI प्रयोग गर्न लगइन गर्नुहोस्।"})
         try:
             ln = int(self.headers.get("Content-Length") or 0)
             if ln > 60_000: return self._json(413, {"error": "डाटा धेरै ठूलो भयो।"})
@@ -1342,7 +1367,7 @@ class Handler(SimpleHTTPRequestHandler):
                 raise ApiError(401, "फेरि लगइन गर्नुहोस्।")
             if raw_route:
                 result = fn(raw, user, parse_qs(url.query), self.headers)
-            elif fn in (api_search, api_users, api_comments, api_messages, api_backup_get):
+            elif fn in (api_feed, api_search, api_users, api_comments, api_messages, api_backup_get):
                 result = fn(body, user, parse_qs(url.query))
             elif fn is api_logout:
                 result = fn(body, user, token)
@@ -1360,7 +1385,16 @@ class Handler(SimpleHTTPRequestHandler):
         except (ValueError, json.JSONDecodeError):
             self._json(400, {"error": "अनुरोध मिलेन।"})
 
-    BLOCKED = ("/uploads", "/server_config.json", "/.git", "/server.py", "/logs")
+    # only the app itself is served: known file types, never settings, code, uploads, logs or hidden folders
+    PUBLIC = (".html", ".css", ".js", ".webmanifest", ".woff2", ".png", ".jpg", ".jpeg", ".webp", ".svg", ".ico")
+    PRIVATE_DIRS = ("uploads", "logs", "tests", "node_modules", "__pycache__")
+
+    def _servable(self):
+        real, root = os.path.realpath(self.translate_path(self.path)), os.path.realpath(HERE)   # after %-decoding, "./", ".." and links
+        if real == root: return True
+        if not real.startswith(root + os.sep): return False
+        parts = real[len(root) + 1:].lower().split(os.sep)
+        return parts[0] not in self.PRIVATE_DIRS and not any(p.startswith(".") for p in parts) and parts[-1].endswith(self.PUBLIC) and os.path.isfile(real)
 
     def _public_profile(self, code):
         import html as H
@@ -1387,9 +1421,9 @@ article small{{color:#999}}h2{{margin:6px 0;font-size:1.1rem}}p{{line-height:1.7
         if self.path.startswith("/u/"):
             try: return self._public_profile(urlparse(self.path).path[3:])
             except (PgError, ConnectionError, OSError): return self._json(503, {"error": "डाटाबेस उपलब्ध छैन।"})
-        if urlparse(self.path).path.lower().startswith(self.BLOCKED):
+        if not self._servable():
             return self._json(404, {"error": "भेटिएन।"})
-        if urlparse(self.path).path in ("/", "/index.html"):
+        if os.path.realpath(self.translate_path(self.path)) in (os.path.realpath(HERE), os.path.join(os.path.realpath(HERE), "index.html")):
             return self._index()
         return super().do_GET()
 
@@ -1407,7 +1441,7 @@ article small{{color:#999}}h2{{margin:6px 0;font-size:1.1rem}}p{{line-height:1.7
         self.end_headers(); self.wfile.write(raw)
 
     def do_HEAD(self):
-        if urlparse(self.path).path.lower().startswith(self.BLOCKED + ("/api/",)):
+        if self.path.startswith("/api/") or not self._servable():
             self.send_response(404); self.end_headers(); return
         return super().do_HEAD()
 

@@ -99,10 +99,12 @@
       const home = $("#page-home"), bar = $(".mobile-nav"); if (!home.classList.contains("active")) return;
       if (!bar || getComputedStyle(bar).display === "none") return home.removeAttribute("data-fit");
       const zoom = parseFloat(getComputedStyle(document.body).zoom) || 1, want = Math.floor((innerHeight - bar.getBoundingClientRect().height - $(".topbar").getBoundingClientRect().height) / zoom - 16);
-      home.style.setProperty("--home-h", want + "px");
+      home.style.setProperty("--home-h", want + "px"); home.style.removeProperty("--sun-h");
       // the height of the page itself, so where the page is scrolled to does not matter
       const tall = () => ($("#homeFeatures").getBoundingClientRect().bottom - home.getBoundingClientRect().top) / zoom;
       for (let n = 0; n <= 5; n++) { home.dataset.fit = Array.from({ length: n }, (_, i) => i + 1).join(" "); if (tall() <= want + 1.5) break; }
+      const sun = ($(".sun-card.sun-v2")?.getBoundingClientRect().height || 0) / zoom;
+      if (sun > 134) home.style.setProperty("--sun-h", Math.round(Math.max(132, sun - 70)) + "px");
     });
   }
 

@@ -42,6 +42,7 @@
     });
   }
   window.MeroLock = {
+    isOpen: e => unlocked.has(e.id),
     display(e) {
       const u = unlocked.get(e.id);
       if (u) return Object.assign({}, e, { content: u.content, gratitude: u.gratitude });

@@ -203,8 +203,12 @@
 
       </section>
 
-      <section class="page" id="page-feed">
-        <h1>My feed</h1>
+      <section class="page" id="page-feed" data-view="mine">
+        <h1 class="st-sr">My feed</h1>
+        <div class="fd-tabs" role="tablist"><button type="button" role="tab" data-feed-tab="mine" aria-selected="true">मेरो</button><button type="button" role="tab" data-feed-tab="friends" aria-selected="false">साथीहरू</button></div>
+        <div class="fd-mine"><div class="fd-stats" id="feedStats"></div><button type="button" class="fd-link" data-feed-view="sum">सारांश र ग्राफ ›</button><div id="feedMine"></div></div>
+        <div class="fd-friends" id="feedFriends"></div>
+        <button type="button" class="fd-link fd-back" data-feed-view="mine">‹ मेरा पानाहरू</button>
         <section id="diaryInsights" class="diary-insights" aria-label="डायरीको सारांश"></section>
       </section>
 
@@ -565,6 +569,7 @@
   <script src="app.js"></script>
   <script src="composer.js"></script>
   <script src="friends.js"></script>
+  <script src="feed.js"></script>
   <script src="profile.js"></script>
   <script src="backup.js"></script>
   <script src="records.js"></script>

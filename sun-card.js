@@ -1,6 +1,6 @@
 /* Mero Diary · सूर्यचक्र (नयाँ): one smooth faded curve across the full card width, the dashed horizon lower down,
    sunrise/sunset written on one line at their exact horizon points (outward), a red dot for now,
-   and only the day's घडी · पला underneath. Follows the dark / light theme. The old graph stays in the
+   and the day's घडी · पला inside the arch, just above the horizon. Follows the dark / light theme. The old graph stays in the
    page (hidden) so all existing calculations keep working; this reads their results. */
 (function () {
   "use strict";
@@ -26,9 +26,9 @@
       <text class="sun2-lab sun2-rise-t" text-anchor="end"><tspan class="sun2-sub">सूर्योदय </tspan><tspan class="sun2-time"></tspan></text>
       <text class="sun2-lab sun2-set-t" text-anchor="start"><tspan class="sun2-time"></tspan><tspan class="sun2-sub"> सूर्यास्त</tspan></text>
       <circle class="sun2-now" r="8.5"/>
+      <text class="sun2-gp" text-anchor="middle"><tspan id="sun2Ghadi">—</tspan></text><text class="sun2-gps" text-anchor="middle">सूर्योदयदेखि बितेको समय</text>
       <g class="sun2-moon" hidden></g>
-    </svg>
-    <div class="sun2-gp"><b id="sun2Ghadi">—</b><small>सूर्योदयदेखि बितेको समय</small></div>`;
+    </svg>`;
     vis.after(box); svg = box.querySelector("svg");
     const g = document.getElementById("sunGhadiDetail");
     if (g) new MutationObserver(draw).observe(g, { childList: true, characterData: true, subtree: true });
@@ -68,7 +68,7 @@
     const sr = info.sunriseMins / 60, ss = info.sunsetMins / 60, noon = (sr + ss) / 2;
     const f = t => Math.cos(2 * Math.PI * (t - noon) / 24) - Math.cos(2 * Math.PI * (sr - noon) / 24);
     const g = v => (Math.exp(1.1 * v) - 1) / 1.1;               // smooth everywhere: taller day arc, shallow night
-    const top = g(f(noon)), bot = g(f(noon + 12)), k = Math.min(130, H - 26) / (top - bot), hz = Math.max(30, (H - (top - bot) * k) / 2 + top * k);
+    const top = g(f(noon)), bot = g(f(noon + 12)), k = Math.min(190, H - 19) / (top - bot), hz = (H - (top - bot) * k) / 2 + top * k;
     const X = t => t / 24 * W, Y = t => hz - g(f(t)) * k;
     let d = ""; for (let i = 0; i <= 480; i++) { const t = i / 20; d += (i ? "L" : "M") + X(t).toFixed(2) + " " + Y(t).toFixed(2); }
     svg.querySelector(".sun2-path").setAttribute("d", d);
@@ -78,6 +78,13 @@
     const rt = svg.querySelector(".sun2-rise-t"), st = svg.querySelector(".sun2-set-t");
     rt.setAttribute("x", (X(sr) - 9).toFixed(2)); rt.setAttribute("y", (hz - 7).toFixed(2)); rt.querySelector(".sun2-time").textContent = clock12(info.sunriseMins);
     st.setAttribute("x", (X(ss) + 9).toFixed(2)); st.setAttribute("y", (hz - 7).toFixed(2)); st.querySelector(".sun2-time").textContent = clock12(info.sunsetMins);
+    // घडी · पला as large as the arch allows; the small line gives way first, then both
+    const gp = svg.querySelector(".sun2-gp"), gs = svg.querySelector(".sun2-gps"), wide = y => { let t = noon; while (t > sr && g(f(t)) * k > y) t -= .05; return X(2 * noon - t) - X(t); };
+    let fz = 0, small = true; gp.style.display = gs.style.display = "";
+    gp.style.fontSize = "10px"; gs.style.fontSize = "10px"; const w1 = gp.getComputedTextLength() / 10, w2 = gs.getComputedTextLength() / 10;
+    for (const two of [true, false]) { for (fz = 15; fz >= 10.5; fz -= .5) if (two ? wide(7 + fz * 1.95) > w1 * fz + 16 && wide(7 + fz * .75) > w2 * fz * .72 + 14 : wide(7 + fz * .95) > w1 * fz + 14) break; small = two; if (fz >= 10.5) break; }
+    if (fz < 10.5) gp.style.display = gs.style.display = "none";
+    else { gs.style.display = small ? "" : "none"; gp.style.fontSize = fz + "px"; gs.style.fontSize = fz * .72 + "px"; [gp, gs].forEach(e => e.setAttribute("x", X(noon).toFixed(2))); gs.setAttribute("y", (hz - 7).toFixed(2)); gp.setAttribute("y", (hz - 7 - (small ? fz * .95 : 0)).toFixed(2)); }
     const n = nowMins() / 60; put(".sun2-now", X(n), Y(n));
     // सूर्यास्तपछि र सूर्योदयअघि रातो थोप्लाको सट्टा आजको तिथिअनुसारको जून
     const night = n < sr || n >= ss, dot = svg.querySelector(".sun2-now"), moon = svg.querySelector(".sun2-moon");

@@ -343,69 +343,28 @@
     after && after(); if (after !== loadFriends) loadFriends(); loadFeed(); loadPeople();
   }
 
-  function mediaHTML(list) {
-    if (!list?.length) return "";
-    const src = m => `/api/media/${m.id}?t=${encodeURIComponent(token)}`;
-    const imgs = list.filter(m => m.kind === "image"), other = list.filter(m => m.kind !== "image");
-    return (imgs.length ? `<div class="fr-media n${Math.min(imgs.length, 4)}">${imgs.slice(0, 4).map((m, i) => `<img loading="lazy" src="${src(m)}" alt="" data-fr-full="${src(m)}">${i === 3 && imgs.length > 4 ? `<span class="fr-more">+${np(imgs.length - 4)}</span>` : ""}`).join("")}</div>` : "") +
-      other.map(m => m.kind === "video" ? `<video class="fr-video" controls preload="metadata" playsinline src="${src(m)}"></video>` : `<audio class="fr-audio" controls preload="none" src="${src(m)}"></audio>`).join("");
-  }
-  const EXCERPT_LEN = 120, feedBodies = new Map();
-  function wordCount(t) { const x = String(t || "").trim(); return x ? x.split(/\s+/).length : 0; }
-  async function loadFeed() {
-    const box = $("#frFeed"); if (!box) return;
-    try {
-      const r = await api("GET", "/api/feed");
-      feedBodies.clear();
-      box.innerHTML = r.posts.length ? r.posts.map(p => {
-        const body = p.content || "", long = body.length > EXCERPT_LEN, wc = wordCount(body);
-        feedBodies.set(String(p.id), body);
-        return `<article class="fr-post" data-post="${p.id}">
-          <header><div class="fr-avatar sm">${esc(p.author.charAt(0))}</div><div><b>${esc(p.author)}${p.mine ? " <span class=\"fr-tag\">· म</span>" : ""}</b><small>${esc(p.date || "")}${p.place ? " · " + esc(p.place) : ""} · ${np(wc)} शब्द</small></div><span class="fr-mood">${esc(p.mood || "")}</span></header>
-          ${p.title ? `<h4>${esc(p.title)}</h4>` : ""}
-          ${body ? `<p class="fr-excerpt">${esc(long ? body.slice(0, EXCERPT_LEN) + "…" : body).replace(/\n/g, "<br>")}</p>${long ? `<button type="button" class="fr-more-btn" data-more="${p.id}">पूरा पढ्नुहोस्</button>` : ""}` : ""}
-          ${mediaHTML(p.media)}
-          <div class="fr-react"><button type="button" class="fr-like${p.liked ? " on" : ""}" data-like="${p.id}">${p.liked ? "♥" : "♡"} मन पर्‍यो <b>${p.likes ? np(p.likes) : ""}</b></button>
-            <button type="button" class="fr-cbtn" data-cmt="${p.id}">कमेन्ट <b>${p.comments ? np(p.comments) : ""}</b></button></div>
-          <div class="fr-comments" id="frc${p.id}" hidden></div></article>`;
-      }).join("")
-        : `<p class="muted small">साथीहरूले “साथी-मात्र” गरी साझा गरेका पानाहरू यहाँ देखिन्छन्। लक गरिएका पाना कहिल्यै देखिँदैनन्।</p>`;
-      box.querySelectorAll("[data-more]").forEach(b => b.onclick = () => {
-        const ex = b.previousElementSibling, full = feedBodies.get(b.dataset.more) || "";
-        const open = b.dataset.open === "1";
-        ex.innerHTML = esc(open ? full.slice(0, EXCERPT_LEN) + "…" : full).replace(/\n/g, "<br>");
-        b.dataset.open = open ? "0" : "1"; b.textContent = open ? "पूरा पढ्नुहोस्" : "कम देखाउनुहोस्";
-      });
-      box.querySelectorAll("[data-like]").forEach(b => b.onclick = async () => {
-        try { const x = await api("POST", "/api/posts/like", { post_id: +b.dataset.like }); b.classList.toggle("on", x.liked); b.innerHTML = `${x.liked ? "♥" : "♡"} मन पर्‍यो <b>${x.likes ? np(x.likes) : ""}</b>`; } catch (e) { toast(e.message); }
-      });
-      box.querySelectorAll("[data-cmt]").forEach(b => b.onclick = () => toggleComments(+b.dataset.cmt));
-      box.querySelectorAll("[data-fr-full]").forEach(img => img.onclick = () => openFull(img.dataset.frFull));
-    } catch (e) { box.innerHTML = `<p class="fr-msg">${esc(e.message)}</p>`; }
-  }
+  // the pages are drawn by feed.js, the same way as in My feed
+  const loadFeed = () => window.MeroFeed?.drawFriends($("#frFeed"));
   function openFull(src) {
     const d = document.createElement("div"); d.className = "fr-lightbox"; d.innerHTML = `<img src="${src}" alt=""><button type="button" aria-label="बन्द">×</button>`;
     d.onclick = () => d.remove(); document.body.appendChild(d);
   }
-  async function toggleComments(pid, force) {
-    const box = document.getElementById("frc" + pid); if (!box) return;
+  async function comments(box, pid, count, force) {
     if (!box.hidden && !force) { box.hidden = true; return; }
-    box.hidden = false; box.innerHTML = `<p class="muted small">लोड हुँदैछ…</p>`;
-    try {
-      const r = await api("GET", "/api/posts/comments?post_id=" + pid);
-      renderComments(box, pid, r.comments);
-    } catch (e) { box.innerHTML = `<p class="fr-msg">${esc(e.message)}</p>`; }
+    box.hidden = false; if (!force) box.innerHTML = `<p class="muted small">लोड हुँदैछ…</p>`;
+    try { renderComments(box, pid, (await api("GET", "/api/posts/comments?post_id=" + pid)).comments, count); }
+    catch (e) { box.innerHTML = `<p class="fr-msg">${esc(e.message)}</p>`; }
   }
-  function renderComments(box, pid, list) {
-    box.innerHTML = list.map(c => `<div class="fr-cmt"><b>${esc(c.name)}</b> ${esc(c.body)}${c.can_delete ? ` <button type="button" class="fr-cdel" data-cdel="${c.id}" aria-label="मेटाउनुहोस्">×</button>` : ""}</div>`).join("") +
+  function renderComments(box, pid, list, count) {
+    count(list.length);
+    box.innerHTML = list.map(c => `<div class="fr-cmt" data-no-i18n><b>${esc(c.name)}</b> ${esc(c.body)}${c.can_delete ? ` <button type="button" class="fr-cdel" data-cdel="${c.id}" aria-label="मेटाउनुहोस्">×</button>` : ""}</div>`).join("") +
       `<form class="fr-cform"><input maxlength="1000" placeholder="कमेन्ट लेख्नुहोस्…" enterkeyhint="send" aria-label="कमेन्ट"><button class="btn primary sm" type="submit">पठाउनुहोस्</button></form>`;
-    const btn = document.querySelector(`[data-cmt="${pid}"] b`); if (btn) btn.textContent = list.length ? np(list.length) : "";
     box.querySelector("form").onsubmit = async e => {
       e.preventDefault(); const input = e.target.querySelector("input"); const v = input.value.trim(); if (!v) return;
-      try { const r = await api("POST", "/api/posts/comment", { post_id: pid, body: v }); renderComments(box, pid, r.comments); } catch (err) { toast(err.message); }
+      try { const r = await api("POST", "/api/posts/comment", { post_id: pid, body: v }); renderComments(box, pid, r.comments, count); } catch (err) { toast(err.message); }
     };
     box.querySelectorAll("[data-cdel]").forEach(b => b.onclick = async () => {
-      try { await api("POST", "/api/posts/comment/delete", { id: +b.dataset.cdel }); toggleComments(pid, true); } catch (err) { toast(err.message); }
+      try { await api("POST", "/api/posts/comment/delete", { id: +b.dataset.cdel }); comments(box, pid, count, true); } catch (err) { toast(err.message); }
     });
   }
 
@@ -465,7 +424,7 @@
     const place = entry.context?.place || entry.context?.address?.short || "";
     return {
       local_id: entry.id, title: entry.title || "", content: entry.content || "", mood: entry.mood || "", visibility: (entry.visibility === "friends" && !entry.locked) ? "friends" : "private",
-      date: entry.date || "", place: typeof place === "string" ? place : "",
+      date: entry.date || "", time: entry.created > 1e12 ? new Date(entry.created + 20700000).toISOString().slice(11, 16) : "", place: typeof place === "string" ? place : "",
       audience: (entry.sharedWith || []).map(f => f.id).filter(Boolean),
       media_keys: (entry.media || []).map(mediaKey).filter(Boolean).slice(0, 12)
     };
@@ -574,6 +533,6 @@
     paintCards();
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", bootPaint); else bootPaint();
-  window.MeroFriends = { render, syncAll, api, get token() { return token; }, get user() { return me; } };
+  window.MeroFriends = { render, syncAll, api, comments, openFull, get token() { return token; }, get user() { return me; } };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot); else boot();
 })();
