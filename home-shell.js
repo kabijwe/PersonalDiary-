@@ -21,29 +21,63 @@
 
   /* ───── menu drawer ───── */
   const ORDER = ["poetry", "calendar", "expenses", "reminders", "friends", "records", "tasks", "habits", "mind", "album", "people", "sky", "letterpad", "feed"];
-  let drawer;
-  function openMenu() {
-    if (drawer.open) return drawer.close();
-    const c = nav().config(), here = page(), badge = p => { const b = $(`#sidebar [data-page="${p}"] .fr-badge`); return b && !b.hidden ? `<i class="fr-badge">${esc(b.textContent)}</i>` : ""; };
+  /* The menu never grows: up to eight favourites, everything else under "सबै सुविधा" by group.
+     A new feature only needs a line in GROUPS (or none: then it lands in the last group). */
+  const GROUPS = [["लेखन", ["poetry", "letterpad", "album", "book"]], ["दिनचर्या", ["tasks", "habits", "reminders", "calendar"]], ["म र मेरा मान्छे", ["mind", "friends", "people", "feed"]], ["ठाउँ, पैसा, आकाश", ["records", "expenses", "sky"]]];
+  const TOOL = { book: ["वर्षको किताब", "Year book", () => window.MeroBook.open()] }, NEW = ["book", "sky"], FAV = ["poetry", "calendar", "expenses", "reminders", "friends", "records", "mind"], MAX = 8;
+  const read = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return Array.isArray(v) ? v : d; } catch { return d; } };
+  const every = () => { const c = nav().config(), show = p => TOOL[p] || !c.hidden.includes(p) || c.bottom.includes(p), known = GROUPS.flatMap(g => g[1]), rest = nav().features.map(f => f[0]).filter(p => !known.includes(p)); return [...GROUPS, ["अरू", rest]].map(([t, l]) => [t, l.filter(show)]).filter(g => g[1].length); };
+  const favs = () => { const ok = every().flatMap(g => g[1]); return read("mero.menu.fav", FAV).filter(p => ok.includes(p)).slice(0, MAX); };
+  const fresh = p => NEW.includes(p) && !read("mero.menu.seen", []).includes(p);
+  const label = p => { const en = document.documentElement.lang === "en"; return TOOL[p] ? TOOL[p][0] : nav().feature(p)[en && !["letterpad", "calendar", "records"].includes(p) ? 3 : 2]; };
+  const badge = p => { const b = $(`#sidebar [data-page="${p}"] .fr-badge`); return b && !b.hidden ? `<i class="fr-badge">${esc(b.textContent)}</i>` : ""; };
+  let drawer, view = "fav", editing = false;
+  function drawMenu() {
+    const here = page(), all = every(), list = favs(), news = all.flatMap(g => g[1]).filter(fresh).length, count = all.reduce((n, g) => n + g[1].length, 0);
     const acc = window.MeroAuth?.account?.(), name = acc?.name || "मेरो प्रोफाइल"; let photo = ""; try { photo = JSON.parse(localStorage.getItem("mero.profile.media") || "{}").avatar || ""; } catch {}
-    drawer.innerHTML = `<button type="button" class="md-me" data-menu-tool="profile"><i aria-hidden="true">${photo ? `<img src="${esc(photo)}" alt="">` : esc(window.meroInitial(name))}</i><span><b data-no-i18n>${esc(name)}</b><small>प्रोफाइल हेर्नुहोस्</small></span><em aria-hidden="true">›</em></button>
-      <div class="md-list">${ORDER.filter(p => !c.hidden.includes(p) || c.bottom.includes(p)).map(p => `<button type="button" data-menu-page="${p}"${p === here ? ' class="on" aria-current="page"' : ""}><span aria-hidden="true">${nav().icon(p)}</span><b>${esc(nav().feature(p)[document.documentElement.lang === "en" && !["letterpad", "calendar", "records"].includes(p) ? 3 : 2])}</b>${badge(p)}</button>`).join("")}</div>
+    drawer.dataset.view = view; drawer.classList.toggle("editing", editing);
+    drawer.innerHTML = view === "all"
+      ? `<div class="md-head"><button type="button" data-menu-back aria-label="फर्कनुहोस्">‹</button><b>सबै सुविधा</b><button type="button" class="md-edit" data-menu-edit aria-pressed="${editing}">${editing ? "सकियो" : "★ छान्नुहोस्"}</button></div>
+      ${editing ? `<p class="md-tip">मेनुमा राख्न वा हटाउन थिच्नुहोस् (बढीमा ${np(MAX)})</p>` : '<input type="search" class="md-find" placeholder="सुविधा खोज्नुहोस्…" aria-label="सुविधा खोज्नुहोस्">'}
+      <div class="md-all">${all.map(([t, l]) => `<section><h3>${t}</h3><div class="md-grid">${l.map(p => `<button type="button" data-menu-page="${p}"${p === here ? ' class="on" aria-current="page"' : ""}${editing ? ` aria-pressed="${list.includes(p)}"` : ""}><span aria-hidden="true">${nav().icon(p)}</span><b>${esc(label(p))}</b>${editing ? `<em aria-hidden="true">${list.includes(p) ? "★" : "☆"}</em>` : fresh(p) ? '<em class="new">नयाँ</em>' : badge(p)}</button>`).join("")}</div></section>`).join("")}</div>`
+      : `<button type="button" class="md-me" data-menu-tool="profile"><i aria-hidden="true">${photo ? `<img src="${esc(photo)}" alt="">` : esc(window.meroInitial(name))}</i><span><b data-no-i18n>${esc(name)}</b><small>प्रोफाइल हेर्नुहोस्</small></span><em aria-hidden="true">›</em></button>
+      <div class="md-list">${list.map(p => `<button type="button" data-menu-page="${p}"${p === here ? ' class="on" aria-current="page"' : ""}><span aria-hidden="true">${nav().icon(p)}</span><b>${esc(label(p))}</b>${badge(p)}</button>`).join("")}</div>
+      <button type="button" class="md-more" data-menu-all><span aria-hidden="true">${nav().icon("all")}</span><b>सबै सुविधा<small>${np(count)} वटा${news ? " · " + np(news) + " नयाँ" : ""}</small></b><em aria-hidden="true">›</em></button>
       <div class="md-foot">${[["settings", "सेटिङ"], ["theme", document.body.classList.contains("dark") ? "उज्यालो" : "अँध्यारो"], ["lang", document.documentElement.lang === "en" ? "नेपाली" : "English"], ["lock", "लक"], ["out", "लगआउट"]].map(([k, t]) => `<button type="button" data-menu-tool="${k}"><span aria-hidden="true">${nav().icon(k)}</span><b${k === "lang" ? " data-no-i18n" : ""}>${t}</b>${k === "settings" && $("#insBackup") ? '<i class="fr-badge" aria-label="ब्याकअप बाँकी">!</i>' : ""}</button>`).join("")}</div>`;
-    drawer.showModal(); $("#menuToggle").setAttribute("aria-expanded", "true");
+  }
+  function openMenu(which = "fav") {
+    if (drawer.open) return drawer.close();
+    view = which; editing = false; drawMenu(); drawer.showModal(); $("#menuToggle").setAttribute("aria-expanded", "true");
+  }
+  function toggleFav(p) {
+    const l = favs(), on = l.includes(p); if (!on && l.length >= MAX) return app().toast("मेनुमा " + np(MAX) + " वटा मात्र अट्छ। पहिले एउटा हटाउनुहोस्।"); if (on && l.length === 1) return app().toast("कम्तीमा एउटा राख्नुहोस्।");
+    localStorage.setItem("mero.menu.fav", JSON.stringify(on ? l.filter(x => x !== p) : [...l, p])); return true;
   }
   function bootMenu() {
-    drawer = dialog("menuDrawer", "menu-drawer", "मेनु");
+    drawer = dialog("menuDrawer", "menu-drawer", "मेनु"); window.MeroMenu = { all: () => openMenu("all") };
     drawer.addEventListener("close", () => $("#menuToggle").setAttribute("aria-expanded", "false"));
+    let timer = 0, held = false; const stop = () => clearTimeout(timer);
+    const again = () => { const y = drawer.scrollTop; drawMenu(); drawer.scrollTop = y; };
+    drawer.addEventListener("pointerdown", e => { held = false; stop(); const b = e.target.closest(".md-grid [data-menu-page]"); if (b && !editing) timer = setTimeout(() => { held = true; navigator.vibrate?.(20); editing = true; again(); }, 550); });
+    ["pointerup", "pointercancel", "pointermove"].forEach(n => drawer.addEventListener(n, e => { if (n !== "pointermove" || Math.abs(e.movementY) > 3) stop(); }));
+    drawer.addEventListener("contextmenu", e => { if (e.target.closest(".md-grid")) e.preventDefault(); });
+    drawer.addEventListener("input", e => { if (!e.target.matches(".md-find")) return; const q = e.target.value.trim().toLowerCase(); drawer.querySelectorAll(".md-all section").forEach(s => { let n = 0; s.querySelectorAll("button").forEach(b => { const p = b.dataset.menuPage, f = TOOL[p] || nav().feature(p); b.hidden = !!q && ![b.innerText, p, ...f.filter(x => typeof x === "string")].some(x => x.toLowerCase().includes(q)); n += !b.hidden; }); s.hidden = !n; }); });
     drawer.addEventListener("click", e => {
-      const b = e.target.closest("button"); if (!b) return; drawer.close();
-      if (b.dataset.menuPage) return app().showPage(b.dataset.menuPage);
-      const press = { theme: "#themeToggle", lang: "#langToggle", lock: "#accLock", out: "#accOut" }[b.dataset.menuTool]; if (press) return $(press)?.click();
+      const b = e.target.closest("button"); if (!b) return; if (held) { held = false; return; } const d = b.dataset, p = d.menuPage;
+      if ("menuAll" in d) { view = "all"; drawMenu(); drawer.scrollTop = 0; return; }
+      if ("menuBack" in d) { view = "fav"; editing = false; drawMenu(); return; }
+      if ("menuEdit" in d) { editing = !editing; return again(); }
+      if (editing && p) { if (toggleFav(p)) again(); return; }
+      drawer.close();
+      if (p) { if (fresh(p)) localStorage.setItem("mero.menu.seen", JSON.stringify([...read("mero.menu.seen", []), p])); return TOOL[p] ? TOOL[p][2]() : app().showPage(p); }
+      const press = { theme: "#themeToggle", lang: "#langToggle", lock: "#accLock", out: "#accOut" }[d.menuTool]; if (press) return $(press)?.click();
       app().showPage("settings");
     });
     let x0 = null;   // swipe right closes it
     drawer.addEventListener("touchstart", e => { x0 = e.touches[0].clientX; }, { passive: true });
     drawer.addEventListener("touchend", e => { if (x0 != null && e.changedTouches[0].clientX - x0 > 60) drawer.close(); x0 = null; });
     ["#menuToggle", "#navMenu"].forEach(s => $(s)?.addEventListener("click", e => { e.preventDefault(); e.stopPropagation(); openMenu(); }));
+    $("#poetryBook")?.addEventListener("click", () => window.MeroBook.open());
   }
 
   /* ───── two chosen features next to dark/light: tap opens one, hold changes it ───── */

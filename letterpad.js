@@ -39,8 +39,8 @@
     kuhiro: { n: "कुहिरो", paper: "#e9ece6", pi: "#2b332c", ac: "#2b332c", dot: "#66785f", al: "right", orn: "dbl", pat: "dots", f: "Playpen Sans Deva", fs: 15, ns: 19 },
     kalo: { n: "कालो", paper: "#121213", pi: "#ebe6dc", ac: "#ebe6dc", dot: "#c8a76a", al: "center", orn: "short", forn: "short", grain: false },
     kapi: { n: "कापी", paper: "#fdfdfb", pi: "#1d2733", ac: "#1d2733", dot: "#c4161c", pat: "ruled", edge: "holes", orn: "none", sg: "name" },
-    lokta: { n: "नेपाली कागज", paper: "#f4ead3", pi: "#33261a", ac: "#7a2618", dot: "#9c2f22", f: "Martel", hf: "Amita", fs: 15, ns: 23, sp: 1.95, mar: 38, al: "center", ha: "center", orn: "dhaka", forn: "short", tex: "lokta", fr: "thin", frd: 13, grain: false, sg: "name" },
-    loktanil: { n: "निलो कागज", paper: "#1f2b47", pi: "#f0e6cc", ac: "#e3c47c", dot: "#d8b25c", f: "Martel", hf: "Amita", fs: 15, ns: 23, sp: 1.95, mar: 38, al: "center", ha: "center", orn: "kamal", forn: "short", tex: "lokta", fr: "dbl", grain: false, sg: "name" },
+    lokta: { n: "नेपाली कागज", paper: "#f4ead3", pi: "#33261a", ac: "#7a2618", dot: "#9c2f22", f: "Martel", hf: "Yatra One", fs: 15, ns: 23, sp: 1.95, mar: 38, al: "center", ha: "center", orn: "dhaka", forn: "short", tex: "lokta", fr: "thin", frd: 13, grain: false, sg: "name" },
+    loktanil: { n: "निलो कागज", paper: "#1f2b47", pi: "#f0e6cc", ac: "#e3c47c", dot: "#d8b25c", f: "Martel", hf: "Yatra One", fs: 15, ns: 23, sp: 1.95, mar: 38, al: "center", ha: "center", orn: "kamal", forn: "short", tex: "lokta", fr: "dbl", grain: false, sg: "name" },
     pothi: { n: "पोथी", paper: "#ecdcb6", pi: "#2a1c10", ac: "#8f2a1a", dot: "#a8321f", f: "Martel", hf: "Yatra One", fs: 15, sp: 1.9, mar: 40, al: "center", ha: "center", ta: "justify", orn: "dbl", forn: "dbl", tex: "lokta", fr: "side", grain: false },
     dhaka: { n: "ढाका", paper: "#fffdf8", pi: "#26211f", ac: "#26211f", dot: "#b3202a", orn: "none", forn: "none", fr: "band", sg: "name" },
     mandir: { n: "मन्दिर", paper: "#f7efe3", pi: "#33241b", ac: "#8c2f1b", dot: "#8c2f1b", al: "center", ha: "center", orn: "mandir", forn: "short", fr: "cor" },
@@ -106,7 +106,10 @@
   const kind = e => e?.type === "poem" ? "poem" : e?.tripNote ? "trip" : "";
   const isLook = x => x && typeof x === "object" ? x : null;
   const pick = (settings, entry) => isLook(entry?.pageStyle?.lp) || isLook(store(settings).by?.[kind(entry)]) || store(settings);
-  const keyOf = (src, settings) => THEMES[src.k] || (typeof src.k === "string" && Object.hasOwn(mine(settings), src.k)) ? src.k : document.body.classList.contains("dark") ? "kalo" : "rekha";
+  // "auto" goes with the look of the whole app: a coloured app theme has its own paper
+  const WITH = { "#f3ead6": "lokta", "#fbf0f0": "gurans", "#ebf4f7": "rara", "#efe4d4": "chiya", "#f1f6f0": "ban", "#171121": "sanjh", "#070b14": "tara" };
+  const autoKey = settings => { const dark = document.body.classList.contains("dark"), c = settings?.paletteOn && WITH[String((dark ? settings.darkBg : settings.lightBg) || "").toLowerCase()]; return c || (dark ? "kalo" : "rekha"); };
+  const keyOf = (src, settings) => THEMES[src.k] || (typeof src.k === "string" && Object.hasOwn(mine(settings), src.k)) ? src.k : autoKey(settings);
   const look = (settings, entry) => { const src = pick(settings, entry), k = keyOf(src, settings), t = clean(src.t?.[k], defaults(k, settings)), view = settings.bookView; if (view >= 1 && view <= 4) { t.shp = "sq"; t.cols = String(+view); }   // 1:1 … 4:4 stays on while pages turn
     if (THEMES[k] && REDS.includes(THEMES[k].dot) && t.dot === THEMES[k].dot) t.dot = themeRed(t.dot, t.paper); return { k, t }; };
   const photoOf = settings => { const v = store(settings).bg; return typeof v === "string" && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(v) ? v : ""; };
@@ -122,7 +125,7 @@
     const { k, t } = look(p.settings, p.entry), nick = nickname(p.settings), head = t.hf || t.f, bg = t.bg && photoOf(p.settings), sg = signOf(p.settings);
     const info = INFO.filter(x => t.i[x[0]] && p.info[x[0]]).map(x => esc(p.info[x[0]])).join(" · ");
     const sign = t.sg === "draw" && sg ? `<svg class="lpg-sg" viewBox="0 0 ${sg.w} ${sg.h}" style="width:calc(${(34 * sg.w / sg.h).toFixed(1)}*var(--sgs)*var(--u));height:calc(34*var(--sgs)*var(--u))" role="img" aria-label="हस्ताक्षर"><path d="${sg.d}"/></svg>` : t.sg !== "none" ? `<div class="lpg-sg" data-no-i18n>~ ${esc(nick)}</div>` : "";
-    const media = `<div class="book-media">${p.media}</div>`, cls = ["lpg", t.grain && "lpg-grain", p.poem && "is-poem", t.tex !== "none" && "lpg-" + t.tex, t.edge !== "none" && "lpg-e-" + t.edge, "lpg-ph-" + t.ph, t.dc && !p.poem && "lpg-dc"].filter(Boolean).join(" ");
+    const media = `<div class="book-media">${p.media}</div>`, cls = ["lpg", t.grain && "lpg-grain", p.poem && "is-poem", t.tex !== "none" && "lpg-" + t.tex, t.edge !== "none" && "lpg-e-" + t.edge, "lpg-ph-" + t.ph, t.dc && !p.poem && "lpg-dc", t.fr !== "none" && t.fr !== "side" && "lpg-framed"].filter(Boolean).join(" ");
     const cf = [1, .86, .74, .64][t.cols - 1];   // narrow columns need smaller letters
     const mar = Math.max(t.mar, t.fr === "none" ? 0 : t.frd + 11);
     return `<article class="${cls}"${p.live ? ' id="activeBookPage"' : ""} data-theme="${esc(k)}" data-shape="${t.shp}" data-cols="${t.cols}" lang="${HINDI.includes(t.f) ? "hi" : "ne"}" style="--paper:${t.paper};--pi:${t.pi};--ac:${t.ac};--dot:${t.dot};--p2:${t.p2};--lf:'${t.f}';--hf:'${head}';--fs:${+(t.fs * cf).toFixed(2)};--tf:${(cf ** -.6).toFixed(2)};--ns:${t.ns};--hs:${t.hs};--ha:${t.ha};--ta:${p.poem && (t.ta === "auto" || t.ta === "justify") ? "center" : t.ta === "auto" ? "left" : t.ta};--iw:${t.iw};--th:${t.th};--mar:${mar};--frd:${t.frd};--rad:${t.rad};--phs:${t.phs}%;--sgs:${t.sgs};--lhn:${(t.fs * t.sp * cf).toFixed(1)}${p.zoom > 1 ? ";--zm:" + p.zoom : ""}">`
@@ -273,7 +276,7 @@
     }
     function draw() {
       const s = src(), t = val(), y = box.scrollTop, keep = [".lpg-tabs", ".lpg-themes"].map(q => box.querySelector(q)?.scrollLeft || 0), own = mine(settings), dark = document.body.classList.contains("dark");
-      const sw = (k, n) => { const c = val(k === "auto" ? (dark ? "kalo" : "rekha") : k), on = k === "auto" ? !THEMES[s.k] && !own[s.k] : s.k === k; return `<button type="button" data-theme-key="${esc(k)}" aria-pressed="${on}"${own[k] ? " data-no-i18n" : ""}><i style="background:${k === "auto" ? "linear-gradient(100deg,#fbfbf9 50%,#121213 50%)" : c.tex === "grad" ? `linear-gradient(${c.p2},${c.paper})` : c.paper};color:${k === "auto" ? "#888" : c.dot};font-family:'${c.f}'">${k === "auto" ? "" : "अ"}</i>${esc(n)}</button>`; };
+      const sw = (k, n) => { const c = val(k === "auto" ? autoKey(settings) : k), on = k === "auto" ? !THEMES[s.k] && !own[s.k] : s.k === k; return `<button type="button" data-theme-key="${esc(k)}" aria-pressed="${on}"${own[k] ? " data-no-i18n" : ""}><i style="background:${k === "auto" ? "linear-gradient(100deg,#fbfbf9 50%,#121213 50%)" : c.tex === "grad" ? `linear-gradient(${c.p2},${c.paper})` : c.paper};color:${k === "auto" ? "#888" : c.dot};font-family:'${c.f}'">${k === "auto" ? "" : "अ"}</i>${esc(n)}</button>`; };
       const use = scopes(), at = now();
       box.innerHTML = `<div class="lpg-top">${done ? '<div class="lpg-bar"><b>लेटरप्याड डिजाइन</b><button type="button" data-done>सकियो</button></div>' : ""}<div class="lpg-tabs" role="tablist">${TABS.map((q, i) => `<button type="button" role="tab" data-tab="${i}" aria-selected="${tab === i}">${q[0]}</button>`).join("")}</div></div>`
         + (tab === 0 ? `<div class="lpg-themes">${sw("auto", "आफैँ")}${Object.keys(own).map(k => sw(k, String(own[k]?.n || "मेरो").slice(0, 20))).join("")}${Object.keys(THEMES).map(k => sw(k, THEMES[k].n)).join("")}</div>

@@ -427,5 +427,14 @@ window.MERO_EN = {
 "काठमाडौँ साँझ":"Kathmandu evening",
 "पन्ना":"Emerald",
 "सुन र कालो":"Gold and black",
-"खरानी":"Ash"
+"खरानी":"Ash",
+"सबै सुविधा":"All features",
+"★ छान्नुहोस्":"★ Choose",
+"लेखन":"Writing",
+"दिनचर्या":"Daily routine",
+"म र मेरा मान्छे":"Me and my people",
+"ठाउँ, पैसा, आकाश":"Places, money, sky",
+"नयाँ":"New",
+"कम्तीमा एउटा राख्नुहोस्।":"Keep at least one.",
+"सबै पाना एउटै किताबमा, पल्टाएर पढ्न मिल्ने":"All pages in one book you can leaf through"
 };

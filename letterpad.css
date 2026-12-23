@@ -153,3 +153,8 @@ svg.lpg-sg{display:block;margin:calc(8*var(--u)) 0 0 auto;max-width:100%;fill:no
 
 /* many designs: two rows that slide sideways */
 .lpg-themes{display:grid!important;grid-auto-flow:column;grid-template-rows:auto auto;grid-auto-columns:max-content;overflow-x:auto}
+.lpg-panel .lpg-themes{grid-auto-columns:74px}.lpg-panel .lpg-themes button{width:auto;min-width:0}
+/* a frame needs the same air above and below as at the sides */
+.lpg.lpg-framed,.lpg-read .lpg.lpg-framed[data-shape=sq]{padding-top:calc(max(30,var(--frd) + 15)*var(--u));padding-bottom:calc((var(--frd) + 14)*var(--u))}
+.lpg-framed .day-dot{left:calc(var(--frd)*var(--u) - 5px);bottom:calc(var(--frd)*var(--u) - 5px)}
+.lpg-framed .lpg-hd b{line-height:1.3}

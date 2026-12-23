@@ -69,6 +69,7 @@
     tasks: svg('<rect x="4" y="4" width="16" height="16" rx="4"/><path d="m8.5 12 2.5 2.5 4.5-5"/>'),
     habits: svg('<path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M19.5 3.5v4h-4"/>'),
     mind: svg('<circle cx="12" cy="12" r="8.5"/><path d="M8.5 14.2c1.9 2.3 5.1 2.3 7 0M9 9.5v.4M15 9.5v.4"/>'),
+    book: svg('<path d="M6.5 4H18v16H6.5A2.5 2.5 0 0 1 4 17.5v-11A2.5 2.5 0 0 1 6.5 4zM4 17.5A2.5 2.5 0 0 1 6.5 15H18M9 8h5"/>'),
     all: svg('<rect x="4" y="4" width="6.5" height="6.5" rx="2"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="2"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="2"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="2"/>')
   };
   function applyHome(c) {
@@ -82,7 +83,7 @@
     row.querySelectorAll("button").forEach(b => b.addEventListener("click", e => {
       e.stopPropagation();
       const p = b.dataset.homeFeature;
-      if (p === "all") $("#menuToggle")?.click(); else window.MeroApp?.showPage(p);
+      if (p === "all") window.MeroMenu ? window.MeroMenu.all() : $("#menuToggle")?.click(); else window.MeroApp?.showPage(p);
     }));
   }
 
