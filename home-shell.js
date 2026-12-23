@@ -31,7 +31,7 @@
   const fresh = p => NEW.includes(p) && !read("mero.menu.seen", []).includes(p);
   const label = p => { const en = document.documentElement.lang === "en"; return TOOL[p] ? TOOL[p][0] : nav().feature(p)[en && !["letterpad", "calendar", "records"].includes(p) ? 3 : 2]; };
   const badge = p => { const b = $(`#sidebar [data-page="${p}"] .fr-badge`); return b && !b.hidden ? `<i class="fr-badge">${esc(b.textContent)}</i>` : ""; };
-  let drawer, view = "fav", editing = false;
+  let drawer, view = "fav", first = "fav", editing = false;
   function drawMenu() {
     const here = page(), all = every(), list = favs(), news = all.flatMap(g => g[1]).filter(fresh).length, count = all.reduce((n, g) => n + g[1].length, 0);
     const acc = window.MeroAuth?.account?.(), name = acc?.name || "मेरो प्रोफाइल"; let photo = ""; try { photo = JSON.parse(localStorage.getItem("mero.profile.media") || "{}").avatar || ""; } catch {}
@@ -47,7 +47,7 @@
   }
   function openMenu(which = "fav") {
     if (drawer.open) return drawer.close();
-    view = which; editing = false; drawMenu(); drawer.showModal(); $("#menuToggle").setAttribute("aria-expanded", "true");
+    view = first = which; editing = false; drawMenu(); drawer.showModal(); $("#menuToggle").setAttribute("aria-expanded", "true");
   }
   function toggleFav(p) {
     const l = favs(), on = l.includes(p); if (on && l.length === 1) return app().toast("कम्तीमा एउटा राख्नुहोस्।");
@@ -142,11 +142,21 @@
     });
   }
 
-  /* ───── phone back button ─────
-     One extra history entry sits above the first. Going back lands on the first entry, and this decides what that means.
-     It is added on a tap, because browsers skip entries a page adds by itself. */
-  let exitBox, leaving = false;
-  const guard = () => { if (!leaving && !locked() && !history.state && !exitBox.open) try { history.pushState({ meroGuard: 1 }, ""); } catch {} };
+  /* ───── phone back button: one step at a time ─────
+     Every page opened is one entry in the browser's history: {meroGuard, page, d}. Entry 0 is the home page and below it lies
+     the entry the app started with; landing there means "leaving?". Windows close first, and the step they used is walked forward again.
+     Entries are only added right after a tap: Chrome's back button jumps over entries a page adds by itself, and that closed the app unasked. */
+  let exitBox, asking = false, leaving = false, cur = null, moving = 0;
+  const ours = s => (s && s.meroGuard ? s : null);
+  function walk(n) { clearTimeout(moving); moving = setTimeout(() => { moving = 0; }, 700); history.go(n); }   // our own step: nothing to decide when it arrives
+  const add = (p, d) => { try { cur = { meroGuard: 1, page: p, d }; history.pushState(cur, ""); } catch {} };
+  function sync() {
+    if (leaving || moving || locked() || asking) return;
+    if (!cur) { if (ours(history.state)) cur = history.state; else add("home", 0); }
+    const now = page(); if (now === cur.page) return;
+    if (now === "home" && ours(history.state)) return cur.d ? walk(-cur.d) : undefined;   // home is where every way begins: the steps are folded up
+    add(now, cur.d + 1);
+  }
   function left() {
     const now = Date.now(), list = (app().state.reminders || []).filter(r => !r.done && !(r.dismissed && !r.repeat) && Number.isFinite(+new Date(r.dueAt)) && day(r.dueAt) <= day(now)).sort((a, b) => new Date(a.dueAt) - new Date(b.dueAt));
     if (!list.length) return "";
@@ -181,13 +191,13 @@
   function askExit() {
     const t = today(), ask = "Notification" in window && Notification.permission === "default";
     exitBox.innerHTML = `<h2>साँच्चै निस्कने?</h2><p>${t.wrote ? "आजको डायरी लेखिसक्नुभयो।" : "आज केही लेख्न वा अपडेट गर्न बिर्सनुभयो कि?"}</p><ul class="exit-list"><li${t.wrote ? ' class="ok"' : ""}>आजको डायरी</li><li${t.mood ? ' class="ok"' : ""}>आजको मन</li></ul>${left()}${ask ? '<button type="button" class="exit-ask" data-allow>एप बन्द गर्दा पनि सम्झाउनुहोस्</button>' : ""}<div><button type="button" class="btn secondary" data-exit>निस्कनुहोस्</button><button type="button" class="btn primary" data-write>✎ लेख्छु</button></div>`;
-    exitBox.showModal();
+    asking = true; exitBox.showModal();
   }
   function bootBack() {
     exitBox = dialog("exitBox", "exit-box", "साँच्चै निस्कने?");
     exitBox.addEventListener("click", e => {
       const allow = e.target.closest("[data-allow]"); if (allow) { Notification.requestPermission().then(p => { allow.textContent = p === "granted" ? "ठिक छ, सम्झाउनेछु ✓" : "ब्राउजरले सूचना रोकेको छ।"; }); return; }
-      if (e.target.closest("[data-write]")) { exitBox.close(); guard(); $("#homeDiaryFab").click(); }
+      if (e.target.closest("[data-write]")) { exitBox.close(); $("#homeDiaryFab").click(); }
       else if (e.target.closest("[data-exit]")) {
         leaving = true; exitBox.close(); history.back();
         // a page may not close itself; when there is nothing before it, the next back press closes the app
@@ -195,14 +205,24 @@
         setTimeout(() => { leaving = false; }, 6000);
       }
     });
-    exitBox.addEventListener("close", () => { if (!leaving) guard(); });
-    ["pointerdown", "keydown", "click"].forEach(n => document.addEventListener(n, guard, true));
+    let byBack = false; exitBox.addEventListener("cancel", () => { byBack = true; });
+    // stayed with a tap: back onto the home step. Closed with back itself: the next back leaves.
+    exitBox.addEventListener("close", () => { asking = false; if (!leaving && !byBack) walk(1); byBack = false; });
+    ["pointerup", "click", "keydown"].forEach(n => document.addEventListener(n, e => { if (e.key !== "Escape") sync(); }, true));
+    document.querySelectorAll(".page").forEach(p => new MutationObserver(() => sync()).observe(p, { attributes: true, attributeFilter: ["class"] }));
+    new MutationObserver(() => { if (!cur && navigator.userActivation?.hasBeenActive) sync(); }).observe(document.body, { childList: true });   // unlocked: ready before the next tap
+    // steps inside a window
+    drawer.addEventListener("cancel", e => { if (view === "all" && (editing || first === "fav")) { e.preventDefault(); if (editing) editing = false; else view = "fav"; drawMenu(); } });
+    $("#postViewDialog")?.addEventListener("cancel", e => { const b = e.target.querySelector(".lpg-editing [data-done]"); if (b && !e.defaultPrevented) { e.preventDefault(); b.click(); } });
     window.addEventListener("popstate", e => {
-      if (e.state || leaving || locked()) return;
+      const s = ours(e.state);
+      if (moving) { clearTimeout(moving); moving = 0; if (s) cur = s; return setTimeout(sync); }
+      if (leaving || locked() || (e.state && !s) || (s && cur && s.d === cur.d)) return;   // a sheet with its own step has just closed
       const open = [...document.querySelectorAll("dialog[open]")].pop();
-      if (open) { if (open.dispatchEvent(new Event("cancel", { cancelable: true }))) open.close(); return guard(); }
-      if (page() !== "home") { app().showPage("home"); return guard(); }
-      askExit();
+      if (open) { if (open.dispatchEvent(new Event("cancel", { cancelable: true }))) open.close(); return walk(1); }
+      if (s) { cur = s; if (page() !== s.page) app().showPage(s.page); return; }
+      if (page() !== "home") { app().showPage("home"); return walk(1); }
+      cur = null; askExit();
     });
   }
 

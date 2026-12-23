@@ -39,7 +39,7 @@
     kuhiro: { n: "कुहिरो", paper: "#e9ece6", pi: "#2b332c", ac: "#2b332c", dot: "#66785f", al: "right", orn: "dbl", pat: "dots", f: "Playpen Sans Deva", fs: 15, ns: 19 },
     kalo: { n: "कालो", paper: "#121213", pi: "#ebe6dc", ac: "#ebe6dc", dot: "#c8a76a", al: "center", orn: "short", forn: "short", grain: false },
     kapi: { n: "कापी", paper: "#fdfdfb", pi: "#1d2733", ac: "#1d2733", dot: "#c4161c", pat: "ruled", edge: "holes", orn: "none", sg: "name" },
-    lokta: { n: "नेपाली कागज", paper: "#f4ead3", pi: "#33261a", ac: "#7a2618", dot: "#9c2f22", f: "Martel", hf: "Yatra One", fs: 15, ns: 23, sp: 1.95, mar: 38, al: "center", ha: "center", orn: "dhaka", forn: "short", tex: "lokta", fr: "thin", frd: 13, grain: false, sg: "name" },
+    lokta: { n: "नेपाली कागज", paper: "#efe3c8", pi: "#2b2118", ac: "#5b3a22", dot: "#8a6a45", f: "Martel", fs: 15.5, ns: 19, sp: 1.95, mar: 36, orn: "none", forn: "none", tex: "lokta", grain: false, i: { date: false, place: false, wx: false, tithi: false, sun: false } },
     loktanil: { n: "निलो कागज", paper: "#1f2b47", pi: "#f0e6cc", ac: "#e3c47c", dot: "#d8b25c", f: "Martel", hf: "Yatra One", fs: 15, ns: 23, sp: 1.95, mar: 38, al: "center", ha: "center", orn: "kamal", forn: "short", tex: "lokta", fr: "dbl", grain: false, sg: "name" },
     pothi: { n: "पोथी", paper: "#ecdcb6", pi: "#2a1c10", ac: "#8f2a1a", dot: "#a8321f", f: "Martel", hf: "Yatra One", fs: 15, sp: 1.9, mar: 40, al: "center", ha: "center", ta: "justify", orn: "dbl", forn: "dbl", tex: "lokta", fr: "side", grain: false },
     dhaka: { n: "ढाका", paper: "#fffdf8", pi: "#26211f", ac: "#26211f", dot: "#b3202a", orn: "none", forn: "none", fr: "band", sg: "name" },
@@ -101,16 +101,18 @@
   }
   const mine = settings => { const o = store(settings).own; return o && typeof o === "object" ? o : {}; };
   // a theme the user saved keeps complete values, checked like everything else that is stored
-  const defaults = (k, settings) => THEMES[k] ? Object.assign({}, BASE, THEMES[k], { i: Object.assign({}, BASE.i) }) : clean(mine(settings)[k]?.v, Object.assign({}, BASE, THEMES.saf));
+  const defaults = (k, settings) => THEMES[k] ? Object.assign({}, BASE, THEMES[k], { i: Object.assign({}, BASE.i, THEMES[k].i) }) : clean(mine(settings)[k]?.v, Object.assign({}, BASE, THEMES.saf));
   const store = settings => { const s = settings.letterpad && typeof settings.letterpad === "object" ? settings.letterpad : (settings.letterpad = {}); if (!s.t || typeof s.t !== "object") s.t = {}; return s; };
   const kind = e => e?.type === "poem" ? "poem" : e?.tripNote ? "trip" : "";
   const isLook = x => x && typeof x === "object" ? x : null;
   const pick = (settings, entry) => isLook(entry?.pageStyle?.lp) || isLook(store(settings).by?.[kind(entry)]) || store(settings);
   // "auto" goes with the look of the whole app: a coloured app theme has its own paper
+  // the Nepali paper became a plain sheet: what was once changed on the old one (its band, frame, colours) is dropped, letters and sizes stay
+  function plainLokta(settings) { const lp = settings.letterpad; if (!lp || lp.v >= 2) return; lp.v = 2; const o = lp.t?.lokta; if (o) ["orn", "forn", "fr", "frd", "edge", "tex", "paper", "pi", "ac", "dot", "sg", "seal", "grain", "bg", "al", "ha", "hf", "i"].forEach(k => delete o[k]); }
   const WITH = { "#f3ead6": "lokta", "#fbf0f0": "gurans", "#ebf4f7": "rara", "#efe4d4": "chiya", "#f1f6f0": "ban", "#171121": "sanjh", "#070b14": "tara" };
   const autoKey = settings => { const dark = document.body.classList.contains("dark"), c = settings?.paletteOn && WITH[String((dark ? settings.darkBg : settings.lightBg) || "").toLowerCase()]; return c || (dark ? "kalo" : "rekha"); };
   const keyOf = (src, settings) => THEMES[src.k] || (typeof src.k === "string" && Object.hasOwn(mine(settings), src.k)) ? src.k : autoKey(settings);
-  const look = (settings, entry) => { const src = pick(settings, entry), k = keyOf(src, settings), t = clean(src.t?.[k], defaults(k, settings)), view = settings.bookView; if (view >= 1 && view <= 4) { t.shp = "sq"; t.cols = String(+view); }   // 1:1 … 4:4 stays on while pages turn
+  const look = (settings, entry) => { plainLokta(settings); const src = pick(settings, entry), k = keyOf(src, settings), t = clean(src.t?.[k], defaults(k, settings)), view = settings.bookView; if (view >= 1 && view <= 4) { t.shp = "sq"; t.cols = String(+view); }   // 1:1 … 4:4 stays on while pages turn
     if (THEMES[k] && REDS.includes(THEMES[k].dot) && t.dot === THEMES[k].dot) t.dot = themeRed(t.dot, t.paper); return { k, t }; };
   const photoOf = settings => { const v = store(settings).bg; return typeof v === "string" && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(v) ? v : ""; };
   const signOf = settings => { const g = store(settings).sign; return g && /^[ML\d. ]{4,60000}$/.test(g.d || "") && g.w > 0 && g.h > 0 ? { w: +g.w, h: +g.h, d: g.d } : null; };

@@ -5,8 +5,6 @@
   "use strict";
   const S = () => window.MeroApp?.state?.settings || {};
   // the greys of the light look (body:not(.dark) in profile2.css), so they can take the tint of the chosen card colour
-  // the Nepali paper look: long bark fibres behind every page
-  const PAPER = `html body:not(.dark){background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cg fill='none' stroke='%238a6534' stroke-linecap='round'%3E%3Cpath stroke-opacity='.13' stroke-width='.8' d='M12 30q30-14 62 4M150 18q24 16 58 8M240 70q-22 18-46 10M40 110q34 6 52-14M120 96q40-8 66 14M210 140q30 4 60-16M20 190q26-20 60-8M130 170q20 22 52 16M250 200q-34 0-50 22M70 250q36-12 70 2M180 262q32 10 64-6M10 278q18-6 34 4'/%3E%3Cpath stroke-opacity='.22' stroke-width='.5' d='M90 40l26 8M30 74l18-9M176 52l30-4M262 24l14 12M64 150l24 4M150 136l-16 12M226 176l22-6M18 226l30 6M110 214l20-10M190 232l26 4M276 254l-14 12M96 284l22-4'/%3E%3C/g%3E%3C/svg%3E")!important}`;
   let greys = null;
   function tint(card) {
     if (!greys) { greys = []; for (const sh of document.styleSheets) { let rules; try { rules = sh.cssRules; } catch { continue; } for (const r of rules) if (r.selectorText === "body:not(.dark)") for (const p of r.style) if (/^--[bl][0-9a-f]{3,6}$/.test(p)) greys.push([p, r.style.getPropertyValue(p).trim()]); } }
@@ -18,6 +16,7 @@
     // the phone's own bar above the page, and the buttons in settings, follow the look too
     const bar = document.querySelector('meta[name="theme-color"]'); if (bar) requestAnimationFrame(() => { bar.content = getComputedStyle(document.querySelector(".topbar") || document.body).backgroundColor; });
     document.querySelectorAll('[data-seg-for="settingTheme"] button').forEach(b => { const on = b.dataset.v === (s.theme || "dark"); b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); });
+    document.body.classList.toggle("lokta-paper", !!s.paletteOn && String(s.lightBg || "").toLowerCase() === "#f3ead6");   // the Nepali paper look: real paper behind every page (letterpad.css)
     if (!s.paletteOn) { st?.remove(); document.documentElement.style.removeProperty("--theme-accent"); return; }
     if (!st) { st = document.createElement("style"); st.id = "themeBridge"; document.head.appendChild(st); }
     const ok = v => /^#[0-9a-f]{6}$/i.test(v || "");
@@ -35,7 +34,6 @@ ${lightCards}{background:${lc}!important}
 html body:not(.dark){--theme-card:${lc};${tint(lc)}}
 html body:not(.dark) :is(.sun-card,.entry-row,.fx-card,.composer,.cmp-top,.cmp-scroll,dialog.modal,.st-seg,.cmp-card,.cmp-more,.post-view-shell),html body:not(.dark) :is(#page-records,#page-poetry,#page-settings,#editorDialog,#page-tasks,#page-reminders) :is(input:not([type=range],[type=checkbox],[type=radio],[type=color]),select,textarea){background-color:${lc}!important}
 html body:not(.dark) :is(.cmp-card,.cmp-more) :is(input,select,textarea){background-color:transparent!important}
-${lb.toLowerCase() === "#f3ead6" ? PAPER : ""}
 html body #page-home .loc-controls{background:transparent!important}`;
   }
   function boot() {
