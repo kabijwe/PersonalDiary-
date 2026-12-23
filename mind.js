@@ -1,6 +1,6 @@
-/* Mero Diary · मेरो मन — दिनको मूड, ऊर्जा, तनाव, निद्रा र कृतज्ञता (लेख्ने पानाबाट छुट्टै)
-   Minimal, one question per screen, colour-psychology moods, gentle streak with a weekly rest day,
-   history calendar and 30-day analysis. Data: state.mind.days["YYYY-MM-DD"]. Old diary-page moods
+/* Mero Diary · मेरो मन — दिनको मूड, जोस, तनाव, निद्रा र कृतज्ञता (लेख्ने पानाबाट छुट्टै)
+   Drag a finger over a sky of colour (up/down = energy, left/right = heavy/light); lifting it saves the day.
+   Then one small helpful offer, 30 days as a strip of sky, history calendar and 30-day analysis. Data: state.mind.days["YYYY-MM-DD"]. Old diary-page moods
    (entry.mood / energy / stress / sleep / gratitude) still appear in history and analysis. */
 (function () {
   "use strict";
@@ -19,6 +19,9 @@
     ["चिन्तित", "#B07D48", 2, "बेचैनी"], ["उदास", "#3F6FB5", 1, "भारी मन"], ["रिसाएको", "#E5383B", 1, "तातो र तीव्र"]
   ];
   const MC = Object.fromEntries(MOODS.map(m => [m[0], m[1]])), SCORE = Object.fromEntries(MOODS.map(m => [m[0], m[2]]));
+  // place of each mood on the sky: x = भारी → हल्का, y = जोस कम → धेरै
+  const POS = { "खुसी": [.72, .38], "उत्साहित": [.5, .85], "कृतज्ञ": [.72, -.2], "शान्त": [.45, -.78], "सोचमग्न": [0, -.3], "थकित": [-.35, -.85], "चिन्तित": [-.5, .28], "उदास": [-.78, -.45], "रिसाएको": [-.72, .85] };
+  const WHY = ["काम", "घर", "साथी", "स्वास्थ्य", "निद्रा", "पैसा", "मौसम"];
   const PROMPTS = ["आज कसले तपाईंलाई हँसायो?", "आज कुन सानो कुराले मन छोयो?", "आज कसलाई धन्यवाद भन्न मन लाग्यो?", "आज के कुरा सजिलो भयो?", "आजको सबैभन्दा मीठो क्षण?",
     "आज के सिक्नुभयो?", "आज शरीरले के राम्रो गर्‍यो?", "आज कुन ठाउँ मनपर्‍यो?", "कसको सम्झना आयो र किन?", "आज आफैँलाई के मा स्याबासी दिनुहुन्छ?"];
   const LVL = { energy: ["धेरै कम", "कम", "ठिकै", "राम्रो", "भरपूर"], stress: ["छैन", "थोरै", "मध्यम", "धेरै", "अत्यधिक"] };
@@ -32,100 +35,107 @@
     Object.entries(M().days).forEach(([d, r]) => { out[d] = r; });
     return out;
   }
-  function streak() {
-    const D = allDays(); let d = D[today()] ? today() : addD(today(), -1), n = 0, rest = [];
-    for (let i = 0; i < 400; i++) {
-      if (D[d]) n++;
-      else { if (rest.some(r => dms(r) - dms(d) < 7 * 864e5)) break; rest.push(d); }      // हप्तामा एक आराम दिन
-      d = addD(d, -1);
-    }
-    return n;
-  }
-
-  /* ---------- गृहपृष्ठको सानो कार्ड ---------- */
-  function homeCard() {
-    $("#mindHome")?.remove(); return; // गृहपृष्ठमा मूड कार्ड नदेखाउने (प्रयोगकर्ताको अनुरोध)
-    const home = $("#page-home"); if (!home || !app()) return;
-    let card = $("#mindHome"); const anchor = $("#timeCard");
-    if (!card) { card = document.createElement("section"); card.id = "mindHome"; card.className = "mind-home"; (anchor ? anchor.insertAdjacentElement("afterend", card) : home.prepend(card)); }
-    const r = M().days[today()], h = +new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kathmandu", hour: "2-digit", hour12: false }).format(new Date());
-    const name = (() => { try { return (JSON.parse(localStorage.getItem("mero.auth") || "{}").name || "").split(/\s+/)[0]; } catch { return ""; } })();
-    const greet = h < 11 ? "शुभ प्रभात" : h < 17 ? "नमस्ते" : "शुभ साँझ";
-    card.innerHTML = r
-      ? `<button type="button" class="mh-done" data-mind-go><i style="background:${MC[r.mood] || "#555"}"></i><span>आज मन <b>${esc(r.mood)}</b>${r.energy || r.sleep != null || (r.grat || []).length ? "" : " · बाँकी थप्नुहोस्"}</span><em>${np(streak())} दिन ›</em></button>`
-      : `<p class="mh-hi">${greet}${name ? ", " + esc(name) : ""}</p><p class="mh-q">आज मन कस्तो छ?</p><div class="mh-dots">${MOODS.map(m => `<button type="button" data-mh="${m[0]}" aria-label="${m[0]}" title="${m[0]}" style="--c:${m[1]}"></button>`).join("")}</div>`;
-    card.querySelectorAll("[data-mh]").forEach(b => b.onclick = () => { save({ mood: b.dataset.mh }); toast("आजको मन: " + b.dataset.mh + " · सुरक्षित"); flow = { step: 1 }; app().showPage("mind"); });
-    card.querySelector("[data-mind-go]")?.addEventListener("click", () => { tab = "today"; app().showPage("mind"); });
-  }
-
   function save(patch) {
     const d = today(), r = (M().days[d] ||= { at: Date.now() });
-    Object.assign(r, patch, { updated: Date.now() }); app().persist(); homeCard();
+    Object.assign(r, patch, { updated: Date.now() }); app().persist();
   }
 
   /* ---------- पेज ---------- */
-  let tab = "today", flow = null, histAnchor = null, histDay = null;
+  let tab = "today", histAnchor = null, histDay = null, cur = null, more = false, skySel = null;
   function render() {
     const page = $("#page-mind"); if (!page || !app()) return;
-    page.innerHTML = `<div class="mind">
-      <header class="mi-top"><p class="eyebrow">मेरो मन</p><nav class="mi-tabs">${[["today", "आज"], ["hist", "इतिहास"], ["ana", "विश्लेषण"]].map(([k, l]) => `<button type="button" data-mt="${k}" class="${tab === k ? "on" : ""}">${l}</button>`).join("")}</nav></header>
-      <div class="mi-body">${tab === "today" ? todayHTML() : tab === "hist" ? histHTML() : anaHTML()}</div></div>`;
-    bind(page);
+    page.innerHTML = tab === "today" ? `<div class="mind">${todayHTML()}</div>` : `<div class="mind"><div class="mn-back"><button type="button" data-mt="today" aria-label="पछाडि">‹</button><b>${tab === "hist" ? "मनको पात्रो" : "विश्लेषण"}</b></div><div class="mi-body">${tab === "hist" ? histHTML() : anaHTML()}</div></div>`;
+    if (tab === "today") bindToday(page); bind(page);
   }
-
-  function dots(step, n = 3) { return `<div class="mi-steps">${[...Array(n)].map((_, i) => `<i class="${i === step ? "on" : ""}"></i>`).join("")}</div>`; }
+  const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+  function blend(x, y) {
+    let W = 0, c = [0, 0, 0], best = MOODS[0][0], bd = 9;
+    for (const m of MOODS) { const p = POS[m[0]], d = Math.hypot(x - p[0], y - p[1]); if (d < bd) { bd = d; best = m[0]; } const w = 1 / (d * d * d + .012); W += w; rgb(m[1]).forEach((v, i) => { c[i] += v * w; }); }
+    return { c: c.map(v => Math.round(v / W)), mood: best };
+  }
+  const place = r => Array.isArray(r?.pos) ? r.pos : POS[r?.mood], colour = r => { const p = place(r); return p ? `rgb(${blend(p[0], p[1]).c.join()})` : ""; };
+  const light = r => (place(r)?.[0] ?? 0) > .2;
+  function days30() { const D = allDays(), t = today(); return [...Array(30)].map((_, i) => { const d = addD(t, i - 29); return { d, r: D[d] }; }); }
+  // one plain sentence from the user's own days; nothing is said until there is enough to say
+  function insight() {
+    const D = allDays(), H = window.MeroDin?.habits?.() || { list: [], log: {} }, t = today(), from = addD(t, -59); let best = null;
+    const test = (name, has, since) => { const y = [], n = []; Object.entries(D).forEach(([d, r]) => { if (d < since || d > t || !place(r)) return; const h = has(d, r); if (h != null) (h ? y : n).push(light(r)); }); if (y.length < 5 || n.length < 5) return; const a = y.filter(Boolean).length, b = n.filter(Boolean).length, gap = Math.abs(a / y.length - b / n.length); if (gap >= .2 && (!best || gap > best.gap)) best = { name, gap, a, b, y: y.length, n: n.length }; };
+    H.list.forEach(h => { const first = Object.keys(H.log).filter(d => H.log[d]?.includes(h.id)).sort()[0]; if (first) test(h.name, d => !!H.log[d]?.includes(h.id), first > from ? first : from); });
+    test(null, (d, r) => r.sleep == null ? null : r.sleep >= 7, from);
+    if (!best) { const n = Object.keys(D).filter(d => d > addD(t, -30)).length; return n < 10 ? "केही दिन मन छानेपछि यहाँ तपाईंको ढाँचा एक वाक्यमा देखिन्छ।" : ""; }
+    const s = `${np(best.y)} दिनमध्ये ${np(best.a)} दिन मन हल्का थियो।`, o = `${np(best.n)} दिनमध्ये ${np(best.b)} दिन।`;
+    return best.name ? `<b data-no-i18n>${esc(best.name)}</b> <span>गरेका ${s}</span> <span>नगरेका ${o}</span>` : `<span>७ घण्टा वा बढी सुतेका ${s}</span> <span>कम सुतेका ${o}</span>`;
+  }
+  function tip(m) {
+    if (m === "चिन्तित" || m === "रिसाएको") return ["१ मिनेट सास फेरौँ?", "सुरु", "breath"];
+    if (m === "थकित") return window.MeroDin?.left?.() ? ["आजको बाँकी काम भोलि सारौँ?", "सारौँ", "rest"] : ["१ मिनेट सास फेरौँ?", "सुरु", "breath"];
+    if (m === "उदास") return ["मन पर्ने मान्छेलाई फोन गर्ने कि?", "सम्झाऊ", "call"];
+    return ["यो क्षण डायरीमा राखौँ?", "लेखौँ", "write"];
+  }
   function todayHTML() {
-    const r = M().days[today()] || {};
-    if (!flow && r.mood) return doneHTML();
-    flow ||= { step: 0 };
-    const sel = flow.mood || r.mood, c = sel ? MC[sel] : "#3a3a3a";
-    if (flow.step === 0) return `<section class="mi-card mi-s0">
-        <p class="mi-q">आज मन कस्तो छ?</p>
-        <div class="mi-orb" style="--c:${c}"><span>${sel ? esc(sel) : ""}</span></div>
-        <p class="mi-sub">${sel ? esc(MOODS.find(m => m[0] === sel)[3]) : "एउटा रङ छान्नुहोस्"}</p>
-        <div class="mi-moods">${MOODS.map(m => `<button type="button" data-mm="${m[0]}" class="${m[0] === sel ? "on" : ""}" style="--c:${m[1]}"><i></i><small>${m[0]}</small></button>`).join("")}</div>
-        <div class="mi-act"><button type="button" class="mi-link" data-mi-quick ${sel ? "" : "disabled"}>यत्ति नै सुरक्षित</button><button type="button" class="mi-next" data-mi-next ${sel ? "" : "disabled"}>अर्को ›</button></div>
-        ${dots(0)}</section>`;
-    if (flow.step === 1) {
-      const row = (k, label, vals, cur) => `<div class="mi-row"><p>${label}${cur != null ? ` <b>${esc(k === "sleep" ? np(cur) + " घण्टा" : LVL[k][cur - 1])}</b>` : ""}</p><div class="mi-opts">${vals.map(v => `<button type="button" data-mv="${k}:${v}" class="${cur === v ? "on" : ""}">${k === "sleep" ? (v >= 10 ? np(10) + "+" : np(v)) : np(v)}</button>`).join("")}</div></div>`;
-      return `<section class="mi-card">
-        ${row("energy", "ऊर्जा", [1, 2, 3, 4, 5], flow.energy ?? r.energy ?? null)}
-        ${row("stress", "तनाव", [1, 2, 3, 4, 5], flow.stress ?? r.stress ?? null)}
-        ${row("sleep", "हिजो रातको निद्रा", [4, 5, 6, 7, 8, 9, 10], flow.sleep ?? r.sleep ?? null)}
-        <div class="mi-act"><button type="button" class="mi-link" data-mi-back>‹ पछाडि</button><button type="button" class="mi-link" data-mi-skip>छोड्नुहोस्</button><button type="button" class="mi-next" data-mi-next>अर्को ›</button></div>
-        ${dots(1)}</section>`;
-    }
-    const gr = flow.grat || r.grat || [""], p = PROMPTS[Math.floor(dms(today()) / 864e5) % PROMPTS.length];
-    return `<section class="mi-card">
-      <p class="mi-sub">आजको प्रश्न</p><p class="mi-q">${esc(p)}</p>
-      <div class="mi-grat">${gr.map((g, i) => `<input data-mg="${i}" value="${esc(g)}" maxlength="120" placeholder="एक लाइन…" autocomplete="off">`).join("")}</div>
-      ${gr.length < 3 ? `<button type="button" class="mi-link" data-mi-more>+ अर्को कुरा</button>` : ""}
-      <div class="mi-act"><button type="button" class="mi-link" data-mi-back>‹ पछाडि</button><button type="button" class="mi-next" data-mi-save>सुरक्षित गर्नुहोस्</button></div>
-      ${dots(2)}</section>`;
+    const r = M().days[today()] || {}, gr = (r.grat || []).length ? r.grat : [""], p = PROMPTS[Math.floor(dms(today()) / 864e5) % PROMPTS.length];
+    const opts = (k, label, vals, name) => `<div class="mi-row"><p>${label} <b data-lv="${k}">${r[k] != null ? name(r[k]) : ""}</b></p><div class="mi-opts">${vals.map(v => `<button type="button" data-mv="${k}:${v}" class="${r[k] === v ? "on" : ""}">${np(v)}${k === "sleep" && v === 10 ? "+" : ""}</button>`).join("")}</div></div>`;
+    return `<div class="mn-pad" id="mnPad" tabindex="0" role="application" aria-label="मन छान्ने ठाउँ। औँला वा तीर बटनले सार्नुहोस्।"><span class="ax">जोस धेरै</span><span class="ax">जोस कम</span><span class="ax">भारी</span><span class="ax">हल्का</span><div class="mn-d" hidden></div><div class="mn-w" aria-live="polite"><span>आज मन कस्तो छ?</span><small>औँला राखेर सार्नुहोस्</small></div></div>
+      <div class="mn-ws">${MOODS.map(m => `<button type="button" data-mm="${m[0]}" aria-pressed="false">${m[0]}</button>`).join("")}</div>
+      <div id="mnAfter" ${r.mood ? "" : "hidden"}><h3>केले गर्दा? (मन लागे मात्र)</h3><div class="dn-ch">${WHY.map(w => `<button type="button" data-why="${w}" aria-pressed="${!!r.why?.includes(w)}">${w}</button>`).join("")}</div><div class="mn-tip" id="mnTip"></div>
+        <details class="mn-more" ${more ? "open" : ""}><summary>निद्रा, तनाव र कृतज्ञता</summary>${opts("sleep", "हिजो रातको निद्रा", [4, 5, 6, 7, 8, 9, 10], v => np(v) + " घण्टा")}${opts("stress", "तनाव", [1, 2, 3, 4, 5], v => LVL.stress[v - 1])}<div class="mi-row"><p>${esc(p)}</p><div class="mi-grat">${gr.concat("").slice(0, 3).map((g, i) => `<input data-mg="${i}" value="${esc(g)}" maxlength="120" placeholder="एक लाइन…" autocomplete="off" aria-label="कृतज्ञता">`).join("")}</div></div></details></div>
+      <h3>पछिल्ला ३० दिनको आकाश</h3><div class="mn-sky" id="mnSky"></div><p class="dn-m mn-sd" id="mnSd">कुनै दिन थिचेर हेर्नुहोस्</p><p class="mn-in" id="mnIn"></p>
+      <div class="mn-go"><button type="button" data-mt="hist">मनको पात्रो</button><button type="button" data-mt="ana">विश्लेषण</button></div>
+      <div class="mi-rem"><label><input type="checkbox" id="miRemOn" ${M().remindOn ? "checked" : ""}> बेलुका सम्झाउनुहोस्</label><input type="time" id="miRemAt" aria-label="सम्झाउने समय" value="${esc(M().remind || "20:30")}"></div>`;
   }
-  function doneHTML() {
-    const r = M().days[today()], D = allDays(), n = streak();
-    const cells = []; for (let i = 59; i >= 0; i--) { const d = addD(today(), -i), x = D[d]; cells.push(`<i title="${d}" class="${d === today() ? "now" : ""}" style="${x ? "background:" + (MC[x.mood] || "#555") : ""}"></i>`); }
-    const wk = []; for (let i = 0; i < 7; i++) { const x = D[addD(today(), -i)]; if (x) wk.push(SCORE[x.mood] || 3); }
-    const good = wk.filter(s => s >= 4).length;
-    return `<section class="mi-card mi-done">
-      <div class="mi-ok" style="--c:${MC[r.mood]}">✓</div>
-      <p class="mi-q">धन्यवाद</p>
-      <p class="mi-sub">${np(n)} दिन लगातार${n >= 7 ? " · हप्तामा एक दिन छुटे पनि लहर टुट्दैन" : ""}</p>
-      <p class="mi-today"><i style="background:${MC[r.mood]}"></i>${esc(r.mood)}${r.energy ? " · ऊर्जा " + esc(LVL.energy[r.energy - 1]) : ""}${r.stress ? " · तनाव " + esc(LVL.stress[r.stress - 1]) : ""}${r.sleep != null ? " · निद्रा " + np(r.sleep) + " घण्टा" : ""}</p>
-      ${(r.grat || []).filter(Boolean).length ? `<ul class="mi-glist">${r.grat.filter(Boolean).map(g => `<li>${esc(g)}</li>`).join("")}</ul>` : ""}
-      <div class="mi-year">${cells.join("")}</div>
-      <p class="mi-sub">${wk.length ? `यो हप्ता ${np(wk.length)} मध्ये ${np(good)} दिन मन हलुका रह्यो।` : ""}</p>
-      <button type="button" class="mi-link" data-mi-edit>बदल्नुहोस्</button>
-      <div class="mi-rem"><label><input type="checkbox" id="miRemOn" ${M().remindOn ? "checked" : ""}> बेलुका सम्झाउनुहोस्</label><input type="time" id="miRemAt" value="${esc(M().remind || "20:30")}"></div>
-    </section>`;
+  function paint(page, x, y, state, name) {
+    x = Math.max(-1, Math.min(1, x)); y = Math.max(-1, Math.min(1, y)); const b = blend(x, y), was = cur?.mood; if (name) b.mood = name; cur = { x, y, ...b };
+    const pad = $("#mnPad", page), k = (f, c = b.c) => `rgb(${c.map(v => Math.round(v * f)).join()})`, dark = b.c[0] * .3 + b.c[1] * .59 + b.c[2] * .11 > 118, L = (x + 1) * 50 + "%", Tp = (1 - y) * 50 + "%";
+    pad.style.color = dark ? "#111" : "#fff"; pad.style.background = `radial-gradient(circle at ${L} ${Tp},${k(1)},${k(dark ? .87 : .72)})`;
+    const d = $(".mn-d", pad); d.hidden = false; d.style.left = L; d.style.top = Tp; d.classList.toggle("live", state === "drag");
+    $(".mn-w", pad).innerHTML = `<span>${b.mood}</span><small>${state === "saved" ? "राखियो ✓" : esc(MOODS.find(m => m[0] === b.mood)[3])}</small>`;
+    if (state === "drag" && was && was !== b.mood) try { navigator.vibrate?.(6); } catch {}
+    const w = $(".mn-ws", page); w.querySelectorAll("button").forEach(q => { const on = q.dataset.mm === b.mood; q.setAttribute("aria-pressed", on); if (on) w.scrollLeft = q.offsetLeft - (w.clientWidth - q.offsetWidth) / 2; });
+  }
+  function keep(page, name) {
+    const r = M().days[today()] || {}, pos = [+cur.x.toFixed(2), +cur.y.toFixed(2)];
+    save({ mood: cur.mood, pos, energy: Math.max(1, Math.min(5, Math.round((cur.y + 1) * 2) + 1)) });      // the up/down of the sky is the day's energy
+    try { navigator.vibrate?.(16); } catch {} paint(page, cur.x, cur.y, "saved", name || cur.mood); $("#mnAfter", page).hidden = false; showTip(page); sky(page, 29);
+  }
+  function showTip(page) { const t = tip(M().days[today()]?.mood); $("#mnTip", page).innerHTML = `<span>${t[0]}</span><button type="button" data-tip="${t[2]}">${t[1]}</button>`; }
+  function sky(page, sel) {
+    const L = days30(); skySel = sel; $("#mnSky", page).innerHTML = L.map((x, i) => `<button type="button" data-sky="${i}" aria-pressed="${i === sel}" aria-label="${i === 29 ? "आज" : np(29 - i) + " दिनअघि"}: ${x.r?.mood ? esc(x.r.mood) : "खाली"}" ${x.r ? `style="--c:${colour(x.r) || "#888"}"` : ""}></button>`).join("");
+    if (sel != null) $("#mnSd", page).innerHTML = `<span>${sel === 29 ? "आज" : np(29 - sel) + " दिनअघि"}</span> · <span>${L[sel].r?.mood ? esc(L[sel].r.mood) : "छानेको छैन"}</span>${L[sel].r?.why?.length ? ` · <span>${L[sel].r.why.map(esc).join(", ")}</span>` : ""}`;
+    const t = insight(), e = $("#mnIn", page); e.innerHTML = t; e.hidden = !t;
+  }
+  function bindToday(page) {
+    const r = M().days[today()], pad = $("#mnPad", page), S0 = $("#mnSky", page); cur = null; sky(page, null); let down = false;
+    if (r?.mood) { const p = place(r) || [0, 0]; paint(page, p[0], p[1], "saved", r.mood); showTip(page); }
+    const at = e => { const b = pad.getBoundingClientRect(); paint(page, (e.clientX - b.left) / b.width * 2 - 1, 1 - (e.clientY - b.top) / b.height * 2, "drag"); };
+    pad.onpointerdown = e => { if (!e.isPrimary) return; down = true; try { pad.setPointerCapture(e.pointerId); } catch {} at(e); }; pad.onpointermove = e => { if (down) at(e); };
+    pad.onpointerup = () => { if (down) { down = false; keep(page); } }; pad.onpointercancel = () => { if (down) { down = false; render(); } };
+    pad.onkeydown = e => { const k = { ArrowLeft: [-.12, 0], ArrowRight: [.12, 0], ArrowUp: [0, .12], ArrowDown: [0, -.12] }[e.key]; if (k) { e.preventDefault(); paint(page, (cur?.x || 0) + k[0], (cur?.y || 0) + k[1], "drag"); } else if ((e.key === "Enter" || e.key === " ") && cur) { e.preventDefault(); keep(page); } };
+    $(".mn-ws", page).onclick = e => { const m = e.target.closest("[data-mm]")?.dataset.mm; if (m) { paint(page, POS[m][0], POS[m][1], "drag", m); keep(page, m); } };
+    page.querySelectorAll("[data-why]").forEach(b => { b.onclick = () => { const w = new Set(M().days[today()]?.why || []), k = b.dataset.why; w.has(k) ? w.delete(k) : w.add(k); save({ why: [...w] }); b.setAttribute("aria-pressed", w.has(k)); }; });
+    page.querySelectorAll("[data-mv]").forEach(b => { b.onclick = () => { const [k, v] = b.dataset.mv.split(":"), now = M().days[today()]?.[k] === +v ? null : +v; save({ [k]: now }); b.parentElement.querySelectorAll("button").forEach(q => q.classList.toggle("on", q === b && now != null)); $(`[data-lv="${k}"]`, page).textContent = now == null ? "" : k === "sleep" ? np(now) + " घण्टा" : LVL.stress[now - 1]; }; });
+    page.querySelectorAll("[data-mg]").forEach(i => { i.onchange = () => save({ grat: [...page.querySelectorAll("[data-mg]")].map(x => x.value.trim()).filter(Boolean) }); });
+    $(".mn-more", page).ontoggle = e => { more = e.target.open; };
+    const pick = e => { const b = S0.getBoundingClientRect(), i = Math.floor((e.clientX - b.left) / b.width * 30); if (i >= 0 && i < 30 && i !== skySel) sky(page, i); };
+    S0.onclick = e => { const b = e.target.closest("[data-sky]"); if (b) sky(page, +b.dataset.sky); }; S0.onpointermove = e => { if (e.buttons) pick(e); };
+    $("#mnTip", page).onclick = e => {
+      const a = e.target.closest("[data-tip]")?.dataset.tip, D = window.MeroDin; if (!a) return;
+      if (a === "breath") breathe(); else if (a === "write") $("#homeDiaryFab").click();
+      else if (a === "rest" && D) { const x = D.moveRest(); D.toast("बाँकी काम भोलि सारियो", () => { x.undo(); showTip(page); }); showTip(page); }
+      else if (a === "call" && D) { const late = D.hourNow() >= 17.5; D.addItem({ t: "मन पर्ने मान्छेलाई फोन गर्ने", d: late ? D.addD(D.ymd(), 1) : D.ymd(), h: 18 }); toast(late ? "भोलि बेलुका ६ बजे सम्झाउनेछु" : "बेलुका ६ बजे सम्झाउनेछु"); e.target.closest("button").disabled = true; }
+    };
+  }
+  function breathe() {
+    const b = document.createElement("div"), calm = matchMedia("(prefers-reduced-motion:reduce)").matches, T = []; b.className = "mn-br"; b.setAttribute("role", "dialog"); b.setAttribute("aria-label", "सास फेर्ने अभ्यास"); b.innerHTML = `<i></i><b>सास लिनुहोस्</b><button type="button">पुग्यो</button>`; document.body.appendChild(b);
+    const stop = () => { T.forEach(clearTimeout); b.remove(); document.removeEventListener("keydown", key); }, key = e => { if (e.key === "Escape") stop(); }; document.addEventListener("keydown", key); $("button", b).onclick = stop; $("button", b).focus();
+    let at = 60; for (let r = 0; r < 4; r++) for (const [s, n, z] of [["सास लिनुहोस्", 4, 1.6], ["रोक्नुहोस्", 4, 1.6], ["बिस्तारै छोड्नुहोस्", 6, .7]]) { T.push(setTimeout(() => { const i = $("i", b); $("b", b).textContent = s; i.style.transition = calm ? "none" : `transform ${n}s ease-in-out`; i.style.transform = `scale(${z})`; try { navigator.vibrate?.(10); } catch {} }, at)); at += n * 1000; }
+    T.push(setTimeout(() => { stop(); toast("राम्रो भयो। मन फेरिए फेरि सार्नुहोस्।"); }, at));
   }
 
   function histHTML() {
     const MM = window.MeroMoney, D = allDays(), base = histAnchor || today();
     const m = MM?.monthOf ? MM.monthOf(base) : { start: base.slice(0, 8) + "01", end: base, name: base.slice(0, 7), year: "" };
     const cells = []; const pad = new Date(dms(m.start)).getUTCDay(); for (let i = 0; i < pad; i++) cells.push(`<span></span>`);
-    for (let d = m.start, n = 1; d <= m.end; d = addD(d, 1), n++) { const x = D[d]; cells.push(`<button type="button" data-hd="${d}" class="${d === histDay ? "sel" : ""}${d === today() ? " now" : ""}${d > today() ? " fut" : ""}" style="${x ? "--c:" + (MC[x.mood] || "#555") : ""}"><i></i><small>${np(n)}</small></button>`); }
+    for (let d = m.start, n = 1; d <= m.end; d = addD(d, 1), n++) { const x = D[d]; cells.push(`<button type="button" data-hd="${d}" class="${d === histDay ? "sel" : ""}${d === today() ? " now" : ""}${d > today() ? " fut" : ""}" style="${x ? "--c:" + (colour(x) || MC[x.mood] || "#555") : ""}"><i></i><small>${np(n)}</small></button>`); }
     const x = histDay && D[histDay];
     const pages = histDay ? (S().entries || []).filter(e => !e.tripNote && (e.date || ymd(e.created)) === histDay) : [];
     return `<div class="mi-mon"><button type="button" data-hm="-1">‹</button><b>${esc(m.name)} ${np(m.year)}</b><button type="button" data-hm="1" ${m.end >= today() ? "disabled" : ""}>›</button></div>
@@ -170,17 +180,7 @@
   }
 
   function bind(page) {
-    page.querySelectorAll("[data-mt]").forEach(b => b.onclick = () => { tab = b.dataset.mt; if (tab === "today" && M().days[today()]) flow = null; render(); });
-    page.querySelectorAll("[data-mm]").forEach(b => b.onclick = () => { flow.mood = b.dataset.mm; render(); });
-    const keepGrat = () => { const ins = [...page.querySelectorAll("[data-mg]")]; if (ins.length) flow.grat = ins.map(i => i.value); };
-    page.querySelector("[data-mi-quick]")?.addEventListener("click", () => { save({ mood: flow.mood }); flow = null; toast("सुरक्षित भयो।"); render(); });
-    page.querySelector("[data-mi-next]")?.addEventListener("click", () => { if (flow.step === 0) save({ mood: flow.mood }); if (flow.step === 1) save({ energy: flow.energy ?? null, stress: flow.stress ?? null, sleep: flow.sleep ?? null }); flow.step++; render(); });
-    page.querySelector("[data-mi-skip]")?.addEventListener("click", () => { flow.step++; render(); });
-    page.querySelectorAll("[data-mi-back]").forEach(b => b.onclick = () => { keepGrat(); flow.step = Math.max(0, flow.step - 1); render(); });
-    page.querySelectorAll("[data-mv]").forEach(b => b.onclick = () => { const [k, v] = b.dataset.mv.split(":"); flow[k] = flow[k] === +v ? null : +v; render(); });
-    page.querySelector("[data-mi-more]")?.addEventListener("click", () => { keepGrat(); flow.grat = (flow.grat || [""]).concat(""); render(); page.querySelectorAll("[data-mg]")[flow.grat.length - 1]?.focus(); });
-    page.querySelector("[data-mi-save]")?.addEventListener("click", () => { keepGrat(); save({ grat: (flow.grat || []).map(s => s.trim()).filter(Boolean) }); flow = null; render(); });
-    page.querySelector("[data-mi-edit]")?.addEventListener("click", () => { const r = M().days[today()]; flow = { step: 0, mood: r.mood, energy: r.energy, stress: r.stress, sleep: r.sleep, grat: (r.grat || []).length ? r.grat.slice() : [""] }; render(); });
+    page.querySelectorAll("[data-mt]").forEach(b => b.onclick = () => { tab = b.dataset.mt; render(); window.scrollTo({ top: 0, behavior: "instant" }); });
     const ro = $("#miRemOn", page); if (ro) ro.onchange = () => { M().remindOn = ro.checked; app().persist(); if (ro.checked && "Notification" in window && Notification.permission === "default") Notification.requestPermission(); };
     const ra = $("#miRemAt", page); if (ra) ra.onchange = () => { M().remind = ra.value || "20:30"; app().persist(); toast("सम्झना " + np(M().remind) + " मा"); };
     page.querySelectorAll("[data-hd]").forEach(b => b.onclick = () => { histDay = b.dataset.hd; render(); });
@@ -202,11 +202,10 @@
   function boot() {
     if (!app() || !$("#page-mind")) return setTimeout(boot, 300);
     const p = $("#page-mind");
-    new MutationObserver(() => { if (p.classList.contains("active")) render(); }).observe(p, { attributes: true, attributeFilter: ["class"] });
-    homeCard(); setInterval(() => { remindTick(); }, 60 * 1000); setTimeout(remindTick, 5000);
-    document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") homeCard(); });
+    let was = false; new MutationObserver(() => { const on = p.classList.contains("active"); if (on && !was) { tab = "today"; render(); } was = on; }).observe(p, { attributes: true, attributeFilter: ["class"] });
+    setInterval(() => { remindTick(); }, 60 * 1000); setTimeout(remindTick, 5000);
   }
-  window.MeroMind = { MOODS, COLORS: MC, SCORE, days: allDays, render, homeCard,
+  window.MeroMind = { MOODS, COLORS: MC, SCORE, days: allDays, render,
     moodEntries: () => Object.entries(allDays()).map(([date, r]) => ({ date, mood: r.mood })) };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot); else boot();
 })();

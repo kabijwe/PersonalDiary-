@@ -1378,7 +1378,7 @@ const stripEnd=v=>v==null?"":String(v).replace(/^\s*समाप्ति\s*[:·
   }
   function notifyReminder(reminder){
     const title="Mero diary · रिमाइन्डर";
-    const options={body:reminder.title+(reminder.note?" — "+reminder.note:""),tag:"kabijwe-reminder-"+reminder.id,renotify:true,data:{reminderId:reminder.id},icon:"./icons/icon.svg",badge:"./icons/icon.svg"};
+    const options={body:reminder.title+(reminder.note?" — "+reminder.note:""),tag:"kabijwe-reminder-"+reminder.id,renotify:true,data:{reminderId:reminder.id},icon:"./icons/icon.svg",badge:"./icons/icon.svg",actions:[["done","सकियो"],["snooze","१० मिनेटपछि"]].map(([action,t])=>({action,title:window.MeroLang?.t(t)||t}))};
     if(navigator.serviceWorker){
       navigator.serviceWorker.ready.then(reg=>{
         if(reg.active)reg.active.postMessage({type:"SHOW_REMINDER_NOTIFICATION",title,options});
@@ -1396,8 +1396,8 @@ const stripEnd=v=>v==null?"":String(v).replace(/^\s*समाप्ति\s*[:·
     });
     if(changed){persist();renderReminders();}
   }
-  function remMarkDone(r){
-    if(r.repeat&&r.repeat!=="none"){let t=new Date(r.dueAt).getTime();do{t=remNext(t,r.repeat)}while(t<=Date.now());r.dueAt=new Date(t).toISOString();r.fired=false;r.lastDoneAt=new Date().toISOString();toast("सकियो · अर्को पटक "+remWhen(t));}
+  function remMarkDone(r,quiet){
+    if(r.repeat&&r.repeat!=="none"){let t=new Date(r.dueAt).getTime();do{t=remNext(t,r.repeat)}while(t<=Date.now());r.dueAt=new Date(t).toISOString();r.fired=false;r.lastDoneAt=new Date().toISOString();if(!quiet)toast("सकियो · अर्को पटक "+remWhen(t));}
     else{r.done=true;r.doneAt=new Date().toISOString();}
   }
   function remSnooze(r,min=10){r.dueAt=new Date(Date.now()+min*60000).toISOString();r.fired=false;}
@@ -1459,6 +1459,7 @@ const stripEnd=v=>v==null?"":String(v).replace(/^\s*समाप्ति\s*[:·
   document.addEventListener("visibilitychange",()=>{if(!document.hidden){checkDueReminders();renderReminders()}});
 
   window.MeroApp={hydrateMedia,mediaSrcAttr,solarInfo:()=>{try{if(!solar||solar.polar)return null;const g=solarWaveGeometry();return {sunriseMins:g.sunriseMins,sunsetMins:g.sunsetMins}}catch{return null}},introText:c=>autoIntroText(c||curEditorCtx||getContextSnapshot()),get editorContext(){return curEditorCtx||getContextSnapshot()},state,persist,toast,showPage:n=>showPage(n),openEditor:e=>openEditor(e),renderBookPage:()=>renderBookPage(),bookEntry:()=>activeBookEntries[activeBookIndex],bookPages:()=>activeBookEntries.map(x=>x.locked&&window.MeroLock?window.MeroLock.display(x):x),bookIndex:()=>activeBookIndex,bookPageHTML:i=>bookPageHTML(i,false),letterPage,get pendingMedia(){return pendingEntryMedia},updateMediaPreview:()=>updateMediaPreview(),storeMediaBlob:(b,n,t)=>storeMediaBlob(b,n,t),openDaySheet:e=>openDaySheet(e),openPostView:e=>openPostView(e),renderAll:()=>renderAll(),renderLocationHistory,
+    renderReminders,reminderDone:id=>{const r=state.reminders.find(x=>x.id===id);if(r)remMarkDone(r,true)},reminderSnooze:(id,min)=>{const r=state.reminders.find(x=>x.id===id);if(r){remSnooze(r,min);persist();renderReminders()}},
     addReminder:({title,dueAt,repeat="none",category="other",note=""})=>{let ctx=null;try{ctx=getContextSnapshot()}catch{}state.reminders.push({id:uid(),title,dueAt,repeat,category,note,createdAt:new Date().toISOString(),context:ctx,fired:false,dismissed:false,done:false});persist();renderReminders();checkDueReminders();toast("रिमाइन्डर राखियो · "+remWhen(new Date(dueAt).getTime()))}};
   window.setInterval(updateSolarPosition,1000);
   renderAll();

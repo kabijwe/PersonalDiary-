@@ -57,9 +57,8 @@ const go = (page, n) => page.evaluate(n => document.querySelector(`.nav-item[dat
   // मेरो मन
   await go(page, "mind"); await page.waitForTimeout(400);
   ok("mind: 9 mood colours", await page.locator("#page-mind [data-mm]").count() === 9);
-  await page.click('#page-mind [data-mm="खुसी"]'); await page.click("#page-mind [data-mi-next]");
-  await page.click('#page-mind [data-mv="energy:4"]'); await page.click('#page-mind [data-mv="sleep:7"]'); await page.click("#page-mind [data-mi-next]");
-  await page.fill('#page-mind [data-mg="0"]', "घाम"); await page.click("#page-mind [data-mi-save]"); await page.waitForTimeout(300);
+  await page.click('#page-mind [data-mm="खुसी"]'); await page.click("#page-mind .mn-more summary"); await page.click('#page-mind [data-mv="sleep:7"]');
+  await page.fill('#page-mind [data-mg="0"]', "घाम"); await page.locator('#page-mind [data-mg="0"]').blur(); await page.waitForTimeout(300);
   const md = await page.evaluate(() => { const s = JSON.parse(localStorage.getItem("kabijwe.v1")); const d = Object.values(s.mind?.days || {})[0]; return d; });
   ok("mind saved mood/energy/sleep/gratitude", md && md.mood === "खुसी" && md.energy === 4 && md.sleep === 7 && md.grat[0] === "घाम", JSON.stringify(md));
 

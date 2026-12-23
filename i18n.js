@@ -21,6 +21,18 @@
 
   const N = "[०-९0-9][०-९0-9.,]*";
   const PRE = [
+    [new RegExp("^७ घण्टा वा बढी सुतेका (" + N + ") दिनमध्ये (" + N + ") दिन मन हल्का थियो।$"), "With 7 hours of sleep or more, the mood was light on $2 of $1 days."],
+    [new RegExp("^कम सुतेका (" + N + ") दिनमध्ये (" + N + ") दिन।$"), "With less sleep, $2 of $1."],
+    [new RegExp("^गरेका (" + N + ") दिनमध्ये (" + N + ") दिन मन हल्का थियो।$"), "done: the mood was light on $2 of $1 days."],
+    [new RegExp("^नगरेका (" + N + ") दिनमध्ये (" + N + ") दिन।$"), "Not done: $2 of $1."],
+    [new RegExp("^पछिल्ला (" + N + ") दिन \\((" + N + ") दिन राखिएको\\)$"), "Last $1 days ($2 kept)"],
+    [new RegExp("^(" + N + ") दाना पुग्यो, राम्रो!$"), "$1 beads, well done!"],
+    [new RegExp("^(" + N + ") माला पूरा भइसक्यो$"), "$1 mala completed"],
+    [new RegExp("^(" + N + ") कुरा सकियो$"), "$1 things done"],
+    [new RegExp("^वर्षका लक्ष्य (" + N + ")$"), "Goals of the year $1"],
+    [new RegExp("(" + N + ") दिन ढिलो", "g"), (m, n) => n + (/^[१1]$/.test(n) ? " day late" : " days late")],
+    [new RegExp("(" + N + ") दिनपछि", "g"), "in $1 days"],
+    [new RegExp("(बिहान|दिउँसो|बेलुका|राति) (" + N.replace(".,", ":") + ") बजे", "g"), (m, p, n) => n + (p === "बिहान" || (p === "राति" && /^(१२|[१२३])(:|$)/.test(n)) ? " am" : " pm")],
     [new RegExp("सदस्य\\s+(.+?)\\s+देखि"), "Member since $1"],
     [new RegExp("दिन\\s+(" + N + ")", "g"), "Day $1"],
     [new RegExp("(" + N + ")\\s*को सारांश", "g"), "$1 summary"],

@@ -1,0 +1,293 @@
+/* Mero Diary · मेरो दिन — काम, रिमाइन्डर र बानी एउटै ठाउँमा।
+   रिमाइन्डर = समय भएको काम। Data stays where it was: state.tasks.items, state.tasks.goals, state.reminders,
+   state.habits.list / log["YYYY-MM-DD"]. One panel (#din) moves into whichever of the three pages is open. */
+(function () {
+  "use strict";
+  const $ = (s, r = document) => r.querySelector(s), app = () => window.MeroApp, st = () => app().state;
+  const np = n => String(n).replace(/\d/g, d => "०१२३४५६७८९"[d]);
+  const esc = (s = "") => String(s).replace(/[&<>"']/g, c => "&#" + c.charCodeAt() + ";");
+  const uid = () => "d" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  const NPT = 20700000, DAY = 864e5;                       // Nepal time, like the rest of the app
+  const ymd = (t = Date.now()) => new Date(+t + NPT).toISOString().slice(0, 10), addD = (d, n) => new Date(Date.parse(d) + n * DAY).toISOString().slice(0, 10);
+  const diff = d => Math.round((Date.parse(d) - Date.parse(ymd())) / DAY), hourNow = () => new Date(Date.now() + NPT).getUTCHours() + new Date().getUTCMinutes() / 60;
+  const at = (d, h) => new Date(Date.parse(d) + h * 36e5 - NPT).toISOString(), hourOf = iso => { const t = new Date(Date.parse(iso) + NPT); return t.getUTCHours() + t.getUTCMinutes() / 60; };
+  const calm = () => matchMedia("(prefers-reduced-motion:reduce)").matches, buzz = n => { try { navigator.vibrate?.(n); } catch {} };
+  const WD = ["आ", "सो", "मं", "बु", "बि", "शु", "श"], CUES = ["बिहान उठेपछि", "चियापछि", "खानापछि", "सुत्नुअघि"];
+  const REP = { daily: "हरेक दिन", weekly: "हरेक हप्ता", monthly: "हरेक महिना", yearly: "हरेक वर्ष" };
+  const PAGES = { reminders: "now", tasks: "all", habits: "habit" };
+
+  /* ── data ── */
+  const T = () => { const s = st(); if (!s.tasks || Array.isArray(s.tasks)) s.tasks = { items: Array.isArray(s.tasks) ? s.tasks : [], goals: [] }; s.tasks.items ||= []; s.tasks.goals ||= []; return s.tasks; };
+  // three habits used to be filled in just by opening the page; untouched, they are suggestions, not the user's habits
+  const sample = H => !Object.values(H.log || {}).some(l => l?.length) && H.list?.every(h => ["water", "walk", "read"].includes(h.id));
+  const H = () => { const h = st().habits; return h?.list && !sample(h) ? (h.log ||= {}, h) : { list: [], log: {} }; };
+  const ownH = () => { const s = st(); if (!s.habits?.list || sample(s.habits)) s.habits = { list: [], log: {} }; s.habits.log ||= {}; return s.habits; };
+  const save = () => app().persist();
+  const snap = () => { const s = st(), was = JSON.stringify([s.tasks, s.habits, s.reminders]); return () => { const [a, b, c] = JSON.parse(was); s.tasks = a; s.habits = b; s.reminders = c || []; save(); app().renderReminders?.(); draw(); }; };
+  const remOver = r => r.done || (r.dismissed && !r.repeat);
+  function items() {
+    const t0 = ymd();
+    return T().items.map(x => ({ k: "t", id: x.id, t: x.title, d: x.due || null, h: null, on: !!x.done, at: x.doneAt, raw: x }))
+      .concat((st().reminders || []).filter(r => Number.isFinite(Date.parse(r.dueAt))).map(r => {
+        const rep = r.repeat && r.repeat !== "none" ? r.repeat : "", today = rep && r.lastDoneAt && ymd(Date.parse(r.lastDoneAt)) === t0;
+        return { k: "r", id: r.id, t: r.title || "रिमाइन्डर", d: today ? t0 : ymd(Date.parse(r.dueAt)), h: hourOf(today && r.prevDueAt || r.dueAt), rep, on: !!(remOver(r) || today), at: Date.parse(today ? r.lastDoneAt : r.doneAt) || null, raw: r };
+      }));
+  }
+  const find = key => items().find(x => x.k + x.id === key);
+  const isToday = x => x.on ? !!x.at && ymd(x.at) === ymd() : x.d && x.d <= ymd();
+  const order = (a, b) => (skip[a.k + a.id] || 0) - (skip[b.k + b.id] || 0) || String(a.d || "9").localeCompare(String(b.d || "9")) || (a.h ?? 24) - (b.h ?? 24);
+  const hDone = (h, d = ymd()) => !!H().log[d]?.includes(h.id), beads = h => Object.values(H().log).filter(l => l?.includes(h.id)).length;
+
+  function setDone(x, on) {
+    if (x.k === "t") { x.raw.done = on; x.raw.doneAt = on ? Date.now() : null; }
+    else if (on) { const was = x.raw.dueAt; app().reminderDone(x.id); if (x.rep) x.raw.prevDueAt = was; }
+    else if (x.rep) { const r = x.raw; if (r.prevDueAt) r.dueAt = r.prevDueAt; r.lastDoneAt = null; r.fired = Date.parse(r.dueAt) <= Date.now(); }
+    else Object.assign(x.raw, { done: false, dismissed: false, doneAt: null, fired: Date.parse(x.raw.dueAt) <= Date.now() });
+    save(); app().renderReminders?.();
+  }
+  function moveTo(x, d) {
+    if (x.k === "t") x.raw.due = d; else Object.assign(x.raw, { dueAt: at(d, x.h), fired: false });
+    delete skip[x.k + x.id]; save(); app().renderReminders?.();
+  }
+  const guess = t => /औषधि|ausadhi|aushadhi|medicine|दबाइ/i.test(t) ? "medicine" : /बिल|bill|भाडा|किस्ता/i.test(t) ? "bill" : /जन्मदिन|birthday|janmadin/i.test(t) ? "birthday" : /भेट|meeting|bhet/i.test(t) ? "meeting" : "work";
+  function addItem(p) {
+    if (p.h != null) (st().reminders ||= []).push({ id: uid(), title: p.t, dueAt: at(p.d, p.h), repeat: p.rep || "none", category: guess(p.t), note: p.note || "", createdAt: new Date().toISOString(), fired: false, dismissed: false, done: false });
+    else T().items.push({ id: uid(), title: p.t, due: p.d || "", done: false, created: Date.now() });
+    save(); app().renderReminders?.();
+  }
+
+  /* ── one line → title, day, time, repeat (Nepali, romanised Nepali, English) ── */
+  const DAYS = [["आइतबार", "aitabar", "aaitabar", "sunday"], ["सोमबार", "sombar", "sombaar", "monday"], ["मङ्गलबार", "मंगलबार", "mangalbar", "tuesday"], ["बुधबार", "budhabar", "budhbar", "wednesday"], ["बिहीबार", "बिहिबार", "bihibar", "thursday"], ["शुक्रबार", "sukrabar", "shukrabar", "friday"], ["शनिबार", "sanibar", "shanibar", "saturday"]];
+  function parse(s) {
+    let t = " " + s.replace(/[०-९]/g, d => "०१२३४५६७८९".indexOf(d)) + " ", d = null, h = null, rep = "", m;
+    const take = re => { const m = t.match(re); if (m) t = t.replace(m[0], " "); return m; };
+    if (take(/\s(हरेक दिन|दिनहुँ|सधैँ|सधैं|harek din|dinahu|sadhai|every day|daily)(?=\s)/i)) rep = "daily";
+    else if (take(/\s(हरेक हप्ता|harek hapta|every week|weekly)(?=\s)/i)) rep = "weekly";
+    else if (take(/\s(हरेक महिना|harek mahina|every month|monthly)(?=\s)/i)) rep = "monthly";
+    else if (take(/\s(हरेक वर्ष|हरेक बर्ष|harek barsa|harek barsha|every year|yearly)(?=\s)/i)) rep = "yearly";
+    if ((m = take(/\s(\d{1,3})\s*(मिनेट|minute|min|घण्टा|ghanta|hour|hours|hr)\s*(पछि|pachhi|pachi|later)(?=\s)/i))) { const x = Date.now() + m[1] * (/^(मि|mi)/i.test(m[2]) ? 6e4 : 36e5); return done(ymd(x), Math.floor(((x + NPT) % DAY) / 6e4) / 60); }
+    if (take(/\s(आज|aaja|aja|today)(?=\s)/i)) d = 0; else if (take(/\s(भोलि|bholi|bhole|tomorrow)(?=\s)/i)) d = 1; else if (take(/\s(पर्सि|parsi)(?=\s)/i)) d = 2;
+    else if ((m = take(/\s(\d{1,3})\s*(?:दिनपछि|दिन पछि|din\s?pachh?i|days later)(?=\s)/i))) d = +m[1];
+    else for (let i = 0; i < 7 && d == null; i++) if ((m = take(new RegExp("\\s((?:हरेक|harek|every)\\s+)?(" + DAYS[i].join("|") + ")(?=\\s)", "i")))) { d = (i - new Date(Date.now() + NPT).getUTCDay() + 7) % 7 || (m[1] ? 0 : 7); if (m[1]) rep = "weekly"; }
+    if (d == null && (m = take(/\s(\d{1,2})\s*(?:गते|gate)(?=\s)/i)) && window.MeroPatro?.adToBs) try {      // Nepali date in this month, or the next one
+      const P = window.MeroPatro, b = P.adToBs(Date.parse(ymd())); let y = b.year, mo = b.month; if (+m[1] < b.day && ++mo > 12) { mo = 1; y++; }
+      d = diff(new Date(P.bsToAd(y, mo, +m[1])).toISOString().slice(0, 10));
+    } catch {}
+    const p = take(/\s(बिहान|bihana|bihan|morning|दिउँसो|diuso|diuso|afternoon|बेलुका|साँझ|beluka|sanjha|evening|राति|rati|night)(?=\s)/i), pt = p ? (/^(बि|bi|mo)/i.test(p[1]) ? "am" : /^(रा|ra|ni)/i.test(p[1]) ? "n" : /^(दि|di|af)/i.test(p[1]) ? "day" : "pm") : "";
+    const half = !!take(/\s(साढे|sadhe)(?=\s)/i);
+    m = take(/\s(\d{1,2})(?:[:.](\d\d))?\s*(बजे|baje|am|pm)(?=\s)/i) || take(/\s(\d{1,2}):(\d\d)(?=\s)/) || (p && take(/\s(\d{1,2})(?=\s)/));
+    if (m && +m[1] < 25 && !(+m[2] > 59)) { h = +m[1] + (m[2] ? m[2] / 60 : half ? .5 : 0); if (/pm/i.test(m[3] || "") || pt === "pm" || pt === "day" || (pt === "n" && h >= 6 && h < 12)) { if (h < 12) h += 12; } else if (!pt && !m[3]?.match(/m/i) && h >= 1 && h < 6) h += 12; else if ((pt === "n" || /am/i.test(m[3] || "") || pt === "am") && h >= 12) h -= 12; h %= 24; }
+    else if (p) h = { am: 8, day: 13, pm: 18, n: 20 }[pt];
+    if (d == null && h != null) d = h > hourNow() ? 0 : 1;
+    return done(d == null ? null : addD(ymd(), d), h);
+    function done(d, h) { return { t: t.replace(/\s+/g, " ").trim() || s.trim(), d, h, rep }; }
+  }
+
+  /* ── words ── */
+  const clock = h => { const M = Math.round(h * 60), a = Math.floor(M / 60) % 24, b = M % 60; return (a < 4 ? "राति" : a < 12 ? "बिहान" : a < 16 ? "दिउँसो" : a < 20 ? "बेलुका" : "राति") + " " + np((a % 12 || 12) + (b ? ":" + String(b).padStart(2, "0") : "")) + " बजे"; };
+  const dayWord = d => { if (!d) return "कुनै दिन"; const n = diff(d); return n < 0 ? np(-n) + " दिन ढिलो" : ["आज", "भोलि", "पर्सि"][n] || np(n) + " दिनपछि"; };
+  const late = x => !x.on && x.d && (x.d < ymd() || (x.d === ymd() && x.h != null && x.h < hourNow()));
+  const meta = x => [x.rep && !(x.d < ymd()) ? (x.d === ymd() ? "" : dayWord(x.d) + " · ") + REP[x.rep] : dayWord(x.d), x.h != null ? clock(x.h) : ""].filter(Boolean).join(" · ");
+
+  /* ── drawing ── */
+  let root, tab = "now", hid = null, skip = {}, kind = null, cue = null, ov = {}, pos = null, drop = null, week = false, undo = null, tt, sw = null, moved = false, openDone = false, going = false;
+  const row = x => { const k = esc(x.k + x.id); return `<div class="dn-rw"><span class="dn-un l" aria-hidden="true">सकियो ✓</span><span class="dn-un r" aria-hidden="true">भोलि ›</span><div class="dn-it${x.on ? " on" : ""}" data-r="${k}"><button type="button" class="dn-ck" data-c="${k}" aria-pressed="${x.on}" aria-label="सकियो"><i>${x.on ? "✓" : ""}</i></button><button type="button" class="dn-tx" data-e="${k}"><b data-no-i18n>${esc(x.t)}</b><span class="${late(x) ? "lt" : ""}">${meta(x)}</span></button></div></div>`; };
+  const hrow = h => `<div class="dn-rw"><div class="dn-it${hDone(h) ? " on" : ""}"><button type="button" class="dn-ck" data-h="${esc(h.id)}" aria-pressed="${hDone(h)}" aria-label="सकियो"><i>${hDone(h) ? "✓" : ""}</i></button><button type="button" class="dn-tx" data-hb="${esc(h.id)}"><b data-no-i18n>${esc(h.name)}</b><span>${h.cue ? esc(h.cue) : "हरेक दिन"}</span></button></div></div>`;
+  function sun() {
+    const s = app().solarInfo?.();
+    return s && s.sunsetMins > s.sunriseMins ? [s.sunriseMins / 60, s.sunsetMins / 60] : [6, 18];
+  }
+  function arc(f, txt, sub) {
+    const svg = $(".dn-arc", root), W = Math.round(svg.clientWidth) || 350, HH = 132, [sr, ss] = sun(), C = window.MeroSunCurve(W, HH, sr, ss);
+    svg.setAttribute("viewBox", `0 0 ${W} ${HH}`); $("linearGradient", svg).setAttribute("x2", W);
+    $(".dn-p", svg).setAttribute("d", C.path(0, 24)); const hz = $(".dn-hz", svg); hz.setAttribute("x2", W); hz.setAttribute("y1", C.hz); hz.setAttribute("y2", C.hz);
+    const a = $(".dn-a", svg), b = $(".dn-b", svg), mid = C.X((sr + ss) / 2); a.textContent = txt; b.textContent = sub; [a, b].forEach(e => e.setAttribute("x", mid)); a.setAttribute("y", C.hz - 24); b.setAttribute("y", C.hz - 8);
+    // the sun travels from its real sunrise point to its sunset point, along the same curve as the sun card
+    const put = v => { const t = sr + (ss - sr) * v, x = C.X(t), y = C.Y(t); $(".dn-f", svg).setAttribute("d", v > .002 ? C.path(sr, t) : ""); svg.querySelectorAll(".dn-sun,.dn-glow").forEach(e => { e.setAttribute("cx", x); e.setAttribute("cy", y); }); };
+    const from = pos ?? f, t0 = performance.now(), up = f > from; pos = f; put(from); svg.classList.toggle("up", up);
+    const step = t => { if (pos !== f || !svg.isConnected) return; const k = calm() ? 1 : Math.min(1, Math.max(0, (t - t0) / 700)), e = 1 - (1 - k) ** 3; put(from + (f - from) * e); if (k < 1) requestAnimationFrame(step); };
+    if (f !== from) requestAnimationFrame(step);
+  }
+  function lift() { const n = $(".mobile-nav"), h = n && getComputedStyle(n).position === "fixed" ? n.offsetHeight : 0; [root, $("#dnToast")].forEach(e => e.style.setProperty("--nav", h + "px")); }   // stay above the bottom menu
+  function draw() {
+    if (!root?.isConnected || !root.closest(".page")?.classList.contains("active")) return;
+    root.style.setProperty("--bg", getComputedStyle(document.body).backgroundColor);
+    lift();
+    const all = items(), td = all.filter(isToday), hs = H().list, n = td.length + hs.length, dn = td.filter(x => x.on).length + hs.filter(h => hDone(h)).length, full = n > 0 && dn === n;
+    arc(n ? dn / n : 0, full ? "पूरा भयो" : n ? np(dn) + " / " + np(n) : "नयाँ दिन", full ? "आजको दिन" : n ? "आज सकियो" : "केही थपौँ");
+    root.querySelectorAll("[data-t]").forEach(b => b.setAttribute("aria-selected", b.dataset.t === tab));
+    $("#dnWeek", root).innerHTML = week ? weekHTML(all) : ""; $(".dn-sunb", root).setAttribute("aria-expanded", week);
+    $("#dnMain", root).innerHTML = tab === "now" ? nowHTML(all, td, hs, dn, full) : tab === "all" ? allHTML(all) : habitHTML(hs);
+    const d = $("#dnDone", root); if (d) d.ontoggle = () => { openDone = d.open; };
+  }
+  function weekHTML(all) {
+    const t = ymd(), L = [...Array(7)].map((_, i) => { const d = addD(t, i - 6); return { d, n: all.filter(x => x.on && x.at && ymd(x.at) === d).length + H().list.filter(h => hDone(h, d)).length }; }), mx = Math.max(1, ...L.map(x => x.n));
+    return `<div class="dn-week" aria-label="पछिल्लो ७ दिन">${L.map(x => `<div><span class="s"><i style="bottom:${Math.round(x.n / mx * 100)}%;${x.n ? "" : "opacity:.3"}"></i></span><b>${np(x.n)}</b><small>${x.d === t ? "आज" : WD[new Date(x.d).getUTCDay()]}</small></div>`).join("")}</div><p class="dn-m dn-c">पछिल्लो ७ दिनमा सकिएका कुरा</p>`;
+  }
+  function nowHTML(all, td, hs, dn, full) {
+    const left = td.filter(x => !x.on).sort(order), f = left[0], hl = hs.filter(h => !hDone(h)), done = [...td.filter(x => x.on).map(row), ...hs.filter(h => hDone(h)).map(hrow)], some = all.filter(x => !x.on && !x.d); let h = "";
+    if (f) { const k = esc(f.k + f.id), past = f.d < ymd(); h += `<div class="dn-now" id="dnNow"><span class="${late(f) ? "lt" : "dn-m"}">अब · ${meta(f)}</span><h2 data-no-i18n>${esc(f.t)}</h2>${f.raw.note ? `<p class="dn-m" data-no-i18n>${esc(f.raw.note)}</p>` : ""}<div><button type="button" class="p" data-c="${k}">सकियो</button><button type="button" data-z="${k}">${past ? "भोलि" : f.k === "r" && late(f) ? "१ घण्टापछि" : "पछि"}</button></div></div>`; }
+    else if (full) h += `<div class="dn-all"><h2>आज यत्ति हो। आराम गर्नुहोस्।</h2><p class="dn-m">${np(dn)} कुरा सकियो</p><button type="button" data-di>आजको डायरीमा राख्नुहोस्</button>${st().mind?.days?.[ymd()] ? "" : `<button type="button" data-mind>आज मन कस्तो छ?</button>`}</div>`;
+    else if (!hl.length) h += `<div class="dn-all"><h2>आज के गरौँ?</h2><p class="dn-m">तल एक लाइन लेख्नुहोस्।</p></div>`;
+    if (!f && some.length) h += `<div class="dn-pick"><span>समय भए आज यो गर्ने?<b data-no-i18n>${esc(some[0].t)}</b></span><button type="button" data-today="${esc(some[0].k + some[0].id)}">आज गर्छु</button></div>`;
+    if (left.length > 1) h += `<h3>त्यसपछि</h3>` + left.slice(1).map(row).join("");
+    if (hl.length) h += `<h3>आजको बानी</h3>` + hl.map(hrow).join("");
+    if (left.length > 1 && hourNow() >= 19) h += `<button type="button" class="dn-link" data-rest>बाँकी सबै भोलि सार्नुहोस्</button>`;
+    if (done.length) h += `<details id="dnDone" ${openDone ? "open" : ""}><summary>सकिएका ${np(done.length)}</summary>${done.join("")}</details>`;
+    return h;
+  }
+  function allHTML(all) {
+    const t = ymd(), t1 = addD(t, 1), open = all.filter(x => !x.on), by = (n, f) => { const l = open.filter(f).sort(order); return l.length ? `<h3>${n}</h3>` + l.map(row).join("") : ""; };
+    const list = by("ढिलो भएको", x => x.d && x.d < t) + by("आज", x => x.d === t) + by("भोलि", x => x.d === t1) + by("त्यसपछि", x => x.d > t1) + by("कुनै दिन", x => !x.d);
+    const dn = all.filter(x => x.on).sort((a, b) => (b.at || 0) - (a.at || 0)).slice(0, 30), G = T().goals;
+    return (list || `<div class="dn-all"><h2>सबै काम सकियो</h2><p class="dn-m">तल एक लाइन लेख्नुहोस्।</p></div>`) + (list ? `<p class="dn-m dn-tip">दायाँ सारे सकियो, बायाँ सारे भोलि। थिचे बदल्न मिल्छ।</p>` : "") +
+      (dn.length ? `<details id="dnDone" ${openDone ? "open" : ""}><summary>सकिएका ${np(dn.length)}</summary>${dn.map(row).join("")}</details>` : "") +
+      `<details class="dn-goals" ${goalsOpen ? "open" : ""}><summary>वर्षका लक्ष्य${G.length ? " " + np(G.length) : ""}</summary>${G.map(g => `<div class="dn-goal"><b data-no-i18n>${esc(g.name)}</b><span>${np(g.progress || 0)}%</span><button type="button" data-gdel="${esc(g.id)}" aria-label="हटाउनुहोस्">×</button><input type="range" min="0" max="100" step="5" value="${+g.progress || 0}" data-g="${esc(g.id)}" aria-label="प्रगति"></div>`).join("")}<form id="dnGoal"><input maxlength="80" placeholder="जस्तै: १२ किताब पढ्ने" aria-label="नयाँ लक्ष्य" required><button type="submit">थप्नुहोस्</button></form></details>` +
+      (open.some(x => x.h != null) ? permHTML() : "");
+  }
+  let goalsOpen = false;
+  function permHTML() {
+    const s = "Notification" in window ? Notification.permission : "none";
+    return `<div class="dn-perm"><p class="dn-m">${s === "granted" ? "एप खुला वा पृष्ठभूमिमा हुँदा समयमा सूचना आउँछ। फोनले एप पूरै बन्द गरे ढिलो हुन सक्छ।" : s === "denied" ? "सूचना रोकिएको छ — फोनको browser सेटिङबाट खोल्नुहोस्।" : s === "none" ? "यो browser मा सूचना चल्दैन; एप खुला हुँदा सन्देश देखिन्छ।" : "समयमा सम्झाउन सूचना खोल्नुहोस्।"}</p>${s === "default" ? `<button type="button" data-perm>सूचना खोल्नुहोस्</button>` : ""}</div>`;
+  }
+  function habitHTML(hs) {
+    if (!hs.length) return `<div class="dn-all"><h2>एउटा सानो बानी रोजौँ</h2><p class="dn-m">हरेक दिन एक दाना, १०८ मा माला पूरा।</p><div class="dn-ch c">${["१० मिनेट ध्यान", "३० मिनेट हिँडाइ", "८ गिलास पानी", "५ पाना पढ्ने"].map(x => `<button type="button" data-new="${x}">${x}</button>`).join("")}</div></div>`;
+    const h = hs.find(x => x.id === hid) || hs[0], n = beads(h), full = Math.floor(Math.max(0, n - 1) / 108), k = n - full * 108, t = ymd(); let c = "";
+    for (let i = 0; i < 108; i++) { const a = (i + .5) / 108 * 2 * Math.PI - Math.PI / 2; c += `<circle cx="${(170 + 148 * Math.cos(a)).toFixed(1)}" cy="${(174 + 148 * Math.sin(a)).toFixed(1)}" r="3.7" class="${i < k ? "f" : ""}${drop === h.id && i === k - 1 ? " nw" : ""}"/>`; }
+    const big = drop === h.id && [7, 21, 54, 108].includes(k); drop = null;
+    return `<div class="dn-hs">${hs.map(y => `<button type="button" data-hb="${esc(y.id)}" aria-pressed="${y === h}" data-no-i18n>${esc(y.name)}</button>`).join("")}</div>
+      <div class="dn-mala${big ? " big" : ""}"><svg viewBox="0 0 340 340" aria-hidden="true">${c}<circle cx="170" cy="17" r="8" ${k === 108 ? 'class="f"' : ""}/></svg><button type="button" data-h="${esc(h.id)}" aria-pressed="${hDone(h)}"><b>${np(n)}</b><span>दाना जम्मा</span><em>${hDone(h) ? "आजको थपियो ✓" : "आजको दाना थप्नुहोस्"}</em></button></div>
+      <p class="dn-c">${h.cue ? esc(h.cue) : "हरेक दिन"}</p><p class="dn-m dn-c">${full ? np(full) + " माला पूरा भइसक्यो" : k === 108 ? "१ माला पूरा भयो" : "दिन छुटे पनि माला चुँडिँदैन"}</p>
+      <div class="dn-wk">${[...Array(7)].map((_, i) => { const d = addD(t, i - 6); return `<button type="button" data-w="${d}" aria-pressed="${hDone(h, d)}"><span>${i === 6 ? "आज" : WD[new Date(d).getUTCDay()]}</span><i></i></button>`; }).join("")}</div>
+      <button type="button" class="dn-link" data-he="${esc(h.id)}">यो बानी बदल्नुहोस्</button>`;
+  }
+
+  /* ── small messages with undo ── */
+  function toast(t, u, title) { if (!root) build(); lift(); const e = $("#dnToast"); undo = u || null; e.innerHTML = `<span>${title ? `<b data-no-i18n>${esc(title)}</b> ` : ""}<span>${t}</span></span>${u ? `<button type="button">फिर्ता</button>` : ""}`; e.hidden = false; clearTimeout(tt); tt = setTimeout(() => { e.hidden = true; }, 4200); }
+  function finish(x, u) {
+    const on = !x.on; setDone(x, on); delete skip[x.k + x.id]; buzz(on ? 18 : 8);
+    const n = $("#dnNow", root), lead = on && !calm() && n?.querySelector(`[data-c="${CSS.escape(x.k + x.id)}"]`);
+    if (lead) { going = true; n.classList.add("go"); setTimeout(() => { going = false; draw(); }, 280); } else draw();
+    if (on) toast(x.rep ? "सकियो, अर्को पटक फेरि सम्झाउनेछु" : "सकियो", u, x.t);
+  }
+  function bead(id, d = ymd()) {
+    const L = ownH().log[d] ||= [], i = L.indexOf(id), on = i < 0, u = snap(), h = H().list.find(x => x.id === id); on ? L.push(id) : L.splice(i, 1); save(); if (on) drop = id; buzz(on ? [12, 40, 22] : 8); draw();
+    const k = beads(h) % 108 || 108; if (on) toast(k === 108 ? "१०८ दाना! माला पूरा भयो" : [7, 21, 54].includes(k) ? np(k) + " दाना पुग्यो, राम्रो!" : "मालामा १ दाना थपियो", () => u0(id, d, u));
+  }
+  const u0 = (id, d) => { const L = ownH().log[d] || [], i = L.indexOf(id); if (i >= 0) L.splice(i, 1); save(); draw(); };
+  function moveRest() { const l = items().filter(x => !x.on && x.d && x.d <= ymd()), u = snap(), t = addD(ymd(), 1); l.forEach(x => moveTo(x, t)); draw(); return { n: l.length, undo: u }; }
+  function toDiary() {
+    const d = ymd(), L = items().filter(x => x.on && x.at && ymd(x.at) === d).map(x => x.t).concat(H().list.filter(h => hDone(h)).map(h => h.name)); if (!L.length) return toast("आज सकिएको केही छैन।");
+    const text = "आज सकिएका काम:\n" + L.map(x => "☑ " + x).join("\n"), s = st(), e = s.entries.find(x => x.date === d && !x.locked && !x.tripNote);
+    if (e) { const c = String(e.content || ""), i = c.indexOf("आज सकिएका काम:\n"); e.content = i < 0 ? (c ? c + "\n\n" : "") + text : c.slice(0, i) + text + c.slice(i).replace(/^आज सकिएका काम:(\n☑ [^\n]*)*/, ""); e.updated = Date.now(); }
+    else s.entries.push({ id: uid(), title: "आजका काम", date: d, content: text, type: "diary", visibility: "private", tags: "काम", media: [], created: Date.now(), updated: Date.now(), context: {} });
+    save(); app().renderAll(); draw(); toast("आजको डायरीमा थपियो।");
+  }
+
+  /* ── the edit sheet ── */
+  function sheet(html, onSave, onDelete) {
+    const b = $("#dnSheet"); b.innerHTML = `<form method="dialog">${html}<div class="dn-act"><button type="button" class="del" data-del>हटाउनुहोस्</button><button type="submit" class="p">सुरक्षित</button></div></form>`;
+    $("form", b).onsubmit = e => { e.preventDefault(); const u = snap(); if (onSave(b) === false) return; save(); app().renderReminders?.(); b.close(); draw(); toast("सुरक्षित भयो।", u); };
+    $("[data-del]", b).onclick = () => { const u = snap(); onDelete(); save(); app().renderReminders?.(); b.close(); draw(); toast("हटाइयो", u); };
+    b.onclick = e => { if (e.target === b) b.close(); }; b.showModal();
+  }
+  function edit(x) {
+    const hh = x.h == null ? "" : new Date(Math.round(x.h * 60) * 6e4).toISOString().slice(11, 16), live = x.k === "r" && x.rep ? ymd(Date.parse(x.raw.dueAt)) : x.d || "";
+    sheet(`<label><span>के गर्ने</span><input name="t" maxlength="120" required data-no-i18n value="${esc(x.t)}"></label><div class="two"><label><span>मिति</span><input type="date" name="d" value="${live}"></label><label><span>समय (सम्झाउन)</span><input type="time" name="h" value="${hh}"></label></div><label><span>दोहोरिने</span><select name="rep"><option value="none">एक पटक</option>${Object.entries(REP).map(([k, v]) => `<option value="${k}" ${x.rep === k ? "selected" : ""}>${v}</option>`).join("")}</select></label><label><span>टिप्पणी (चाहिए भने)</span><input name="n" maxlength="200" data-no-i18n value="${esc(x.raw.note || "")}"></label>`, b => {
+      const v = n => $(`[name=${n}]`, b).value.trim(), t = v("t"), rep = v("rep"), tm = v("h") || (rep !== "none" ? "08:00" : ""), note = v("n"); let d = v("d"); if (!t) return false;
+      if (tm) {
+        const h = +tm.slice(0, 2) + tm.slice(3) / 60; if (!d) d = h > hourNow() ? ymd() : addD(ymd(), 1); const due = at(d, h);
+        if (x.k === "r") Object.assign(x.raw, { title: t, repeat: rep, note }, due === x.raw.dueAt ? {} : { dueAt: due, fired: false, done: false, dismissed: false, lastDoneAt: null });
+        else { T().items = T().items.filter(i => i.id !== x.id); st().reminders.push({ id: x.id, title: t, dueAt: due, repeat: rep, category: guess(t), note, createdAt: new Date(x.raw.created || Date.now()).toISOString(), fired: false, dismissed: false, done: false }); }
+        askPerm();
+      } else if (x.k === "t") Object.assign(x.raw, { title: t, due: d, note });
+      else { st().reminders = st().reminders.filter(r => r.id !== x.id); T().items.push({ id: x.id, title: t, due: d, note, done: !!remOver(x.raw), doneAt: x.at, created: Date.now() }); }
+    }, () => { if (x.k === "t") T().items = T().items.filter(i => i.id !== x.id); else st().reminders = st().reminders.filter(r => r.id !== x.id); });
+  }
+  function editHabit(id) {
+    const h = H().list.find(x => x.id === id); if (!h) return; const cues = h.cue && !CUES.includes(h.cue) ? [h.cue, ...CUES] : CUES;
+    sheet(`<label><span>बानी</span><input name="t" maxlength="40" required data-no-i18n value="${esc(h.name)}"></label><label><span>कहिले गर्ने</span><select name="c"><option value="">हरेक दिन</option>${cues.map(c => `<option ${c === h.cue ? "selected" : ""}>${esc(c)}</option>`).join("")}</select></label>`, b => { const t = $("[name=t]", b).value.trim(); if (!t) return false; h.name = t; const s = $("[name=c]", b); h.cue = s.selectedIndex ? cues[s.selectedIndex - 1] : ""; }, () => { ownH().list = ownH().list.filter(x => x.id !== id); hid = null; });
+  }
+  const askPerm = () => { try { if ("Notification" in window && Notification.permission === "default") Notification.requestPermission().then(draw).catch(() => {}); } catch {} };
+
+  /* ── adding ── */
+  const plan = s => { const p = parse(s), hab = (kind || (p.rep === "daily" && p.h == null ? "habit" : "task")) === "habit"; if (hab) return { ...p, hab }; if ("d" in ov) p.d = ov.d && addD(ymd(), ov.d === 2 ? 1 : 0); if ("h" in ov) { p.h = ov.h; } if (p.rep && p.h == null) p.h = 8; if (p.h != null && !p.d) p.d = p.h > hourNow() ? ymd() : addD(ymd(), 1); if (!p.d && !("d" in ov) && tab === "now") p.d = ymd(); return p; };
+  function see() {
+    const q = $("#dnQ", root), s = q.value.trim(), e = $("#dnSee", root), go = $("#dnGo", root); go.textContent = s || !SR ? "+" : ""; go.classList.toggle("mic", !s && !!SR); go.setAttribute("aria-label", s || !SR ? "थप्नुहोस्" : "बोलेर थप्नुहोस्");
+    if (!s) {
+      kind = null; ov = {}; cue = null; const open = new Set(items().filter(x => !x.on).map(x => x.t)), old = [...new Set(items().filter(x => x.on && !x.rep).sort((a, b) => (b.at || 0) - (a.at || 0)).map(x => x.t))].filter(t => !open.has(t)).slice(0, 4);
+      const show = document.activeElement === q && old.length; e.hidden = !show; e.innerHTML = show ? `<p class="dn-m">फेरि थप्ने?</p><div class="dn-ch">${old.map(t => `<button type="button" data-old="${esc(t)}" data-no-i18n>${esc(t)}</button>`).join("")}</div>` : ""; return;
+    }
+    const p = plan(s), c = (a, on, t) => `<button type="button" data-q="${a}" aria-pressed="${on}">${t}</button>`, w = p.hab ? "हरेक दिन" + (cue ? " · " + cue : "") : [dayWord(p.d), p.rep ? REP[p.rep] : "", p.h != null ? clock(p.h) : ""].filter(Boolean).join(" · ");
+    e.hidden = false; e.innerHTML = `<p><b data-no-i18n>${esc(p.t)}</b> <span class="dn-m">${w}</span></p><div class="dn-ch">${p.hab ? CUES.map((x, i) => c("c" + i, x === cue, x)).join("") + c("task", false, "बानी होइन, काम") : c("d1", p.d === ymd(), "आज") + c("d2", p.d === addD(ymd(), 1), "भोलि") + c("h8", p.h === 8, "बिहान ८") + c("h18", p.h === 18, "बेलुका ६") + c("habit", false, "हरेक दिनको बानी")}</div>`;
+  }
+  function submit() {
+    const q = $("#dnQ", root), s = q.value.trim(); if (!s) return SR ? speak() : q.focus(); const u = snap(), p = plan(s);
+    if (p.hab) { const h = { id: uid(), name: p.t.slice(0, 40), cue: cue || "" }; ownH().list.push(h); save(); hid = h.id; tab = "habit"; toast("नयाँ माला सुरु भयो", u); }
+    else { addItem(p); if (p.d !== ymd() && tab !== "all") tab = "all"; if (p.h != null) askPerm(); toast(p.h != null ? "समयमा सम्झाउनेछु" : "थपियो", u, p.t); }
+    q.value = ""; buzz(12); see(); draw();
+  }
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition; let rec = null;
+  function speak() {
+    if (rec) return rec.stop(); const q = $("#dnQ", root), go = $("#dnGo", root); rec = new SR(); rec.lang = window.MeroLang?.get() === "en" ? "en-US" : "ne-NP"; rec.interimResults = true;
+    rec.onresult = e => { q.value = [...e.results].map(r => r[0].transcript).join(""); see(); };
+    rec.onerror = e => { if (e.error !== "aborted") toast(e.error === "not-allowed" ? "माइक्रोफोन अनुमति दिनुहोस्।" : "बोलेको बुझ्न सकिएन।"); };
+    rec.onend = () => { rec = null; go.classList.remove("on"); }; try { rec.start(); go.classList.add("on"); } catch { rec = null; }
+  }
+
+  /* ── touch ── */
+  function click(e) {
+    if (moved) { moved = false; return; } const b = e.target.closest("button"); if (!b || going) return; const d = b.dataset;
+    if (d.c) { const x = find(d.c); if (x) finish(x, snap()); }
+    else if (d.z) { const x = find(d.z), u = snap(); if (!x) return; if (x.d < ymd()) { moveTo(x, addD(ymd(), 1)); toast("भोलिमा सारियो", u, x.t); } else if (x.k === "r" && late(x)) { app().reminderSnooze(x.id, 60); toast("१ घण्टापछि सम्झाउनेछु", u); } else { skip[d.z] = Math.max(0, ...Object.values(skip)) + 1; toast("अलि पछि देखाउनेछु"); } buzz(10); draw(); }
+    else if (d.e) { const x = find(d.e); if (x) edit(x); }
+    else if (d.h) bead(d.h); else if (d.w) { const h = H().list.find(x => x.id === hid) || H().list[0]; bead(h.id, d.w); }
+    else if (d.hb) { hid = d.hb; tab = "habit"; draw(); } else if (d.he) editHabit(d.he);
+    else if (d.new) { const h = { id: uid(), name: d.new, cue: "" }; ownH().list.push(h); save(); hid = h.id; draw(); toast("नयाँ माला सुरु भयो", () => { ownH().list = ownH().list.filter(x => x.id !== h.id); save(); draw(); }); }
+    else if (d.today) { const x = find(d.today), u = snap(); moveTo(x, ymd()); draw(); toast("आजमा राखियो", u, x.t); }
+    else if ("rest" in d) { const r = moveRest(); toast("बाँकी काम भोलि सारियो", r.undo); }
+    else if ("di" in d) toDiary(); else if ("mind" in d) app().showPage("mind"); else if ("perm" in d) askPerm();
+    else if (d.gdel) { const u = snap(); T().goals = T().goals.filter(g => g.id !== d.gdel); save(); goalsOpen = true; draw(); toast("हटाइयो", u); }
+  }
+  function swipe(main) {
+    main.addEventListener("pointerdown", e => { const r = e.target.closest("[data-r]"); moved = false; if (r && e.isPrimary) sw = { r, x: e.clientX, y: e.clientY, dx: 0, w: r.offsetWidth }; });
+    main.addEventListener("pointermove", e => {
+      if (!sw) return; const dx = e.clientX - sw.x, dy = Math.abs(e.clientY - sw.y); if (!sw.go) { if (dy > 10 && dy > Math.abs(dx)) { sw = null; return; } if (Math.abs(dx) < 12 || dy * 1.4 > Math.abs(dx)) return; sw.go = moved = true; try { main.setPointerCapture(e.pointerId); } catch {} }
+      sw.dx = dx; sw.r.style.transform = `translateX(${dx}px)`; const p = sw.r.parentElement, need = Math.min(120, sw.w * .28), ready = Math.abs(dx) > need; p.style.setProperty("--w", Math.abs(dx) + "px"); p.classList.toggle("L", dx > 0); p.classList.toggle("R", dx < 0); if (ready !== !!sw.ready) { sw.ready = ready; p.classList.toggle("ok", ready); if (ready) buzz(8); }
+    });
+    const end = e => { const s = sw; sw = null; if (!s?.go) return; setTimeout(() => { moved = false; }, 60); s.r.style.transition = "transform .18s"; s.r.style.transform = ""; s.r.parentElement.classList.remove("L", "R", "ok"); if (e.type !== "pointerup" || !s.ready) return; const x = find(s.r.dataset.r), u = snap(); if (!x) return; if (s.dx > 0) finish(x, u); else if (!x.on) { moveTo(x, addD(x.d > ymd() ? x.d : ymd(), 1)); buzz(12); draw(); toast(x.d > ymd() ? "१ दिन पछि सारियो" : "भोलिमा सारियो", u, x.t); } };
+    main.addEventListener("pointerup", end); main.addEventListener("pointercancel", end);
+  }
+
+  function build() {
+    root = document.createElement("div"); root.id = "din";
+    root.innerHTML = `<button type="button" class="dn-sunb" aria-expanded="false" aria-label="पछिल्लो ७ दिन हेर्नुहोस्"><svg class="dn-arc" height="132" aria-hidden="true"><defs><linearGradient id="dnFade" x1="0" x2="350" y1="0" y2="0" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="currentColor" stop-opacity=".06"/><stop offset=".25" stop-color="currentColor" stop-opacity=".32"/><stop offset=".5" stop-color="currentColor" stop-opacity=".5"/><stop offset=".75" stop-color="currentColor" stop-opacity=".32"/><stop offset="1" stop-color="currentColor" stop-opacity=".06"/></linearGradient></defs><line class="dn-hz" x1="0"/><path class="dn-p" stroke="url(#dnFade)"/><path class="dn-f"/><circle class="dn-glow" r="17"/><circle class="dn-sun" r="8.5"/><text class="dn-a"></text><text class="dn-b"></text></svg></button><div id="dnWeek"></div>
+      <div class="dn-tabs" role="tablist"><button type="button" role="tab" data-t="now">आज</button><button type="button" role="tab" data-t="all">सबै काम</button><button type="button" role="tab" data-t="habit">बानी</button></div><div id="dnMain"></div>
+      <div class="dn-add"><div id="dnSee" hidden></div><form><input id="dnQ" autocomplete="off" enterkeyhint="done" maxlength="140" aria-label="नयाँ थप्नुहोस्" placeholder="के गर्नु छ? भोलि ८ बजे औषधि…"><button id="dnGo" aria-label="थप्नुहोस्">+</button></form></div>`;
+    document.body.insertAdjacentHTML("beforeend", `<div id="dnToast" role="status" hidden></div><dialog id="dnSheet" aria-label="बदल्नुहोस्"></dialog>`);
+    $("#dnToast").onclick = e => { if (e.target.closest("button") && undo) { undo(); undo = null; $("#dnToast").hidden = true; } };
+    $(".dn-sunb", root).onclick = () => { week = !week; draw(); };
+    $(".dn-tabs", root).onclick = e => { const b = e.target.closest("[data-t]"); if (b && b.dataset.t !== tab) { tab = b.dataset.t; draw(); } };
+    const main = $("#dnMain", root), q = $("#dnQ", root); main.addEventListener("click", click); swipe(main);
+    main.addEventListener("change", e => { const g = T().goals.find(x => x.id === e.target.dataset?.g); if (g) { g.progress = +e.target.value; save(); e.target.parentElement.querySelector("span").textContent = np(g.progress) + "%"; } });
+    main.addEventListener("submit", e => { e.preventDefault(); const v = $("input", e.target).value.trim(); if (!v) return; T().goals.push({ id: uid(), name: v, progress: 0 }); save(); goalsOpen = true; draw(); });
+    main.addEventListener("toggle", e => { if (e.target.matches(".dn-goals")) goalsOpen = e.target.open; }, true);
+    q.oninput = () => { $("#dnToast").hidden = true; see(); }; q.onfocus = see; q.onblur = () => setTimeout(() => { if (!q.value && document.activeElement !== q) $("#dnSee", root).hidden = true; }, 200);
+    $(".dn-add form", root).onsubmit = e => { e.preventDefault(); submit(); };
+    $("#dnSee", root).onclick = e => { const b = e.target.closest("button"); if (!b) return; if (b.dataset.old) q.value = b.dataset.old; const a = b.dataset.q, on = b.getAttribute("aria-pressed") === "true"; if (a === "task" || a === "habit") { kind = a; } else if (a?.[0] === "c") cue = on ? null : CUES[a[1]]; else if (a?.[0] === "d") ov.d = on ? 0 : +a[1]; else if (a?.[0] === "h") ov.h = on ? null : +a.slice(1); q.focus(); see(); };
+    see();
+  }
+  function enter(name) { const p = $("#page-" + name); if (!p) return; if (!root) build(); if (root.parentElement !== p) p.appendChild(root); tab = PAGES[name]; week = false; $("#dnToast").hidden = true; draw(); }
+  // answers from the phone notification: "सकियो" or "१० मिनेटपछि", also when it had to open the app
+  function answer(id, act) { const r = (st().reminders || []).find(x => x.id === id); if (r && act === "done") { if (!remOver(r) && Date.parse(r.dueAt) <= Date.now()) setDone(find("r" + id), true); } else if (r && act === "snooze") app().reminderSnooze(id, 10); else if (!act) app().showPage("reminders"); draw(); }
+  function boot() {
+    if (!app() || !window.MeroSunCurve) return setTimeout(boot, 200);
+    Object.keys(PAGES).forEach(n => { const p = $("#page-" + n); if (!p) return; let was = p.classList.contains("active"); new MutationObserver(() => { const on = p.classList.contains("active"); if (on && !was) enter(n); else if (!on && was) $("#dnToast").hidden = true; was = on; }).observe(p, { attributes: true, attributeFilter: ["class"] }); if (was) enter(n); });
+    setInterval(() => { if (root && !sw && !going && !$("#dnSheet").open && document.activeElement?.closest?.("#dnMain") == null) draw(); }, 60000);
+    document.addEventListener("visibilitychange", () => { if (!document.hidden && root) draw(); }); window.addEventListener("resize", () => root && draw());
+    navigator.serviceWorker?.addEventListener("message", e => { if (e.data?.type === "REMINDER_ACTION") answer(e.data.id, e.data.action); });
+    const u = new URL(location.href), id = u.searchParams.get("rem"); if (id) { const a = u.searchParams.get("act"); u.searchParams.delete("rem"); u.searchParams.delete("act"); history.replaceState(history.state, "", u); answer(id, a); }
+  }
+  window.MeroDin = { parse, draw, toast, addItem, habits: () => H(), left: () => items().filter(x => !x.on && x.d && x.d <= ymd()).length, moveRest, at, ymd, addD, hourNow };
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot); else boot();
+})();

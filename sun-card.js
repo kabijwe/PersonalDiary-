@@ -10,6 +10,17 @@
   const clock12 = m => { m = ((m % 1440) + 1440) % 1440; const h = Math.floor(m / 60), mm = Math.floor(m % 60); return np((h % 12 || 12) + ":" + String(mm).padStart(2, "0")); };
   const nowMins = () => { const p = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kathmandu", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" }).formatToParts(new Date()); const g = t => +p.find(x => x.type === t).value; return g("hour") * 60 + g("minute") + g("second") / 60; };
   let box, svg;
+  const AMP = .82;   // height of the wave; 1 fills the whole place from edge to edge
+  // the curve itself; मेरो दिन (din.js) draws with the same one
+  function curve(W, H, sr, ss) {
+    const noon = (sr + ss) / 2, f = t => Math.cos(2 * Math.PI * (t - noon) / 24) - Math.cos(2 * Math.PI * (sr - noon) / 24);
+    const g = v => (Math.exp(1.1 * v) - 1) / 1.1;               // smooth everywhere: taller day arc, shallow night
+    const top = g(f(noon)), bot = g(f(noon + 12)), k = AMP * Math.min(190, H - 19) / (top - bot), hz = (H - (top - bot) * k) / 2 + top * k;
+    const X = t => t / 24 * W, Y = t => hz - g(f(t)) * k;
+    const path = (a, b) => { const n = Math.max(2, Math.ceil((b - a) * 20)); let d = ""; for (let i = 0; i <= n; i++) { const t = a + (b - a) * i / n; d += (i ? "L" : "M") + X(t).toFixed(2) + " " + Y(t).toFixed(2); } return d; };
+    return { f, g, k, hz, X, Y, path };
+  }
+  window.MeroSunCurve = curve;
 
   function build() {
     const card = document.querySelector(".sun-card"), vis = card?.querySelector(".sun-visual"); if (!vis || card.dataset.v2) return !!card?.dataset.v2;
@@ -66,11 +77,7 @@
     if (!info) { box.classList.add("sun2-wait"); return; }
     box.classList.remove("sun2-wait");
     const sr = info.sunriseMins / 60, ss = info.sunsetMins / 60, noon = (sr + ss) / 2;
-    const f = t => Math.cos(2 * Math.PI * (t - noon) / 24) - Math.cos(2 * Math.PI * (sr - noon) / 24);
-    const g = v => (Math.exp(1.1 * v) - 1) / 1.1;               // smooth everywhere: taller day arc, shallow night
-    const top = g(f(noon)), bot = g(f(noon + 12)), k = Math.min(190, H - 19) / (top - bot), hz = (H - (top - bot) * k) / 2 + top * k;
-    const X = t => t / 24 * W, Y = t => hz - g(f(t)) * k;
-    let d = ""; for (let i = 0; i <= 480; i++) { const t = i / 20; d += (i ? "L" : "M") + X(t).toFixed(2) + " " + Y(t).toFixed(2); }
+    const { f, g, k, hz, X, Y, path } = curve(W, H, sr, ss), d = path(0, 24);
     svg.querySelector(".sun2-path").setAttribute("d", d);
     const hzL = svg.querySelector(".sun2-hz"); hzL.setAttribute("y1", hz.toFixed(2)); hzL.setAttribute("y2", hz.toFixed(2));
     const put = (sel, x, y) => { const el = svg.querySelector(sel); el.setAttribute("cx", x.toFixed(2)); el.setAttribute("cy", y.toFixed(2)); };

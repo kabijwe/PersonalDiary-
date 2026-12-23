@@ -153,7 +153,7 @@ async function reminders(browser) {
   await page.waitForFunction(() => window.MeroApp.state.reminders.find(r => r.id === "soon").fired, null, { timeout: 45000 }).catch(() => {});
   ok("an open app rings on time", await fired("soon"), Math.round((Date.now() - new Date(soon)) / 1000) + " s after");
   await page.waitForTimeout(500); const n = await shown(); ok("phone notifications are created", n.some(x => /भेटघाट/.test(x)), n.join(" | "));
-  await page.evaluate(() => { document.querySelector('[data-page="reminders"]').click(); document.querySelector('[data-rem-done="late"]').click(); });
+  await page.evaluate(() => { document.querySelector('[data-page="reminders"]').click(); }); await page.click('#din [data-c="rlate"]');
   ok("a daily reminder moves to the next day when done", await page.evaluate(() => { const r = window.MeroApp.state.reminders.find(r => r.id === "late"); return !r.fired && new Date(r.dueAt) > new Date(); }));
   ok("no page errors (reminders)", !errors.length, errors.join("; ") || undefined); await ctx.close();
 }

@@ -143,78 +143,6 @@
     show(); timer = setInterval(() => { i++; show(); }, 3500);
   }
 
-  /* ───── 18, 19, 20, 21 · बानी, सास, निद्रा–मूड, मनको क्यालेन्डर ───── */
-  function habits() { st().habits ||= { list: [{ id: "water", name: "८ गिलास पानी" }, { id: "walk", name: "३० मिनेट हिँडाइ" }, { id: "read", name: "पढाइ" }], log: {} }; return st().habits; }
-  function streak(h) { let n = 0; for (let i = 0; i < 400; i++) { const d = today(Date.now() - i * 864e5); if (habits().log[d]?.includes(h.id)) n++; else if (i > 0) break; } return n; }
-  const MOOD_COLOR = new Proxy({}, { get: (_, k) => (window.MeroMind?.COLORS || {})[k] || "#888" });
-  function renderHabits() {
-    const page = $("#page-habits"); if (!page) return;
-    const H = habits(), d = today(), done = H.log[d] || [];
-    const days = []; for (let i = 6; i >= 0; i--) days.push(today(Date.now() - i * 864e5));
-    // mood calendar for this month
-    const now = new Date(), y = +d.slice(0, 4), m = +d.slice(5, 7), first = new Date(Date.UTC(y, m - 1, 1)), len = new Date(Date.UTC(y, m, 0)).getUTCDate();
-    let cal = ""; for (let i = 0; i < first.getUTCDay(); i++) cal += "<span></span>";
-    for (let k = 1; k <= len; k++) { const iso = `${y}-${String(m).padStart(2, "0")}-${String(k).padStart(2, "0")}`; const e = st().entries.find(x => x.date === iso && x.mood); cal += `<span class="${iso === d ? "t" : ""}" style="${e ? "background:" + (MOOD_COLOR[e.mood] || "#555") : ""}" title="${e ? esc(e.mood) : ""}">${np(k)}</span>`; }
-    // sleep vs mood insight
-    const withSleep = st().entries.filter(e => Number.isFinite(e.sleep) && e.mood);
-    const score = { "उत्साहित": 5, "खुसी": 4, "कृतज्ञ": 4, "शान्त": 3, "सोचमग्न": 2.5, "उदास": 1 };
-    const good = withSleep.filter(e => e.sleep >= 7), poor = withSleep.filter(e => e.sleep < 6);
-    const avg = a => a.length ? a.reduce((s, e) => s + (score[e.mood] || 3), 0) / a.length : null;
-    let insight = "निद्रा र मूड दुवै भएका ५ भन्दा बढी पाना भएपछि यहाँ सम्बन्ध देखिन्छ।";
-    if (good.length >= 3 && poor.length >= 2) { const g = avg(good), p = avg(poor); insight = g - p > .4 ? `७ घण्टाभन्दा बढी सुतेका दिन तपाईंको मूड प्रायः राम्रो हुन्छ (${np(g.toFixed(1))} बनाम ${np(p.toFixed(1))})।` : p - g > .4 ? "कम सुतेका दिन पनि मूड खराब देखिँदैन।" : "निद्राले मूडमा खासै फरक पारेको देखिँदैन।"; }
-    page.innerHTML = `<div class="page-heading"><div><p class="eyebrow">दैनिक</p><h1>बानी</h1><p class="muted">आजको बानीमा चिन्ह लगाउनुहोस्; लगातार दिन गनिन्छ।</p></div></div>
-      <div class="f2-card"><div class="f2-habits">${H.list.map(h => `<div class="f2-habit"><button type="button" class="f2-check${done.includes(h.id) ? " on" : ""}" data-h="${esc(h.id)}" aria-label="${esc(h.name)}">${done.includes(h.id) ? "✓" : ""}</button><span><b>${esc(h.name)}</b><small>${streak(h) ? np(streak(h)) + " दिन लगातार" : "आज सुरु गर्नुहोस्"}</small></span><span class="f2-week">${days.map(dd => `<i class="${H.log[dd]?.includes(h.id) ? "on" : ""}"></i>`).join("")}</span><button type="button" class="f2-x" data-hdel="${esc(h.id)}" aria-label="हटाउनुहोस्">×</button></div>`).join("")}</div>
-        <form class="f2-add" id="f2HabitAdd"><input maxlength="40" placeholder="नयाँ बानी: जस्तै ध्यान, व्यायाम" required><button class="btn primary" type="submit">थप्नुहोस्</button></form></div>
-      <div class="f2-card"><div class="f2-head"><b>सास फेर्ने अभ्यास</b><button type="button" class="btn secondary" id="f2Breath">१ मिनेट सुरु</button></div><p class="muted small">४ सेकेन्ड सास लिने, ४ रोक्ने, ६ छोड्ने।</p></div>
-      <div class="f2-card"><div class="f2-head"><b>यो महिनाको मन</b></div><div class="f2-cal">${["आ", "सो", "मं", "बु", "बि", "शु", "श"].map(x => `<b>${x}</b>`).join("")}${cal}</div>
-        <div class="f2-legend">${Object.entries(MOOD_COLOR).map(([k, c]) => `<span><i style="background:${c}"></i>${k}</span>`).join("")}</div></div>
-      <div class="f2-card"><div class="f2-head"><b>निद्रा र मूड</b></div><p class="small">${insight}</p></div>`;
-    page.querySelectorAll("[data-h]").forEach(b => b.onclick = () => { const l = H.log[d] ||= []; const i = l.indexOf(b.dataset.h); i < 0 ? l.push(b.dataset.h) : l.splice(i, 1); save(); renderHabits(); });
-    page.querySelectorAll("[data-hdel]").forEach(b => b.onclick = () => { if (!confirm("यो बानी हटाउने?")) return; H.list = H.list.filter(h => h.id !== b.dataset.hdel); save(); renderHabits(); });
-    $("#f2HabitAdd").onsubmit = e => { e.preventDefault(); const v = e.target.querySelector("input").value.trim(); if (!v) return; H.list.push({ id: uid(), name: v }); save(); renderHabits(); };
-    $("#f2Breath").onclick = breathe;
-  }
-  function breathe() {
-    const box = document.createElement("div"); box.className = "f2-breath"; box.innerHTML = `<div class="f2-orb"></div><p>सास लिनुहोस्</p><button type="button">बन्द</button>`; document.body.appendChild(box);
-    const orb = box.querySelector(".f2-orb"), p = box.querySelector("p"); let t = 0, alive = true;
-    const phases = [["सास लिनुहोस्", 4000, 1.6], ["रोक्नुहोस्", 4000, 1.6], ["बिस्तारै छोड्नुहोस्", 6000, 1]];
-    const run = i => { if (!alive) return; const [txt, ms, sc] = phases[i % 3]; p.textContent = txt; orb.style.transition = `transform ${ms}ms ease-in-out`; orb.style.transform = `scale(${sc})`; t += ms; if (t >= 60000) { p.textContent = "राम्रो! एक मिनेट सकियो।"; return; } setTimeout(() => run(i + 1), ms); };
-    box.querySelector("button").onclick = () => { alive = false; box.remove(); }; setTimeout(() => run(0), 100);
-  }
-
-  /* ───── 71, 73 · काम र लक्ष्य ───── */
-  function tasks() { st().tasks ||= { items: [], goals: [] }; return st().tasks; }
-  function renderTasks() {
-    const page = $("#page-tasks"); if (!page) return;
-    const T = tasks(), open = T.items.filter(x => !x.done), done = T.items.filter(x => x.done).slice(-15).reverse();
-    page.innerHTML = `<div class="page-heading"><div><p class="eyebrow">योजना</p><h1>काम र लक्ष्य</h1><p class="muted">सकिएका काम आजको डायरीमा थप्न सकिन्छ।</p></div></div>
-      <div class="f2-card"><form class="f2-add" id="f2TaskAdd"><input maxlength="120" placeholder="नयाँ काम…" required><input type="date" aria-label="कहिलेसम्म"><button class="btn primary" type="submit">थप्नुहोस्</button></form>
-        <div class="f2-tasks">${open.map(x => taskRow(x)).join("") || `<p class="muted small">कुनै काम बाँकी छैन।</p>`}</div>
-        ${done.length ? `<details class="f2-done"><summary>सकिएका (${np(done.length)})</summary>${done.map(x => taskRow(x)).join("")}</details>` : ""}
-        <button type="button" class="btn secondary" id="f2ToDiary">आज सकिएका काम डायरीमा थप्नुहोस्</button></div>
-      <div class="f2-card"><div class="f2-head"><b>वर्षका लक्ष्य</b></div>
-        ${T.goals.map(g => `<div class="f2-goal"><span><b>${esc(g.name)}</b><small>${np(g.progress || 0)}%</small></span><input type="range" min="0" max="100" step="5" value="${g.progress || 0}" data-g="${esc(g.id)}" aria-label="${esc(g.name)} प्रगति"><button type="button" class="f2-x" data-gdel="${esc(g.id)}" aria-label="हटाउनुहोस्">×</button></div>`).join("") || `<p class="muted small">यस वर्ष के गर्ने? ५ वटा लक्ष्य राख्नुहोस्।</p>`}
-        <form class="f2-add" id="f2GoalAdd"><input maxlength="80" placeholder="नयाँ लक्ष्य: जस्तै १२ किताब पढ्ने" required><button class="btn primary" type="submit">थप्नुहोस्</button></form></div>`;
-    $("#f2TaskAdd").onsubmit = e => { e.preventDefault(); const [t, d] = e.target.querySelectorAll("input"); if (!t.value.trim()) return; T.items.push({ id: uid(), title: t.value.trim(), due: d.value || "", done: false, created: Date.now() }); save(); renderTasks(); };
-    page.querySelectorAll("[data-t]").forEach(b => b.onclick = () => { const x = T.items.find(i => i.id === b.dataset.t); x.done = !x.done; x.doneAt = x.done ? Date.now() : null; save(); renderTasks(); });
-    page.querySelectorAll("[data-tdel]").forEach(b => b.onclick = () => { T.items = T.items.filter(i => i.id !== b.dataset.tdel); save(); renderTasks(); });
-    page.querySelectorAll("[data-g]").forEach(r => r.onchange = () => { T.goals.find(g => g.id === r.dataset.g).progress = +r.value; save(); renderTasks(); });
-    page.querySelectorAll("[data-gdel]").forEach(b => b.onclick = () => { T.goals = T.goals.filter(g => g.id !== b.dataset.gdel); save(); renderTasks(); });
-    $("#f2GoalAdd").onsubmit = e => { e.preventDefault(); const v = e.target.querySelector("input").value.trim(); if (!v) return; T.goals.push({ id: uid(), name: v, progress: 0 }); save(); renderTasks(); };
-    $("#f2ToDiary").onclick = () => {
-      const d = today(), list = T.items.filter(x => x.done && x.doneAt && today(x.doneAt) === d); if (!list.length) return toast("आज सकिएको काम छैन।");
-      const text = "आज सकिएका काम:\n" + list.map(x => "☑ " + x.title).join("\n");
-      let e = st().entries.find(x => x.date === d);
-      if (e) { e.content = (e.content ? e.content + "\n\n" : "") + text; e.updated = Date.now(); }
-      else st().entries.push({ id: uid(), title: "आजका काम", date: d, mood: "शान्त", content: text, type: "diary", visibility: "private", tags: "काम", media: [], created: Date.now(), updated: Date.now(), context: {} });
-      save(); app().renderAll(); toast("आजको डायरीमा थपियो।");
-    };
-  }
-  function taskRow(x) {
-    const late = !x.done && x.due && x.due < today();
-    return `<div class="f2-task${x.done ? " done" : ""}"><button type="button" class="f2-check${x.done ? " on" : ""}" data-t="${esc(x.id)}" aria-label="सकियो">${x.done ? "✓" : ""}</button><span><b>${esc(x.title)}</b>${x.due ? `<small class="${late ? "late" : ""}">${late ? "म्याद नाघ्यो · " : ""}${bs(isoMs(x.due))}</small>` : ""}</span><button type="button" class="f2-x" data-tdel="${esc(x.id)}" aria-label="हटाउनुहोस्">×</button></div>`;
-  }
-
   /* ───── 63, 64 · मान्छेहरू (@नाम) ───── */
   function people() {
     const map = new Map();
@@ -347,7 +275,7 @@
     window.MeroFeatures.extraFilter = extraWithWeather;
     bootDiaryFlags(); bootComposer2(); bootSettings2();
     const list = $("#diaryList"); if (list) { new MutationObserver(() => decorateDiary()).observe(list, { childList: true }); decorateDiary(); window.MeroFeatures.refresh?.(); }
-    onPage("album", renderAlbum); onPage("habits", renderHabits); onPage("tasks", renderTasks); onPage("people", renderPeople);
+    onPage("album", renderAlbum); onPage("people", renderPeople);
     setTimeout(() => { try { renderPeople(); } catch {} }, 4000);
     setTimeout(pollFriends, 5000); setInterval(pollFriends, 120000);
   }

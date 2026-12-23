@@ -3,8 +3,8 @@
 //   online visit; the cache is only an offline fallback.
 // - Cross-origin requests (Trisambat, Open-Meteo, BigDataCloud) are never cached here, so weather and
 //   dates can never be served stale from this cache. Pages cache their own data with timestamps.
-const CACHE = "kabijwe-shell-v285";
-const CORE = ["./", "./index.html", "./styles.css", "./panchang.js", "./auth.js", "./extras.js", "./patro.js", "./sky-solar.js", "./sky.js", "./sky-ar.js", "./sky-ar-ui.js", "./letterpad.js", "./letter-studio.js", "./page-share.js", "./home-shell.js", "./letterpad.css", "./app.js", "./composer.js", "./friends.js", "./feed.js", "./profile.js", "./backup.js", "./safe-copy.js", "./records.js", "./records.css", "./features.js", "./features.css", "./features2.js", "./features2.css", "./features3.js", "./features3.css", "./settings-ui.js", "./patro-tabs.js", "./side-menu.js", "./nav-custom.js", "./voice-player.js", "./voice-player.css", "./gratitude.js", "./writing-tools.js", "./expenses.js", "./translit.js", "./sun-card.js", "./theme-bridge.js", "./trips.js", "./srijana.js", "./homecard.js", "./sms-money.js", "./money-insights.js", "./period-summary.js", "./mind.js", "./mind.css", "./money.css", "./i18n-dict.js", "./i18n.js", "./share-server.js", "./sync.js", "./expenses.css", "./profile2.css", "./friends-x.css", "./manifest.webmanifest", "./icons/icon.svg"];
+const CACHE = "kabijwe-shell-v286";
+const CORE = ["./", "./index.html", "./styles.css", "./panchang.js", "./auth.js", "./extras.js", "./patro.js", "./sky-solar.js", "./sky.js", "./sky-ar.js", "./sky-ar-ui.js", "./letterpad.js", "./din.js", "./din.css", "./letter-studio.js", "./page-share.js", "./home-shell.js", "./letterpad.css", "./app.js", "./composer.js", "./friends.js", "./feed.js", "./profile.js", "./backup.js", "./safe-copy.js", "./records.js", "./records.css", "./features.js", "./features.css", "./features2.js", "./features2.css", "./features3.js", "./features3.css", "./settings-ui.js", "./patro-tabs.js", "./side-menu.js", "./nav-custom.js", "./voice-player.js", "./voice-player.css", "./gratitude.js", "./writing-tools.js", "./expenses.js", "./translit.js", "./sun-card.js", "./theme-bridge.js", "./trips.js", "./srijana.js", "./homecard.js", "./sms-money.js", "./money-insights.js", "./period-summary.js", "./mind.js", "./mind.css", "./money.css", "./i18n-dict.js", "./i18n.js", "./share-server.js", "./sync.js", "./expenses.css", "./profile2.css", "./friends-x.css", "./manifest.webmanifest", "./icons/icon.svg"];
 
 self.addEventListener("install", e => {
   self.skipWaiting();
@@ -35,12 +35,14 @@ self.addEventListener("message", event => {
   event.waitUntil(self.registration.showNotification(title, options));
 });
 self.addEventListener("notificationclick", event => {
+  const id = event.notification.data?.reminderId, action = event.action || "";
   event.notification.close();
   event.waitUntil((async () => {
-    const clientsList = await self.clients.matchAll({type:"window", includeUncontrolled:true});
-    for (const client of clientsList) {
-      if ("focus" in client) return client.focus();
+    const list = await self.clients.matchAll({type:"window", includeUncontrolled:true}), client = list.find(c => c.visibilityState === "visible") || list[0];
+    if (client) {
+      if (id) client.postMessage({ type: "REMINDER_ACTION", id, action });
+      return action ? undefined : client.focus?.();          // "सकियो" and "१० मिनेटपछि" answer without opening the app
     }
-    if (self.clients.openWindow) return self.clients.openWindow("./");
+    return self.clients.openWindow?.(id ? "./?rem=" + encodeURIComponent(id) + (action ? "&act=" + action : "") : "./");
   })());
 });
