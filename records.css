@@ -212,7 +212,7 @@
 .tr-dot{margin-left:8px;flex:0 0 auto}
 .tr-live{position:relative}.tr-live .tr-dot{margin-left:auto}
 .tr-ih{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%}
-.tr-popbtn{margin-top:6px;border:0;background:none;color:#c40014;font:inherit;font-weight:600;cursor:pointer;padding:0;display:inline-flex;align-items:center;gap:5px}
+.tr-popbtn{margin-top:6px;border:0;background:none;color:var(--theme-accent,#C40014);font:inherit;font-weight:600;cursor:pointer;padding:0;display:inline-flex;align-items:center;gap:5px}
 .tr-popdot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#e21e2b}
 .tr-sheet .tr-qamt{display:flex;align-items:center;gap:8px;font-size:1.6rem;font-weight:700;border-bottom:2px solid var(--theme-accent,#C40014);margin:6px 0 12px}
 .tr-sheet .tr-qamt input{flex:1;border:0;background:transparent;color:var(--ink);font:inherit;font-size:1.6rem;padding:6px 0;outline:none}
@@ -240,27 +240,27 @@
 .ds-trip .ds-red{color:#ff3024}
 .tr-popdot-only{display:inline-block;margin:6px 0 0 8px;vertical-align:middle}
 /* यात्रा विवरण: फर्कने/बन्द गर्ने */
-.tr-pop .tr-mhead{grid-template-columns:1fr auto;top:-14px;margin:-14px -16px 8px;padding:12px 16px 10px;border-bottom:1px solid var(--line,#222);background:#0b0b0b}
-.tr-pop .tr-mhead .tr-back{grid-column:1;grid-row:1;justify-self:start;margin-bottom:6px;padding:6px 12px;border-radius:999px;border:1px solid #c4001466;background:#c4001418;color:#ff4a3d;font:inherit;font-weight:700;font-size:.85rem;cursor:pointer}
+.tr-pop .tr-mhead{grid-template-columns:1fr auto;top:-14px;margin:-14px -16px 8px;padding:12px 16px 10px;border-bottom:1px solid var(--line,#222);background:var(--b0b0b0b,#0b0b0b)}
+.tr-pop .tr-mhead .tr-back{grid-column:1;grid-row:1;justify-self:start;margin-bottom:6px;padding:6px 12px;border-radius:999px;border:1px solid #c4001466;background:#c4001418;color:var(--tff4a3d,#ff4a3d);font:inherit;font-weight:700;font-size:.85rem;cursor:pointer}
 .tr-pop .tr-mhead b{grid-column:1;grid-row:2}
 .tr-pop .tr-mhead small{grid-column:1/3;grid-row:3}
 .tr-pop .tr-mhead .tr-x{grid-column:2;grid-row:1/3;align-self:start}
-.tr-mfoot{position:sticky;bottom:-24px;margin:16px -16px -24px;padding:12px 16px 16px;background:#0b0b0b;border-top:1px solid var(--line,#222)}
+.tr-mfoot{position:sticky;bottom:-24px;margin:16px -16px -24px;padding:12px 16px 16px;background:var(--b0b0b0b,#0b0b0b);border-top:1px solid var(--line,#222)}
 .tr-mfoot .btn{width:100%}
 /* यात्रा विवरण: नाम–मान पङ्क्ति */
 .tr-kvs{margin:2px 0 8px}
 .tr-kv{display:grid;grid-template-columns:42% 1fr;gap:10px;padding:7px 0;border-bottom:1px dashed var(--line,#262626);font-size:.88rem;line-height:1.4}
 .tr-kv:last-child{border-bottom:0}
-.tr-kv dt{color:#9a9a9a;margin:0}
+.tr-kv dt{color:var(--t9a9a9a,#9a9a9a);margin:0}
 .tr-kv dd{margin:0;color:var(--ink,#f2f2f2)}
-.tr-kvsub{display:block;margin-top:2px;color:#9a9a9a;font-size:.78rem}
+.tr-kvsub{display:block;margin-top:2px;color:var(--t9a9a9a,#9a9a9a);font-size:.78rem}
 /* उचाइको मुलायम वक्र (सूर्यचक्रजस्तै) */
 .rc-curve{margin:6px 0 10px;padding:8px 10px 4px;border:1px solid var(--line,#222);border-radius:14px;color:var(--ink,#f2f2f2)}
 .rc-curve small{display:block;font-size:.74rem;color:#9a9a9a;margin-bottom:2px}
 .rc-curve svg{width:100%;height:70px;display:block;overflow:visible}
 .rc-curve .rc-cv-base,.tr-elev .tr-el-base{stroke:currentColor;stroke-opacity:.35;stroke-dasharray:4 5;stroke-width:1}
 .rc-curve .rc-cv-end,.tr-elev .tr-el-end{fill:var(--paper,#0b0b0b);stroke:currentColor;stroke-width:1.6}
-.rc-curve .rc-cv-top,.tr-elev .tr-el-top{fill:#ff3024}
+.rc-curve .rc-cv-top,.tr-elev .tr-el-top{fill:var(--tff3024,#ff3024)}
 .tr-elev svg{width:100%;height:76px;display:block;color:var(--ink,#f2f2f2);overflow:visible}
 /* यात्रा उचाइ ग्राफ: सुरु, बीच, अन्त्य चिन्ह */
 .tr-elev svg{height:auto!important;aspect-ratio:320/168;overflow:visible}
@@ -270,8 +270,8 @@
 .tr-elev .tr-el-low{fill:var(--paper,#0b0b0b);stroke:#ff3024;stroke-width:1.4}
 .tr-elev text{font-size:9.5px;fill:currentColor}
 .tr-elev .tr-el-v{font-weight:700}
-.tr-elev .tr-el-t{fill:#8f8f8f;font-size:8.5px}
-.tr-elev .tr-el-hi{fill:#ff4a3d}
+.tr-elev .tr-el-t{fill:var(--t8f8f8f,#8f8f8f);font-size:8.5px}
+.tr-elev .tr-el-hi{fill:var(--tff4a3d,#ff4a3d)}
 .tr-elev .tr-el-se{font-weight:800}
 /* यात्रा विवरण: माथिको शीर्षकले खण्डको शीर्षक नछोप्ने */
 .tr-pop .tr-mhead{z-index:30!important}
@@ -286,22 +286,22 @@
 .pg-card{border:1px solid var(--line,#222);border-radius:16px;padding:12px 12px 8px;margin:0 0 12px;color:var(--ink,#f2f2f2)}
 .pg-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .pg-head b{font-size:.95rem}
-.pg-seg{display:flex;background:#111;border-radius:999px;padding:3px;gap:2px}
-.pg-seg button{border:0;background:none;color:#aaa;font:inherit;font-size:.78rem;padding:5px 11px;border-radius:999px}
-.pg-seg button.on{background:#C40014;color:#fff;font-weight:700}
-.pg-cur{display:flex;align-items:baseline;gap:8px;margin:10px 0 2px;font-size:.8rem;color:#9a9a9a;flex-wrap:wrap}
-.pg-cur b{color:#fff;font-size:1.15rem;margin-left:auto}
-.pg-cur em{font-style:normal;font-size:.74rem}.pg-cur em.up{color:#ff6a5f}.pg-cur em.dn{color:#5DCAA5}
+.pg-seg{display:flex;background:var(--b111,#111);border-radius:999px;padding:3px;gap:2px}
+.pg-seg button{border:0;background:none;color:var(--taaa,#aaa);font:inherit;font-size:.78rem;padding:5px 11px;border-radius:999px}
+.pg-seg button.on{background:var(--theme-accent,#C40014);color:#fff;font-weight:700}
+.pg-cur{display:flex;align-items:baseline;gap:8px;margin:10px 0 2px;font-size:.8rem;color:var(--t9a9a9a,#9a9a9a);flex-wrap:wrap}
+.pg-cur b{color:inherit;font-size:1.15rem;margin-left:auto}
+.pg-cur em{font-style:normal;font-size:.74rem}.pg-cur em.up{color:var(--tff6a5f,#ff6a5f)}.pg-cur em.dn{color:var(--t5dcaa5,#5DCAA5)}
 .pg-svg{width:100%;height:auto;aspect-ratio:320/132;display:block;overflow:visible}
 .pg-base{stroke:currentColor;stroke-opacity:.3;stroke-dasharray:4 5}
 .pg-guide{stroke:#ff3024;stroke-opacity:.45;stroke-dasharray:2 3}
-.pg-dot{fill:var(--paper,#000);stroke:currentColor;stroke-width:1.3}.pg-zero{fill:#333}.pg-sel{fill:#ff3024}
-.pg-v{font-size:10px;font-weight:700;fill:#ff6a5f}
-.pg-x{font-size:8.5px;fill:#8f8f8f}.pg-x.on{fill:#fff;font-weight:700}
-.pg-empty{font-size:.82rem;color:#9a9a9a;margin:10px 0}
+.pg-dot{fill:var(--paper,#000);stroke:currentColor;stroke-width:1.3}.pg-zero{fill:#333}.pg-sel{fill:var(--tff3024,#ff3024)}
+.pg-v{font-size:10px;font-weight:700;fill:var(--tff6a5f,#ff6a5f)}
+.pg-x{font-size:8.5px;fill:var(--t8f8f8f,#8f8f8f)}.pg-x.on{fill:#fff;font-weight:700}
+.pg-empty{font-size:.82rem;color:var(--t9a9a9a,#9a9a9a);margin:10px 0}
 .pg-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:6px}
-.pg-stats div{background:#0f0f0f;border-radius:10px;padding:7px 8px;display:grid;gap:1px}
-.pg-stats small{font-size:.68rem;color:#9a9a9a}.pg-stats b{font-size:.86rem}
+.pg-stats div{background:var(--b0f0f0f,#0f0f0f);border-radius:10px;padding:7px 8px;display:grid;gap:1px}
+.pg-stats small{font-size:.68rem;color:var(--t9a9a9a,#9a9a9a)}.pg-stats b{font-size:.86rem}
 
 /* ── पाइलाहरू: नक्सा + सारांश ग्राफ एउटै कार्ड, एउटै स्क्रिन ── */
 .rc-ov{display:grid;gap:12px}

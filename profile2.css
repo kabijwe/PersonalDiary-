@@ -130,16 +130,16 @@ body:not(.dark) .context-simple{color:var(--ink,#222)}
 /* कृतज्ञताका ३ कुरा */
 #editorDialog .cmp-grat-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
 #editorDialog .cmp-grat-head .cmp-label{margin:0!important}
-#editorDialog .cmp-grat-count{font-size:12px;color:#777;font-variant-numeric:tabular-nums}
-#editorDialog .cmp-grat-count.done{color:#ff5a50;font-weight:700}
+#editorDialog .cmp-grat-count{font-size:12px;color:var(--t777,#777);font-variant-numeric:tabular-nums}
+#editorDialog .cmp-grat-count.done{color:var(--tff5a50,#ff5a50);font-weight:700}
 #editorDialog .cmp-grat-ideas{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:6px 0 4px}
 #editorDialog .cmp-grat-ideas::-webkit-scrollbar{display:none}
-#editorDialog .cmp-grat-ideas button{flex:none;border:1px solid #2a2a2a;background:#111;color:#cfcfcf;border-radius:999px;padding:5px 12px;font:inherit;font-size:13px;cursor:pointer;min-height:32px}
+#editorDialog .cmp-grat-ideas button{flex:none;border:1px solid var(--l2a2a2a,#2a2a2a);background:var(--b111,#111);color:var(--tcfcfcf,#cfcfcf);border-radius:999px;padding:5px 12px;font:inherit;font-size:13px;cursor:pointer;min-height:32px}
 #editorDialog .cmp-grat-ideas button:active{background:var(--theme-accent,#C40014);color:#fff;border-color:var(--theme-accent,#C40014)}
 #editorDialog .cmp-grat-row{align-items:flex-start!important;padding:6px 0!important;cursor:text}
 #editorDialog .cmp-grat-row span{width:28px!important;height:28px!important;margin-top:8px;font-size:13px!important}
 #editorDialog .cmp-grat-row.filled span{background:var(--theme-accent,#C40014)!important;color:#fff!important}
-#editorDialog .cmp-grat-row textarea{flex:1!important;min-width:0!important;min-height:44px;height:44px;resize:none!important;overflow:hidden!important;border:0!important;background:transparent!important;color:#f2f2f2!important;padding:11px 2px!important;font:inherit!important;font-size:16px!important;line-height:1.45!important;border-radius:0!important;outline:none!important;box-shadow:none!important;white-space:pre-wrap;word-break:break-word}
+#editorDialog .cmp-grat-row textarea{flex:1!important;min-width:0!important;min-height:44px;height:44px;resize:none!important;overflow:hidden!important;border:0!important;background:transparent!important;color:var(--tf2f2f2,#f2f2f2)!important;padding:11px 2px!important;font:inherit!important;font-size:16px!important;line-height:1.45!important;border-radius:0!important;outline:none!important;box-shadow:none!important;white-space:pre-wrap;word-break:break-word}
 #editorDialog .cmp-grat-row textarea::placeholder{color:#707070}
 #editorDialog .cmp-grat-row:focus-within{border-bottom-color:var(--theme-accent,#C40014)!important}
 #editorDialog .cmp-grat-row textarea{font-weight:400!important}
@@ -147,17 +147,17 @@ body:not(.dark) .context-simple{color:var(--ink,#222)}
 /* लेख्ने औजार */
 #editorDialog .ft-chips .wt-moved{display:none!important}
 #editorDialog .ft-chips [data-wt].on{background:var(--theme-accent,#C40014)!important;color:#fff!important;border-color:var(--theme-accent,#C40014)!important}
-#editorDialog .ft-chips .wt-hint{border-color:var(--theme-accent,#C40014)!important;color:#ff8a80!important}
+#editorDialog .ft-chips .wt-hint{border-color:var(--theme-accent,#C40014)!important;color:var(--tff8a80,#ff8a80)!important}
 #editorDialog .ft-chips .wt-hint[hidden]{display:none!important}
-.wt-panel{margin:6px 12px 10px;border:1px solid #3a1418;border-radius:16px;background:#0d0405;padding:10px 12px 12px;display:grid;gap:10px;animation:ptInline .18s ease-out}
+.wt-panel{margin:6px 12px 10px;border:1px solid var(--l3a1418,#3a1418);border-radius:16px;background:var(--b0d0405,#0d0405);padding:10px 12px 12px;display:grid;gap:10px;animation:ptInline .18s ease-out}
 .wt-panel-head{display:flex;align-items:center;gap:8px}
-.wt-panel-head b{color:#fff;font-size:15px}.wt-panel-head small{color:#8a8a8a;font-size:12px;flex:1}
-.wt-x{border:0;background:none;color:#aaa;font-size:22px;line-height:1;min-width:34px;min-height:34px;cursor:pointer}
-.wt-group p{margin:0 0 6px;color:#ff6a60;font-size:12px;font-weight:700;letter-spacing:.02em}
+.wt-panel-head b{color:#fff;font-size:15px}.wt-panel-head small{color:var(--t8a8a8a,#8a8a8a);font-size:12px;flex:1}
+.wt-x{border:0;background:none;color:var(--taaa,#aaa);font-size:22px;line-height:1;min-width:34px;min-height:34px;cursor:pointer}
+.wt-group p{margin:0 0 6px;color:var(--tff6a60,#ff6a60);font-size:12px;font-weight:700;letter-spacing:.02em}
 .wt-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
-.wt-grid button{text-align:left;border:1px solid #2a2a2a;background:#141414;color:#eee;border-radius:12px;padding:9px 10px;display:grid;gap:2px;cursor:pointer;font:inherit;min-height:56px}
-.wt-grid button:active{border-color:var(--theme-accent,#C40014);background:#1f0709}
-.wt-grid b{font-size:14px;font-weight:600}.wt-grid small{font-size:11px;color:#8d8d8d;line-height:1.35}
+.wt-grid button{text-align:left;border:1px solid var(--l2a2a2a,#2a2a2a);background:var(--b141414,#141414);color:var(--teee,#eee);border-radius:12px;padding:9px 10px;display:grid;gap:2px;cursor:pointer;font:inherit;min-height:56px}
+.wt-grid button:active{border-color:var(--theme-accent,#C40014);background:var(--b1f0709,#1f0709)}
+.wt-grid b{font-size:14px;font-weight:600}.wt-grid small{font-size:11px;color:var(--t8d8d8d,#8d8d8d);line-height:1.35}
 /* poem mode in the composer: only title and lines */
 #editorDialog.poem-mode .cmp-mind-block,#editorDialog.poem-mode .cmp-mind,#editorDialog.poem-mode .ft-chips button:not(.wt-keep):not([data-f3="b"]){display:none!important}
 #editorDialog.poem-mode #entryContent{text-align:center!important;font-family:"Noto Serif Devanagari",serif!important;line-height:2!important;font-size:17px!important}
@@ -179,7 +179,7 @@ body:not(.dark) .context-simple{color:var(--ink,#222)}
 .wt-find:focus{border-color:var(--theme-accent,#C40014)}
 .wt-tabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
 .wt-tabs::-webkit-scrollbar{display:none}
-.wt-tabs button{flex:none;border:1px solid #2a2a2a;background:#111;color:#bbb;border-radius:999px;padding:5px 11px;font:inherit;font-size:12.5px;cursor:pointer;min-height:32px}
+.wt-tabs button{flex:none;border:1px solid var(--l2a2a2a,#2a2a2a);background:var(--b111,#111);color:var(--tbbb,#bbb);border-radius:999px;padding:5px 11px;font:inherit;font-size:12.5px;cursor:pointer;min-height:32px}
 .wt-tabs button.on{background:var(--theme-accent,#C40014);border-color:var(--theme-accent,#C40014);color:#fff}
 .wt-group[hidden],.wt-grid button[hidden]{display:none!important}
 #editorDialog .ft-chips .wt-forms{display:none}
@@ -504,49 +504,49 @@ html body #page-home #timeCard #hcBlock .hc-upline .hc-upi svg.hc-i{width:16px!i
 html body .topbar #langToggle.lang-btn{font-weight:800!important;font-size:.82rem!important;letter-spacing:.02em;color:#ff4a3d!important;border-color:#c4001488!important}
 html[data-lang="en"] body .topbar #langToggle.lang-btn{font-size:1rem!important}
 /* SMS बाट आम्दानी/खर्च */
-.sm-card .sm-note{font-size:.76rem;color:#9a9a9a;margin:2px 0 8px}
+.sm-card .sm-note{font-size:.76rem;color:var(--t9a9a9a,#9a9a9a);margin:2px 0 8px}
 .sm-card .sm-who{font-size:.85rem;margin:0 0 8px}
-.sm-card .sm-link{background:none;border:0;color:#ff4a3d;font:inherit;font-weight:700;cursor:pointer;padding:0 4px}
+.sm-card .sm-link{background:none;border:0;color:var(--tff4a3d,#ff4a3d);font:inherit;font-weight:700;cursor:pointer;padding:0 4px}
 .sm-card .sm-pick{display:grid;gap:6px;margin:6px 0 10px}
 .sm-card .sm-snd{display:flex;align-items:center;gap:10px;border:1px solid var(--line,#262626);border-radius:12px;padding:9px 11px}
-.sm-card .sm-snd input{accent-color:#C40014;width:18px;height:18px}
-.sm-card .sm-snd small{margin-left:auto;color:#9a9a9a}
-.sm-card .sm-msg{font-size:.85rem;color:#ffb3ad;margin:4px 0 8px}
-.sm-card .sm-listhead{display:flex;justify-content:space-between;align-items:center;font-size:.8rem;color:#9a9a9a;margin:10px 0 6px}
+.sm-card .sm-snd input{accent-color:var(--theme-accent,#C40014);width:18px;height:18px}
+.sm-card .sm-snd small{margin-left:auto;color:var(--t9a9a9a,#9a9a9a)}
+.sm-card .sm-msg{font-size:.85rem;color:var(--tffb3ad,#ffb3ad);margin:4px 0 8px}
+.sm-card .sm-listhead{display:flex;justify-content:space-between;align-items:center;font-size:.8rem;color:var(--t9a9a9a,#9a9a9a);margin:10px 0 6px}
 .sm-card .sm-tx{border:1px solid var(--line,#262626);border-radius:12px;padding:10px 11px;margin-bottom:6px}
 .sm-card .sm-top{display:flex;justify-content:space-between;align-items:baseline}
-.sm-card .sm-top b{font-size:1.05rem}.sm-card .sm-exp{color:#ff4a3d}.sm-card .sm-inc{color:#5DCAA5}
-.sm-card .sm-top small,.sm-card .sm-meta{color:#9a9a9a;font-size:.78rem}
+.sm-card .sm-top b{font-size:1.05rem}.sm-card .sm-exp{color:var(--tff4a3d,#ff4a3d)}.sm-card .sm-inc{color:var(--t5dcaa5,#5DCAA5)}
+.sm-card .sm-top small,.sm-card .sm-meta{color:var(--t9a9a9a,#9a9a9a);font-size:.78rem}
 .sm-card .sm-meta{display:block;margin-top:3px}
 .sm-card .sm-acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 /* SMS: अवधि, नपढिएका, आय-व्यय सारांश */
-.sm-card .sm-days{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:4px 0 10px;font-size:.78rem;color:#9a9a9a}
+.sm-card .sm-days{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:4px 0 10px;font-size:.78rem;color:var(--t9a9a9a,#9a9a9a)}
 .sm-card .sm-days span{margin-right:2px}
 .sm-card .sm-days button,.sm-ov .ov-tabs button{border:1px solid var(--line,#2a2a2a);background:none;color:inherit;border-radius:999px;padding:4px 10px;font:inherit;font-size:.78rem}
-.sm-card .sm-days button.on,.sm-ov .ov-tabs button.on{background:#C40014;border-color:#C40014;color:#fff}
+.sm-card .sm-days button.on,.sm-ov .ov-tabs button.on{background:var(--theme-accent,#C40014);border-color:var(--theme-accent,#C40014);color:#fff}
 .sm-card .sm-unbtn{display:block;margin:4px 0 8px}
-.sm-card .sm-un{border-left:2px solid #C40014;padding:4px 0 4px 10px;margin:6px 0}
-.sm-card .sm-un small{color:#9a9a9a;font-size:.74rem}.sm-card .sm-un p{margin:2px 0 0;font-size:.82rem;line-height:1.4;word-break:break-word}
+.sm-card .sm-un{border-left:2px solid var(--theme-accent,#C40014);padding:4px 0 4px 10px;margin:6px 0}
+.sm-card .sm-un small{color:var(--t9a9a9a,#9a9a9a);font-size:.74rem}.sm-card .sm-un p{margin:2px 0 0;font-size:.82rem;line-height:1.4;word-break:break-word}
 .sm-ov .ov-tabs{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px}
 .sm-ov .ov-tot{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .sm-ov .ov-tot>div{border:1px solid var(--line,#262626);border-radius:12px;padding:9px 10px;display:grid;gap:2px}
-.sm-ov .ov-tot small,.sm-ov .ov-tot em{color:#9a9a9a;font-size:.72rem;font-style:normal}
+.sm-ov .ov-tot small,.sm-ov .ov-tot em{color:var(--t9a9a9a,#9a9a9a);font-size:.72rem;font-style:normal}
 .sm-ov .ov-tot b{font-size:1rem}
-.sm-ov .ov-pos{color:#5DCAA5}.sm-ov .ov-neg{color:#ff4a3d}
-.sm-ov .ov-line{font-size:.8rem;color:#bdbdbd;margin:10px 0 4px;line-height:1.45}
-.sm-ov .ov-h{font-size:.82rem;color:#ff4a3d;margin:14px 0 6px}
+.sm-ov .ov-pos{color:var(--t5dcaa5,#5DCAA5)}.sm-ov .ov-neg{color:var(--tff4a3d,#ff4a3d)}
+.sm-ov .ov-line{font-size:.8rem;color:var(--tbdbdbd,#bdbdbd);margin:10px 0 4px;line-height:1.45}
+.sm-ov .ov-h{font-size:.82rem;color:var(--tff4a3d,#ff4a3d);margin:14px 0 6px}
 .sm-ov .ov-bars{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;height:120px;align-items:end}
 .sm-ov .ov-bar{display:grid;grid-template-rows:1fr auto;height:100%;gap:4px;text-align:center}
 .sm-ov .ov-bw{display:flex;align-items:flex-end;justify-content:center;gap:3px;border-bottom:1px solid var(--line,#2a2a2a)}
 .sm-ov .ov-bw i{width:40%;border-radius:4px 4px 0 0;min-height:2px}
 .sm-ov i.ov-in{background:#5DCAA5}.sm-ov i.ov-out{background:#ff4a3d}
-.sm-ov .ov-bar small{font-size:.66rem;color:#9a9a9a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.sm-ov .ov-leg{font-size:.72rem;color:#9a9a9a;margin:6px 0 0;display:flex;gap:6px;align-items:center}
+.sm-ov .ov-bar small{font-size:.66rem;color:var(--t9a9a9a,#9a9a9a);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sm-ov .ov-leg{font-size:.72rem;color:var(--t9a9a9a,#9a9a9a);margin:6px 0 0;display:flex;gap:6px;align-items:center}
 .sm-ov .ov-leg i{display:inline-block;width:10px;height:10px;border-radius:3px}
 .sm-ov .ov-acc{display:grid;grid-template-columns:1fr auto auto;gap:2px 10px;padding:8px 0;border-bottom:1px dashed var(--line,#262626);font-size:.86rem}
-.sm-ov .ov-acc small{grid-column:1/-1;color:#9a9a9a;font-size:.74rem}
+.sm-ov .ov-acc small{grid-column:1/-1;color:var(--t9a9a9a,#9a9a9a);font-size:.74rem}
 .sm-ov .ov-cat{display:grid;grid-template-columns:7.5rem 1fr 5.5rem;gap:8px;align-items:center;font-size:.82rem;margin:5px 0}
-.sm-ov .ov-cat i{height:6px;border-radius:99px;background:#1c1c1c;overflow:hidden}.sm-ov .ov-cat s{display:block;height:100%;background:#ff4a3d}
+.sm-ov .ov-cat i{height:6px;border-radius:99px;background:var(--b1c1c1c,#1c1c1c);overflow:hidden}.sm-ov .ov-cat s{display:block;height:100%;background:#ff4a3d}
 .sm-ov .ov-cat b{text-align:right}
 /* लेख्ने पाना: उज्यालो थिममा उज्यालै (पहिले सधैँ कालो-रातो रहन्थ्यो) */
 html body:not(.dark) #editorDialog.composer-modal,html body:not(.dark) #editorDialog .cmp-top,html body:not(.dark) #editorDialog .cmp-scroll,html body:not(.dark) #editorDialog form,html body:not(.dark) #editorDialog .composer,html body:not(.dark) #editorDialog .cmp-wrap{background:#fff!important;color:#141414!important}
@@ -712,3 +712,19 @@ html body #hcBlock button{min-height:0}
 @media (max-width:360px){.topbar .top-actions{gap:4px}.topbar .top-actions .icon-btn{width:33px;height:33px}}
 #brandMark,.md-me i{font-family:Mukta,"Noto Sans Devanagari",sans-serif;line-height:1;padding-top:.12em;box-sizing:border-box}
 @media (max-width:340px){#page-home #hcBlock{zoom:.86!important}#page-home .sun2-sub{display:none}}
+/* light mode for colours that used to be fixed to the dark look (each keeps its dark value as the fallback) */
+:root:has(body.dark){color-scheme:dark}:root:has(body:not(.dark)){color-scheme:light}
+body:not(.dark){--b000:#ffffff;--b06070b:#f7f8fa;--b08130f:#f1f9f6;--b0a1612:#eef8f4;--b0b0304:#fdf7f8;--b0b0b0b:#f7f7f7;--b0d0405:#fcf5f6;--b0d0d0d:#f5f5f5;--b0e1220:#e7eaf4;--b0f0f0f:#f4f4f4;--b0f1320:#e7eaf4;--b0f3d2e:#d1f4e8;--b111:#f2f2f2;--b11141d:#e9ebf2;--b140405:#fcf0f1;--b141414:#f0f0f0;--b151515:#efefef;--b151a27:#e2e5ef;--b160608:#faeff0;--b1a0305:#fceced;--b1a0a0c:#f8ebed;--b1c1c1c:#eaeaea;--b1f0709:#fae8e9;--b262626:#e2e2e2;--b2a0608:#fbe0e1;--b333:#d9d9d9;--b3a1418:#f0d3d6;--b444:#cccccc;--b4a0a0e:#f7c8cb;--b5a1a1a:#ecbbbb;--b7a0f14:#f2a5a9;--l12342a:#d0efe6;--l141826:#dde0ed;--l1c1c1c:#e6e6e6;--l1c2030:#d4d7e6;--l1c2236:#ced4e6;--l1f1f1f:#e3e3e3;--l1f2433:#d1d6e3;--l222:#e0e0e0;--l232a3d:#c8cee0;--l262626:#dddddd;--l2a2a2a:#d9d9d9;--l2a3042:#c4c9d9;--l333:#d1d1d1;--l3a0a0d:#f0d1d3;--l3a1015:#eecdd1;--l3a1418:#edcbce;--l3a3a3a:#cccccc;--l444:#cccccc;--lf2f2f2:#151515;--lfff:#141414;--t1e88e5:#606f7b;--t4caf50:#607b62;--t5dcaa5:#0f7a5a;--t777:#6e6e6e;--t888:#6e6e6e;--t8a8a8a:#6e6e6e;--t8d8d8d:#6e6e6e;--t8d94a5:#61687b;--t8f8f8f:#6e6e6e;--t999:#6e6e6e;--t9a9a9a:#6e6e6e;--t9aa0ad:#5b6270;--t9aa3b8:#555c6c;--taaa:#5f5f5f;--taab0bf:#4b505f;--tbbb:#4e4e4e;--tbdbdbd:#4c4c4c;--tccc:#3d3d3d;--tcfcfcf:#3a3a3a;--tcfd3dc:#2d313a;--td0d0d0:#393939;--td7dbe4:#262a31;--tddd:#2c2c2c;--te8a33d:#8a5200;--te8eaf0:#1a1b21;--teee:#1b1b1b;--tf2f2f2:#171717;--tff3024:#7b6260;--tff4a3d:#c9271b;--tff4d57:#6f5759;--tff5a50:#6d5756;--tff6a5f:#c9271b;--tff6a60:#64504f;--tff6b74:#5e4a4b;--tff8a80:#c9271b;--tff9a90:#4a3b3a;--tffb3ad:#392e2d;--tffd6d8:#221b1b;--tffd7a8:#8a5200;--tffe0b8:#8a5200}
+body:not(.dark) :is(.s2-view,.s2-speed) button.on{background:#fff;color:#111;box-shadow:0 1px 4px #0003}
+body:not(.dark) .mn-dock button{box-shadow:0 4px 14px #0003}
+body:not(.dark) :is(.ft-card-head b,.f3-expcard b){color:#1a1a1a}
+body:not(.dark) .mi-kpi b{color:var(--mi-ink)!important}
+body:not(.dark) .mn-cg button.on{background:#fdeeee;color:#111}
+html body:not(.dark) #editorDialog .context-simple span{color:#444!important}
+/* the calendar's पञ्चाङ्ग tab */
+html body:not(.dark) #page-calendar :is(.calendar-live-details,.season-strip,.weather-details-card){background:var(--paper)!important;color:var(--ink)!important;border-color:var(--line)!important}
+html body:not(.dark) #page-calendar :is(.panchang-item,.weather-metric){background:#f6f6f6!important;border-color:#e6e6e6!important}
+html body:not(.dark) #page-calendar :is(.panchang-item,.weather-metric,.season-strip) :is(b,strong,h2,h3,li,p,span,small,.eyebrow){color:#222!important}
+html body:not(.dark) #page-calendar .calendar-live-details .weather-metric :is(span,b,small){-webkit-text-fill-color:currentColor!important}
+html body:not(.dark) #page-calendar .calendar-live-details :is(h2,h3){color:#111!important}
+html body:not(.dark) #page-calendar :is(.panchang-item,.weather-metric) small{color:#666!important}
