@@ -24,7 +24,7 @@
     const $ = s => document.querySelector(s), np = s => String(s).replace(/\d/g, d => "०१२३४५६७८९"[d]), stage = $("#stage"), shell = $("#desk"), KEY = "mero.book." + B.id;
     const fill = h => h.replace(/data-im="(\d+)"/g, (m, i) => `src="${B.im[i]}"`).replace(/<i data-sg><\/i>/g, B.sg);
     const el = h => { const d = document.createElement("div"); d.innerHTML = h; return d.firstElementChild; };
-    let P = [], at = 0, busy = false;
+    let P = [], at = 0, busy = false, bound = 0;
     const html = i => {
       const p = P[i]; if (!p) return ""; if (p.h) return p.h;
       const a = el(fill(B.pages[p.e])), b = a.querySelector(".lpg-bd"), n = a.querySelector(".lpg-info span:last-child"); if (n) n.textContent = n.textContent.trim() ? np(i) : "";
@@ -33,22 +33,28 @@
     };
     // long writing is cut between two lines into as many pages as it needs, never through a line or a photo
     async function split() {
-      const probe = document.createElement("div"); probe.className = "lpg-stage lpg-read probe"; stage.after(probe); const W = probe.clientWidth, out = [];
+      const probe = document.createElement("div"); probe.className = "lpg-stage lpg-read probe"; const z = size(); probe.style.cssText = `width:${z}px;--bh:${z * 1.414}px`; stage.after(probe); const W = probe.getBoundingClientRect().width, out = [];   // measured at the very width it is read at: lines must break at the same words
       for (let e = 0; e < B.pages.length; e++) {
         probe.innerHTML = fill(B.pages[e]); await Promise.all([...probe.querySelectorAll("img")].map(i => i.decode().catch(() => {})));
-        const b = probe.querySelector(".lpg-bd"), cs = getComputedStyle(b), pad = parseFloat(cs.paddingTop), V = b.clientHeight - pad - 2, T = b.scrollHeight - pad - parseFloat(cs.paddingBottom);
+        const b = probe.querySelector(".lpg-bd"), cs = getComputedStyle(b), pad = parseFloat(cs.paddingTop), V = b.clientHeight - pad - 2;
+        // no photo is taller than one page, so none ever has to be cut
+        const ph = `--ph:${((V - 8) / W * 100).toFixed(2)}cqw;`; probe.firstElementChild.style.cssText += ph; if (!B.pages[e].includes("--ph:")) B.pages[e] = B.pages[e].replace('style="', 'style="' + ph);
+        // side-by-side columns cannot be read across a page turn: writing that needs more pages runs in one column
+        if (b.scrollHeight > b.clientHeight + 1 && probe.firstElementChild.dataset.cols !== "1") { probe.firstElementChild.dataset.cols = "1"; B.pages[e] = B.pages[e].replace(/data-cols="\d"/, 'data-cols="1"'); }
+        const T = b.scrollHeight - pad - parseFloat(cs.paddingBottom);
         if (b.scrollHeight <= b.clientHeight + 1) { out.push([{ e }]); continue; }
         const top = b.getBoundingClientRect().top + pad, solid = [], walk = document.createTreeWalker(b, NodeFilter.SHOW_TEXT), rg = document.createRange();
         while (walk.nextNode()) { rg.selectNodeContents(walk.currentNode); for (const q of rg.getClientRects()) solid.push([q.top - top + q.height * .1, q.bottom - top - q.height * .1]); }
-        b.querySelectorAll("img,svg").forEach(x => { const q = x.getBoundingClientRect(); solid.push([q.top - top, q.bottom - top]); });
+        b.querySelectorAll("img,svg").forEach(x => { const q = x.getBoundingClientRect(); solid.push([q.top - top, q.bottom - top, 1]); });
         const part = []; let y = 0;
         while (T - y > 4 && part.length < 400) {
-          let c = y + V; if (c < T) { const ink = v => solid.some(([a, z]) => a < v && z > v); while (c > y + V * .35 && ink(c)) c--; if (ink(c)) c = y + V; }
-          const last = c < T ? Math.max(y + 8, ...solid.filter(s => s[1] <= c + 1 && s[1] > y).map(s => s[1])) + 3 : T + 2;   // up to the last whole line
-          part.push({ e, cut: 1, y: Math.max(0, y) / W, t: (Math.min(c, last) - y) / W, g: (pad + parseFloat(cs.marginTop)) / W }); y = c;
-          const next = Math.min(...solid.filter(s => s[1] > y).map(s => s[0])); if (!Number.isFinite(next)) break; y = next - 2;   // no empty line on top of the next page
+          // what is wholly inside this page, and above any photo that has to wait for the next one; line boxes may overlap a little
+          const c = y + V, wait = Math.min(Infinity, ...solid.filter(s => s[2] && s[1] > c + 1).map(s => s[0])), fit = solid.filter(s => s[1] > y && s[1] <= c + 1 && s[1] <= wait + 8).map(s => s[1]);
+          const end = fit.length ? Math.max(...fit) : c, next = Math.min(...solid.filter(s => s[1] > end + .5).map(s => s[0])), done = !Number.isFinite(next);
+          part.push({ e, cut: 1, y: Math.max(0, y) / W, t: (Math.min(c, done ? T + 2 : end + 3) - y) / W, g: (pad + parseFloat(cs.marginTop)) / W });
+          if (done) break; y = Math.max(y + 10, next - 2);   // the next page starts right at what did not fit
         }
-        out.push(part); if (e % 12 === 0) { $("#wait b").textContent = np(Math.round(e / B.pages.length * 100)) + "%"; await new Promise(r => setTimeout(r)); }
+        out.push(part); if (e % 12 === 0) { const w = $("#wait b"); if (w) w.textContent = np(Math.round(e / B.pages.length * 100)) + "%"; await new Promise(r => setTimeout(r)); }
       }
       probe.remove(); return out;
     }
@@ -74,11 +80,13 @@
     function size() { const z = Math.min((innerWidth - 36) / 1, (innerHeight - $("#bar").offsetHeight - 40) / 1.414, 620); stage.style.width = z + "px"; stage.style.setProperty("--bh", z * 1.414 + "px"); return z; }
     async function start() {
       size(); await document.fonts.ready; try { await Promise.all([...document.fonts].map(f => f.load().catch(() => {}))); } catch {}
-      stage.style.visibility = "hidden"; await bind(); $("#slide").max = P.length - 1; let was = 0; try { was = +localStorage.getItem(KEY) || 0; } catch {}
+      stage.style.visibility = "hidden"; await bind(); bound = stage.clientWidth; $("#slide").max = P.length - 1; let was = 0; try { was = +localStorage.getItem(KEY) || 0; } catch {}
       show(0); stage.style.visibility = ""; $("#wait").remove(); document.body.classList.add("ready"); window.BOOK = { count: () => P.length, at: () => at, go, turn, show };
       if (was > 1 && was < P.length - 1) { const b = $("#cont"); b.hidden = false; b.textContent = "पहिले पढेको पाना " + np(was) + " खोल्नुहोस्"; b.onclick = () => { b.hidden = true; go(was); }; setTimeout(() => { b.hidden = true; }, 9000); }
     }
-    addEventListener("resize", size); $("#prev").onclick = () => turn(-1); $("#next").onclick = () => turn(1); $("#toc").onclick = () => go(2);
+    // another width (phone turned, window changed): the pages are cut anew and the same writing stays open
+    let later = 0; const rebind = async () => { if (!window.BOOK) return; if (busy) { later = setTimeout(rebind, 300); return; } if (Math.abs(stage.clientWidth - bound) < 1) return; busy = true; try { const p = P[at], k = at / Math.max(1, P.length - 1); bound = stage.clientWidth; await bind(); const n = p && p.e != null ? P.findLastIndex(q => q.e === p.e && (q.y || 0) <= (p.y || 0) + .01) : -1; $("#slide").max = P.length - 1; show(n >= 0 ? n : at < 3 ? at : Math.round(k * (P.length - 1))); } finally { busy = false; } };
+    addEventListener("resize", () => { size(); clearTimeout(later); later = setTimeout(rebind, 250); }); $("#prev").onclick = () => turn(-1); $("#next").onclick = () => turn(1); $("#toc").onclick = () => go(2);
     $("#slide").oninput = e => { const v = +e.target.value; $("#num").textContent = v ? np(v) : "आवरण"; }; $("#slide").onchange = e => go(+e.target.value);
     addEventListener("keydown", e => { const n = { ArrowRight: 1, PageDown: 1, " ": 1, ArrowLeft: -1, PageUp: -1 }[e.key]; if (n && e.target.tagName !== "INPUT") { e.preventDefault(); turn(n); } else if (e.key === "Home") go(0); else if (e.key === "End") go(P.length - 1); });
     const full = $("#full"); if (!document.documentElement.requestFullscreen) full.hidden = true; full.onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {});
@@ -102,10 +110,10 @@
 
   const CSS = `*{box-sizing:border-box}html,body{margin:0;height:100%}body{font-family:Mukta,sans-serif;background:radial-gradient(120% 90% at 50% 30%,#3a322a,#17130f 75%);color:#efe6d6;overflow:hidden;-webkit-text-size-adjust:100%}
 #desk{position:fixed;inset:0 0 var(--barh,76px);display:grid;place-items:center}
-.lpg-stage{max-width:none;margin:0;touch-action:pan-y pinch-zoom;user-select:none;-webkit-user-select:none}.lpg-stage .lpg{--u:calc(100cqw/360);width:100%;box-shadow:none;cursor:default}.probe{position:fixed;left:0;top:0;visibility:hidden;width:min(100vw,400px);--bh:calc(min(100vw,400px)*1.414)}
+.lpg-stage{max-width:none;margin:0;touch-action:pan-y pinch-zoom;user-select:none;-webkit-user-select:none}.lpg-stage .lpg{--u:calc(100cqw/360);width:100%;box-shadow:none;cursor:default}.probe{position:fixed;left:0;top:0;visibility:hidden}.lpg-stage .lpg{text-rendering:geometricPrecision}
 #stage::before,#stage::after{content:"";position:absolute;z-index:-1;top:4px;bottom:-4px;border-radius:3px;background:repeating-linear-gradient(90deg,#efe7d6 0 1.2px,#b9ad97 1.2px 2px)}
 #stage::before{left:calc(var(--l)*-1.6px);width:12px;transition:left .3s}#stage::after{right:calc(var(--r)*-1.6px);width:12px;transition:right .3s}#stage{isolation:isolate;filter:drop-shadow(0 18px 26px #000a)}#stage.shut::before{display:none}
-.lpg-read .lpg-bd{overflow:hidden;-webkit-mask:none;mask:none}.lpg .book-photos.n1 img{max-height:92cqw!important}.lpg .book-photos img{cursor:default}
+.lpg-read .lpg-bd{overflow:hidden;-webkit-mask:none;mask:none}.lpg .book-photos.n1 img,.lpg-bd>img,.lpg-text img{max-height:var(--ph,92cqw)!important;object-fit:contain!important}.lpg .book-photos img{cursor:default}
 #bar{position:fixed;left:0;right:0;bottom:0;min-height:76px;padding:6px max(12px,env(safe-area-inset-left)) calc(8px + env(safe-area-inset-bottom));display:grid;grid-template-columns:auto 1fr auto;gap:0 10px;align-items:center;max-width:720px;margin:auto;opacity:0;transition:opacity .3s}.ready #bar{opacity:1}
 #bar button{min-width:48px;height:48px;border:0;border-radius:14px;background:#ffffff14;color:inherit;font:600 15px Mukta,sans-serif;padding:0 14px;cursor:pointer}#bar button:disabled{opacity:.3}#bar button:focus-visible,#slide:focus-visible{outline:2px solid #e9cf9a;outline-offset:2px}
 .mid{display:grid;gap:0;text-align:center;font-size:14px}.mid input{width:100%;height:28px;margin:0;accent-color:#e9cf9a}.mid div{display:flex;justify-content:center;align-items:center;gap:4px}#bar .mid button{height:36px;background:none;min-width:44px;font-weight:500;font-size:14px;padding:0 10px;opacity:.85}
