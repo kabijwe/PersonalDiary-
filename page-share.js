@@ -7,7 +7,7 @@
   const app = () => window.MeroApp, WIDTH = 432, MAX = 10;   // browsers share at most 10 files at once
 
   const dataUrl = blob => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(blob); });
-  const FACES = { Mukta: "mukta", Kalam: "kalam", "Playpen Sans Deva": "playpen-sans-deva", Tillana: "tillana", Amita: "amita" }, fontCache = {};
+  const FACES = { Mukta: "mukta", Kalam: "kalam", "Playpen Sans Deva": "playpen-sans-deva", Tillana: "tillana", Amita: "amita", Dekko: "dekko", Gotu: "gotu", Martel: "martel", "Yatra One": "yatra-one" }, fontCache = {};
   const font = name => fontCache[name] ||= Promise.all([["latin", ""], ["devanagari", ";unicode-range:U+0900-097F,U+1CD0-1CF9,U+200C-200D,U+20B9,U+25CC,U+A830-A839,U+A8E0-A8FF"]].map(async ([set, range]) => {
     const r = await fetch(`fonts/${FACES[name]}-${set}.woff2`); if (!r.ok) throw new Error("font");
     return `@font-face{font-family:"${name}";src:url(${await dataUrl(await r.blob())}) format("woff2")${range}}`;
@@ -31,45 +31,53 @@
   }
 
   // a long page becomes several pictures of readable size, cut only between lines and never through a photo
-  function cuts(sheet, h) {
-    const tall = WIDTH * 1.9, out = [0]; if (h <= tall * 1.3) return [0, h];
+  function cuts(sheet, h, square, less = 0) {
+    const tall = square ? WIDTH - 44 - less : WIDTH * 1.9, slack = square ? (WIDTH - 22) / tall : 1.3, out = [0]; if (h <= (square ? WIDTH + 2 : tall * slack)) return [0, h];
     const doc = sheet.ownerDocument, solid = [], walk = doc.createTreeWalker(sheet.querySelector(".lpg"), NodeFilter.SHOW_TEXT), rg = doc.createRange();
     while (walk.nextNode()) { rg.selectNodeContents(walk.currentNode); for (const q of rg.getClientRects()) solid.push([q.top + q.height * .1, q.bottom - q.height * .1]); }
-    sheet.querySelectorAll("img,svg").forEach(x => { const q = x.getBoundingClientRect(); solid.push([q.top, q.bottom]); });
-    while (h - out[out.length - 1] > tall * 1.3) {
+    sheet.querySelectorAll("img:not(.lpg-bg),svg").forEach(x => { const q = x.getBoundingClientRect(); solid.push([q.top, q.bottom]); });
+    while (h - out[out.length - 1] > tall * slack) {
       const from = out[out.length - 1]; let y = Math.floor(from + tall);
       const inked = v => solid.some(([a, b]) => a < v && b > v), least = from + tall * .4;
       while (y > least && inked(y)) y--;
       let low = y; while (low > least && y - low < 40 && !inked(low - 1)) low--;   // the middle of the gap, away from vowel signs
       out.push(y > least ? Math.round((y + low) / 2) : Math.floor(from + tall));
     }
+    if (square && !less && h - out[out.length - 1] < 130) return cuts(sheet, h, square, 70);   // never a last square with only the footer
     return out.concat(h);
   }
 
-  async function picture(index) {
-    const box = document.createElement("div"); box.innerHTML = app().bookPageHTML(index); const page = box.firstElementChild; if (!page) throw new Error("page");
+  // what: number of an open book page, or the HTML of a page
+  async function picture(what) {
+    const box = document.createElement("div"); box.innerHTML = typeof what === "string" ? what : app().bookPageHTML(what); const page = box.firstElementChild; if (!page) throw new Error("page");
     page.style.zoom = ""; await app().hydrateMedia(page);
     for (const v of page.querySelectorAll(".book-video-wrap")) { const src = await still(v.querySelector("video")); if (src) { const i = new Image(); i.src = src; i.style.width = "100%"; v.replaceWith(i); } else v.outerHTML = "<p>▶ भिडियो</p>"; }
     page.querySelectorAll(".book-audio").forEach(a => { a.outerHTML = "<p>♫ आवाज</p>"; });
     for (const i of page.querySelectorAll("img")) { if (i.src.startsWith("data:image/jpeg")) continue; i.removeAttribute("loading"); const src = i.src ? await still(i) : ""; if (src) i.src = src; else i.remove(); }
-    const face = Object.keys(FACES).find(f => page.style.getPropertyValue("--lf").includes(f)) || "Kalam";
-    const css = await font("Mukta") + await font(face) + pageCss() + `*{box-sizing:border-box}.sheet{container-type:inline-size;width:${WIDTH}px}.lpg{min-height:${WIDTH * 1.4}px!important;border-radius:0!important;box-shadow:none!important}.lpg::after{display:none}.book-photos{overflow:hidden}`;
+    const square = page.dataset.shape === "sq", used = v => Object.keys(FACES).find(f => page.style.getPropertyValue(v).includes(f)) || "Kalam", faces = [...new Set([used("--lf"), used("--hf")])];
+    const css = (await Promise.all(["Mukta", ...faces].map(font))).join("") + pageCss() + `*{box-sizing:border-box}.sheet{container-type:inline-size;width:${WIDTH}px}.lpg{min-height:${WIDTH * ({ sq: 1, a5: 1.41 }[page.dataset.shape] || .75)}px!important;border-radius:0!important;box-shadow:none!important}.lpg::after{display:none}.lpg:not(.lpg-ph-tape) .book-photos{overflow:hidden}`;
     // measured in a clean frame, so the picture is laid out exactly like it will be drawn
     const frame = document.createElement("iframe"); frame.setAttribute("aria-hidden", "true"); frame.tabIndex = -1; frame.style.cssText = `position:fixed;left:-9999px;top:0;width:${WIDTH}px;height:600px;border:0;visibility:hidden`; document.body.appendChild(frame);
     try {
       const doc = frame.contentDocument; doc.open(); doc.write('<!DOCTYPE html><html lang="ne"><body style="margin:0"></body></html>'); doc.close();
       const sheet = doc.createElement("div"); sheet.className = "sheet"; const st = doc.createElement("style"); st.textContent = css; sheet.append(st, doc.importNode(page, true)); doc.body.appendChild(sheet);
       await Promise.all([...sheet.querySelectorAll("img")].map(i => i.decode().catch(() => {})));
-      await Promise.all([`17px "${face}"`, "13px Mukta"].map(f => doc.fonts.load(f, "अa").catch(() => {})));
-      const h = Math.ceil(sheet.getBoundingClientRect().height), k = 2.5, parts = cuts(sheet, h), blobs = [];
+      await Promise.all([...faces.map(f => `17px "${f}"`), "13px Mukta"].map(f => doc.fonts.load(f, "अa").catch(() => {})));
+      const lp = sheet.querySelector(".lpg"); window.MeroLetter.fit(lp);
+      let h = Math.ceil(sheet.getBoundingClientRect().height); const k = 2.5, parts = cuts(sheet, h, square), blobs = [], drawn = !!lp.querySelector(".lpg-fr,.lpg-edge,.lpg-bg") || lp.matches(".lpg-grad,.lpg-lokta");
+      // the last square is filled by the page itself, so its footer and frame end at the bottom
+      if (square && parts.length > 2) { const more = WIDTH - 22 - (h - parts[parts.length - 2]); if (more > 0) { h += more; parts[parts.length - 1] = h; lp.style.setProperty("min-height", h + "px", "important"); } }
       const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${WIDTH * k}" height="${h * k}" viewBox="0 0 ${WIDTH} ${h}"><foreignObject width="${WIDTH}" height="${h}">${new XMLSerializer().serializeToString(sheet)}</foreignObject></svg>`;
       const img = new Image(); img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg); await img.decode();
       for (let i = 0; i < parts.length - 1; i++) {
         // inside a cut page a little empty paper is kept above and below
         const pad0 = i ? 22 : 0, pad1 = i < parts.length - 2 ? 22 : 0, ph = parts[i + 1] - parts[i];
         const c = document.createElement("canvas"); c.width = WIDTH * k; c.height = Math.round((ph + pad0 + pad1) * k); const g = c.getContext("2d");
+        if (square && parts.length > 2) c.height = WIDTH * k;
         g.fillStyle = page.style.getPropertyValue("--paper"); g.fillRect(0, 0, c.width, c.height);
-        [pad0 && 0, pad1 && (pad0 + ph) * k].forEach((y, j) => { if (j ? pad1 : pad0) g.drawImage(img, 0, 3 * k, WIDTH * k, 22 * k, 0, y, WIDTH * k, 22 * k); });   // empty paper from the top margin
+        // frames, edges and paper colours go on through a cut: the empty line at the cut is stretched into the margin
+        const y1 = (pad0 + ph) * k; if (drawn && pad0) g.drawImage(img, 0, parts[i] * k, WIDTH * k, 1, 0, 0, WIDTH * k, pad0 * k + 1); if (drawn && c.height > y1) g.drawImage(img, 0, Math.min(h * k - 1, parts[i + 1] * k - 1), WIDTH * k, 1, 0, y1 - 1, WIDTH * k, c.height - y1 + 1);
+        if (!drawn) [pad0 && 0, pad1 && (pad0 + ph) * k].forEach((y, j) => { if (j ? pad1 : pad0) g.drawImage(img, 0, 3 * k, WIDTH * k, 22 * k, 0, y, WIDTH * k, 22 * k); });   // empty paper from the top margin
         g.drawImage(img, 0, parts[i] * k, WIDTH * k, ph * k, 0, pad0 * k, WIDTH * k, ph * k);
         const blob = await new Promise(r => c.toBlob(r, "image/jpeg", .92)); if (!blob) throw new Error("blob"); blobs.push(blob);
       }
@@ -79,8 +87,9 @@
 
   let dialog, urls = [], run = 0;
   const clear = () => { urls.forEach(u => URL.revokeObjectURL(u)); urls = []; };
-  function open(entry) {
-    const pages = app().bookPages(), at = app().bookIndex();
+  const openPage = (html, date) => open(null, html, date);
+  function open(entry, html, date) {
+    const pages = html ? [{ date }] : app().bookPages(), at = html ? html : app().bookIndex();
     if (!dialog) { dialog = document.createElement("dialog"); dialog.id = "pageShare"; dialog.className = "ps"; document.body.appendChild(dialog); dialog.addEventListener("click", e => { if (e.target === dialog) dialog.close(); }); dialog.addEventListener("close", () => { if (dialog.open) return; run++; clear(); dialog.innerHTML = ""; }); }
     const hidden = e => (e.locked && !window.MeroLock?.isOpen?.(e)) || (e.openOn && e.openOn > new Date(Date.now() + 20700000).toISOString().slice(0, 10));
     const draw = (title, body) => { clear(); dialog.innerHTML = `<div class="ps-in"><div class="ps-head"><b>${title}</b><button type="button" class="icon-btn" data-x aria-label="बन्द गर्नुहोस्">×</button></div>${body}</div>`; dialog.querySelector("[data-x]").onclick = () => dialog.close(); };
@@ -108,7 +117,7 @@
     async function make(indexes) {
       const mine = ++run, files = []; let done = 0; draw("फोटो तयार हुँदैछ", `<p class="ps-msg" role="status">० / ${np(indexes.length)}</p>`);
       try {
-        for (const i of indexes) { const blobs = await picture(i); if (mine !== run) return; blobs.forEach(blob => files.push(new File([blob], `mero-diary-${String(pages[i].date).slice(0, 10)}-${files.length + 1}.jpg`, { type: "image/jpeg" }))); say(`${np(++done)} / ${np(indexes.length)}`); }
+        for (const i of indexes) { const blobs = await picture(i); if (mine !== run) return; blobs.forEach(blob => files.push(new File([blob], `mero-diary-${String((html ? pages[0] : pages[i]).date).slice(0, 10)}-${files.length + 1}.jpg`, { type: "image/jpeg" }))); say(`${np(++done)} / ${np(indexes.length)}`); }
       } catch (err) { console.error("page picture failed", err); if (mine === run) say("फोटो बनाउन सकिएन। फेरि प्रयास गर्नुहोस्।"); return; }
       const sets = []; for (let i = 0; i < files.length; i += MAX) sets.push(files.slice(i, i + MAX));
       const can = !!navigator.canShare?.({ files: sets[0] });
@@ -117,7 +126,7 @@
       dialog.querySelectorAll("[data-send]").forEach(b => b.onclick = async () => { try { await navigator.share({ files: sets[b.dataset.send] }); if (sets.length === 1) dialog.close(); } catch (x) { if (x?.name !== "AbortError") say("साझा गर्न सकिएन। फोनमा राखेर पठाउनुहोस्।"); } });
       dialog.querySelector("[data-save]").onclick = async () => { for (let i = 0; i < files.length; i++) { const a = document.createElement("a"); a.href = urls[i]; a.download = files[i].name; a.click(); await new Promise(r => setTimeout(r, 250)); } say("Download मा राखियो।"); };
     }
-    choose(); dialog.showModal();
+    if (html) make([html]); else choose(); dialog.showModal();
   }
-  window.MeroShare = { open, picture };
+  window.MeroShare = { open, openPage, picture };
 })();

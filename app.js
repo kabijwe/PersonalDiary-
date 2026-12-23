@@ -6,7 +6,7 @@ const stripEnd=v=>v==null?"":String(v).replace(/^\s*समाप्ति\s*[:·
   const today = new Date();
   const state = load();
   let selectedCalendar = new Date(today.getFullYear(), today.getMonth(), 1);
-  let selectedLocation = null, memoryImage = null, letterImage = null;
+  let selectedLocation = null, memoryImage = null;
   let currentContext = {};
   state.locationHistory ||= [];
   state.reminders ||= [];
@@ -1117,37 +1117,47 @@ const stripEnd=v=>v==null?"":String(v).replace(/^\s*समाप्ति\s*[:·
       out.push(inline(line)+"<br>")});
     if(inList)out.push("</ul>");return out.join("").replace(/(<br>)+$/,"")}
   // One diary page as HTML, drawn by letterpad.js. live = the real page with its buttons; the others are only shown while turning.
-  function bookPageHTML(index,live){
-    let e=activeBookEntries[index];if(!e)return "";if(e.locked&&window.MeroLock)e=window.MeroLock.display(e);
-    const real=state.entries.find(x=>x.id===e.id)||e,ctx=e.context||{},poem=e.type==="poem",sealed=!!(e.openOn&&e.openOn>nptISO());
+  function bookPageHTML(index,live){return activeBookEntries[index]?letterPage(activeBookEntries[index],{live,number:index+1,total:activeBookEntries.length}):""}
+  // entry: the page whose own look counts, when it is not the one being drawn
+  function letterPage(e,{live,number,total,entry}={}){
+    if(e.locked&&window.MeroLock)e=window.MeroLock.display(e);
+    const real=entry||state.entries.find(x=>x.id===e.id)||e,ctx=e.context||{},poem=e.type==="poem",sealed=!!(e.openOn&&e.openOn>nptISO());
     let body=sealed?'<div class="letter-locked"><b>🔒 भविष्यमा खुल्ने पत्र</b><span>यो पाना '+esc(npDate(e.openOn))+' मा खुल्नेछ।</span></div>':(poem?poemBody(e.content||""):formatBody(e.content||""));
     if(!sealed&&!poem){const st=[e.energy?"ऊर्जा "+nepaliNumber(e.energy)+"/५":"",e.stress?"तनाव "+nepaliNumber(e.stress)+"/५":"",e.sleep!=null&&e.sleep!==""?"निद्रा "+nepaliNumber(e.sleep)+" घण्टा":""].filter(Boolean);if(st.length||e.gratitude?.length)body+='<div class="book-extra">'+(st.length?'<div class="book-state">'+st.map(x=>'<span>'+esc(x)+'</span>').join("")+'</div>':"")+(e.gratitude?.length?'<div class="book-grat"><b>कृतज्ञता</b><ol>'+e.gratitude.map(g=>'<li>'+esc(g)+'</li>').join("")+'</ol></div>':"")+'</div>'}
     const part=k=>simpleContextParts(ctx).find(x=>x.k===k)?.t||"";
     let date="";try{const d=window.KabijwePanchang.bsEstimate(Date.parse(String(e.date).slice(0,10)+"T12:00:00+05:45"),12);if(d&&d.monthName)date=nepaliNumber(d.day)+" "+d.monthName+" "+nepaliNumber(d.year)}catch{}
     const set=String(ctx.sunset||"").match(/(?:T|^)(\d{1,2}):(\d{2})/);
     return window.MeroLetter.page({entry:real,settings:state.settings,title:esc(e.title||"आजको डायरी"),body,media:sealed?"":bookMediaMarkup(e.media||[]),poem,live,
-      number:index+1,total:activeBookEntries.length,zoom:Number(state.settings.bookZoom?.[e.id])||1,
+      number,total,zoom:Number(state.settings.bookZoom?.[e.id])||1,
       info:{date:date||npDate(e.date),place:part("place"),wx:part("weather"),tithi:part("tithi"),sun:set?"सूर्यास्त "+periodWord(+set[1])+" "+nepaliNumber(+set[1]%12||12)+":"+nepaliNumber(set[2]):""}})}
   function renderBookPage(){
     const e=activeBookEntries[activeBookIndex],content=$("#postViewContent");if(!e)return;state.settings=state.settings||{};
     const editing=content.classList.contains("lpg-editing"),scroll=$("#postViewDialog .post-view-shell").scrollTop,first=activeBookIndex===0,last=activeBookIndex===activeBookEntries.length-1;
     content.innerHTML='<div class="lpg-stage"></div>'+
       '<div class="book-navigation"><button class="btn secondary" id="bookPrev" '+(first?"disabled":"")+'>‹ अघिल्लो पाना</button><span>'+nepaliNumber(activeBookIndex+1)+' / '+nepaliNumber(activeBookEntries.length)+'</span><button class="btn secondary" id="bookNext" '+(last?"disabled":"")+'>अर्को पाना ›</button></div>'+
-      '<div class="book-actions"><button class="btn secondary" id="bookEdit">✎ सम्पादन</button><button class="btn secondary" id="bookShare">↗ साझा</button><button class="btn secondary" id="bookCustomize">Letterpad सेटिङ</button><div class="book-zoom-controls" role="group" aria-label="पाना ठूलो/सानो"><button type="button" id="bookZoomOut" aria-label="सानो गर्नुहोस्">−</button><span id="bookZoomValue">१००%</span><button type="button" id="bookZoomIn" aria-label="ठूलो गर्नुहोस्">+</button><button type="button" id="bookZoomReset" aria-label="पहिलेकै आकार">१:१</button></div></div>'+
-      '<section class="lpg-panel" id="bookCustomizePanel" aria-label="Letterpad सेटिङ"></section>';
+      '<div class="book-actions"><button class="btn secondary" id="bookEdit">✎ सम्पादन</button><button class="btn secondary" id="bookShare">↗ साझा</button><button class="btn secondary" id="bookCustomize">Letterpad डिजाइन</button><div class="book-zoom-controls" role="group" aria-label="पाना ठूलो/सानो"><button type="button" id="bookZoomOut" aria-label="सानो गर्नुहोस्">−</button><button type="button" id="bookZoomReset" title="पहिलेकै आकार"><span id="bookZoomValue">१००%</span></button><button type="button" id="bookZoomIn" aria-label="ठूलो गर्नुहोस्">+</button></div><button type="button" class="btn secondary" id="bookSquare" title="चौकोस पाना" aria-label="१:१ चौकोस पाना">१:१</button></div>'+
+      '<section class="lpg-panel" id="bookCustomizePanel" aria-label="Letterpad डिजाइन"></section>';
     const shown=e.locked&&window.MeroLock?window.MeroLock.display(e):e;
     $("#bookPrev").onclick=()=>changeBookPage(-1);$("#bookNext").onclick=()=>changeBookPage(1);
     $("#bookEdit").onclick=()=>{$("#postViewDialog").close();openEditor(shown)};
     $("#bookShare").onclick=()=>window.MeroShare.open(shown);
     let saveTimer=0;
-    const panel=window.MeroLetter.panel($("#bookCustomizePanel"),{settings:state.settings,entry:state.entries.find(x=>x.id===e.id),changed:()=>{mountBookPage();clearTimeout(saveTimer);saveTimer=setTimeout(persist,250)}});
-    $("#bookCustomize").onclick=panel.open;
+    const real=state.entries.find(x=>x.id===e.id)||e,shell=$("#postViewDialog .post-view-shell"),ML=window.MeroLetter,later=()=>{mountBookPage();clearTimeout(saveTimer);saveTimer=setTimeout(persist,250)};
+    // the footer tab shows the end of the page, the photo tab its photos, every other tab its top
+    const preview=t=>{const pic=t==="फोटो"&&content.querySelector(".book-photos");shell.scrollTop=t==="फुटर"?shell.scrollHeight:pic?pic.getBoundingClientRect().top-shell.getBoundingClientRect().top+shell.scrollTop-60:(content.querySelector(".lpg-stage")?.offsetTop||0)-6};
+    const panel=ML.panel($("#bookCustomizePanel"),{settings:state.settings,getEntry:()=>real,changed:later,scopes:()=>["all",...(ML.kind(real)?[ML.kind(real)]:[]),"page"],preview,done:()=>{content.classList.remove("lpg-editing");shell.scrollTop=0;paintSquare()}});
+    const openPanel=()=>{panel.draw();content.classList.add("lpg-editing");preview(panel.tab())};
+    $("#bookCustomize").onclick=openPanel;
+    // 1:1 turns this page into a square and back
+    const paintSquare=()=>$("#bookSquare").setAttribute("aria-pressed",ML.shape(state.settings,real)==="sq");paintSquare();
+    $("#bookSquare").onclick=()=>{const on=ML.shape(state.settings,real)!=="sq";ML.setShape(state.settings,real,on?"sq":"auto");if(on)$("#bookZoomReset").click();later();paintSquare();shell.scrollTop=0;
+      if(on&&!ML.fit($("#activeBookPage")))toast("लेख लामो छ, त्यसैले फोटो बनाउँदा धेरै चौकोस पानामा बाँडिन्छ।")};
     mountBookPage();$("#postViewDialog .post-view-shell").scrollTop=0;
-    if(editing){panel.open();$("#postViewDialog .post-view-shell").scrollTop=scroll}
+    if(editing){openPanel();$("#postViewDialog .post-view-shell").scrollTop=scroll}
   }
   function mountBookPage(){
     let e=activeBookEntries[activeBookIndex];const stage=$("#postViewContent .lpg-stage");if(!e||!stage)return;if(e.locked&&window.MeroLock)e=window.MeroLock.display(e);
-    stage.innerHTML=bookPageHTML(activeBookIndex,true);
+    stage.innerHTML=bookPageHTML(activeBookIndex,true);window.MeroLetter.fit(stage.firstElementChild);
     const page=$("#activeBookPage");attachBookGesture(page);attachBookZoom(page,e);hydrateMedia(page);const dd=$("#dayDot");if(dd)dd.onclick=ev=>{ev.stopPropagation();openDaySheet(e)};const viewItems=[...page.querySelectorAll(".book-photos img,.book-video-wrap video")];viewItems.forEach((el,i)=>{const target=el.closest(".book-video-wrap")||el;target.addEventListener("click",ev=>{if(Date.now()-Number(page.dataset.dragAt||0)<450)return;ev.preventDefault();openBookMedia(page,i)});if(el.tagName==="VIDEO")el.addEventListener("loadedmetadata",()=>{try{el.currentTime=0.1}catch{}},{once:true})});
     window.dispatchEvent(new CustomEvent("mero:book-page"));
   }
@@ -1198,8 +1208,7 @@ const stripEnd=v=>v==null?"":String(v).replace(/^\s*समाप्ति\s*[:·
     box.querySelector(".prev").onclick=()=>go(-1);box.querySelector(".next").onclick=()=>go(1);
     const close=openOverlay(box);box.querySelector(".book-lightbox-close").onclick=()=>close();box.addEventListener("click",e=>{if(e.target===box||e.target===stage)close()})}
   function openPostView(entry){if(!entry)return;activeBookEntries=state.entries.filter(x=>entry.tripNote?x.tripId===entry.tripId:!x.tripNote).sort((a,b)=>a.date.localeCompare(b.date)||a.created-b.created);activeBookIndex=Math.max(0,activeBookEntries.findIndex(x=>x.id===entry.id));renderBookPage();$("#postViewDialog").showModal()}
-  // "Letterpad सेटिङ" in Letterpad Studio and in Settings: opens the newest page with the design panel
-  document.addEventListener("click",ev=>{if(!ev.target.closest("[data-letterpad-settings]"))return;const latest=state.entries.filter(x=>!x.tripNote).sort((a,b)=>String(b.date).localeCompare(String(a.date))||b.created-a.created)[0];if(!latest){toast("पहिले एउटा डायरी पाना लेख्नुहोस्।");return}openPostView(latest);$("#bookCustomize").click()});
+  document.addEventListener("click",ev=>{if(ev.target.closest("[data-letterpad-settings]"))showPage("letterpad")});
   $("#postViewDialog").addEventListener("close",()=>$("#postViewContent").classList.remove("lpg-editing"));
   $("#bookClose").onclick=()=>$("#postViewDialog").close();
   function privacyHelpText(value){return ({private:"निजी: तपाईं मात्र। यो उपकरणको स्थानीय डाटामा सुरक्षित हुन्छ।",selected:"छानिएका साथी: रोजिएका व्यक्तिका लागि। साथी छनोट/सेयर सुविधा जोडिएपछि मात्र वास्तविक पहुँच खुल्नेछ।",friends:"साथीहरू: तपाईंका साथीहरूका लागि। हाल यो स्थानीय गोपनीयता लेबल मात्र हो।",public:"सार्वजनिक: सबैका लागि। अनलाइन प्रकाशन वा सेयर गर्न छुट्टै सुविधा आवश्यक हुन्छ।"})[value]||"ड्राफ्ट पोस्ट हाल स्थानीय रूपमा सुरक्षित हुन्छ।"}
@@ -1241,11 +1250,6 @@ const stripEnd=v=>v==null?"":String(v).replace(/^\s*समाप्ति\s*[:·
   $("#memoryPhoto").onchange=e=>{const f=e.target.files[0];if(!f)return;if(f.size>2*1024*1024){toast("कृपया २ MB भन्दा सानो तस्बिर छान्नुहोस्।");e.target.value="";return}const r=new FileReader();r.onload=()=>memoryImage=r.result;r.readAsDataURL(f)};
   $("#captureLocation").onclick=()=>{if(!navigator.geolocation){toast("यो उपकरणमा स्थान सेवा उपलब्ध छैन।");return}$("#locationStatus").textContent="अनुमति पर्खँदै...";navigator.geolocation.getCurrentPosition(p=>{selectedLocation={lat:p.coords.latitude,lon:p.coords.longitude};$("#locationStatus").textContent="स्थान सुरक्षित: "+p.coords.latitude.toFixed(3)+", "+p.coords.longitude.toFixed(3)},()=>{$("#locationStatus").textContent="स्थान अनुमति प्राप्त भएन।"},{enableHighAccuracy:true,timeout:10000})};
   $("#memoryForm").onsubmit=e=>{e.preventDefault();state.memories.push({id:uid(),title:$("#memoryTitle").value,text:$("#memoryText").value,date:nptISO(),image:memoryImage,place:selectedLocation?`${selectedLocation.lat.toFixed(5)}, ${selectedLocation.lon.toFixed(5)}`:""});persist();$("#memoryDialog").close();renderMemories();toast("सम्झना सुरक्षित भयो।")};
-  function updateLetter(){const title=$("#lpTitle").value||"कविताको शीर्षक";$("#previewTitle").textContent=title;$("#previewBody").textContent=$("#lpBody").value||"तपाईंका शब्दहरू यहाँ देखिनेछन्...";$("#previewSign").textContent=$("#lpSignature").value;$("#letterPreview").style.color=$("#lpColor").value;$("#letterPreview").style.background=$("#lpPaper").value;$("#letterPreview").className="letter-preview "+$("#lpSize").value;const ctxLine=formatContextLine(getContextSnapshot());let meta=$("#letterContextMeta");if(!meta){meta=document.createElement("div");meta.id="letterContextMeta";meta.className="letter-context-meta";const preview=$("#letterPreview");if(preview)preview.insertBefore(meta,preview.firstChild);}meta.innerHTML=contextStampHTML(getContextSnapshot());}
-  ["lpTitle","lpBody","lpSignature","lpColor","lpPaper","lpSize"].forEach(id=>$("#"+id).addEventListener("input",updateLetter));
-  $("#lpImage").onchange=e=>{const f=e.target.files[0];if(!f)return;if(f.size>3*1024*1024){toast("तस्बिर ३ MB भन्दा सानो हुनुपर्छ।");return}const r=new FileReader();r.onload=()=>{letterImage=r.result;$("#lpArt").innerHTML=`<img src="${letterImage}" alt="Letterpad artwork">`};r.readAsDataURL(f)};
-  $("#printLetter").onclick=()=>{updateLetter();document.body.classList.add("print-letter");window.print();setTimeout(()=>document.body.classList.remove("print-letter"),500)};
-  $("#saveTemplate").onclick=()=>{const ctx=getContextSnapshot();state.templates.push({id:uid(),name:$("#lpTitle").value||"मेरो ढाँचा",title:$("#lpTitle").value,body:$("#lpBody").value,signature:$("#lpSignature").value,color:$("#lpColor").value,paper:$("#lpPaper").value,size:$("#lpSize").value,image:letterImage,context:ctx,created:Date.now()});persist();renderTemplates();toast("ढाँचा सुरक्षित भयो · मिति/तिथि समावेश।")};
   let historyMap=null,historyLayer=null;
   function renderLocationMap(rows){
     const el=$("#locationMap");if(!el)return;
@@ -1281,7 +1285,7 @@ const stripEnd=v=>v==null?"":String(v).replace(/^\s*समाप्ति\s*[:·
       return '<article class="location-history-item"><div class="history-index">'+String(count-i).padStart(2,"0")+'</div><div class="history-record-main"><div class="history-record-top"><div><b>'+esc(h.place||"अज्ञात स्थान")+'</b><small>'+esc([stamp,date,h.context?.weekday].filter(Boolean).join(" · "))+'</small></div><span class="history-source">GPS</span></div><div class="history-record-meta"><span>⌖ '+h.latitude.toFixed(6)+', '+h.longitude.toFixed(6)+'</span><span>'+(h.altitudeM!=null?"उचाइ "+Math.round(h.altitudeM)+" m":"उचाइ उपलब्ध भएन")+'</span><span>'+(h.accuracyM!=null?"शुद्धता ±"+Math.round(h.accuracyM)+" m":"शुद्धता उपलब्ध भएन")+'</span></div>'+(weather?'<p class="history-weather">'+esc(weather)+'</p>':"")+'<details class="history-context-details"><summary>समय, पञ्चाङ्ग र मौसमको पूरा विवरण</summary>'+details+'</details></div></article>';
     }).join(""):'<p class="empty-state">GPS बाट स्थान सुरक्षित भएपछि यहाँ तपाईंका पाइलाहरू क्रमबद्ध रूपमा देखिनेछन्।</p>';
   }
-  function renderTemplates(){$("#templateList").innerHTML=state.templates.length?state.templates.map(t=>`<button class="template-chip" data-template="${t.id}">${esc(t.name)}</button>`).join(""):`<span class="muted tiny">अहिलेसम्म कुनै ढाँचा सुरक्षित छैन।</span>`;$$("[data-template]").forEach(b=>b.onclick=()=>{const t=state.templates.find(x=>x.id===b.dataset.template);$("#lpTitle").value=t.title;$("#lpBody").value=t.body;$("#lpSignature").value=t.signature;$("#lpColor").value=t.color;$("#lpPaper").value=t.paper;$("#lpSize").value=t.size;letterImage=t.image;$("#lpArt").innerHTML=letterImage?`<img src="${letterImage}" alt="">`:"";updateLetter()})}
+  function renderTemplates(){window.MeroStudio?.saved()}
   if(!state.settings.brand||state.settings.brand.toLowerCase()==="kabijwe")state.settings.brand="Mero diary";if(!state.settings.signature){let nm="";try{nm=(JSON.parse(localStorage.getItem("mero.auth")||"{}").name||"").trim()}catch{}state.settings.signature="~ "+(nm||"बिक्रमादित्य");}$("#settingBrand").value=state.settings.brand;$("#settingSignature").value=state.settings.signature;{const hex=(v,d)=>/^#[0-9a-f]{6}$/i.test(v||"")?v:d,c=state.settings;$("#settingAccent").value=hex(c.accent,"#e21e1e");$("#settingLightBg").value=hex(c.lightBg,"#ffffff");$("#settingLightCard").value=hex(c.lightCard,"#ffffff");$("#settingDarkBg").value=hex(c.darkBg,"#000000");$("#settingDarkCard").value=hex(c.darkCard,"#000000")}$("#settingTheme").value=state.settings.theme||"dark";$("#settingFontScale").value=state.settings.fontScale||"normal";$("#settingDiaryBg").value=state.settings.diaryBg||"#000000";$("#settingDiaryText").value=state.settings.diaryText||"#ffffff";$("#settingDiaryBold").value=state.settings.diaryBold||"#e53935";document.documentElement.dataset.fontScale=state.settings.fontScale||"normal";
   function syncBrand(){ const brand=state.settings.brand||"Mero diary";const signature=state.settings.signature||"~ बिक्रमादित्य";$("#brandName").textContent=brand;$("#brandSignature").textContent=signature;const identity=signature.replace(/^[~\s]+/,"").trim()||brand.trim();const initial=window.meroInitial?window.meroInitial(identity):(/^[\u0915-\u0939][\u093c\u093e-\u094c\u094d]*/u.exec(identity)?.[0]||"ब");document.querySelectorAll(".lp-brand-name").forEach(n=>n.textContent=brand);document.querySelectorAll(".lp-brand-sig").forEach(n=>n.textContent=signature);$("#brandMark").textContent=initial;const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"><rect width="128" height="128" rx="28" fill="#080b10"/><text x="64" y="91" font-size="82" font-weight="700" text-anchor="middle" fill="#ffffff" font-family="Noto Sans Devanagari, sans-serif">${initial}</text></svg>`;const favicon=document.querySelector("link[rel=icon]");if(favicon)favicon.href="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(svg); }
   window.addEventListener("mero:auth-signup",()=>{setTimeout(()=>{let nm="";try{nm=(JSON.parse(localStorage.getItem("mero.auth")||"{}").name||"").trim()}catch{}if(nm&&(!state.settings.signature||state.settings.signature==="~ बिक्रमादित्य")){state.settings.signature="~ "+nm;const f=document.getElementById("settingSignature");if(f)f.value=state.settings.signature;syncBrand();persist();}},50);});
@@ -1453,9 +1457,9 @@ const stripEnd=v=>v==null?"":String(v).replace(/^\s*समाप्ति\s*[:·
   window.setInterval(renderReminders,60000);
   document.addEventListener("visibilitychange",()=>{if(!document.hidden){checkDueReminders();renderReminders()}});
 
-  window.MeroApp={hydrateMedia,mediaSrcAttr,solarInfo:()=>{try{if(!solar||solar.polar)return null;const g=solarWaveGeometry();return {sunriseMins:g.sunriseMins,sunsetMins:g.sunsetMins}}catch{return null}},introText:c=>autoIntroText(c||curEditorCtx||getContextSnapshot()),get editorContext(){return curEditorCtx||getContextSnapshot()},state,persist,toast,showPage:n=>showPage(n),openEditor:e=>openEditor(e),renderBookPage:()=>renderBookPage(),bookEntry:()=>activeBookEntries[activeBookIndex],bookPages:()=>activeBookEntries.map(x=>x.locked&&window.MeroLock?window.MeroLock.display(x):x),bookIndex:()=>activeBookIndex,bookPageHTML:i=>bookPageHTML(i,false),get pendingMedia(){return pendingEntryMedia},updateMediaPreview:()=>updateMediaPreview(),storeMediaBlob:(b,n,t)=>storeMediaBlob(b,n,t),openDaySheet:e=>openDaySheet(e),openPostView:e=>openPostView(e),renderAll:()=>renderAll(),renderLocationHistory,
+  window.MeroApp={hydrateMedia,mediaSrcAttr,solarInfo:()=>{try{if(!solar||solar.polar)return null;const g=solarWaveGeometry();return {sunriseMins:g.sunriseMins,sunsetMins:g.sunsetMins}}catch{return null}},introText:c=>autoIntroText(c||curEditorCtx||getContextSnapshot()),get editorContext(){return curEditorCtx||getContextSnapshot()},state,persist,toast,showPage:n=>showPage(n),openEditor:e=>openEditor(e),renderBookPage:()=>renderBookPage(),bookEntry:()=>activeBookEntries[activeBookIndex],bookPages:()=>activeBookEntries.map(x=>x.locked&&window.MeroLock?window.MeroLock.display(x):x),bookIndex:()=>activeBookIndex,bookPageHTML:i=>bookPageHTML(i,false),letterPage,get pendingMedia(){return pendingEntryMedia},updateMediaPreview:()=>updateMediaPreview(),storeMediaBlob:(b,n,t)=>storeMediaBlob(b,n,t),openDaySheet:e=>openDaySheet(e),openPostView:e=>openPostView(e),renderAll:()=>renderAll(),renderLocationHistory,
     addReminder:({title,dueAt,repeat="none",category="other",note=""})=>{let ctx=null;try{ctx=getContextSnapshot()}catch{}state.reminders.push({id:uid(),title,dueAt,repeat,category,note,createdAt:new Date().toISOString(),context:ctx,fired:false,dismissed:false,done:false});persist();renderReminders();checkDueReminders();toast("रिमाइन्डर राखियो · "+remWhen(new Date(dueAt).getTime()))}};
   window.setInterval(updateSolarPosition,1000);
-  updateLetter();renderAll();
+  renderAll();
   if("serviceWorker" in navigator && location.protocol!=="file:")navigator.serviceWorker.register("./sw.js").catch(()=>{});
 })();

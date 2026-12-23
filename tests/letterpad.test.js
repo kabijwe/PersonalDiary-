@@ -27,42 +27,42 @@ async function letterpad(browser) {
   await show(0); await page.waitForTimeout(500);
   const text = () => page.locator("#activeBookPage").innerText();
   ok("nickname on the page, no fixed name", /परीक्षक/.test(await text()) && !/KABIJWE/.test(await text()));
-  ok("footer shows place, weather and tithi", /काठमाडौँ · १०°C कुहिरो · .*पूर्णिमा/.test(await text()), (await page.locator(".lpg-info").innerText()).replace(/\n/g, " | "));
+  ok("footer shows place, weather and tithi", /काठमाडौँ · १०°C कुहिरो · .*पूर्णिमा/.test(await text()), (await page.locator("#postViewDialog .lpg-info").innerText()).replace(/\n/g, " | "));
   ok("read-aloud icon is gone", await page.locator("#f2Speak").count() === 0);
   ok("handwriting font is loaded from the app itself", await page.evaluate(async () => { await document.fonts.ready; return document.fonts.check("17px Kalam", "डायरी") && [...document.fonts].some(f => /Kalam/.test(f.family) && f.status === "loaded"); }));
   await shot(page, "page");
 
   // drag to turn
   const cdp = await ctx.newCDPSession(page), touch = (type, x, y) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x, y }] });
-  const drag = async (x0, x1, y, pic) => { await touch("touchStart", x0, y); for (let i = 1; i <= 10; i++) { await touch("touchMove", x0 + (x1 - x0) * i / 10, y - i); await page.waitForTimeout(25); } const n = await page.locator(".lpg-turn").count(); if (pic) await shot(page, pic); await touch("touchEnd"); await page.waitForTimeout(900); return n; };
+  const drag = async (x0, x1, y, pic) => { await touch("touchStart", x0, y); for (let i = 1; i <= 10; i++) { await touch("touchMove", x0 + (x1 - x0) * i / 10, y - i); await page.waitForTimeout(25); } const n = await page.locator("#postViewDialog .lpg-turn").count(); if (pic) await shot(page, pic); await touch("touchEnd"); await page.waitForTimeout(900); return n; };
   const title = () => page.locator("#activeBookPage h1").innerText();
   ok("dragging lifts the paper", await drag(350, 130, 480, "curl") === 1);
-  ok("the page turned and the curl is cleaned up", await title() === "पहाडको बाटो" && await page.locator(".lpg-turn").count() === 0, await title());
+  ok("the page turned and the curl is cleaned up", await title() === "पहाडको बाटो" && await page.locator("#postViewDialog .lpg-turn").count() === 0, await title());
   await page.evaluate(() => { document.querySelector(".post-view-shell").scrollTop = 700; }); await page.waitForTimeout(100);
   await drag(330, 290, 500); ok("a short drag falls back", await title() === "पहाडको बाटो" && await page.evaluate(() => document.querySelector(".post-view-shell").scrollTop > 600 && document.querySelector("#activeBookPage").style.visibility === ""));
   await drag(350, 120, 500, "curl-long"); ok("a long, scrolled page turns too", await title() === "एउटा सानो कविता");
   await drag(60, 330, 500); ok("dragging right goes back", await title() === "पहाडको बाटो");
   await page.evaluate(() => { document.querySelector("#bookPrev").click(); }); await page.waitForTimeout(1200); ok("the button turns the page", await title() === "आजको डायरी");
   await touch("touchStart", 350, 480); await touch("touchMove", 300, 482); await touch("touchMove", 200, 484); await cdp.send("Input.dispatchTouchEvent", { type: "touchCancel", touchPoints: [] }); await page.waitForTimeout(800);
-  ok("an interrupted drag leaves nothing stuck", await page.locator(".lpg-turn").count() === 0 && await page.evaluate(() => document.querySelector("#activeBookPage").style.visibility === ""));
+  ok("an interrupted drag leaves nothing stuck", await page.locator("#postViewDialog .lpg-turn").count() === 0 && await page.evaluate(() => document.querySelector("#activeBookPage").style.visibility === ""));
   while (await title() !== "आजको डायरी") { await page.evaluate(() => document.querySelector("#bookPrev").click()); await page.waitForTimeout(1200); }
 
   // design panel
   await page.click("#bookCustomize"); await page.waitForTimeout(150); await shot(page, "panel");
-  const T = n => page.locator(".lpg-tabs button", { hasText: n }).click(), css = v => page.evaluate(v => document.querySelector("#activeBookPage").style.getPropertyValue(v), v);
-  ok("page stays visible above the panel", await page.evaluate(() => { const a = document.querySelector("#activeBookPage").getBoundingClientRect(), b = document.querySelector(".lpg-panel").getBoundingClientRect(); return b.top - a.top > 300 && b.bottom <= innerHeight + 1; }));
-  for (const k of ["saf", "rekha", "mudra", "jun", "kuhiro", "kalo"]) { await page.click(`[data-theme-key="${k}"]`); if (process.env.SHOTS) { await page.waitForTimeout(150); await page.locator("#activeBookPage").screenshot({ path: `${process.env.SHOTS}/t-${k}.png` }).catch(() => {}); } ok("theme " + k, await page.evaluate(k => document.querySelector("#activeBookPage").dataset.theme === k, k)); }
-  await page.click('[data-theme-key="mudra"]'); await T("अक्षर"); await page.click('[data-v="Tillana"]');
-  await page.locator("#lpc-fs").evaluate(x => { x.value = 22; x.dispatchEvent(new Event("input", { bubbles: true })); });
+  const T = n => page.locator("#postViewDialog .lpg-tabs button", { hasText: n }).click(), css = v => page.evaluate(v => document.querySelector("#activeBookPage").style.getPropertyValue(v), v);
+  ok("page stays visible above the panel", await page.evaluate(() => { const a = document.querySelector("#activeBookPage").getBoundingClientRect(), b = document.querySelector("#postViewDialog .lpg-panel").getBoundingClientRect(); return b.top - a.top > 300 && b.bottom <= innerHeight + 1; }));
+  for (const k of ["saf", "rekha", "mudra", "jun", "kuhiro", "kalo", "kapi", "lokta", "akash", "samjhana", "kuna", "kitab"]) { await page.click(`#postViewDialog [data-theme-key="${k}"]`); if (process.env.SHOTS) { await page.waitForTimeout(150); await page.locator("#activeBookPage").screenshot({ path: `${process.env.SHOTS}/t-${k}.png` }).catch(() => {}); } ok("theme " + k, await page.evaluate(k => document.querySelector("#activeBookPage").dataset.theme === k, k)); }
+  await page.click('#postViewDialog [data-theme-key="mudra"]'); await T("अक्षर"); await page.click('#postViewDialog [data-k="f"][data-v="Tillana"]');
+  await page.locator("#postViewDialog #lpc-fs").evaluate(x => { x.value = 22; x.dispatchEvent(new Event("input", { bubbles: true })); });
   ok("font and size change", /Tillana/.test(await css("--lf")) && await css("--fs") === "22");
-  await T("शिर"); await page.fill("#lpc-nick", "हिमाली <b>"); ok("nickname changes and is shown as plain text", (await page.locator(".lpg-hd b").innerText()) === "हिमाली <b>");
+  await T("शिर"); await page.fill("#postViewDialog #lpc-nick", "हिमाली <b>"); ok("nickname changes and is shown as plain text", (await page.locator("#postViewDialog .lpg-hd b").innerText()) === "हिमाली <b>");
   ok("typing the nickname keeps the field focused", await page.evaluate(() => document.activeElement.id === "lpc-nick"));
-  await T("फुटर"); await page.click('[data-i="sun"]'); ok("footer information can be chosen", /सूर्यास्त साँझ ५:१४/.test(await page.locator(".lpg-info").innerText())); await shot(page, "footer");
-  await T("थिम"); await page.click('[data-theme-key="saf"]'); ok("each theme keeps its own settings", await css("--fs") === "17"); await page.click('[data-theme-key="mudra"]'); ok("and gets them back", await css("--fs") === "22");
-  await page.click("[data-own]"); await page.click('[data-theme-key="jun"]'); await page.click("[data-done]"); await show(1); ok("a page's own design stays on that page", await page.evaluate(() => document.querySelector("#activeBookPage").dataset.theme === "mudra"));
+  await T("फुटर"); await page.click('#postViewDialog [data-i="sun"]'); ok("footer information can be chosen", /सूर्यास्त साँझ ५:१४/.test(await page.locator("#postViewDialog .lpg-info").innerText())); await shot(page, "footer");
+  await T("थिम"); await page.click('#postViewDialog [data-theme-key="saf"]'); ok("each theme keeps its own settings", await css("--fs") === "17"); await page.click('#postViewDialog [data-theme-key="mudra"]'); ok("and gets them back", await css("--fs") === "22");
+  await page.click('#postViewDialog [data-scope="page"]'); await page.click('#postViewDialog [data-theme-key="jun"]'); await page.click("#postViewDialog [data-done]"); await show(1); ok("a page's own design stays on that page", await page.evaluate(() => document.querySelector("#activeBookPage").dataset.theme === "mudra"));
   await page.waitForTimeout(400); await page.reload(); await page.waitForTimeout(900);
   ok("design survives a reload", await page.evaluate(() => { const s = JSON.parse(localStorage.getItem("kabijwe.v1")); return s.settings.letterpad.k === "mudra" && s.settings.letterpad.t.mudra.fs === 22 && s.entries[0].pageStyle.lp.k === "jun"; }));
-  ok("bad stored values cannot reach the page", await page.evaluate(() => { const s = window.MeroApp.state.settings; s.letterpad.t.mudra = { paper: "red;position:fixed", f: "x", mar: "9e9", orn: "zz" }; window.MeroApp.openPostView(window.MeroApp.state.entries[1]); const st = document.querySelector("#activeBookPage").getAttribute("style"); document.querySelector("#postViewDialog").close(); return !/fixed|9e9|'x'/.test(st); }));
+  ok("bad stored values cannot reach the page", await page.evaluate(() => { const s = window.MeroApp.state.settings; s.letterpad.t.mudra = { paper: "red;position:fixed", f: "x", mar: "9e9", orn: "zz", hf: "a;b", ft: "<img src=x onerror=alert(1)>", shp: "x", frd: "1;" }; s.letterpad.sign = { w: 9, h: 9, d: "M0 0\"/><script>" }; s.letterpad.bg = "javascript:alert(1)"; s.letterpad.t.mudra.bg = true; s.letterpad.t.mudra.sg = "draw"; window.MeroApp.openPostView(window.MeroApp.state.entries[1]); const st = document.querySelector("#activeBookPage").getAttribute("style"); document.querySelector("#postViewDialog").close(); return !/fixed|9e9|'x'|a;b/.test(st) && !document.querySelector("#activeBookPage :is(script,img[src^=java],img[src=x])"); }));
   ok("no sideways overflow", await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
 
   // zoom, dark mode, add-later
@@ -73,6 +73,44 @@ async function letterpad(browser) {
   await page.evaluate(() => document.querySelector("#postViewDialog").close());
 
   ok("no page errors (letterpad)", !errors.length, errors.join("; ") || undefined); await ctx.close();
+}
+
+async function studio(browser) {
+  const { ctx, page, errors } = await open(browser, LOCAL); await page.evaluate(() => window.MeroApp.showPage("letterpad")); await page.waitForTimeout(400);
+  const lp = sel => page.locator("#lpStage .lpg" + (sel || "")), T = n => page.locator("#lpPanel .lpg-tabs button", { hasText: n }).click(), set = (k, v) => page.click(`#lpPanel [data-k="${k}"][data-v="${v}"]`), css = v => page.evaluate(v => document.querySelector("#lpStage .lpg").style.getPropertyValue(v), v);
+  const slide = (k, v) => page.locator("#lpc-" + k).evaluate((x, v) => { x.value = v; x.dispatchEvent(new Event("input", { bubbles: true })); }, v), has = c => page.evaluate(c => document.querySelector("#lpStage .lpg").matches(c), c);
+  ok("one screen: page above, design below, buttons in reach", await page.evaluate(() => { const v = document.querySelector(".lp-view").getBoundingClientRect(), d = document.querySelector(".lp-do").getBoundingClientRect(), n = document.querySelector(".mobile-nav").getBoundingClientRect(); return v.height > 250 && d.bottom <= n.top + 1 && document.documentElement.scrollHeight <= innerHeight + 1 && document.documentElement.scrollWidth <= innerWidth; })); await shot(page, "studio");
+  await page.click('#lpPanel [data-theme-key="lokta"]'); ok("theme shows at once", await has("[data-theme=lokta].lpg-lokta") && await lp(" .lpg-fr.dbl").count() === 1);
+  await T("अक्षर"); await set("hf", "Yatra One"); await set("ta", "justify"); await slide("hs", 2); await page.check("#lpc-dc"); ok("letters: title font and size, both edges, first letter", /Yatra/.test(await css("--hf")) && /Amita/.test(await css("--lf")) && await css("--ta") === "justify" && await css("--hs") === "2" && await has(".lpg-dc"));
+  await T("कागज"); await set("pat", "grid"); await set("edge", "holes"); await set("tex", "grad"); ok("paper: lines, holes, blended colour", await lp(" .lpg-grid").count() === 1 && await has(".lpg-e-holes.lpg-grad"));
+  await page.locator("[data-photo]").setInputFiles({ name: "a.png", mimeType: "image/png", buffer: await page.screenshot() }); await page.waitForSelector("#lpStage .lpg-bg"); ok("own photo behind the page, kept small", await page.evaluate(() => { const v = window.MeroApp.state.settings.letterpad.bg; return /^data:image\/jpeg/.test(v) && v.length < 300000; }), await page.evaluate(() => Math.round(window.MeroApp.state.settings.letterpad.bg.length / 1024) + " KB")); await shot(page, "studio-photo");
+  await T("घेरा"); await set("fr", "cor"); await slide("rad", 20); ok("frame", await lp(" .lpg-fr.cor").count() === 1 && await css("--rad") === "20");
+  await T("फोटो"); await set("ph", "tape"); await set("php", "top"); ok("photo style, with an example photo", await has(".lpg-ph-tape") && await page.evaluate(() => { const b = document.querySelector("#lpStage .book-media"), t = document.querySelector("#lpStage .lpg-text"); return !!b.querySelector("img") && !!(b.compareDocumentPosition(t) & 4); })); await shot(page, "studio-tape");
+  await T("फुटर"); await page.fill("#lpc-ft", "सधैँ हिँडिरहने"); await page.click("[data-sign]"); const box = await page.locator(".lpg-sign svg").boundingBox(); await page.mouse.move(box.x + 60, box.y + 80); await page.mouse.down(); for (let i = 1; i < 14; i++) await page.mouse.move(box.x + 60 + i * 11, box.y + 70 + 26 * Math.sin(i)); await page.mouse.up(); await shot(page, "sign"); await page.click(".lpg-sign [data-ok]"); await page.waitForTimeout(150);
+  ok("signature drawn with a finger", await lp(" svg.lpg-sg path").count() === 1 && await page.locator(".lpg-sign").count() === 0); ok("own line in the footer", /सधैँ हिँडिरहने/.test(await lp(" footer").innerText())); await shot(page, "studio-sign");
+  await T("थिम"); await page.evaluate(() => { window.prompt = () => "मेरो घर"; }); await page.click("[data-keep-theme]"); await page.waitForTimeout(100); const my = await page.evaluate(() => window.MeroApp.state.settings.letterpad.k); await page.click('#lpPanel [data-theme-key="saf"]'); await page.click(`#lpPanel [data-theme-key="${my}"]`); ok("own theme is kept with everything", my === "my1" && await has("[data-theme=my1].lpg-e-holes") && await lp(" .lpg-fr.cor").count() === 1 && /Yatra/.test(await css("--hf")));
+  await page.click('#lpPanel [data-scope="poem"]'); ok("poems: the preview is a poem", await has(".is-poem")); await page.click('#lpPanel [data-theme-key="akash"]'); await page.click('#lpPanel [data-scope="all"]'); await page.waitForTimeout(400);
+  ok("poems have their own look, other pages keep theirs", await page.evaluate(() => { const A = window.MeroApp, look = i => { A.openPostView(A.state.entries[i]); const k = document.querySelector("#activeBookPage").dataset.theme; document.querySelector("#postViewDialog").close(); return k; }; return look(2) === "akash" && look(0) === "my1" && look(1) === "my1"; }));
+  // writing
+  await page.click("#lpWrite"); await page.fill("#lpTitle", "नयाँ कविता"); await page.fill("#lpBody", "पहिलो हरफ\nदोस्रो हरफ"); ok("writing shows on the page", /नयाँ कविता[\s\S]*दोस्रो हरफ/.test(await lp().innerText())); await shot(page, "studio-write"); await page.click("#saveTemplate"); ok("kept for later", await page.evaluate(() => window.MeroApp.state.templates.at(-1).body.includes("दोस्रो")) && await page.locator("[data-template]").count() === 1);
+  await page.evaluate(() => { window.print = () => { const b = document.querySelector("#lpPrint"); window.printed = { page: b.querySelectorAll(".lpg").length, text: b.innerText, alone: document.body.classList.contains("print-letter") }; window.dispatchEvent(new Event("afterprint")); }; }); await page.click("#printLetter"); await page.waitForFunction(() => window.printed); ok("PDF has only the page and cleans up", await page.evaluate(() => printed.page === 1 && printed.alone && /नयाँ कविता/.test(printed.text) && !document.querySelector("#lpPrint") && !document.body.classList.contains("print-letter")));
+  await page.click("#lpShare"); await page.waitForSelector("#pageShare .ps-pics img", { timeout: 20000 }); ok("share makes a picture of the page", await page.locator("#pageShare .ps-pics img").count() === 1); await page.evaluate(() => document.querySelector("#pageShare").close());
+  await page.click("#lpKeep"); await page.waitForTimeout(300); ok("the writing goes to the diary editor as a poem", await page.evaluate(() => document.querySelector("#editorDialog").open && document.querySelector("#entryTitle").value === "नयाँ कविता" && document.querySelector("#entryType").value === "poem")); await page.evaluate(() => document.querySelector("#editorDialog").close());
+  await page.waitForTimeout(300); await page.reload(); await page.waitForTimeout(900); ok("everything survives a reload", await page.evaluate(() => { const s = window.MeroApp.state.settings.letterpad; return s.k === "my1" && !!s.own.my1 && !!s.sign && !!s.bg && s.by.poem.k === "akash"; }));
+  await page.evaluate(() => { window.confirm = () => true; window.MeroApp.showPage("letterpad"); }); await page.waitForTimeout(200); await page.click("[data-drop]"); ok("own theme can be deleted, pages fall back", await page.evaluate(() => !window.MeroApp.state.settings.letterpad.own.my1) && await has("[data-theme=rekha],[data-theme=kalo]"));
+  ok("no page errors (studio)", !errors.length, errors.join("; ") || undefined); await ctx.close();
+}
+
+async function square(browser) {
+  const { ctx, page, errors } = await open(browser, LOCAL); const show = i => page.evaluate(i => { document.querySelectorAll("dialog[open]").forEach(d => d.close()); window.MeroApp.openPostView(window.MeroApp.state.entries[i]); }, i);
+  const size = () => page.evaluate(() => { const r = document.querySelector("#activeBookPage").getBoundingClientRect(); return [r.width, r.height]; }), pics = async () => { await page.click("#bookShare"); await page.click('[data-how="one"]'); await page.waitForSelector("#pageShare .ps-pics img", { timeout: 25000 }); await page.waitForTimeout(200); const r = await page.evaluate(() => Promise.all([...document.querySelectorAll("#pageShare .ps-pics img")].map(async i => { await i.decode(); return [i.naturalWidth, i.naturalHeight]; }))); return r; };
+  await show(0); await page.waitForTimeout(300); const [w, h] = await size(); ok("a page is tall by itself", h > w * 1.3, `${w}×${h}`);
+  const normal = await pics(); ok("the shared picture ends soon after the writing", normal.length === 1 && normal[0][1] < normal[0][0] * 1.2, normal.join()); await shot(page, "share-normal"); await page.evaluate(() => document.querySelector("#pageShare").close());
+  await page.click("#bookZoomIn"); await page.click("#bookSquare"); await page.waitForTimeout(150); const [w1, h1] = await size(); ok("1:1 makes the page square, also from an enlarged page", Math.abs(w1 - h1) < 3, `${w1}×${h1}`); ok("the button shows it is on", await page.getAttribute("#bookSquare", "aria-pressed") === "true"); await shot(page, "square");
+  const one = await pics(); ok("the shared picture is square", one.length === 1 && Math.abs(one[0][0] - one[0][1]) < 6, one.join()); await shot(page, "share-square"); await page.evaluate(() => document.querySelector("#pageShare").close());
+  await page.click("#bookSquare"); const [w2, h2] = await size(); ok("1:1 again brings the page back", h2 > w2 * 1.3);
+  await show(1); await page.click("#bookSquare"); const long = await pics(); ok("a long page becomes several squares", long.length > 2 && long.every(x => Math.abs(x[0] - x[1]) < 3), long.length + " pictures"); await shot(page, "share-long");
+  ok("no page errors (square)", !errors.length, errors.join("; ") || undefined); await ctx.close();
 }
 
 async function fingerprint(browser) {
@@ -115,7 +153,7 @@ async function reminders(browser) {
 
 (async () => {
   // the light headless shell always blocks notifications, the full browser does not
-  const browser = await chromium.launch({ channel: "chromium" }), all = { letterpad, fingerprint, reminders }, only = process.argv.slice(2);
+  const browser = await chromium.launch({ channel: "chromium" }), all = { letterpad, studio, square, fingerprint, reminders }, only = process.argv.slice(2);
   await Promise.all(Object.entries(all).filter(([k]) => !only.length || only.includes(k)).map(([k, f]) => f(browser).catch(e => ok(k + " finished", false, e.message.split("\n").slice(0, 3).join(" ")))));
   await browser.close(); console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
 })();

@@ -291,24 +291,7 @@
         <div id="poetryList" hidden></div>
       </section>
 
-      <section class="page" id="page-letterpad">
-        <div class="page-heading"><div><p class="eyebrow">सिर्जनात्मक कार्यशाला</p><h1>Letterpad Studio</h1><p class="muted">आफ्नो कविता आफ्नै कागज, रङ र हस्ताक्षरमा।</p></div></div>
-        <div class="lpg-studio"><span><b>डायरी पानाको डिजाइन</b><br><small class="muted">थिम, हस्तलेखन अक्षर, रङ, उपनाम र फुटर</small></span><button class="btn primary" type="button" data-letterpad-settings>Letterpad सेटिङ</button></div>
-        <div class="studio-layout">
-          <div class="studio-controls">
-            <label>शीर्षक<input id="lpTitle" placeholder="कविताको शीर्षक"></label>
-            <label>कविता<textarea id="lpBody" rows="8" placeholder="यहाँ आफ्ना पङ्क्तिहरू लेख्नुहोस्..."></textarea></label>
-            <label>हस्ताक्षर<input id="lpSignature" value="~बिक्रमादित्य"></label>
-            <div class="two-fields"><label>अक्षरको रङ<input type="color" id="lpColor" value="#171717"></label><label>पृष्ठको रङ<input type="color" id="lpPaper" value="#ffffff"></label></div>
-            <label>पृष्ठ आकार<select id="lpSize"><option value="a4">A4</option><option value="a5">A5</option><option value="square">Square</option></select></label>
-            <label class="upload-label">पृष्ठमा तस्बिर थप्नुहोस्<input id="lpImage" type="file" accept="image/*"></label>
-            <div class="button-row"><button class="btn primary" id="printLetter">PDF / Print</button><button class="btn secondary" id="saveTemplate">ढाँचा सुरक्षित</button></div>
-            <p class="tiny muted">Print विकल्पबाट मोबाइल वा कम्प्युटरमा PDF रूपमा सुरक्षित गर्न सकिन्छ।</p>
-          </div>
-          <div class="preview-wrap"><div id="letterPreview" class="letter-preview a4"><div class="lp-art" id="lpArt"></div><div class="lp-content"><div class="lp-brand"><b class="lp-brand-name">Mero diary</b> <span class="lp-brand-sig">~बिक्रमादित्य</span></div><div id="letterContextMeta" class="letter-context-meta context-stamp letter-context-stamp"></div><h2 id="previewTitle">कविताको शीर्षक</h2><div id="previewBody" class="lp-poem">तपाईंका शब्दहरू यहाँ देखिनेछन्...</div><div id="previewSign" class="lp-sign">~बिक्रमादित्य</div></div></div></div>
-        </div>
-        <div class="section-heading"><div><p class="eyebrow">तपाईंका डिजाइन</p><h2>सुरक्षित ढाँचाहरू</h2></div></div><div id="templateList" class="template-list"></div>
-      </section>
+      <section class="page" id="page-letterpad"></section>
 
       <section class="page" id="page-memories">
         <div class="page-heading"><div><p class="eyebrow">समयको सङ्ग्रह</p><h1>सम्झनाहरू</h1><p class="muted">तस्बिर, ठाउँ र मनमा बसेका क्षणहरू।</p></div><button class="btn primary" id="addMemory">＋ सम्झना थप्नुहोस्</button></div>
@@ -379,8 +362,8 @@
 
           <h4 class="st-title">डायरी पाना</h4>
           <div class="st-group">
-            <p class="st-note">थिम, हस्तलेखन अक्षर, रङ, उपनाम र फुटर Letterpad सेटिङमा छन्।</p>
-            <button class="btn secondary st-btn" type="button" data-letterpad-settings>Letterpad सेटिङ</button>
+            <p class="st-note">थिम, हस्तलेखन अक्षर, रङ, उपनाम र फुटर सबै Letterpad मा छन्।</p>
+            <button class="btn secondary st-btn" type="button" data-letterpad-settings>Letterpad डिजाइन</button>
             <span hidden><input type="color" id="settingDiaryBg" value="#000000"><input type="color" id="settingDiaryText" value="#ffffff"><input type="color" id="settingDiaryBold" value="#e53935"><button type="button" id="applyDiaryColors"></button></span>
           </div>
 
@@ -581,6 +564,7 @@
   <script src="side-menu.js"></script>
   <script src="nav-custom.js"></script>
   <script src="home-shell.js"></script>
+  <script src="letter-studio.js"></script>
   <script src="voice-player.js"></script>
   <script src="gratitude.js"></script>
   <script src="writing-tools.js"></script>

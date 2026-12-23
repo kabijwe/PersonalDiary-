@@ -10,6 +10,18 @@ Copyright 2023 The Playpen Sans Project Authors (https://github.com/TypeTogether
 tillana:
 Copyright (c) 2014, Indian Type Foundry (info@indiantypefoundry.com).
 
+dekko:
+Copyright (c) 2000, Modular Infotech, Pune, INDIA. Copyright (c) 2014, Sorkin Type Co, Boston, MA, USA (www.sorkintype.com)
+
+gotu:
+Copyright (c) 2016, Ek Type. All rights reserved.
+
+martel:
+Copyright (c) 2015 Dan Reynolds. Copyright (c) 2010-2015, Sorkin Type Co (www.sorkintype.com) with Reserved Font Name 'Merriweather'
+
+yatra-one:
+Copyright 2014 The Yatra Project Authors.
+
 amita:
 Copyright (c) 2014, Eduardo Rodriguez Tunni. Copyright (c) 2000, Modular Infotech, Pune, INDIA. All rights reserved. Copyright (c) 2011 by Brian J. Bonislawsky DBA Astigmatic (AOETI) (astigma@astigmatic.com). All rights reserved.
 
