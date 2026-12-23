@@ -25,6 +25,9 @@ const go = (page, n) => page.evaluate(n => document.querySelector(`.nav-item[dat
 
   // local account
   ok("signup screen shown on first open", await page.locator("#su-name").count() === 1);
+  const logo = () => page.locator(".auth-logo").innerText();
+  await page.fill("#su-name", "Ram Thapa"); ok("signup logo follows the typed name", await logo() === "रा", await logo());
+  ok("first letters", await page.evaluate(() => ["राम", "Shyam", "Bikramaditya", "Kabijwe", "Sita"].map(window.meroInitial).join()) === "रा,श्या,बि,क,सि");
   await page.fill("#su-name", "परीक्षक"); await page.fill("#su-user", "tester");
   await page.fill("#su-pass", "pass12345"); await page.fill("#su-pass2", "pass12345");
   await page.click(".auth-btn"); await page.waitForTimeout(2500);
@@ -105,6 +108,7 @@ const go = (page, n) => page.evaluate(n => document.querySelector(`.nav-item[dat
   ok("menu shows profile", (await page.locator("#profName").innerText()) === "परीक्षक");
   await page.click("#stPMenuBtn"); await page.click('[data-pm="out"]'); await page.waitForTimeout(1500);
   ok("logout returns to the password screen", await page.locator(".auth-wrap").count() === 1);
+  ok("login logo is the first letter of the name", await logo() === "प", await logo());
 
   ok("no horizontal scroll at 390px", await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
   ok("no JS errors", errors.length === 0, errors.join(" | "));

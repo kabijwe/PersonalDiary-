@@ -1,6 +1,19 @@
 // Mero Diary — local sign up / login screen.
 // The account lives only on this phone. The password is never stored: only a salted PBKDF2 hash.
 // This is a privacy lock for the app screen; diary data in the browser is not encrypted by it.
+/* नाम English मा भए पनि लोगोमा नेपाली अक्षर: "Bikramaditya" → "बि", "Kabijwe" → "क" */
+window.meroInitial=function(name){
+  name=String(name||"").trim(); const dev=/^[\u0905-\u0914]|^[\u0915-\u0939][\u093c\u093e-\u094c\u094d]*/u.exec(name); if(dev) return dev[0];
+  const w=name.toLowerCase().replace(/[^a-z]/g,""); if(!w) return "ब";
+  const C=[["chh","छ"],["ksh","क्ष"],["gy","ज्ञ"],["bh","भ"],["ch","च"],["dh","ध"],["gh","घ"],["jh","झ"],["kh","ख"],["ph","फ"],["sh","श"],["th","थ"],["b","ब"],["c","क"],["d","द"],["f","फ"],["g","ग"],["h","ह"],["j","ज"],["k","क"],["l","ल"],["m","म"],["n","न"],["p","प"],["q","क"],["r","र"],["s","स"],["t","त"],["v","व"],["w","व"],["x","क्स"],["y","य"],["z","ज"]];
+  const V=[["aa","ा","आ"],["ai","ै","ऐ"],["au","ौ","औ"],["ee","ी","ई"],["ii","ी","ई"],["oo","ू","ऊ"],["uu","ू","ऊ"],["a","","अ"],["i","ि","इ"],["u","ु","उ"],["e","े","ए"],["o","ो","ओ"]];
+  let i=0,cons="";const c=C.find(([k])=>w.startsWith(k));if(c){cons=c[1];i=c[0].length;
+    const c2=C.find(([k])=>w.startsWith(k,i)); if(c2&&/^[ryvwl]$/.test(c2[0])&&V.some(([k])=>w.startsWith(k,i+1))){cons+="्"+c2[1];i+=1;}}
+  const v=V.find(([k])=>w.startsWith(k,i));
+  if(!cons) return v?v[2]:"ब";
+  if(v&&v[0]==="a"&&/^[^aeiou]+a(?:[^aeiouh]|[^aeiou]h)$/.test(name.toLowerCase().split(/\s+/)[0])) return cons+"ा";   // Ram, Shyam, Lal
+  return cons+(v?v[1]:"");
+};
 (function () {
   "use strict";
   const KEY = "mero.auth", SESSION = "mero.auth.session", IDLE_MS = 5 * 60 * 1000;
@@ -105,9 +118,13 @@
     return d;
   }
 
+  // the first letter of the account's own name; before there is an account, मे for Mero diary
+  const letter = name => String(name || "").trim() ? window.meroInitial(name) : "मे";
+  const logo = () => `<div class="auth-logo" aria-hidden="true">${escapeHtml(letter(load()?.name))}</div>`;
+
   function showSignup() {
     const b = mount(`<form class="auth-card" novalidate>
-      <div class="auth-logo" aria-hidden="true">बि</div>
+      <div class="auth-logo" aria-hidden="true">मे</div>
       <h1>खाता बनाउनुहोस्</h1>
       <p class="sub">तपाईंको डायरी यही फोनमा सुरक्षित रहन्छ। <em class="auth-req">*</em> चिन्ह भएका मात्र अनिवार्य छन्।</p>
       <label>${req("पूरा नाम")}<input id="su-name" autocomplete="name" required></label>
@@ -123,6 +140,7 @@
       <button class="auth-btn" type="submit">खाता बनाउनुहोस्</button>
       <button class="auth-link" type="button" id="su-login">पहिले नै खाता छ? लगइन गर्नुहोस्</button>
     </form>`);
+    b.querySelector("#su-name").addEventListener("input", e => { b.querySelector(".auth-logo").textContent = letter(e.target.value); });
     b.querySelector("#su-login").onclick = showOnlineLogin;
     bindDetails(b, "su");
     b.querySelector("#su-pass").addEventListener("input", e => b.querySelector(".auth-strength i").style.width = strength(e.target.value) + "%");
@@ -148,7 +166,7 @@
   // अर्को फोन/ब्राउजरमा: अनलाइन खाता (server.py) बाट लगइन गरेर यहाँ पनि खाता बनाउने, backup भए फर्काउने
   function showOnlineLogin() {
     const b = mount(`<form class="auth-card" novalidate>
-      <div class="auth-logo" aria-hidden="true">बि</div>
+      <div class="auth-logo" aria-hidden="true">मे</div>
       <h1>लगइन गर्नुहोस्</h1>
       <p class="sub">खाता बनाउँदा राखेको इमेल वा फोन नम्बर र पासवर्ड लेख्नुहोस्।</p>
       <label>इमेल वा फोन नम्बर<input id="ol-id" autocomplete="username" autocapitalize="none" inputmode="email"></label>
@@ -195,7 +213,7 @@
 
   function showRecovery(code, after) {
     const b = mount(`<div class="auth-card">
-      <div class="auth-logo" aria-hidden="true">बि</div>
+      ${logo()}
       <h1>पुनः प्राप्ति कोड</h1>
       <p class="sub">पासवर्ड बिर्सिएमा यही कोडले मात्र नयाँ पासवर्ड राख्न सकिन्छ। कागजमा लेखेर सुरक्षित ठाउँमा राख्नुहोस्। यो फेरि देखाइँदैन।</p>
       <div class="auth-code">${code}</div>
@@ -210,7 +228,7 @@
   function showLogin() {
     const a = load();
     const b = mount(`<form class="auth-card" novalidate>
-      ${(() => { try { const m = JSON.parse(localStorage.getItem("mero.profile.media") || "{}"); return m.avatar ? `<img class="auth-logo auth-photo" src="${m.avatar}" alt="">` : `<div class="auth-logo" aria-hidden="true">बि</div>`; } catch { return `<div class="auth-logo" aria-hidden="true">बि</div>`; } })()}
+      ${(() => { try { const m = JSON.parse(localStorage.getItem("mero.profile.media") || "{}"); return m.avatar ? `<img class="auth-logo auth-photo" src="${m.avatar}" alt="">` : `${logo()}`; } catch { return `${logo()}`; } })()}
       <h1>नमस्ते, ${escapeHtml(a.name.split(" ")[0])}</h1>
       <p class="sub">आफ्नो डायरी खोल्न पासवर्ड लेख्नुहोस्।</p>
       <input type="text" autocomplete="username" value="${escapeHtml(a.user)}" hidden>
@@ -249,7 +267,7 @@
   function showReset() {
     const a = load();
     const b = mount(`<form class="auth-card" novalidate>
-      <div class="auth-logo" aria-hidden="true">बि</div>
+      ${logo()}
       <h1>नयाँ पासवर्ड</h1>
       <p class="sub">खाता बनाउँदा पाएको पुनः प्राप्ति कोड लेख्नुहोस्।</p>
       <label>पुनः प्राप्ति कोड<input id="rs-code" autocapitalize="characters" autocomplete="one-time-code" placeholder="XXXX-XXXX-XXXX"></label>

@@ -1,15 +1,3 @@
-/* नाम English मा भए पनि लोगोमा नेपाली अक्षर: "Bikramaditya" → "बि", "Kabijwe" → "क" */
-window.meroInitial=function(name){
-  name=String(name||"").trim(); const dev=/^[\u0905-\u0914]|^[\u0915-\u0939][\u093c\u093e-\u094c\u094d]*/u.exec(name); if(dev) return dev[0];
-  const w=name.toLowerCase().replace(/[^a-z]/g,""); if(!w) return "ब";
-  const C=[["chh","छ"],["ksh","क्ष"],["gy","ज्ञ"],["bh","भ"],["ch","च"],["dh","ध"],["gh","घ"],["jh","झ"],["kh","ख"],["ph","फ"],["sh","श"],["th","थ"],["b","ब"],["c","क"],["d","द"],["f","फ"],["g","ग"],["h","ह"],["j","ज"],["k","क"],["l","ल"],["m","म"],["n","न"],["p","प"],["q","क"],["r","र"],["s","स"],["t","त"],["v","व"],["w","व"],["x","क्स"],["y","य"],["z","ज"]];
-  const V=[["aa","ा","आ"],["ai","ै","ऐ"],["au","ौ","औ"],["ee","ी","ई"],["ii","ी","ई"],["oo","ू","ऊ"],["uu","ू","ऊ"],["a","","अ"],["i","ि","इ"],["u","ु","उ"],["e","े","ए"],["o","ो","ओ"]];
-  let i=0,cons="";const c=C.find(([k])=>w.startsWith(k));if(c){cons=c[1];i=c[0].length;
-    const c2=C.find(([k])=>w.startsWith(k,i)); if(c2&&/^[ryvwl]$/.test(c2[0])&&V.some(([k])=>w.startsWith(k,i+1))){cons+="्"+c2[1];i+=1;}}
-  const v=V.find(([k])=>w.startsWith(k,i));
-  if(!cons) return v?v[2]:"ब";
-  return cons+(v?v[1]:"");
-};
 (() => {
 const livePanchangText={};
 const stripEnd=v=>v==null?"":String(v).replace(/^\s*समाप्ति\s*[:·]?\s*/,"");const endLabel=v=>{const t=stripEnd(v);return t?"समाप्ति "+t:""};const weekLabel=v=>{const t=String(v==null?"":v).replace(/^\s*हप्ता\s*/,"");return t?"हप्ता "+t:""};
