@@ -79,13 +79,13 @@
     const decorate = () => {
       const e = app().bookEntry?.(); if (!e) return;
       if (e.locked && !unlocked.get(e.id) && !content.querySelector(".f3-locked")) {
-        const target = content.querySelector(".book-text, .book-body, .book-page") || content;
+        const target = content.querySelector(".lpg-bd") || content;
         const d = document.createElement("div"); d.className = "f3-locked"; d.innerHTML = `<b>🔒 यो पाना ताल्चामा छ</b><button type="button">पासवर्डले खोल्नुहोस्</button>`;
         target.prepend(d);
         d.querySelector("button").onclick = async () => { const pass = await askPass("पानाको पासवर्ड"); if (!pass) return; try { await unlockEntry(e, pass); app().renderBookPage(); } catch { toast("पासवर्ड मिलेन।"); } };
       }
       if (!content.querySelector(".f3-addlater") && !e.locked) {
-        const host = content.querySelector(".book-page") || content;
+        const host = content.querySelector(".book-actions") || content;
         const b = document.createElement("button"); b.type = "button"; b.className = "f3-addlater"; b.textContent = "＋ पछि थप्नुहोस्";
         b.onclick = () => {
           const t = prompt("यो पानामा थप्ने कुरा:"); if (!t || !t.trim()) return;
@@ -97,7 +97,7 @@
         host.appendChild(b);
       }
     };
-    new MutationObserver(decorate).observe(content, { childList: true, subtree: false });
+    window.addEventListener("mero:book-page", decorate);
     content.addEventListener("click", e => {
       const ck = e.target.closest("[data-ck]"); if (!ck) return;
       e.preventDefault(); e.stopPropagation();

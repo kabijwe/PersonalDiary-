@@ -284,15 +284,18 @@
   const b64u = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
   const unb64u = s => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((s.length + 3) % 4)), c => c.charCodeAt(0));
   function bioId() { try { return localStorage.getItem(BIO) || ""; } catch { return ""; } }
-  async function bioSupported() { try { return !!(window.PublicKeyCredential && await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable()); } catch { return false; } }
+  // browsers tie a fingerprint to a site name, so it never works on a bare IP address such as 127.0.0.1
+  const onIp = () => /^[\d.]+$|:/.test(location.hostname);
+  async function bioSupported() { try { return !onIp() && !!(window.PublicKeyCredential && await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable()); } catch { return false; } }
   async function bioRegister() {
     const a = load(); if (!a) throw new Error("पहिले खाता बनाउनुहोस्।");
     if (!(await bioSupported())) throw new Error("यो फोन वा browser मा औँठाछाप अनलक उपलब्ध छैन।");
-    const cred = await navigator.credentials.create({ publicKey: {
+    let cred; try { cred = await navigator.credentials.create({ publicKey: {
       challenge: crypto.getRandomValues(new Uint8Array(32)), rp: { name: "Mero Diary" },
       user: { id: new TextEncoder().encode(a.user || "me"), name: a.user || "me", displayName: a.name || "Mero Diary" },
       pubKeyCredParams: [{ type: "public-key", alg: -7 }, { type: "public-key", alg: -257 }],
-      authenticatorSelection: { authenticatorAttachment: "platform", userVerification: "required", residentKey: "discouraged" }, timeout: 60000 } });
+      authenticatorSelection: { authenticatorAttachment: "platform", userVerification: "required", residentKey: "discouraged" }, timeout: 60000 } }); }
+    catch (e) { throw new Error(e.name === "NotAllowedError" ? "औँठाछाप दिइएन। फेरि प्रयास गर्नुहोस्।" : "औँठाछाप सक्रिय हुन सकेन। फोनमा screen lock र औँठाछाप राखिएको छ कि हेर्नुहोस्।"); }
     localStorage.setItem(BIO, b64u(cred.rawId));
   }
   async function bioUnlock() {
@@ -302,7 +305,7 @@
   }
 
   window.MeroAuth = {
-    bio: { supported: bioSupported, enabled: () => !!bioId(), register: bioRegister, disable: () => localStorage.removeItem(BIO) },
+    bio: { onIp, supported: bioSupported, enabled: () => !!bioId(), register: bioRegister, disable: () => localStorage.removeItem(BIO) },
     account: () => { const a = load(); return a ? { name: a.name, user: a.user, dob: a.dob, tob: a.tob, pob: a.pob || "", phone: a.phone || "", email: a.email || "", height: a.height || "", weight: a.weight || "", blood: a.blood || "", created: a.created } : null; },
     detailFields, bindDetails, readDetails,
     lock: () => { if (load()) { sessionStorage.removeItem(SESSION); showLogin(); } },

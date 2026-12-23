@@ -195,6 +195,25 @@
     "हिमाल सेतो": { theme: "light", accent: "#153b66", lightBg: "#f5f5f3", lightCard: "#ffffff", diaryBg: "#fbf8f1", diaryText: "#1a1a1a", diaryBold: "#b71c1c" },
     "वन हरियो": { theme: "light", accent: "#2e7d32", lightBg: "#f1f6f0", lightCard: "#ffffff", diaryBg: "#f6fbf4", diaryText: "#1b2a1b", diaryBold: "#2e7d32" }
   };
+  // Copies the diary from 127.0.0.1 to localhost on the same phone (move.html is the receiving side). Nothing here is deleted.
+  function moveToLocalhost() {
+    if (!confirm("डायरीको प्रतिलिपि localhost मा लैजाने? यहाँको डायरी जस्ताको तस्तै रहन्छ, तर त्यसपछि localhost मा मात्र लेख्नुहोस्।")) return;
+    const to = location.origin.replace("127.0.0.1", "localhost"), win = window.open(to + "/move.html"); if (!win) return toast("नयाँ ट्याब खुलेन। Popup अनुमति दिनुहोस्।");
+    let ids = null;
+    const store = () => new Promise((res, rej) => { const r = indexedDB.open("mero-diary-media", 1); r.onupgradeneeded = () => r.result.createObjectStore("files"); r.onsuccess = () => res(r.result.transaction("files").objectStore("files")); r.onerror = () => rej(r.error); });
+    const ask = async fn => { const q = fn(await store()); return new Promise((res, rej) => { q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); }); };
+    window.addEventListener("message", async function hear(e) {
+      if (e.origin !== to || e.source !== win) return;
+      if (e.data?.type === "mero-move-done") { window.removeEventListener("message", hear); return toast("डायरी localhost मा पुग्यो।"); }
+      if (e.data?.type !== "mero-move-ready" && e.data?.type !== "mero-move-next") return;
+      try {
+        ids ||= await ask(s => s.getAllKeys());
+        if (ids.length) { const id = ids.shift(); return win.postMessage({ type: "mero-move-file", id, blob: await ask(s => s.get(id)) }, to); }
+        const data = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); data[k] = localStorage.getItem(k); }
+        win.postMessage({ type: "mero-move-end", ls: data }, to);
+      } catch { toast("सार्न सकिएन।"); }
+    });
+  }
   function bootSettings() {
     const anchor = $("#exportData")?.closest(".st-group"); if (!anchor || $("#ftSettings")) return;
     const wrap = document.createElement("div"); wrap.id = "ftSettings"; wrap.className = "st-wrap ft-settings";
@@ -205,6 +224,7 @@
       <div class="st-group">
         <label class="st-row st-toggle"><span>औँठाछाप / फेस अनलक</span><input type="checkbox" id="ftBio"><b class="st-switch" aria-hidden="true"></b></label>
         <p class="st-note" id="ftBioNote">पासवर्डको सट्टा यही फोनको औँठाछापले डायरी खोल्नुहोस्।</p>
+        <button class="st-row" type="button" id="ftBioMove" hidden><span>औँठाछापका लागि localhost मा सार्नुहोस्</span><i>→</i></button>
       </div>
       <h4 class="st-title">एप र सूचना</h4>
       <div class="st-group">
@@ -230,8 +250,9 @@
     const bio = $("#ftBio");
     (async () => {
       const sup = await window.MeroAuth?.bio?.supported?.(); bio.checked = !!window.MeroAuth?.bio?.enabled?.();
-      if (!sup) { bio.disabled = true; $("#ftBioNote").textContent = "यो फोन/browser मा औँठाछाप अनलक उपलब्ध छैन (HTTPS वा localhost र स्क्रिन लक चाहिन्छ)।"; }
+      if (!sup) { bio.disabled = true; const ip = location.hostname === "127.0.0.1"; $("#ftBioMove").hidden = !ip; $("#ftBioNote").textContent = ip ? "127.0.0.1 ठेगानामा browser ले औँठाछाप चल्न दिँदैन; localhost मा चल्छ। तलको बटनले डायरीको प्रतिलिपि त्यहाँ लैजान्छ। यहाँको डायरी मेटिँदैन।" : "यो फोन/browser मा औँठाछाप अनलक उपलब्ध छैन (HTTPS वा localhost र स्क्रिन लक चाहिन्छ)।"; }
     })();
+    $("#ftBioMove").onclick = () => moveToLocalhost();
     bio.onchange = async () => {
       if (bio.checked) { try { await window.MeroAuth.bio.register(); toast("औँठाछाप अनलक सक्रिय भयो।"); } catch (e) { bio.checked = false; toast(e.message || "सक्रिय गर्न सकिएन।"); } }
       else { window.MeroAuth.bio.disable(); toast("औँठाछाप अनलक बन्द भयो।"); }

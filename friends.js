@@ -117,8 +117,6 @@
       <button class="btn primary" type="submit">पासवर्ड बदल्नुहोस्</button>
       <button class="btn secondary" type="button" id="frResend">कोड फेरि पठाउनुहोस्</button>`;
     root().innerHTML = `
-      <div class="fx-card"><div class="fr-feed-head"><h3>साथीहरूका पानाहरू</h3><button class="small-btn" type="button" id="frSync">⟳ सिंक</button></div>
-        <div id="frFeed" class="fr-feed"><p class="muted small">लोड हुँदैछ…</p></div></div>
       <div class="fx-card fr-search-card">
         <h3>साथी खोज्नुहोस्</h3>
         <div class="fr-searchbox"><span aria-hidden="true">⌕</span><input type="search" id="frSearch" placeholder="नाम वा साथी कोड (KBJ-…)" autocomplete="off"></div>
@@ -185,15 +183,18 @@
         </div>
       </div>
       <div class="fx-card fr-bdays" id="frBdays" hidden></div>
+      <div class="fx-card" id="frIncomingCard" hidden><h3>साथी अनुरोधहरू</h3><div id="frIncoming" class="fr-list"></div></div>
       <div class="fx-card fr-search-card">
-        <h3>साथी खोज्नुहोस्</h3>
+        <h3>सबै सदस्य</h3>
+        <p class="muted small">यो सर्भरमा खाता बनाएका सबै जना। “＋ साथी” थिचे अनुरोध जान्छ।</p>
         <div class="fr-searchbox"><span aria-hidden="true">⌕</span><input type="search" id="frSearch" placeholder="नाम, फोन, इमेल वा साथी कोड" autocomplete="off"></div>
         <div id="frResults" class="fr-list"></div>
-        <div class="fr-demo" id="frDemo"><span><b>परीक्षण गर्न:</b> डेमो साथी (KBJ-DEMOSA) अनुरोध तुरुन्तै स्वीकार्छ र च्याटमा जवाफ दिन्छ।</span><button type="button" class="btn secondary sm" id="frDemoAdd">डेमो साथी थप्नुहोस्</button></div>
+        <div id="frPeople" class="fr-list"><p class="muted small">लोड हुँदैछ…</p></div>
       </div>
-      <div class="fx-card" id="frIncomingCard" hidden><h3>साथी अनुरोधहरू</h3><div id="frIncoming" class="fr-list"></div></div>
       <div class="fx-card"><h3>मेरा साथीहरू <span class="fr-count" id="frCount"></span></h3><div id="frFriends" class="fr-list"></div>
         <div id="frOutgoingWrap" hidden><p class="eyebrow fr-sub">पठाइएका अनुरोध</p><div id="frOutgoing" class="fr-list"></div></div></div>
+      <div class="fx-card"><div class="fr-feed-head"><h3>साथीहरूका पानाहरू</h3><button class="small-btn" type="button" id="frSync">⟳ सिंक</button></div>
+        <div id="frFeed" class="fr-feed"><p class="muted small">लोड हुँदैछ…</p></div></div>
 `;
     $("#frLogout").onclick = async () => { try { await api("POST", "/api/logout"); } catch {} setSession("", null); authTab = "login"; render(); };
     $("#frCopy").onclick = () => copy(me.code, "साथी कोड कपी भयो।");
@@ -208,7 +209,7 @@
       const v = e.target.value ? e.target.value.slice(5) : "";
       try { const r = await api("POST", "/api/profile", { name: me.name, birthday: v }); setSession(token, r.user); toast(v ? "जन्मदिन सुरक्षित भयो।" : "जन्मदिन हटाइयो।"); } catch (err) { toast(err.message); }
     };
-    loadFriends(); loadFeed();
+    loadFriends(); loadFeed(); loadPeople();
   }
 
   function copy(text, done) {
@@ -229,6 +230,7 @@
 
   async function search(term) {
     const out = $("#frResults"); if (!out) return;
+    const people = $("#frPeople"); if (people) people.hidden = term.length >= 2;
     if (term.length < 2) { out.innerHTML = ""; return; }
     out.innerHTML = `<p class="muted small">खोज्दै…</p>`;
     try {
@@ -247,8 +249,21 @@
     } catch (e) { out.innerHTML = `<p class="fr-msg">${esc(e.message)}</p>`; }
   }
 
+  /* everyone who has an account, so nobody has to be searched for */
+  async function loadPeople(offset = 0) {
+    const box = $("#frPeople"); if (!box) return;
+    try {
+      const r = await api("GET", "/api/users?offset=" + offset);
+      const rows = r.users.map(p => personRow(p, relationButton(p))).join("");
+      box.querySelector("[data-fr-more]")?.remove();
+      if (offset) box.insertAdjacentHTML("beforeend", rows); else box.innerHTML = rows || `<p class="muted small">अहिलेसम्म अरू कसैले खाता बनाएको छैन। आफ्नो लिङ्क सेयर गर्नुहोस्।</p>`;
+      if (r.more) { box.insertAdjacentHTML("beforeend", `<button type="button" class="btn secondary" data-fr-more>अरू देखाउनुहोस्</button>`); box.querySelector("[data-fr-more]").onclick = () => loadPeople(offset + r.users.length); }
+      bindActions(box, () => {});
+    } catch (e) { box.innerHTML = `<p class="fr-msg">${esc(e.message)}</p>`; }
+  }
+
   async function addDemo() {
-    try { const r = await api("POST", "/api/friends/request", { code: "KBJ-DEMOSA" }); toast(r.message); loadFriends(); }
+    try { const r = await api("POST", "/api/friends/request", { code: "KBJ-DEMOSA" }); toast(r.message); loadFriends(); loadPeople(); }
     catch (e) { toast(e.status === 404 ? "यो सर्भरमा डेमो साथी छैन (MERO_DEMO=0)।" : e.message); }
   }
   document.addEventListener("click", e => { if (e.target.closest("#frDemoAdd")) addDemo(); });
@@ -263,7 +278,7 @@
       const demoBox = $("#frDemo"); if (demoBox) demoBox.hidden = r.friends.some(p => p.code === "KBJ-DEMOSA");
       renderBirthdays(r.friends);
       $("#frFriends").innerHTML = r.friends.length ? r.friends.map(p => personRow(p, `<button class="small-btn fr-msg-btn" data-fr-chat="${p.id}" data-name="${esc(p.name)}">सन्देश${unread[p.id] ? ` <i class="fr-badge">${np(unread[p.id])}</i>` : ""}</button><button class="small-btn" data-fr-remove="${p.friendship_id}" data-name="${esc(p.name)}">हटाउनुहोस्</button>`)).join("")
-        : `<p class="muted small">अझै साथी छैनन्। माथि खोज्नुहोस् वा आफ्नो कोड सेयर गर्नुहोस्।</p>`;
+        : `<p class="muted small">अझै साथी छैनन्। माथिको सूचीबाट थप्नुहोस् वा आफ्नो कोड सेयर गर्नुहोस्।</p>`;
       $("#frOutgoingWrap").hidden = !r.outgoing.length;
       $("#frOutgoing").innerHTML = r.outgoing.map(p => personRow(p, `<button class="small-btn" data-fr-remove="${p.friendship_id}" data-cancel="1">रद्द</button>`)).join("");
       [$("#frIncoming"), $("#frFriends"), $("#frOutgoing")].forEach(el => bindActions(el, loadFriends));
@@ -325,7 +340,7 @@
   }
   async function act(fn, after, done) {
     try { const r = await fn(); toast(done || r.message || "भयो।"); } catch (e) { toast(e.message); }
-    after && after(); if (after !== loadFriends) loadFriends(); loadFeed();
+    after && after(); if (after !== loadFriends) loadFriends(); loadFeed(); loadPeople();
   }
 
   function mediaHTML(list) {

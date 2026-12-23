@@ -298,5 +298,15 @@ window.MERO_EN = {
 "मेरो मन":"My mind","आज मन कस्तो छ?":"How do you feel today?","यत्ति नै सुरक्षित":"Just save this","अर्को ›":"Next ›","‹ पछाडि":"‹ Back","छोड्नुहोस्":"Skip","आजको प्रश्न":"Today's question",
 "+ अर्को कुरा":"+ One more","धन्यवाद":"Thank you","बदल्नुहोस्":"Change","बेलुका सम्झाउनुहोस्":"Remind me in the evening","इतिहास":"History","एउटा रङ छान्नुहोस्":"Pick a colour","रिसाएको":"Angry","चिन्तित":"Anxious","थकित":"Tired",
 "शुभ प्रभात":"Good morning","नमस्ते":"Hello","शुभ साँझ":"Good evening","हिजो रातको निद्रा":"Sleep last night","धेरै आएको मन":"Most common mood","औसत निद्रा":"Average sleep","औसत ऊर्जा":"Average energy","कृतज्ञता":"Gratitude",
-"सुरु गर्नुहोस्":"Start","छैन":"None","हो":"Yes","होइन":"No","र":"and","मा":"at","बाट":"from","देखि":"since","सम्मको":"until","पछि":"after"
+"सुरु गर्नुहोस्":"Start","छैन":"None","हो":"Yes","होइन":"No","र":"and","मा":"at","बाट":"from","देखि":"since","सम्मको":"until","पछि":"after",
+/* ---- letterpad, members, fingerprint ---- */
+"Letterpad सेटिङ":"Letterpad settings","आफैँ":"Auto","एक रेखा":"One line","मुद्रा":"Seal","जून":"Moon","कालो":"Black",
+"शिर":"Header","फुटर":"Footer","कागज":"Paper","हरफको दूरी":"Line spacing","तयार रङ":"Ready colours","कागजको रङ":"Paper colour",
+"मसीको रङ":"Ink colour","नाम र शीर्षकको रङ":"Name and title colour","सानो चिन्हको रङ":"Small mark colour","उपनाम":"Nickname","नामको ठाउँ":"Name position","बायाँ":"Left",
+"बीच":"Centre","दायाँ":"Right","नामको आकार":"Name size","गोल छाप":"Round seal","मिति देखाउने":"Show date","सजावट":"Ornament",
+"रेखाको मोटाइ":"Line thickness","कागजको किसिम":"Paper type","सादा":"Plain","धर्का":"Ruled","थोप्ला":"Dots","कोठा":"Grid",
+"छेउको खाली ठाउँ":"Margin","कागजको बनोट":"Paper texture","पाना नम्बर":"Page number","रेखा":"Line","रातो टुप्पो":"Red tip","सानो रेखा":"Short line",
+"दोहोरो":"Double","हिमाल":"Mountains","जूनका कला":"Moon phases","लहर":"Wave","यो पानामा मात्र लागू गर्ने":"Use on this page only","यो थिम सुरुकै जस्तो बनाउने":"Reset this theme",
+"थिम, हस्तलेखन अक्षर, रङ, उपनाम र फुटर":"Theme, handwriting, colours, nickname and footer","थिम, हस्तलेखन अक्षर, रङ, उपनाम र फुटर Letterpad सेटिङमा छन्।":"Theme, handwriting, colours, nickname and footer are in Letterpad settings.","मेनु बन्द गर्नुहोस्":"Close menu","सबै सदस्य":"All members","यो सर्भरमा खाता बनाएका सबै जना। “＋ साथी” थिचे अनुरोध जान्छ।":"Everyone with an account on this server. Tap “＋ Friend” to send a request.","अरू देखाउनुहोस्":"Show more",
+"औँठाछापका लागि localhost मा सार्नुहोस्":"Move to localhost for fingerprint","127.0.0.1 ठेगानामा browser ले औँठाछाप चल्न दिँदैन; localhost मा चल्छ। तलको बटनले डायरीको प्रतिलिपि त्यहाँ लैजान्छ। यहाँको डायरी मेटिँदैन।":"Browsers block fingerprint at 127.0.0.1; it works at localhost. The button below copies your diary there. Nothing here is deleted.","पहिले एउटा डायरी पाना लेख्नुहोस्।":"Write a diary page first."
 };

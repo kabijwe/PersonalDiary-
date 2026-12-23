@@ -279,23 +279,6 @@
     }, "image/png");
   }
 
-  /* ───── 79 · ठूलो स्वरमा पढ्ने ───── */
-  function bootReadAloud() {
-    const head = $("#postViewDialog .modal-head"); if (!head || $("#f2Speak")) return;
-    const b = document.createElement("button"); b.type = "button"; b.id = "f2Speak"; b.className = "icon-btn"; b.setAttribute("aria-label", "पाना पढेर सुनाउनुहोस्"); b.textContent = "🔊";
-    head.insertBefore(b, $("#bookClose"));
-    b.onclick = () => {
-      if (!("speechSynthesis" in window)) return toast("यो browser मा पढेर सुनाउने सुविधा छैन।");
-      if (speechSynthesis.speaking) { speechSynthesis.cancel(); b.textContent = "🔊"; return; }
-      const page = $("#postViewContent"); const text = page?.querySelector(".book-page, .letterhead-page, article")?.innerText || page?.innerText || "";
-      const u = new SpeechSynthesisUtterance(text.slice(0, 4000)); const voices = speechSynthesis.getVoices();
-      u.voice = voices.find(v => /^ne/i.test(v.lang)) || voices.find(v => /^hi/i.test(v.lang)) || null; u.lang = u.voice?.lang || "ne-NP"; u.rate = .95;
-      u.onend = () => b.textContent = "🔊"; speechSynthesis.speak(u); b.textContent = "⏹";
-      if (!u.voice) toast("नेपाली आवाज फोनमा नभए हिन्दी/अरू आवाजमा पढ्छ।");
-    };
-    $("#postViewDialog")?.addEventListener("close", () => { try { speechSynthesis.cancel(); } catch {} b.textContent = "🔊"; });
-  }
-
   /* ───── settings: 81 रात्रि मोड, 82 सजिलो मोड, 8 शब्द लक्ष्य, 27 .ics, 53 रद्दी टोकरी ───── */
   function bootSettings2() {
     const host = $("#ftSettings"); if (!host || $("#f2Settings")) return;
@@ -362,7 +345,7 @@
     if (!app() || !window.MeroFeatures) return setTimeout(boot, 300);
     applyModes(); bootTrash(); bootCompress(); bootUpdate(); bootErrorLog();
     window.MeroFeatures.extraFilter = extraWithWeather;
-    bootDiaryFlags(); bootComposer2(); bootReadAloud(); bootSettings2();
+    bootDiaryFlags(); bootComposer2(); bootSettings2();
     const list = $("#diaryList"); if (list) { new MutationObserver(() => decorateDiary()).observe(list, { childList: true }); decorateDiary(); window.MeroFeatures.refresh?.(); }
     onPage("album", renderAlbum); onPage("habits", renderHabits); onPage("tasks", renderTasks); onPage("people", renderPeople);
     setTimeout(() => { try { renderPeople(); } catch {} }, 4000);

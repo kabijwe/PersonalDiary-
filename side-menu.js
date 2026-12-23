@@ -1,7 +1,7 @@
 /* Mero Diary · side menu (idea from Facebook's menu grid + X's drawer):
    profile with small stats on top, 8 main features as 2-column cards (long-press a card to swap it),
    "अरू सुविधा" folds the rest, settings/backup as small rows, theme and लगआउट at the bottom.
-   It opens below the top bar (the heading always stays), has its own scroll and the page behind stays put.
+   It opens over the whole screen height, heading included, has its own scroll and close button, and the page behind stays put.
    Every feature button is the original element, moved — nothing is removed. */
 (function () {
   "use strict";
@@ -49,6 +49,7 @@
     side.querySelectorAll(".nav-item[data-page]").forEach(caption);
     // profile + stats
     const top = document.createElement("div"); top.className = "side-top";
+    top.innerHTML = `<div class="side-head"><b>मेनु</b><button type="button" class="icon-btn" id="sideClose" aria-label="मेनु बन्द गर्नुहोस्">×</button></div>`;
     if (profile) top.appendChild(profile);
     top.insertAdjacentHTML("beforeend", `<div class="side-stats" id="sideStats"></div><div class="side-filter"><input type="search" id="sideFilter" placeholder="सुविधा खोज्नुहोस्…" autocomplete="off" aria-label="सुविधा खोज्नुहोस्"></div>`);
     side.prepend(top);
@@ -73,6 +74,8 @@
     const close = () => { side.classList.remove("open"); document.getElementById("menuToggle")?.setAttribute("aria-expanded", "false"); };
     const back = document.createElement("div"); back.className = "side-backdrop"; document.body.appendChild(back);
     back.addEventListener("click", close);
+    top.querySelector("#sideClose").addEventListener("click", () => { close(); document.getElementById("menuToggle")?.focus({ preventScroll: true }); });
+    document.addEventListener("keydown", e => { if (e.key === "Escape" && side.classList.contains("open")) close(); });
     side.addEventListener("click", e => {
       const go = e.target.closest("[data-go]"); if (go) { window.MeroApp?.showPage(go.dataset.go); close(); return; }
       if (e.target.closest("#sideBackup")) { window.MeroApp?.showPage("settings"); close(); setTimeout(() => { const d = document.querySelector('.st-sec[data-sec="data"]'); if (d) { d.open = true; d.scrollIntoView({ behavior: "smooth", block: "start" }); } }, 250); return; }

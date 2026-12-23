@@ -15,6 +15,7 @@
   <link rel="stylesheet" href="features2.css">
   <link rel="stylesheet" href="features3.css">
   <link rel="stylesheet" href="profile2.css">
+  <link rel="stylesheet" href="letterpad.css">
   <link rel="stylesheet" href="money.css">
   <link rel="stylesheet" href="mind.css">
   <link rel="stylesheet" href="voice-player.css">
@@ -283,6 +284,7 @@
 
       <section class="page" id="page-letterpad">
         <div class="page-heading"><div><p class="eyebrow">सिर्जनात्मक कार्यशाला</p><h1>Letterpad Studio</h1><p class="muted">आफ्नो कविता आफ्नै कागज, रङ र हस्ताक्षरमा।</p></div></div>
+        <div class="lpg-studio"><span><b>डायरी पानाको डिजाइन</b><br><small class="muted">थिम, हस्तलेखन अक्षर, रङ, उपनाम र फुटर</small></span><button class="btn primary" type="button" data-letterpad-settings>Letterpad सेटिङ</button></div>
         <div class="studio-layout">
           <div class="studio-controls">
             <label>शीर्षक<input id="lpTitle" placeholder="कविताको शीर्षक"></label>
@@ -368,11 +370,9 @@
 
           <h4 class="st-title">डायरी पाना</h4>
           <div class="st-group">
-            <p class="st-note">डायरी खोल्दा देखिने पानाको रङ।</p>
-            <label class="st-color"><span>पृष्ठभूमि</span><input type="color" id="settingDiaryBg" value="#000000"></label>
-            <label class="st-color"><span>सामान्य अक्षर</span><input type="color" id="settingDiaryText" value="#ffffff"></label>
-            <label class="st-color"><span>बोल्ड अक्षर</span><input type="color" id="settingDiaryBold" value="#e53935"></label>
-            <button class="btn secondary st-btn" id="applyDiaryColors">पानाको रङ लागू गर्नुहोस्</button>
+            <p class="st-note">थिम, हस्तलेखन अक्षर, रङ, उपनाम र फुटर Letterpad सेटिङमा छन्।</p>
+            <button class="btn secondary st-btn" type="button" data-letterpad-settings>Letterpad सेटिङ</button>
+            <span hidden><input type="color" id="settingDiaryBg" value="#000000"><input type="color" id="settingDiaryText" value="#ffffff"><input type="color" id="settingDiaryBold" value="#e53935"><button type="button" id="applyDiaryColors"></button></span>
           </div>
 
           <h4 class="st-title">अक्षरको आकार</h4>
@@ -555,6 +555,7 @@
   <script src="sky.js"></script>
   <script src="sky-ar.js"></script>
   <script src="sky-ar-ui.js"></script>
+  <script src="letterpad.js"></script>
   <script src="app.js"></script>
   <script src="composer.js"></script>
   <script src="friends.js"></script>

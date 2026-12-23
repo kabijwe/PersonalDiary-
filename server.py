@@ -819,6 +819,20 @@ def api_search(body, user, qs=None):
         out.append(d)
     return {"results": out}
 
+def api_users(body, user, qs=None):
+    """Everyone with an account, for the signed-in person's friend list. Never e-mail, phone or birthday."""
+    try: offset = max(0, int((qs or {}).get("offset", ["0"])[0]))
+    except ValueError: offset = 0
+    size = 50
+    rows = q("""SELECT u.id, u.name, u.friend_code, u.bio, u.avatar, f.id AS fid, f.status, f.requester FROM users u
+                LEFT JOIN friendships f ON (f.requester=$1 AND f.addressee=u.id) OR (f.addressee=$1 AND f.requester=u.id)
+                WHERE u.id<>$1 ORDER BY (u.email=$2), u.created_at DESC, u.id DESC LIMIT $3 OFFSET $4""", user["id"], DEMO_EMAIL, size + 1, offset)
+    out = []
+    for r in rows[:size]:
+        rel = "none" if not r["fid"] else "friends" if r["status"] == "accepted" else "outgoing" if r["requester"] == user["id"] else "incoming"
+        out.append({"id": r["id"], "name": r["name"], "code": r["friend_code"], "bio": r["bio"] or "", "avatar": r["avatar"] or "", "relation": rel, "friendship_id": r["fid"]})
+    return {"users": out, "more": len(rows) > size}
+
 def api_friend_request(body, user):
     target = None
     if body.get("code"):
@@ -1130,6 +1144,7 @@ ROUTES = {
     ("POST", "/api/reset/request"): (api_reset_request, False),
     ("POST", "/api/reset/confirm"): (api_reset_confirm, False),
     ("GET", "/api/users/search"): (api_search, False),
+    ("GET", "/api/users"): (api_users, True),
     ("GET", "/api/friends"): (api_friends, True),
     ("POST", "/api/friends/request"): (api_friend_request, True),
     ("POST", "/api/friends/respond"): (api_friend_respond, True),
@@ -1317,7 +1332,7 @@ class Handler(SimpleHTTPRequestHandler):
                 raise ApiError(401, "फेरि लगइन गर्नुहोस्।")
             if raw_route:
                 result = fn(raw, user, parse_qs(url.query), self.headers)
-            elif fn in (api_search, api_comments, api_messages, api_backup_get):
+            elif fn in (api_search, api_users, api_comments, api_messages, api_backup_get):
                 result = fn(body, user, parse_qs(url.query))
             elif fn is api_logout:
                 result = fn(body, user, token)
