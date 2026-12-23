@@ -51,7 +51,7 @@
   }
   function build() {
     const box = $("#page-letterpad");
-    box.innerHTML = `<div class="lp-head"><h1>Letterpad</h1><span id="lpTitleNow"></span></div>
+    box.innerHTML = `<div class="lp-head"><h1>Letterpad</h1><span id="lpTitleNow"></span><div class="lpg-acts" id="lpActs"></div></div>
       <div class="lp-view"><div class="lpg-stage" id="lpStage"></div></div>
       <section class="lpg-panel" id="lpPanel" aria-label="लेटरप्याड डिजाइन"></section>
       <section class="lp-desk"><input id="lpTitle" placeholder="शीर्षक" aria-label="शीर्षक" maxlength="120"><textarea id="lpBody" rows="5" placeholder="यहाँ आफ्ना पङ्क्तिहरू लेख्नुहोस्..." aria-label="लेख"></textarea>
@@ -61,7 +61,7 @@
     const st = app().state; choose("all");
     ui = L().panel($("#lpPanel"), {
       settings: st.settings, getEntry: shown, changed: () => { show(); later(); },
-      scopes: () => writing ? ["all"] : ["all", "poem", "trip", ...(newest(e => !e.tripNote) ? ["page"] : [])],
+      bar: $("#lpActs"), scopes: () => writing ? ["all"] : ["all", "poem", "trip", ...(newest(e => !e.tripNote) ? ["page"] : [])],
       onScope: s => { choose(s); show(); },
       preview: t => { show(); const pic = preview.querySelector(".book-media"); preview.scrollTop = t === "फुटर" ? preview.scrollHeight : t === "फोटो" && pic ? pic.getBoundingClientRect().top - preview.getBoundingClientRect().top + preview.scrollTop - 90 : 0; }
     });
@@ -82,7 +82,7 @@
     $("#lpShare").onclick = () => { if (!writing || has()) window.MeroShare.openPage(html(false), shown().date); };
     $("#printLetter").onclick = () => { if (!writing || has()) print(); };
     saved(); show(); ui.draw();
-    new MutationObserver(() => { if (box.classList.contains("active")) { if (!writing) choose(ui.scope()); show(); ui.draw(); } }).observe(box, { attributes: true, attributeFilter: ["class"] });
+    new MutationObserver(() => { if (box.classList.contains("active")) { if (!writing) choose(ui.scope()); show(); ui.fresh(); ui.draw(); } }).observe(box, { attributes: true, attributeFilter: ["class"] });
     new ResizeObserver(() => L().fit($("#lpStage").firstElementChild)).observe($("#lpStage"));
   }
   window.MeroStudio = { saved };

@@ -1128,7 +1128,7 @@ const stripEnd=v=>v==null?"":String(v).replace(/^\s*समाप्ति\s*[:·
     const set=String(ctx.sunset||"").match(/(?:T|^)(\d{1,2}):(\d{2})/);
     return window.MeroLetter.page({entry:real,settings,title:esc(e.title||"आजको डायरी"),body,media:sealed?"":bookMediaMarkup(e.media||[]),poem,live,
       number,total,zoom:Number(state.settings.bookZoom?.[e.id])||1,
-      info:{date:date||npDate(e.date),place:part("place"),wx:part("weather"),tithi:part("tithi"),sun:set?"सूर्यास्त "+periodWord(+set[1])+" "+nepaliNumber(+set[1]%12||12)+":"+nepaliNumber(set[2]):""}})}
+      info:{date:date||npDate(e.date),day:["आइतबार","सोमबार","मङ्गलबार","बुधबार","बिहीबार","शुक्रबार","शनिबार"][new Date(String(e.date).slice(0,10)+"T12:00:00Z").getUTCDay()]||"",place:part("place"),wx:part("weather"),tithi:part("tithi"),sun:set?"सूर्यास्त "+periodWord(+set[1])+" "+nepaliNumber(+set[1]%12||12)+":"+nepaliNumber(set[2]):""}})}
   function renderBookPage(){
     const e=activeBookEntries[activeBookIndex],content=$("#postViewContent");if(!e)return;state.settings=state.settings||{};
     const editing=content.classList.contains("lpg-editing"),scroll=$("#postViewDialog .post-view-shell").scrollTop,first=activeBookIndex===0,last=activeBookIndex===activeBookEntries.length-1;

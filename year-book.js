@@ -145,7 +145,7 @@
       const want = p.querySelectorAll(".book-photos img").length; await S.bake(p, many ? 720 : 1080, many ? .8 : .9); const gone = want - p.querySelectorAll(".book-photos img").length;
       if (gone > 0) { const m = p.querySelector(".book-media"), t = document.createElement("p"); t.className = "book-captions"; t.textContent = "▢ " + np(gone) + " फोटो यो फोनमा भेटिएन"; m?.append(t); }
       p.querySelectorAll(".book-photos").forEach(g => { if (!g.querySelector("img")) g.remove(); });
-      p.querySelectorAll("img").forEach(x => { if (!x.closest(".lpg-bg") && !x.classList.contains("lpg-bg")) shots++; if (!seen.has(x.src)) { seen.set(x.src, im.length); im.push(x.src); } x.setAttribute("data-im", seen.get(x.src)); x.removeAttribute("src"); x.removeAttribute("data-media-id"); x.removeAttribute("loading"); });
+      p.querySelectorAll("img").forEach(x => { if (!x.closest(".lpg-bg") && !x.classList.contains("lpg-bg") && !x.closest(".lpg-seal")) shots++; if (!seen.has(x.src)) { seen.set(x.src, im.length); im.push(x.src); } x.setAttribute("data-im", seen.get(x.src)); x.removeAttribute("src"); x.removeAttribute("data-media-id"); x.removeAttribute("loading"); });
       const sign = p.querySelector("svg.lpg-sg"); if (sign) { sg = sign.outerHTML; const t = document.createElement("i"); t.setAttribute("data-sg", ""); sign.replaceWith(t); }
       S.faces(p).forEach(f => faces.add(f)); if (!i) { paper = p.style.getPropertyValue("--paper"); ink = p.style.getPropertyValue("--pi"); face = p.style.getPropertyValue("--hf").replace(/["']/g, "") || face; }
       pages.push(p.outerHTML); info.push({ m: d.y * 12 + d.m, name: d.name + (year ? "" : " " + np(d.y)), d: d.d, t: esc(e.title || "आजको डायरी") });
