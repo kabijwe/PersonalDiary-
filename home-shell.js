@@ -97,6 +97,19 @@
     el.innerHTML = `<i aria-hidden="true">⌖</i><span><b>${esc(head)}</b><small>${esc(sub)}</small></span><em aria-hidden="true">›</em>`;
   }
 
+  /* ───── home on one screen: tighten step by step until the last row clears the bottom bar ───── */
+  let fitting = 0;
+  function fitHome() {
+    cancelAnimationFrame(fitting);
+    fitting = requestAnimationFrame(() => {
+      const home = $("#page-home"), bar = $(".mobile-nav"); if (!home.classList.contains("active")) return;
+      if (!bar || getComputedStyle(bar).display === "none") return home.removeAttribute("data-fit");
+      const zoom = parseFloat(getComputedStyle(document.body).zoom) || 1, low = innerHeight - bar.getBoundingClientRect().height, room = low - 7 * zoom;
+      home.style.setProperty("--home-h", Math.floor((low - $(".topbar").getBoundingClientRect().height) / zoom - 16) + "px");
+      for (let n = 0; n <= 5; n++) { home.dataset.fit = Array.from({ length: n }, (_, i) => i + 1).join(" "); if ($("#homeFeatures").getBoundingClientRect().bottom + scrollY <= room) break; }
+    });
+  }
+
   /* ───── phone back button ─────
      One extra history entry sits above the first. Going back lands on the first entry, and this decides what that means.
      It is added on a tap, because browsers skip entries a page adds by itself. */
@@ -142,6 +155,10 @@
     paintSteps(); setInterval(paintSteps, 3000);
     new MutationObserver(paintSteps).observe($("#page-home"), { attributes: true, attributeFilter: ["class"] });
     window.addEventListener("mero:nav", paintQuick);
+    fitHome(); window.addEventListener("resize", fitHome); document.fonts?.ready.then(fitHome);
+    new MutationObserver(fitHome).observe($("#page-home"), { attributes: true, attributeFilter: ["class"] });
+    new MutationObserver(fitHome).observe(document.documentElement, { attributes: true, attributeFilter: ["class", "lang", "style", "data-font-scale"] });
+    const watch = new ResizeObserver(fitHome); ["#timeCard", "#homeSteps", ".home-pages", "#homeFeatures"].forEach(s => watch.observe($(s)));
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot); else boot();
 })();

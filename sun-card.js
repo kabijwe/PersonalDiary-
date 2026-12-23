@@ -6,7 +6,7 @@
   "use strict";
   const NS = "http://www.w3.org/2000/svg";
   const np = s => String(s).replace(/\d/g, d => "०१२३४५६७८९"[d]);
-  const W = 360, H = 124;
+  let W = 360, H = 124;   // the drawing always has the exact size of its place, so it fills the card at any height
   const clock12 = m => { m = ((m % 1440) + 1440) % 1440; const h = Math.floor(m / 60), mm = Math.floor(m % 60); return np((h % 12 || 12) + ":" + String(mm).padStart(2, "0")); };
   const nowMins = () => { const p = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kathmandu", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" }).formatToParts(new Date()); const g = t => +p.find(x => x.type === t).value; return g("hour") * 60 + g("minute") + g("second") / 60; };
   let box, svg;
@@ -32,6 +32,7 @@
     vis.after(box); svg = box.querySelector("svg");
     const g = document.getElementById("sunGhadiDetail");
     if (g) new MutationObserver(draw).observe(g, { childList: true, characterData: true, subtree: true });
+    new ResizeObserver(draw).observe(svg);
     return true;
   }
   // fallback: read the times the app already shows ("७:०३ बिहान", "५:२४ साँझ") — e.g. while an older app.js is still cached
@@ -56,6 +57,9 @@
   }
   function draw() {
     if (!svg) return;
+    const size = svg.getBoundingClientRect(); if (size.width < 40 || size.height < 30) return;
+    W = Math.round(size.width); H = Math.round(size.height);
+    svg.setAttribute("viewBox", `0 0 ${W} ${H}`); svg.querySelector("linearGradient").setAttribute("x2", W); svg.querySelector(".sun2-hz").setAttribute("x2", W);
     const info = window.MeroApp?.solarInfo?.() || fromText();
     const gh = document.getElementById("sunGhadiDetail")?.textContent?.trim();
     const ghEl = document.getElementById("sun2Ghadi"); if (ghEl) ghEl.textContent = gh && !/गणना/.test(gh) ? gh : "—";
@@ -64,7 +68,7 @@
     const sr = info.sunriseMins / 60, ss = info.sunsetMins / 60, noon = (sr + ss) / 2;
     const f = t => Math.cos(2 * Math.PI * (t - noon) / 24) - Math.cos(2 * Math.PI * (sr - noon) / 24);
     const g = v => (Math.exp(1.1 * v) - 1) / 1.1;               // smooth everywhere: taller day arc, shallow night
-    const top = g(f(noon)), bot = g(f(noon + 12)), k = Math.min(60 / top, (H - 62) / (top - bot)), hz = H - 14 + bot * k;
+    const top = g(f(noon)), bot = g(f(noon + 12)), k = Math.min(100, H - 26) / (top - bot), hz = Math.max(30, (H - (top - bot) * k) / 2 + top * k);
     const X = t => t / 24 * W, Y = t => hz - g(f(t)) * k;
     let d = ""; for (let i = 0; i <= 480; i++) { const t = i / 20; d += (i ? "L" : "M") + X(t).toFixed(2) + " " + Y(t).toFixed(2); }
     svg.querySelector(".sun2-path").setAttribute("d", d);
