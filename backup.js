@@ -37,17 +37,27 @@
   }
   const toDataUrl = blob => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(r.error); r.readAsDataURL(blob); });
 
-  async function buildPlain() {
+  async function buildPlain(cap = MEDIA_CAP) {
     const state = JSON.parse(localStorage.getItem(STATE_KEY) || "{}");
     const items = (state.entries || []).flatMap(e => (e.media || []).filter(m => m && m.id && !m.data));
     const blobs = await idbAll(items.map(m => m.id));
-    let used = 0, skipped = 0;
+    let used = 0, skipped = 0, missing = 0, files = (state.entries || []).flatMap(e => e.media || []).filter(m => m && m.data).length;
     for (const m of items) {
-      const b = blobs.get(m.id); if (!b) continue;
-      if (used + b.size > MEDIA_CAP) { skipped++; continue; }
-      used += b.size; m.data = await toDataUrl(b); delete m.store;
+      const b = blobs.get(m.id); if (!b) { missing++; continue; }
+      if (used + b.size > cap) { skipped++; continue; }
+      used += b.size; m.data = await toDataUrl(b); delete m.store; files++;
     }
-    return { text: JSON.stringify(state), entries: (state.entries || []).length, skipped };
+    return { text: JSON.stringify(state), entries: (state.entries || []).length, skipped, missing, files };
+  }
+  // lock and open with the saved key; the same text goes to the server and into the file of safe-copy.js
+  async function seal(text) {
+    const k = storedKey(), iv = crypto.getRandomValues(new Uint8Array(12));
+    return `MDB1.${k.salt}.${b64(iv)}.${b64(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, await aesKey(unb64(k.key)), new TextEncoder().encode(text)))}`;
+  }
+  async function unseal(sealed) { const [, , iv, ct] = sealed.split("."); return new TextDecoder().decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: unb64(iv) }, await aesKey(unb64(storedKey().key)), unb64(ct))); }
+  async function setPass(password) {
+    const salt = crypto.getRandomValues(new Uint8Array(16));
+    localStorage.setItem(KEY_LS, JSON.stringify({ salt: b64(salt), key: b64(await deriveRaw(password, salt)) })); renderStatus();
   }
 
   async function backupNow(quiet) {
@@ -57,9 +67,7 @@
     try {
       if (!quiet) setStatus("Backup तयार हुँदैछ…");
       const { text, entries, skipped } = await buildPlain();
-      const iv = crypto.getRandomValues(new Uint8Array(12));
-      const ct = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, await aesKey(unb64(k.key)), new TextEncoder().encode(text));
-      const body = `MDB1.${k.salt}.${b64(iv)}.${b64(ct)}`;
+      const body = await seal(text);
       const res = await fetch("/api/backup?entries=" + entries, { method: "POST", headers: { "Content-Type": "text/plain", Authorization: "Bearer " + token() }, body });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || "सर्भरमा पठाउन सकिएन।");
@@ -74,8 +82,11 @@
     const res = await fetch("/api/backup" + (versionId ? "?id=" + versionId : ""), { headers: { Authorization: "Bearer " + token() } });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(data.error || "backup ल्याउन सकिएन।");
-    const [tag, salt, iv, ct] = data.data.split(".");
-    if (tag !== "MDB1") throw new Error("backup मिलेन।");
+    return restoreText(data.data, password);
+  }
+  async function restoreText(sealed, password) {
+    const [tag, salt, iv, ct] = sealed.split(".");
+    if (tag !== "MDB1" || !ct) throw new Error("backup मिलेन।");
     const raw = await deriveRaw(password, unb64(salt));
     let plain;
     try { plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: unb64(iv) }, await aesKey(raw), unb64(ct)); }
@@ -132,12 +143,9 @@
       const a = $("#bkPass1").value, b = $("#bkPass2").value;
       if (a.length < 8) return toast("Backup पासवर्ड कम्तीमा ८ अक्षरको।");
       if (a !== b) return toast("दुवै पासवर्ड मिलेनन्।");
-      const salt = crypto.getRandomValues(new Uint8Array(16));
-      const raw = await deriveRaw(a, salt);
-      localStorage.setItem(KEY_LS, JSON.stringify({ salt: b64(salt), key: b64(raw) }));
+      await setPass(a);
       passForm.reset(); passForm.hidden = true;
       toast("Backup पासवर्ड राखियो। यो पासवर्ड बिर्सिए backup खोल्न सकिँदैन।");
-      renderStatus();
     };
     const now = $("#bkNow"); if (now) now.onclick = () => backupNow(false);
     const auto = $("#bkAuto"); if (auto) auto.onchange = () => { localStorage.setItem(AUTO_LS, auto.checked ? "1" : "0"); if (auto.checked) autoBackup(); toast(auto.checked ? "हरेक दिन आफैँ backup हुनेछ।" : "आफैँ backup बन्द भयो।"); };
@@ -183,6 +191,6 @@
     const r = rem(), perm = "Notification" in window ? Notification.permission : "unsupported";
     el.textContent = !r.on ? "बन्द छ।" : perm === "granted" ? `सक्रिय · ${np(r.time)} पछि त्यस दिन नलेखेको भए सूचना आउँछ (एप वा ब्राउजर खुला/पृष्ठभूमिमा हुँदा)।` : `सक्रिय · सूचनाको अनुमति नभएकाले एप खोल्दा सन्देश देखिन्छ।`;
   }
-  window.MeroBackup = { backupNow, restore, checkReminder };
+  window.MeroBackup = { backupNow, restore, restoreText, checkReminder, buildPlain, seal, unseal, setPass, hasPass: () => !!storedKey()?.key };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot); else boot();
 })();

@@ -1135,7 +1135,7 @@ const stripEnd=v=>v==null?"":String(v).replace(/^\s*समाप्ति\s*[:·
     const editing=content.classList.contains("lpg-editing"),scroll=$("#postViewDialog .post-view-shell").scrollTop,first=activeBookIndex===0,last=activeBookIndex===activeBookEntries.length-1;
     content.innerHTML='<div class="lpg-stage"></div>'+
       '<div class="book-navigation"><button class="btn secondary" id="bookPrev" '+(first?"disabled":"")+'>‹ अघिल्लो पाना</button><span>'+nepaliNumber(activeBookIndex+1)+' / '+nepaliNumber(activeBookEntries.length)+'</span><button class="btn secondary" id="bookNext" '+(last?"disabled":"")+'>अर्को पाना ›</button></div>'+
-      '<div class="book-actions"><button class="btn secondary" id="bookEdit">✎ सम्पादन</button><button class="btn secondary" id="bookShare">↗ साझा</button><button class="btn secondary" id="bookCustomize">Letterpad डिजाइन</button><div class="book-zoom-controls" role="group" aria-label="पाना ठूलो/सानो"><button type="button" id="bookZoomOut" aria-label="सानो गर्नुहोस्">−</button><button type="button" id="bookZoomReset" title="पहिलेकै आकार"><span id="bookZoomValue">१००%</span></button><button type="button" id="bookZoomIn" aria-label="ठूलो गर्नुहोस्">+</button></div><button type="button" class="btn secondary" id="bookSquare" title="चौकोस पाना" aria-label="१:१ चौकोस पाना">१:१</button></div>'+
+      '<div class="book-actions"><button class="btn secondary" id="bookEdit">✎ सम्पादन</button><button class="btn secondary" id="bookShare">↗ साझा</button><button class="btn secondary" id="bookCustomize">Letterpad डिजाइन</button><div class="book-zoom-controls" role="group" aria-label="पाना ठूलो/सानो"><button type="button" id="bookZoomOut" aria-label="सानो गर्नुहोस्">−</button><button type="button" id="bookZoomReset" title="पहिलेकै आकार"><span id="bookZoomValue">१००%</span></button><button type="button" id="bookZoomIn" aria-label="ठूलो गर्नुहोस्">+</button></div><button type="button" class="btn secondary" id="bookSquare" title="चौकोस पाना" aria-label="१:१ स्तम्भ">१:१</button></div>'+
       '<section class="lpg-panel" id="bookCustomizePanel" aria-label="Letterpad डिजाइन"></section>';
     const shown=e.locked&&window.MeroLock?window.MeroLock.display(e):e;
     $("#bookPrev").onclick=()=>changeBookPage(-1);$("#bookNext").onclick=()=>changeBookPage(1);
@@ -1148,10 +1148,11 @@ const stripEnd=v=>v==null?"":String(v).replace(/^\s*समाप्ति\s*[:·
     const panel=ML.panel($("#bookCustomizePanel"),{settings:state.settings,getEntry:()=>real,changed:later,scopes:()=>["all",...(ML.kind(real)?[ML.kind(real)]:[]),"page"],preview,done:()=>{content.classList.remove("lpg-editing");shell.scrollTop=0;paintSquare()}});
     const openPanel=()=>{panel.draw();content.classList.add("lpg-editing");preview(panel.tab())};
     $("#bookCustomize").onclick=openPanel;
-    // 1:1 turns this page into a square and back
-    const paintSquare=()=>$("#bookSquare").setAttribute("aria-pressed",ML.shape(state.settings,real)==="sq");paintSquare();
-    $("#bookSquare").onclick=()=>{const on=ML.shape(state.settings,real)!=="sq";ML.setShape(state.settings,real,on?"sq":"auto");if(on)$("#bookZoomReset").click();later();paintSquare();shell.scrollTop=0;
-      if(on&&!ML.fit($("#activeBookPage")))toast("लेख लामो छ, त्यसैले फोटो बनाउँदा धेरै चौकोस पानामा बाँडिन्छ।")};
+    // each tap: 1:1 (square, one column) → 2:2 → 3:3 → 4:4 (the writing in so many columns) → the page as before
+    const cols=()=>ML.shape(state.settings,real)==="sq"?ML.columns(state.settings,real):0;
+    const paintSquare=()=>{const b=$("#bookSquare"),n=cols(),l=nepaliNumber((n||1)+":"+(n||1));b.textContent=l;b.setAttribute("aria-pressed",n>0);b.setAttribute("aria-label",l+" स्तम्भ")};paintSquare();
+    $("#bookSquare").onclick=()=>{const n=(cols()+1)%5,at=$("#bookSquare").getBoundingClientRect().top;ML.setShape(state.settings,real,n?"sq":"auto",String(n||1));if(n===1)$("#bookZoomReset").click();later();paintSquare();shell.scrollTop+=$("#bookSquare").getBoundingClientRect().top-at;   // the button stays under the finger
+      if(n===1&&!ML.fit($("#activeBookPage")))toast("लेख लामो छ, त्यसैले फोटो बनाउँदा धेरै चौकोस पानामा बाँडिन्छ।")};
     mountBookPage();$("#postViewDialog .post-view-shell").scrollTop=0;
     if(editing){openPanel();$("#postViewDialog .post-view-shell").scrollTop=scroll}
   }
@@ -1321,7 +1322,7 @@ const stripEnd=v=>v==null?"":String(v).replace(/^\s*समाप्ति\s*[:·
       (earlier.length?'<div class="ins-mem"><b>यही दिन, अघिल्ला वर्षहरूमा</b>'+earlier.slice(0,3).map(e=>'<button type="button" data-open="'+e.id+'">'+esc(N(today.slice(0,4)-e.date.slice(0,4)))+' वर्षअघि · '+esc(e.title||"पाना")+'</button>').join("")+'</div>':"")+
       (opened.length?'<div class="ins-mem"><b>भर्खरै खुलेका पत्र</b>'+opened.map(e=>'<button type="button" data-open="'+e.id+'">💌 '+esc(e.title||"पत्र")+'</button>').join("")+'</div>':"")+
       (needBackup?'<div class="ins-backup"><span>'+(last?"अन्तिम backup "+N(Math.floor((Date.now()-last)/864e5))+" दिनअघि":"अहिलेसम्म backup गरिएको छैन")+'</span><button type="button" id="insBackup">अहिले Backup</button></div>':"");
-    box.querySelectorAll("[data-open]").forEach(b=>b.onclick=()=>openPostView(state.entries.find(x=>x.id===b.dataset.open)));const bb=$("#insBackup");if(bb)bb.onclick=()=>$("#exportData").click()}
+    box.querySelectorAll("[data-open]").forEach(b=>b.onclick=()=>openPostView(state.entries.find(x=>x.id===b.dataset.open)));const bb=$("#insBackup");if(bb)bb.onclick=()=>window.MeroSafe?window.MeroSafe.open():$("#exportData").click()}
   ["entryEnergy","entryStress"].forEach(id=>{const i=$("#"+id);if(i)i.addEventListener("input",()=>$("#"+id+"Out").textContent=nepaliNumber(i.value))});
   function renderAccount(){const a=window.MeroAuth?.account?.(),el=$("#accountInfo");if(!el)return;el.textContent=a?a.name+" · @"+a.user+" · खाता बनेको "+new Date(a.created).toISOString().slice(0,10):"खाता छैन";}
   if($("#accLock"))$("#accLock").onclick=()=>window.MeroAuth?.lock();

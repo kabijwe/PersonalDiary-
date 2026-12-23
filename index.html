@@ -374,6 +374,14 @@
             <button class="st-sr" id="applyFontScale" tabindex="-1">अक्षरको आकार लागू गर्नुहोस्</button>
           </div>
 
+          <h4 class="st-title">फोनबाहिरको copy</h4>
+          <div class="st-group">
+            <p class="st-note" id="scStatus">—</p>
+            <button class="st-row" type="button" id="scMake"><span>Drive वा PC मा copy राख्नुहोस्</span><i>⇡</i></button>
+            <label class="st-row st-toggle"><span>हप्तामा एक चोटि सम्झाउनुहोस्</span><input type="checkbox" id="scRemind"><b class="st-switch" aria-hidden="true"></b></label>
+            <label class="st-row import-btn"><span>Copy फाइलबाट फर्काउनुहोस्</span><i>⇣</i><input type="file" id="scFile" accept=".txt,text/plain"></label>
+          </div>
+
           <h4 class="st-title">सर्भर backup (encrypted)</h4>
           <div class="st-group">
             <p class="st-note" id="bkStatus">—</p>
@@ -555,6 +563,7 @@
   <script src="feed.js"></script>
   <script src="profile.js"></script>
   <script src="backup.js"></script>
+  <script src="safe-copy.js"></script>
   <script src="records.js"></script>
   <script src="features.js"></script>
   <script src="features2.js"></script>

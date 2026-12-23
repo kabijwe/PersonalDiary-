@@ -1,7 +1,7 @@
 /* Mero Diary · letterpad of the diary page: quiet themes, full customisation per theme, and a book-style page curl.
    Settings: state.settings.letterpad = { k: theme or "auto", nick, t: { theme: own changes }, by: { poem, trip: { k, t } },
    own: { my1: { n: name, v: values } }, sign: { w, h, d }, bg: photo as data URL };
-   a page with its own look keeps { k, t } in entry.pageStyle.lp, its own shape in entry.pageStyle.shp.
+   a page with its own look keeps { k, t } in entry.pageStyle.lp, its own shape in entry.pageStyle.shp and columns in .cols.
    app.js draws the page through window.MeroLetter; letter-studio.js is the Letterpad page. */
 (function () {
   "use strict";
@@ -25,7 +25,7 @@
   };
   const FONTS = ["Kalam", "Playpen Sans Deva", "Tillana", "Amita", "Dekko", "Gotu", "Martel", "Yatra One"], HINDI = ["Amita", "Yatra One"];
   const INFO = [["date", "मिति"], ["place", "स्थान"], ["wx", "मौसम"], ["tithi", "तिथि"], ["sun", "सूर्यास्त"]];
-  const BASE = { f: "Kalam", fs: 17, sp: 1.85, al: "left", ns: 20, orn: "line", forn: "line", th: .8, pat: "none", mar: 32, grain: true, seal: false, date: true, num: true, hf: "", hs: 1.4, ha: "left", ta: "auto", dc: false, iw: 0, tex: "none", p2: "#c9d9e6", edge: "none", shp: "auto", bg: false, bga: .2, fr: "none", frd: 11, rad: 6, ph: "plain", php: "bottom", phs: 100, sg: "none", sgs: 1.25, ft: "", i: { date: false, place: true, wx: true, tithi: true, sun: false } };
+  const BASE = { f: "Kalam", fs: 17, sp: 1.85, al: "left", ns: 20, orn: "line", forn: "line", th: .8, pat: "none", mar: 32, grain: true, seal: false, date: true, num: true, hf: "", hs: 1.4, ha: "left", ta: "auto", dc: false, iw: 0, cols: "1", tex: "none", p2: "#c9d9e6", edge: "none", shp: "auto", bg: false, bga: .2, fr: "none", frd: 11, rad: 6, ph: "plain", php: "bottom", phs: 100, sg: "none", sgs: 1.25, ft: "", i: { date: false, place: true, wx: true, tithi: true, sun: false } };
   const THEMES = {
     saf: { n: "सफा", paper: "#fdfcf9", pi: "#1d1d1d", ac: "#1d1d1d", dot: "#c4161c", orn: "accent" },
     rekha: { n: "एक रेखा", paper: "#fbfbf9", pi: "#23282e", ac: "#23282e", dot: "#c4161c", orn: "ridge", forn: "ridge" },
@@ -47,7 +47,7 @@
   const TABS = [
     ["थिम", []],
     ["अक्षर", [["f", "लेखाइको अक्षर", "font"], ["hf", "नाम र शीर्षकको अक्षर", "font", "लेखाइ जस्तै"], ["fs", "लेखाइको आकार", "range", 13, 24, 1], ["hs", "शीर्षकको आकार", "range", 1, 2.2, .1], ["sp", "हरफको दूरी", "range", 1.5, 2.4, .05], ["iw", "मसीको गाढापन", "range", 0, .6, .1], ["ha", "शीर्षकको ठाउँ", "seg", SIDE], ["ta", "लेखाइ मिलाउने", "seg", [["auto", "आफैँ"], ["left", "बायाँ"], ["justify", "दुवै छेउ"], ["center", "बीच"]]], ["dc", "ठूलो पहिलो अक्षर", "check"]]],
-    ["कागज", [["shp", "पानाको आकार", "seg", [["auto", "लेख अनुसार"], ["a5", "किताब"], ["sq", "१:१ चौकोस"]]], ["pat", "धर्का", "seg", [["none", "सादा"], ["ruled", "धर्का"], ["dots", "थोप्ला"], ["grid", "कोठा"]]], ["edge", "छेउ", "seg", [["none", "सादा"], ["line", "रातो धर्का"], ["holes", "प्वाल"]]], ["tex", "कागजको किसिम", "seg", [["none", "सादा"], ["lokta", "नेपाली कागज"], ["grad", "मिसिने रङ"]]], ["p2", "माथिको रङ (मिसिने रङमा)", "color"], ["bg", "पछाडि आफ्नो फोटो", "bgi"], ["bga", "पछाडिको फोटोको गाढापन", "range", .05, .6, .05], ["mar", "छेउको खाली ठाउँ", "range", 18, 52, 2], ["grain", "कागजको बनोट", "check"]]],
+    ["कागज", [["shp", "पानाको आकार", "seg", [["auto", "लेख अनुसार"], ["a5", "किताब"], ["sq", "१:१ चौकोस"]]], ["cols", "लेखका स्तम्भ", "seg", [["1", "१"], ["2", "२"], ["3", "३"], ["4", "४"]]], ["pat", "धर्का", "seg", [["none", "सादा"], ["ruled", "धर्का"], ["dots", "थोप्ला"], ["grid", "कोठा"]]], ["edge", "छेउ", "seg", [["none", "सादा"], ["line", "रातो धर्का"], ["holes", "प्वाल"]]], ["tex", "कागजको किसिम", "seg", [["none", "सादा"], ["lokta", "नेपाली कागज"], ["grad", "मिसिने रङ"]]], ["p2", "माथिको रङ (मिसिने रङमा)", "color"], ["bg", "पछाडि आफ्नो फोटो", "bgi"], ["bga", "पछाडिको फोटोको गाढापन", "range", .05, .6, .05], ["mar", "छेउको खाली ठाउँ", "range", 18, 52, 2], ["grain", "कागजको बनोट", "check"]]],
     ["घेरा", [["fr", "घेरा", "seg", [["none", "छैन"], ["thin", "पातलो"], ["dbl", "दोहोरो"], ["cor", "कुना"]]], ["frd", "घेराको दूरी", "range", 6, 20, 1], ["rad", "कुनाको गोलाइ", "range", 0, 28, 2]]],
     ["फोटो", [["ph", "फोटो", "seg", [["plain", "सादा"], ["round", "गोलो"], ["tape", "टाँसेको"]]], ["php", "ठाउँ", "seg", [["top", "माथि"], ["bottom", "तल"]]], ["phs", "फोटोको आकार", "range", 40, 100, 5]]],
     ["शिर", [["nick", "उपनाम", "text"], ["al", "नामको ठाउँ", "seg", SIDE], ["ns", "नामको आकार", "range", 15, 34, 1], ["seal", "गोल छाप", "check"], ["date", "मिति देखाउने", "check"], ["orn", "सजावट", "seg", orn], ["th", "रेखाको मोटाइ", "range", .4, 2.4, .2]]],
@@ -81,7 +81,7 @@
   const isLook = x => x && typeof x === "object" ? x : null;
   const pick = (settings, entry) => isLook(entry?.pageStyle?.lp) || isLook(store(settings).by?.[kind(entry)]) || store(settings);
   const keyOf = (src, settings) => THEMES[src.k] || (typeof src.k === "string" && Object.hasOwn(mine(settings), src.k)) ? src.k : document.body.classList.contains("dark") ? "kalo" : "rekha";
-  const look = (settings, entry) => { const src = pick(settings, entry), k = keyOf(src, settings), t = clean(src.t?.[k], defaults(k, settings)), own = entry?.pageStyle?.shp; if (["auto", "a5", "sq"].includes(own)) t.shp = own; return { k, t }; };
+  const look = (settings, entry) => { const src = pick(settings, entry), k = keyOf(src, settings), t = clean(src.t?.[k], defaults(k, settings)), own = entry?.pageStyle?.shp; if (["auto", "a5", "sq"].includes(own)) t.shp = own; if (["1", "2", "3", "4"].includes(entry?.pageStyle?.cols)) t.cols = entry.pageStyle.cols; return { k, t }; };
   const photoOf = settings => { const v = store(settings).bg; return typeof v === "string" && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(v) ? v : ""; };
   const signOf = settings => { const g = store(settings).sign; return g && /^[ML\d. ]{4,60000}$/.test(g.d || "") && g.w > 0 && g.h > 0 ? { w: +g.w, h: +g.h, d: g.d } : null; };
   function nickname(settings) {
@@ -96,8 +96,9 @@
     const info = INFO.filter(x => t.i[x[0]] && p.info[x[0]]).map(x => esc(p.info[x[0]])).join(" · ");
     const sign = t.sg === "draw" && sg ? `<svg class="lpg-sg" viewBox="0 0 ${sg.w} ${sg.h}" style="width:calc(${(34 * sg.w / sg.h).toFixed(1)}*var(--sgs)*var(--u));height:calc(34*var(--sgs)*var(--u))" role="img" aria-label="हस्ताक्षर"><path d="${sg.d}"/></svg>` : t.sg !== "none" ? `<div class="lpg-sg" data-no-i18n>~ ${esc(nick)}</div>` : "";
     const media = `<div class="book-media">${p.media}</div>`, cls = ["lpg", t.grain && "lpg-grain", p.poem && "is-poem", t.tex !== "none" && "lpg-" + t.tex, t.edge !== "none" && "lpg-e-" + t.edge, "lpg-ph-" + t.ph, t.dc && !p.poem && "lpg-dc"].filter(Boolean).join(" ");
+    const cf = [1, .86, .74, .64][t.cols - 1];   // narrow columns need smaller letters
     const mar = Math.max(t.mar, t.fr === "none" ? 0 : t.frd + 11);
-    return `<article class="${cls}"${p.live ? ' id="activeBookPage"' : ""} data-theme="${esc(k)}" data-shape="${t.shp}" lang="${HINDI.includes(t.f) ? "hi" : "ne"}" style="--paper:${t.paper};--pi:${t.pi};--ac:${t.ac};--dot:${t.dot};--p2:${t.p2};--lf:'${t.f}';--hf:'${head}';--fs:${t.fs};--ns:${t.ns};--hs:${t.hs};--ha:${t.ha};--ta:${p.poem && (t.ta === "auto" || t.ta === "justify") ? "center" : t.ta === "auto" ? "left" : t.ta};--iw:${t.iw};--th:${t.th};--mar:${mar};--frd:${t.frd};--rad:${t.rad};--phs:${t.phs}%;--sgs:${t.sgs};--lhn:${(t.fs * t.sp).toFixed(1)}${p.zoom > 1 ? ";zoom:" + p.zoom : ""}">`
+    return `<article class="${cls}"${p.live ? ' id="activeBookPage"' : ""} data-theme="${esc(k)}" data-shape="${t.shp}" data-cols="${t.cols}" lang="${HINDI.includes(t.f) ? "hi" : "ne"}" style="--paper:${t.paper};--pi:${t.pi};--ac:${t.ac};--dot:${t.dot};--p2:${t.p2};--lf:'${t.f}';--hf:'${head}';--fs:${+(t.fs * cf).toFixed(2)};--tf:${(cf ** -.6).toFixed(2)};--ns:${t.ns};--hs:${t.hs};--ha:${t.ha};--ta:${p.poem && (t.ta === "auto" || t.ta === "justify") ? "center" : t.ta === "auto" ? "left" : t.ta};--iw:${t.iw};--th:${t.th};--mar:${mar};--frd:${t.frd};--rad:${t.rad};--phs:${t.phs}%;--sgs:${t.sgs};--lhn:${(t.fs * t.sp * cf).toFixed(1)}${p.zoom > 1 ? ";zoom:" + p.zoom : ""}">`
       + (bg ? `<img class="lpg-bg" src="${bg}" alt="" style="opacity:${t.bga}">` : "") + (t.edge !== "none" ? '<i class="lpg-edge" aria-hidden="true"></i>' : "") + (t.fr !== "none" ? `<i class="lpg-fr ${t.fr}" aria-hidden="true"></i>` : "")
       + (p.live ? '<button type="button" class="day-dot" id="dayDot" aria-label="दिनपत्र: यस दिनको पूरा विवरण" title="दिनपत्र"></button>' : "")
       + `<header class="lpg-hd ${t.al}">${t.seal ? `<div class="lpg-seal" data-no-i18n aria-hidden="true">${esc(initial(nick))}</div>` : ""}<b data-no-i18n>${esc(nick)}</b>${t.date && p.info.date ? `<span>${esc(p.info.date)}</span>` : ""}</header>${ORN[t.orn][1]()}`
@@ -205,7 +206,7 @@
     let tab = 0, scope = "";
     const S = () => store(settings), src = () => pick(settings, getEntry()), key = () => keyOf(src(), settings), val = (k = key()) => clean(src().t?.[k], defaults(k, settings));
     const now = () => { const e = getEntry(); return isLook(e?.pageStyle?.lp) ? "page" : isLook(S().by?.[kind(e)]) ? kind(e) : scope === "poem" || scope === "trip" ? scope : "all"; };
-    const put = o => { const s = src(), k = key(), e = getEntry(); if ("shp" in o && e?.pageStyle?.shp) { delete e.pageStyle.shp; tidy(e); } s.t ||= {}; s.t[k] = Object.assign({}, s.t[k], o); changed(); };
+    const put = o => { const s = src(), k = key(), e = getEntry(); for (const x of ["shp", "cols"]) if (x in o && e?.pageStyle?.[x]) { delete e.pageStyle[x]; tidy(e); } s.t ||= {}; s.t[k] = Object.assign({}, s.t[k], o); changed(); };
     const tidy = e => { if (e.pageStyle && !Object.keys(e.pageStyle).length) delete e.pageStyle; };
     const say = m => window.MeroApp?.toast(m);
     function use(to) {
@@ -270,7 +271,7 @@
     };
     return { draw, scope: () => now(), tab: () => TABS[tab][0] };
   }
-  const setShape = (settings, entry, shp) => { entry.pageStyle = Object.assign({}, entry.pageStyle, { shp }); };
+  const setShape = (settings, entry, shp, cols = "1") => { entry.pageStyle = Object.assign({}, entry.pageStyle, { shp, cols }); };
 
-  window.MeroLetter = { page, curl, panel, nickname, fit, setShape, kind, shape: (settings, entry) => look(settings, entry).t.shp };
+  window.MeroLetter = { page, curl, panel, nickname, fit, setShape, kind, shape: (settings, entry) => look(settings, entry).t.shp, columns: (settings, entry) => +look(settings, entry).t.cols };
 })();

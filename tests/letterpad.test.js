@@ -108,8 +108,15 @@ async function square(browser) {
   const normal = await pics(); ok("the shared picture ends soon after the writing", normal.length === 1 && normal[0][1] < normal[0][0] * 1.2, normal.join()); await shot(page, "share-normal"); await page.evaluate(() => document.querySelector("#pageShare").close());
   await page.click("#bookZoomIn"); await page.click("#bookSquare"); await page.waitForTimeout(150); const [w1, h1] = await size(); ok("1:1 makes the page square, also from an enlarged page", Math.abs(w1 - h1) < 3, `${w1}×${h1}`); ok("the button shows it is on", await page.getAttribute("#bookSquare", "aria-pressed") === "true"); await shot(page, "square");
   const one = await pics(); ok("the shared picture is square", one.length === 1 && Math.abs(one[0][0] - one[0][1]) < 6, one.join()); await shot(page, "share-square"); await page.evaluate(() => document.querySelector("#pageShare").close());
-  await page.click("#bookSquare"); const [w2, h2] = await size(); ok("1:1 again brings the page back", h2 > w2 * 1.3);
+  const cols = () => page.evaluate(() => getComputedStyle(document.querySelector("#activeBookPage .lpg-text")).columnCount), label = () => page.innerText("#bookSquare"), seen = [];
+  for (let n = 2; n <= 4; n++) { await page.click("#bookSquare"); await page.waitForTimeout(80); seen.push(await label() + "=" + await cols()); } ok("next taps: 2:2, 3:3, 4:4 with so many columns", seen.join() === "२:२=2,३:३=3,४:४=4", seen.join());
+  await page.click("#bookSquare"); const [w2, h2] = await size(); ok("the tap after 4:4 brings the page back", h2 > w2 * 1.3 && await cols() === "auto" && await label() === "१:१" && await page.getAttribute("#bookSquare", "aria-pressed") === "false");
   await show(1); await page.click("#bookSquare"); const long = await pics(); ok("a long page becomes several squares", long.length > 2 && long.every(x => Math.abs(x[0] - x[1]) < 3), long.length + " pictures"); await shot(page, "share-long");
+  await page.evaluate(() => document.querySelector("#pageShare").close());
+  for (let n = 2; n <= 4; n++) { await page.click("#bookSquare"); await page.waitForTimeout(120); const r = await page.evaluate(() => { const p = document.querySelector("#activeBookPage"), t = p.querySelector(".lpg-text"); return { over: t.scrollWidth - t.clientWidth, h: p.offsetHeight }; }); ok(`long page in ${n} columns stays inside the paper`, r.over <= 1, JSON.stringify(r)); await shot(page, "cols" + n); }
+  const bt = () => page.evaluate(() => document.querySelector("#bookSquare").getBoundingClientRect().top), was = await bt(); for (let i = 0; i < 4; i++) await page.click("#bookSquare"); await page.click("#bookSquare"); ok("the button is still on the screen on a long page", await bt() > 0 && await bt() < 844, `${was} → ${await bt()}`); for (let i = 0; i < 5; i++) await page.click("#bookSquare");
+  const c4 = await pics(); ok("a page with columns is shared as one picture", c4.length === 1, c4.join()); await shot(page, "share-cols"); await page.evaluate(() => document.querySelector("#pageShare").close());
+  await page.waitForTimeout(400); await page.reload(); await page.waitForTimeout(900); await show(1); ok("the columns are remembered", await cols() === "4" && await label() === "४:४");
   ok("no page errors (square)", !errors.length, errors.join("; ") || undefined); await ctx.close();
 }
 

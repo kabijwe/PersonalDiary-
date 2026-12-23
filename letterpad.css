@@ -32,7 +32,7 @@
 .lpg-hd.left .lpg-seal{margin:0}.lpg-hd.left .lpg-seal+b{margin-right:auto}
 .lpg-or{display:block;width:100%;height:auto;overflow:visible;margin:calc(8*var(--u)) 0 0;fill:none;stroke:var(--lc);stroke-width:var(--th)}.lpg-or .a{stroke:var(--dot)}.lpg-or .d{fill:var(--dot);stroke:none}
 .lpg-bd{flex:1;margin-top:calc(8*var(--u));padding-top:calc(12*var(--u));padding-bottom:calc(10*var(--u));font-size:calc(var(--fs)*var(--u));line-height:var(--lh);overflow-wrap:anywhere}
-.lpg-bd h1{margin:0;font:inherit;font-family:var(--hf),var(--lf),Mukta,sans-serif;font-size:calc(1em*var(--hs));text-align:var(--ha);line-height:max(var(--lh),1.35em);color:var(--ac);padding:0;letter-spacing:0}
+.lpg-bd h1{margin:0;font:inherit;font-family:var(--hf),var(--lf),Mukta,sans-serif;font-size:calc(1em*var(--hs)*var(--tf,1));text-align:var(--ha);line-height:max(var(--lh),1.35em);color:var(--ac);padding:0;letter-spacing:0}
 .lpg-bd h1:not(:empty){min-height:var(--lh)}
 .lpg-bd .book-h{font-size:1.14em;font-weight:400;margin:0;color:var(--ac)}.lpg-bd ul,.lpg-bd ol{margin:0;padding-left:1.4em}
 .lpg-bd .poem-stanza{margin:0 0 var(--lh)}.lpg-text{text-align:var(--ta);-webkit-text-stroke:calc(var(--iw)*var(--u)) currentColor}.lpg.is-poem .lpg-bd h1{text-align:center}
@@ -46,6 +46,8 @@
 
 /* paper, edge, frame, photos, signature, shape */
 .lpg[data-shape=a5]{min-height:141cqw}.lpg[data-shape=sq]{min-height:100cqw}.lpg[data-shape=sq] .book-media img{max-height:calc(44cqw*var(--fit,1))!important}
+.lpg-text{overflow-wrap:anywhere}.lpg:not([data-cols="1"]) .lpg-text{column-gap:calc(18*var(--u));column-rule:1px solid color-mix(in srgb,var(--pi) 22%,transparent);widows:1;orphans:1}
+.lpg[data-cols="2"] .lpg-text{column-count:2}.lpg[data-cols="3"] .lpg-text{column-count:3;column-gap:calc(14*var(--u))}.lpg[data-cols="4"] .lpg-text{column-count:4;column-gap:calc(12*var(--u))}
 .lpg-grad{background-image:linear-gradient(var(--p2),var(--paper) 46%)}
 .lpg-lokta{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='360' height='360'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.035 .05' numOctaves='5' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .48 0 0 0 0 .33 0 0 0 0 .14 0 0 0 .75 -.3'/%3E%3C/filter%3E%3Crect width='360' height='360' filter='url(%23f)'/%3E%3C/svg%3E")}
 .lpg-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-1;border-radius:inherit}

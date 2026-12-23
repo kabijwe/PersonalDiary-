@@ -32,6 +32,8 @@
 
   // a long page becomes several pictures of readable size, cut only between lines and never through a photo
   function cuts(sheet, h, square, less = 0) {
+    // columns are read top to bottom, so a page with columns stays one picture
+    if (sheet.querySelector(".lpg").dataset.cols !== "1") { if (h <= WIDTH * 5) return [0, h]; square = false; }
     const tall = square ? WIDTH - 44 - less : WIDTH * 1.9, slack = square ? (WIDTH - 22) / tall : 1.3, out = [0]; if (h <= (square ? WIDTH + 2 : tall * slack)) return [0, h];
     const doc = sheet.ownerDocument, solid = [], walk = doc.createTreeWalker(sheet.querySelector(".lpg"), NodeFilter.SHOW_TEXT), rg = doc.createRange();
     while (walk.nextNode()) { rg.selectNodeContents(walk.currentNode); for (const q of rg.getClientRects()) solid.push([q.top + q.height * .1, q.bottom - q.height * .1]); }
