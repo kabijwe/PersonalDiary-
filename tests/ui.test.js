@@ -75,6 +75,7 @@ const go = (page, n) => page.evaluate(n => document.querySelector(`.nav-item[dat
 
   // sky
   await go(page, "sky"); await page.waitForTimeout(600);
+  if (await page.locator("#s3Flat").isVisible()) { await page.click("#s3Flat"); await page.waitForTimeout(500); }   // the 3D drawing has its own test (sky.test.js)
   ok("solar system drawn (Sun + 9 planets incl. Pluto)", await page.locator("#skySvg .s2-pl").count() === 10);
   await page.click('[data-skyview="earth"]'); await page.waitForTimeout(400);
   ok("earth-centre view: Earth + Sun, Moon, 8 planets, Rahu, Ketu", await page.locator("#skySvg .s2-pl").count() === 13);

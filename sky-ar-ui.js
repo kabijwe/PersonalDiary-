@@ -30,14 +30,21 @@
   let glide = null;
   function glideTo(az, alt) { glide = { y0: view.yaw, p0: view.pitch, dy: ((az - view.yaw + 540) % 360) - 180, dp: alt - view.pitch, t0: performance.now() }; }
 
+  // today's rising and setting, read off the same road that is drawn
+  let rs = { k: "", t: "" };
+  function riseSet(o) {
+    const k = o.name + Math.floor(simMs() / 6e5); if (rs.k === k) return rs.t; const l = view.road(o), hm = m => { const d = P.nptDateParts(simMs() + m * 6e4), h = d.hh; return (h < 4 ? "राति " : h < 12 ? "बिहान " : h < 16 ? "दिउँसो " : h < 19 ? "साँझ " : "राति ") + np(h % 12 || 12) + ":" + np(String(d.mm).padStart(2, "0")); }, near = up => { const c = []; for (let i = 1; i < l.length; i++) if (l[i - 1].alt < 0 !== l[i].alt < 0 && (l[i].alt >= 0) === up) c.push(l[i - 1].m + 15 * l[i - 1].alt / (l[i - 1].alt - l[i].alt)); return c.sort((a, b) => Math.abs(a) - Math.abs(b))[0]; };
+    const r = near(true), s = near(false); rs = { k, t: [r != null && "उदाउने " + hm(r), s != null && "अस्ताउने " + hm(s)].filter(Boolean).join(" · ") }; return rs.t;
+  }
+  let shown = ""; const put = (h, n) => { const c = $("#card"); if (n) c.dataset.graha = n; else delete c.dataset.graha; if (h !== shown) { shown = h; c.innerHTML = h; } };
   function card(o) {
-    if (!o) { $("#card").innerHTML = `<div class="m"><b>बीचको घेरामा कुनै ग्रह/तारा ल्याउनुहोस्</b><small>${gyro ? "फोन घुमाउनुहोस्" : "औँलाले तानेर घुमाउनुहोस्, दुई औँलाले ठुलो/सानो"} · तल ग्रह छानेर खोज्नुहोस्</small></div>`; return; }
+    if (!o) { put(`<div class="m"><b>बीचको घेरामा कुनै ग्रह/तारा ल्याउनुहोस्</b><small>${gyro ? "फोन घुमाउनुहोस्" : "औँलाले तानेर घुमाउनुहोस्, दुई औँलाले ठुलो/सानो"} · तल ग्रह छानेर खोज्नुहोस्</small></div>`); return; }
     const isBody = o.kind === "body", col = isBody ? A.BODY[o.name][1] : "#fff";
     const k = Math.floor(o.sid / (360 / 27)), pada = Math.floor((o.sid % (360 / 27)) / (360 / 108)) + 1;
     const extra = o.name === "चन्द्र" ? ` · कला ${np(Math.round(o.phase * 100))}% ${o.waxing ? "शुक्ल" : "कृष्ण"}` : isBody && o.dist ? ` · ${np(o.dist.toFixed(2))} AU` : "";
-    $("#card").innerHTML = `<span class="dot" style="background:radial-gradient(circle at 35% 30%,#fff,${col} 45%,#111)"></span>
-      <div class="m"><b>${o.name}</b> ${o.alt < 0 ? "<em>क्षितिजमुनि</em>" : ""}<small>${dirOf(o.az)} ${np(Math.round(o.az))}° · उचाइ ${np(o.alt.toFixed(1))}°${extra}</small></div>
-      <div class="deg">${A.RASHI[Math.floor(o.sid / 30)]} ${dms(o.sid % 30)}<small>${A.NAK[k]} (${np(pada)})</small></div>`;
+    put(`<span class="dot" style="background:radial-gradient(circle at 35% 30%,#fff,${col} 45%,#111)"></span>
+      <div class="m"><b>${o.name}</b> ${o.alt < 0 ? "<em>क्षितिजमुनि</em>" : ""}<small>${dirOf(o.az)} ${np(Math.round(o.az))}° · उचाइ ${np(o.alt.toFixed(1))}°${extra}</small>${isBody ? `<small>${riseSet(o)}</small><small class="more">ज्योतिष हेर्न यहाँ थिच्नुहोस् ›</small>` : ""}</div>
+      <div class="deg">${A.RASHI[Math.floor(o.sid / 30)]} ${dms(o.sid % 30)}<small>${A.NAK[k]} (${np(pada)})</small></div>`, isBody && o.name);
   }
 
   // sensors
@@ -84,7 +91,8 @@
   function build() {
     root = document.createElement("div"); root.id = "skyAR"; root.hidden = true; root.setAttribute("role", "dialog"); root.setAttribute("aria-label", "आकाश दृश्य");
     root.innerHTML = BODY; document.body.appendChild(root);
-    view = A.createView($("#sky"), { accent: getComputedStyle(document.documentElement).getPropertyValue("--theme-accent").trim() || "#C40014" });
+    root.addEventListener("click", e => { if (e.target.closest("[data-graha]")) { const n = e.target.closest("[data-graha]").dataset.graha; $("#back").click(); window.MeroSky2?.pick(n); setTimeout(() => document.getElementById("grahaCard")?.scrollIntoView({ behavior: "smooth", block: "start" }), 250); } });
+    view = A.createView($("#sky"), { accent: getComputedStyle(document.documentElement).getPropertyValue("--theme-accent").trim() || "#C40014", still: matchMedia("(prefers-reduced-motion: reduce)").matches, hour: m => { const h = P.nptDateParts(simMs() + m * 6e4).hh; return np(h % 12 || 12) + (h < 4 ? " राति" : h < 12 ? " बिहान" : h < 16 ? " दिउँसो" : h < 19 ? " साँझ" : " राति"); } });
     // touch: drag to look (when gyro off), pinch to zoom, tap to pick
     const pts = new Map(); let pinch0 = 0, fov0 = 70, moved = false, down = null;
     const cv = $("#sky");

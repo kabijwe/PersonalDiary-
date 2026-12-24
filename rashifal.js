@@ -57,8 +57,8 @@
   }
   // the moon sign of a birthday; without the hour there can be two
   function born(dob, tob) {
-    const at = Date.parse(dob + "T" + (tob || "12:00") + ":00+05:45"); if (!Number.isFinite(at)) return []; if (tob) return [signs(at).चन्द्र];
-    return [...new Set([Date.parse(dob + "T00:00:00+05:45"), at, Date.parse(dob + "T23:59:00+05:45")].map(t => signs(t).चन्द्र))];
+    const zone = dob < "1920" ? 20476e3 : dob < "1986" ? 198e5 : 207e5, on = c => Date.parse(dob + "T" + c + ":00Z") - zone, at = on(tob || "12:00"); if (!Number.isFinite(at)) return []; if (tob) return [signs(at).चन्द्र];
+    return [...new Set([on("00:00"), at, on("23:59")].map(t => signs(t).चन्द्र))];
   }
   const api = { reckon, born, signs, house, leaves, RASHI, GOOD, T };
   if (typeof module !== "undefined") module.exports = api; if (typeof document === "undefined") return;
@@ -75,15 +75,16 @@
     if (r.kind === "week") return date(r.from) + " – " + date(r.from + 6 * DAY); if (r.kind === "month") return r.y ? P.bsEstimate(r.from + 14 * DAY, 12).monthName + " " + np(r.y) : date(r.from, 1); return "वि.सं. " + np(r.y || "");
   }
   function pick(box) {
-    const a = window.MeroAuth?.account?.() || {}, from = a.dob ? born(a.dob, a.tob) : [], now = mine();
-    box.innerHTML = `<h3>राशिफल</h3><p class="sky-note">आफ्नो राशि छान्नुहोस्। थाहा नभए नामको पहिलो अक्षर हेर्नुहोस्।</p>${from.length ? `<p class="rf-born">जन्म मितिअनुसार: ${from.map(i => `<b data-no-i18n>${RASHI[i]}</b>`).join(" वा ")}${from.length > 1 ? "। जन्म समय राखे ठ्याक्कै एउटा आउँछ।" : ""}</p>` : ""}
-      <div class="rf-pick">${RASHI.map((n, i) => `<button type="button" data-r="${i}" aria-pressed="${i === now}"${from.includes(i) ? ' class="is"' : ""}><i aria-hidden="true">${SIGN[i]}\uFE0E</i><b>${n}</b><small data-no-i18n>${LETTERS[i]}</small></button>`).join("")}</div>${now != null ? '<button type="button" class="rf-link" data-back>फर्कनुहोस्</button>' : ""}`;
+    const now = mine(), G = window.MeroGraha, b = G?.birth(), from = b?.dob ? born(b.dob, b.tob) : [];
+    box.innerHTML = `<h3>राशिफल</h3><p class="sky-note">जन्म मिति र समय राखे राशि आफैँ सुझाव हुन्छ। अन्तिम छनोट तपाईंकै हो।</p>${G ? G.birthHTML() : ""}
+      <h4>वा आफैँ छान्नुहोस्</h4><p class="sky-note">थाहा नभए नामको पहिलो अक्षर हेर्नुहोस्।</p><div class="rf-pick">${RASHI.map((n, i) => `<button type="button" data-r="${i}" aria-pressed="${i === now}"${from.includes(i) ? ' class="is"' : ""}><i aria-hidden="true">${SIGN[i]}\uFE0E</i><b>${n}</b><small data-no-i18n>${LETTERS[i]}</small></button>`).join("")}</div>${now != null ? '<button type="button" class="rf-link" data-back>फर्कनुहोस्</button>' : ""}`;
+    G?.birthBind(box, () => pick(box));
   }
   function draw() {
     const box = document.getElementById("rashiCard"); if (!box || !app()) return; const rashi = mine();
     box.onclick = e => {
       const b = e.target.closest("button"); if (!b) return; const d = b.dataset;
-      if (d.r) { S().rashi = +d.r; choosing = false; app().persist(); } else if ("back" in d) choosing = false; else if ("change" in d) choosing = true; else if (d.kind) { kind = d.kind; off = 0; } else if (d.off) off += +d.off; else if ("now" in d) off = 0;
+      if (d.r) { S().rashi = +d.r; choosing = false; window.MeroGraha?.keep(); app().persist(); window.MeroGraha?.refresh(); } else if ("back" in d) choosing = false; else if ("change" in d) choosing = true; else if (d.kind) { kind = d.kind; off = 0; } else if (d.off) off += +d.off; else if ("now" in d) off = 0;
       else if ("write" in d) { app().openEditor(); const t = document.getElementById("entryTitle"), c = document.getElementById("entryContent"); if (t && !t.value) t.value = "आजको दिन"; c?.focus(); return; } else return;
       draw();
     };
@@ -111,5 +112,5 @@
     const out = [], end = r.from + r.days * DAY; for (const n of NAMES.filter(n => n !== "चन्द्र" && (r.kind === "month" || ["मङ्गल", "बृहस्पति", "शनि", "राहु", "केतु"].includes(n)))) { let t = r.from; for (let i = 0; i < 14 && t < end; i++) { const x = leaves(n, t, (end - t) / DAY); if (!x || x.at > end) break; const h = house(x.to, rashi); out.push({ n, at: x.at, to: x.to, h }); t = x.at + 6e5; } }
     return out.length ? `<h4>ग्रह सर्ने मिति</h4><ul class="rf-move">${out.sort((a, b) => a.at - b.at).map(x => `<li class="${good(x.n, x.h) ? "g" : "m"}"><b>${date(x.at)}</b> ${x.n} ${RASHI[x.to]}मा <small>${ORD[x.h]} घर</small></li>`).join("")}</ul>` : "";
   }
-  window.MeroRashi = Object.assign(api, { draw });
+  window.MeroRashi = Object.assign(api, { draw, choose() { choosing = true; draw(); document.getElementById("rashiCard")?.scrollIntoView({ behavior: "smooth", block: "start" }); } });
 })(typeof window !== "undefined" ? window : globalThis);

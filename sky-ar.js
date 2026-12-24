@@ -88,6 +88,12 @@
       const p = ss[n], dx = p.x - E.x, dy = p.y - E.y, dz = p.z - E.z;
       put(n, norm(Math.atan2(dy, dx) * DEG), Math.atan2(dz, Math.hypot(dx, dy)) * DEG, { dist: Math.hypot(dx, dy, dz) });
     }
+    // the whole catalogue (sky-stars.js): stars to magnitude 5, constellation lines, the Milky Way
+    let deep = null; const G = root.MeroStars && root.MeroStars.get();
+    if (G) {
+      const pr = 5029.0966 / 3600 * T, h2 = (ra, dec) => { const ec = eqToEcl(ra, dec, 0), eq = eclToEq(ec.lon + pr, ec.lat, T), h = altAz(eq.ra, eq.dec, lst, lat); return v3(h.az, refract(h.alt)); };
+      deep = { stars: G.stars.filter(s => s[2] > 1.6).map(s => [h2(s[0], s[1]), s[2], root.MeroStars.colour(s[3])]), lines: G.lines.map(c => ({ id: c.id, l: c.lines.map(l => l.map(p => h2(p[0], p[1]))) })), milky: G.milky.map(m => [h2(m[0], m[1]), m[2]]) };
+    }
     const prec = 5029.0966 / 3600 * T;   // J2000 star → of date (via ecliptic longitude)
     for (const [id, [ra0, dec0, mag, nm]] of Object.entries(STARS)) {
       const ec = eqToEcl(ra0, dec0, 0), eq = eclToEq(ec.lon + prec, ec.lat, T), h = altAz(eq.ra, eq.dec, lst, lat);
@@ -96,7 +102,7 @@
     // ecliptic (रविमार्ग) every 3° of sidereal longitude
     const ecl = [];
     for (let s = 0; s <= 360; s += 3) { const eq = eclToEq(norm(s + ay), 0, T), h = altAz(eq.ra, eq.dec, lst, lat); ecl.push({ s, alt: refract(h.alt), az: h.az }); }
-    return { list: out, ecl, lst, ay };
+    return { list: out, ecl, lst, ay, deep, lat };
   }
 
   /* ---------- camera / projection ---------- */
@@ -135,6 +141,11 @@
       const v = v3(az, alt), z = dot(v, cam.f); if (z <= 0.02) return null;
       const F = focal(); return { x: W / 2 + F * dot(v, cam.r) / z, y: H / 2 - F * dot(v, cam.u) / z, z };
     }
+    function proj3(v) { const z = dot(v, cam.f); if (z <= .05) return null; const F = focal(); return { x: W / 2 + F * dot(v, cam.r) / z, y: H / 2 - F * dot(v, cam.u) / z, z }; }
+    // soft dot, drawn once and stamped: the Milky Way
+    const puff = document.createElement("canvas"); puff.width = puff.height = 64; { const x = puff.getContext("2d"), q = x.createRadialGradient(32, 32, 0, 32, 32, 32); q.addColorStop(0, "rgba(205,216,255,1)"); q.addColorStop(1, "rgba(205,216,255,0)"); x.fillStyle = q; x.fillRect(0, 0, 64, 64); }
+    // today's road of a body across the sky: where it is each quarter hour, with rising, highest and setting
+    function road(b) { const o = []; for (let m = -720; m <= 720; m += 15) { const h = altAz(b.ra, b.dec, data.lst + m / 1440 * 360.9856, data.lat); o.push({ m, alt: refract(h.alt), az: h.az }); } return o; }
     function rayAlt(x, y) { const F = focal(), a = (x - W / 2) / F, b = -(y - H / 2) / F; return cam.f[2] + a * cam.r[2] + b * cam.u[2]; }   // sign of altitude
 
     function skyColour(sunAlt) {
@@ -195,6 +206,14 @@
       // alt/az grid
       for (let az = 0; az < 360; az += 30) line(Array.from({ length: 31 }, (_, i) => project(az, -60 + i * 5)), "rgba(150,180,255,.10)", 1);
       for (const alt of [30, 60]) line(Array.from({ length: 73 }, (_, i) => project(i * 5, alt)), "rgba(150,180,255,.10)", 1);
+      // Milky Way, faint stars and all constellation lines
+      if (data.deep && night) {
+        const cell = focal() * .052 * 3.2; ctx.globalCompositeOperation = "lighter";
+        if (!camOn && sun.alt < -10) for (const [v, l] of data.deep.milky) { const p = proj3(v); if (!p || p.x < -cell || p.x > W + cell || p.y < -cell || p.y > H + cell) continue; ctx.globalAlpha = .022 + l * .013; ctx.drawImage(puff, p.x - cell / 2, p.y - cell / 2, cell, cell); }
+        ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over"; ctx.lineWidth = 1; ctx.strokeStyle = "rgba(140,175,255,.28)"; ctx.beginPath();
+        for (const c of data.deep.lines) for (const l of c.l) { let pen = false; for (const v of l) { const p = proj3(v); if (!p) { pen = false; continue; } pen ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y); pen = true; } } ctx.stroke();
+        const tw = performance.now() / 900; data.deep.stars.forEach(([v, mag, col], i) => { const p = proj3(v); if (!p || p.x < 0 || p.x > W || p.y < 0 || p.y > H) return; const r = Math.max(.75, 3 - mag * .45) * Math.min(1.5, Math.sqrt(70 / fov)); ctx.globalAlpha = Math.min(1, 1.25 - mag * .16) * (v[2] < 0 ? .4 : opts.still ? 1 : .86 + .14 * Math.sin(tw * (1 + i % 5 * .3) + i)); ctx.fillStyle = col; ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, 7); ctx.fill(); }); ctx.globalAlpha = 1;
+      }
       // stars + figures
       const P = {}; for (const s of data.list) if (s.kind === "star") P[s.id] = s;
       for (const f of FIGURES) for (const [a, b] of f.lines) { const pa = project(P[a].az, P[a].alt), pb = project(P[b].az, P[b].alt); if (pa && pb) line([pa, pb], night ? "rgba(140,190,255,.45)" : "rgba(255,255,255,.25)", 1.2); }
@@ -224,6 +243,11 @@
       }
       line(Array.from({ length: 145 }, (_, i) => project(i * 2.5, 0)), "rgba(140,220,140,.85)", 1.8);
       ["उत्तर", "उ.पू.", "पूर्व", "द.पू.", "दक्षिण", "द.प.", "पश्चिम", "उ.प."].forEach((t, i) => { const p = project(i * 45, 0); if (p) text(t, p.x, p.y + 16, i % 2 ? "600 12px 'Noto Sans Devanagari',sans-serif" : "800 16px 'Noto Sans Devanagari',sans-serif", i === 0 ? "#ff6b6b" : "#bff2bf"); });
+      const way = data.list.find(b => b.kind === "body" && b.name === (target || (sel && sel.name)));
+      if (way) {
+        const l = road(way), c = BODY[way.name][1], up = l.map(q => q.alt > 0 ? project(q.az, q.alt) : null); line(up, c + "cc", 2, [2, 6]); let last = null;
+        for (const q of l) if (q.m && q.m % 60 === 0 && q.alt > 0) { const p = project(q.az, q.alt); if (!p) continue; ctx.fillStyle = c; ctx.beginPath(); ctx.arc(p.x, p.y, 2.6, 0, 7); ctx.fill(); if (q.m % 120 === 0 && opts.hour && (!last || Math.hypot(p.x - last.x, p.y - last.y) > 46)) { text(opts.hour(q.m), p.x, p.y - 13, "600 11px 'Noto Sans Devanagari',sans-serif", "rgba(255,255,255,.85)"); last = p; } }
+      }
       // bodies (far → near so the Moon/Sun sit on top)
       const bodies = data.list.filter(b => b.kind === "body").sort((a, b) => b.dist - a.dist);
       for (const b of bodies) { const p = project(b.az, b.alt); if (p) drawBody(b, p, sel && sel.name === b.name); }
@@ -251,11 +275,11 @@
     }
     const pointing = () => { const f = cam.f; return { az: norm(Math.atan2(f[0], f[1]) * DEG), alt: Math.asin(Math.max(-1, Math.min(1, f[2]))) * DEG }; };
     return {
-      setData(d) { data = d; }, draw, centreObject, pointing, project,
+      setData(d) { data = d; }, draw, road, centreObject, pointing, project,
       setCamera(c, smooth) { cam = smooth ? blend(cam, c, smooth) : c; },
       look(yaw, pitch) { st.yaw = norm(yaw); st.pitch = Math.max(-89, Math.min(89, pitch)); cam = basisFromYawPitch(st.yaw, st.pitch); },
       get yaw() { return st.yaw; }, get pitch() { return st.pitch; },
-      get fov() { return fov; }, set fov(v) { fov = Math.max(20, Math.min(110, v)); },
+      get fov() { return fov; }, set fov(v) { fov = Math.max(12, Math.min(110, v)); },
       set target(t) { target = t; }, get target() { return target; },
       set selected(s) { sel = s; }, set camOn(v) { camOn = v; }, resize
     };

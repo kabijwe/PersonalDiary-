@@ -31,8 +31,9 @@
   function parseDiary() {
     const out = [];
     (S().entries || []).forEach(e => {
-      let section = null;
+      let section = null; const auto = new Set((e.auto || []).map(a => a.t));   // lines day-lines.js wrote from these very records
       String(e.content || "").split("\n").forEach((l, i) => {
+        if (auto.has(l)) return;
         const hits = [...l.matchAll(AMT)];
         if (!hits.length) { if (INC_RE.test(l)) section = "income"; else if (EXP_RE.test(l)) section = "expense"; return; }
         if (SKIP_RE.test(l)) return;

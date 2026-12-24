@@ -295,6 +295,17 @@
   /* Approximate geocentric Navagraha positions from J2000 orbital elements.
      For diary context only; not a precision ephemeris. */
   const PREC=5029.0966/3600; // general precession in longitude, deg per Julian century (J2000 → ecliptic of date)
+  /* Jupiter and Saturn pull each other: the mean elements alone are up to 10′ off, which moves an ingress by days.
+     Terms fitted to Swiss Ephemeris heliocentric longitudes 1900–2100; what is left is under 1′. [i, j, sin, cos] of i·Mj − j·Ms */
+  const PULL={
+    बृहस्पति:[-.02982,.13987,[[2,2,-.05163,-.02095],[1,2,-.03595,.00186],[2,3,.01186,.01965],[1,1,-.00376,.02164],[2,5,-.10363,.23719],[3,3,-.00184,.00499],[1,5,.00405,-.00291],[3,4,-.00408,.0017],[3,2,-.00308,-.00154]]],
+    शनि:[.0728,-.16964,[[1,2,.11877,.00343],[2,4,-.04437,-.09607],[0,1,-.14704,-.03452],[1,3,.01587,.00823],[2,3,.00288,.00917],[1,1,.00913,-.00185],[2,2,.00802,.00407],[2,6,-.00112,.04883],[2,5,.17224,-.38997]]]
+  };
+  function pull(name,T){                                  // degrees to add to the heliocentric longitude
+    const p=PULL[name];if(!p||T<-1.02||T>1.02)return 0;
+    const mj=(19.66796+3034.53409*T)*RAD,ms=(317.35537+1222.91258*T)*RAD;
+    return p[2].reduce((s,[i,j,a,b])=>s+a*Math.sin(i*mj-j*ms)+b*Math.cos(i*mj-j*ms),p[0]+p[1]*T);
+  }
   function planetaryPositions(ms){
     const jd=jdTT(ms),T=(jd-2451545)/36525,ay=lahiriAyanamsa(jd);
     const E={
@@ -313,11 +324,12 @@
       const xv=aa*(Math.cos(Ecc)-ec),yv=aa*Math.sqrt(1-ec*ec)*Math.sin(Ecc),w=(peri-node)*RAD,O=node*RAD;
       return {x:xv*(Math.cos(O)*Math.cos(w)-Math.sin(O)*Math.sin(w)*Math.cos(inc))-yv*(Math.cos(O)*Math.sin(w)+Math.sin(O)*Math.cos(w)*Math.cos(inc)),y:xv*(Math.sin(O)*Math.cos(w)+Math.cos(O)*Math.sin(w)*Math.cos(inc))+yv*(Math.cos(O)*Math.cos(w)*Math.cos(inc)-Math.sin(O)*Math.sin(w)),z:xv*Math.sin(w)*Math.sin(inc)+yv*Math.cos(w)*Math.sin(inc)};
     };
+    const turn=(p,d)=>{if(!d)return p;const c=Math.cos(d*RAD),s=Math.sin(d*RAD);return {x:p.x*c-p.y*s,y:p.x*s+p.y*c,z:p.z}};
     const earth=xyz(E.पृथ्वी,T),earthNext=xyz(E.पृथ्वी,T+1/36525),rashis=["मेष","वृष","मिथुन","कर्कट","सिंह","कन्या","तुला","वृश्चिक","धनु","मकर","कुम्भ","मीन"],out=[];
     const add=(name,lon,dist,retro=false)=>{const sid=((lon-ay)%360+360)%360,deg=sid%30;out.push({name,longitude:sid,rashi:rashis[Math.floor(sid/30)],degree:deg,degreeText:Math.floor(deg)+"° "+Math.floor(deg%1*60)+"′",distanceAU:Number.isFinite(dist)?dist:null,retrograde:retro});};
     const ll=longitudes(ms);/* longitudes() is already sidereal; add() subtracts the ayanamsa, so add it back here */add("सूर्य",ll.sun+ay,null);add("चन्द्र",ll.moon+ay,null);
     for(const name of ["बुध","शुक्र","मङ्गल","बृहस्पति","शनि"]){
-      const g=xyz(E[name],T),gn=xyz(E[name],T+1/36525),dx=g.x-earth.x,dy=g.y-earth.y,dz=g.z-earth.z;
+      const g=turn(xyz(E[name],T),pull(name,T)),gn=turn(xyz(E[name],T+1/36525),pull(name,T+1/36525)),dx=g.x-earth.x,dy=g.y-earth.y,dz=g.z-earth.z;
       const lon=Math.atan2(dy,dx)/RAD+PREC*T,next=Math.atan2(gn.y-earthNext.y,gn.x-earthNext.x)/RAD+PREC*T,delta=((next-lon+540)%360)-180;
       add(name,lon,Math.sqrt(dx*dx+dy*dy+dz*dz),delta<0);
     }
@@ -328,6 +340,6 @@
   return {
     longitudes, panchang, planetaryPositions, sunTimes, ghadiPala, bsEstimate, lunarMonth, sankrantiBefore,
     seasonForBsMonth, SEASONS, BS_MONTH, RASHI, nptDateParts, nptMidnightMs, elongation,
-    _internals: { sunApparentLongitude, moonApparentLongitude, lahiriAyanamsa, sunAltitude, nextBoundary, prevBoundary }
+    _internals: { pull, sunApparentLongitude, moonApparentLongitude, lahiriAyanamsa, sunAltitude, nextBoundary, prevBoundary }
   };
 });

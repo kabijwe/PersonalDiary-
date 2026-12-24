@@ -18,7 +18,7 @@
     s = w.join(" "); if (/^रु\.? ?[\d०-९]/.test(s)) s = "खर्च · " + s; return ([...s].length > 48 ? [...s].slice(0, 46).join("").trim() + "…" : cut ? s + "…" : s).replace(/[,;:\-–—]+(…?)$/, "$1");
   }
   function ideas(e) {
-    const text = String(e.content || ""), head = text.match(/^\s*#{1,3}\s+(.+)$/m), out = head ? [short(clean(head[1]))] : [];
+    const text = window.MeroDayLines ? window.MeroDayLines.own(e) : String(e.content || ""), head = text.match(/^\s*#{1,3}\s+(.+)$/m), out = head ? [short(clean(head[1]))] : [];
     const parts = text.split(/\n|[।!?]+|\.(?=\s|$)/).map(clean).filter(s => /[\p{L}\p{N}]/u.test(s) && !/:$/.test(s));
     if (e.type === "poem") return out.concat(parts.slice(0, 6).map(short));
     const root = w => [...w.toLowerCase()].slice(0, 5).join(""), many = {}, words = s => s.split(" ").filter(w => !STOP.has(w.toLowerCase()) && [...w].length > 1);

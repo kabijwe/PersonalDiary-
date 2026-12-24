@@ -93,7 +93,7 @@ Open the hosted HTTPS URL on your phone, then use the browser menu's **Add to Ho
 - Sunrise ignores elevation (hills sunrise earlier).
 - Run the app over `http://localhost` or HTTPS for service worker and GPS.
 
-Tests: `node tests/engine.test.js`, `node tests/ui.test.js` (needs Playwright). See `TEST_REPORT.md`.
+Tests: `node tests/engine.test.js`, `node tests/ui.test.js`, `node tests/sky.test.js` (needs Playwright). See `TEST_REPORT.md`.
 
 ## डायरी Letterhead र समयको अनुभूति snapshot
 
