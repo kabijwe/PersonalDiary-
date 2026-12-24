@@ -38,7 +38,7 @@
         if (SKIP_RE.test(l)) return;
         const type = INC_RE.test(l) ? "income" : EXP_RE.test(l) ? "expense" : section || "expense";
         const note = l.replace(AMT, "").replace(/[:：\-–•]+\s*$/, "").replace(/^[-•*\s]+/, "").replace(/\s{2,}/g, " ").trim() || e.title || "डायरीबाट";
-        hits.forEach((m, j) => { const v = toNum(m[1] || m[2]); if (v > 0) out.push({ id: "d-" + e.id + "-" + i + (j ? "-" + j : ""), entryId: e.id, amount: v, type, cat: "other", note, date: e.date || ymd(e.created), pay: "", fromDiary: true, created: e.created || Date.now() }); });
+        hits.forEach((m, j) => { const v = toNum(m[1] || m[2]); if (v > 0) out.push({ id: "d-" + e.id + "-" + i + (j ? "-" + j : ""), entryId: e.id, amount: v, type, cat: window.MeroMoneyAI?.guess({ type, note }).cat || "other", note, date: e.date || ymd(e.created), pay: "", fromDiary: true, created: e.created || Date.now() }); });
       });
     });
     return out;
@@ -46,7 +46,7 @@
   // keep saved diary records in step with the pages; returns true if anything changed
   function syncDiary() {
     const want = opt("diary", true) ? parseDiary() : [], keep = list().filter(x => !x.fromDiary), old = new Map(list().filter(x => x.fromDiary).map(x => [x.id, x]));
-    const sig = x => [x.amount, x.type, x.note, x.date].join("|");
+    const sig = x => [x.amount, x.type, x.note, x.date, x.cat].join("|");
     const changed = want.length !== old.size || want.some(w => !old.has(w.id) || sig(old.get(w.id)) !== sig(w));
     if (!changed) return false;
     S().expenses = [...keep, ...want.map(w => old.has(w.id) ? Object.assign(old.get(w.id), w) : w)];
@@ -220,18 +220,6 @@
   let tab = "home", anchor = null, calDay = null, listMode = "cal", flt = "all", q = "", anaOpen = {};
   const mon = () => M().monthOf(anchor || ymd());
 
-  function ring(inc, exp, bud) {
-    const R1 = 48, C1 = 2 * Math.PI * R1, R2 = 33, C2 = 2 * Math.PI * R2;
-    const base = bud || inc || exp || 1, p1 = Math.min(1, exp / base), p2 = inc ? Math.min(1, inc / Math.max(inc, exp)) : 0, left = inc - exp;
-    const over = bud && exp > bud;
-    return `<svg class="mn-ring" viewBox="0 0 120 120" role="img" aria-label="खर्च ${rs(exp)}${bud ? " · बजेट " + rs(bud) : ""}">
-      <circle cx="60" cy="60" r="${R1}" class="mn-r-bg" stroke-width="12"/>
-      <circle cx="60" cy="60" r="${R1}" class="mn-r-exp${over ? " over" : ""}" stroke-width="12" stroke-linecap="round" stroke-dasharray="${(p1 * C1).toFixed(1)} ${C1.toFixed(1)}" transform="rotate(-90 60 60)"/>
-      <circle cx="60" cy="60" r="${R2}" class="mn-r-bg" stroke-width="5"/>
-      <circle cx="60" cy="60" r="${R2}" class="mn-r-inc" stroke-width="5" stroke-linecap="round" stroke-dasharray="${(p2 * C2).toFixed(1)} ${C2.toFixed(1)}" transform="rotate(-90 60 60)"/>
-      <text x="60" y="54" text-anchor="middle" class="mn-r-l">बाँकी</text>
-      <text x="60" y="73" text-anchor="middle" class="mn-r-v${left < 0 ? " neg" : ""}">${left < 0 ? "−" : ""}${np(Math.abs(Math.round(left)).toLocaleString("en-IN"))}</text></svg>`;
-  }
   const cleanNote = n => String(n || "").replace(/^SMS · [^·]+(?: · |$)/, "").trim();
   function txRow(x) {
     const c = x.type === "transfer" ? ["transfer", "सारेको", "⇄"] : catInfo(x.type, x.cat);
@@ -243,20 +231,44 @@
   }
 
   /* ---------- सारांश ---------- */
+  const AI = () => window.MeroMoneyAI;
+  // what may still be spent comes first; bills known to come are set aside from the daily figure
+  function hero(m, t, bud, b, fc, cur) {
+    const { T, rs, np } = AI(), M_ = T(m.name, AI().month(m)), io = `<div class="ma-io"><span>${T("आम्दानी", "Income")} <b class="mn-g">${rs(t.inc)}</b></span><span>${T("खर्च", "Spent")} <b class="mn-r">${rs(t.exp)}</b></span><span>${T("बचत", "Saved")} <b>${t.inc < t.exp ? "−" : ""}${rs(Math.abs(t.inc - t.exp))}</b></span></div>`, days = T(np(fc.daysLeft) + " दिन बाँकी", fc.daysLeft + " days left");
+    if (!bud.total) return `<section class="ma-hero" data-no-i18n><p>${T(esc(M_) + "मा खर्च", "Spent in " + esc(M_))}</p><b class="ma-big">${rs(t.exp)}</b>${cur && t.exp ? `<p>${T("दिनको औसत ", "A day on average ")}${rs(fc.daily)} · ${days}</p>` : ""}${io}<button type="button" class="mn-link" data-mn-go="ana:budget">${T("+ बजेट राख्नुहोस्", "+ Set a budget")}</button></section>`;
+    const left = bud.total - t.exp, free = left - (cur ? fc.dueBills : 0);
+    return `<section class="ma-hero" data-no-i18n><p>${left < 0 ? T(esc(M_) + "मा बजेटभन्दा बढी खर्च", "Over the budget in " + esc(M_)) : cur ? T(esc(M_) + "मा अझै खर्च गर्न मिल्ने", "Still free to spend in " + esc(M_)) : T(esc(M_) + "को बजेटबाट बचेको", "Left of the budget of " + esc(M_))}</p><b class="ma-big${left < 0 ? " mn-r" : ""}">${rs(Math.abs(left))}</b>
+      ${cur && left >= 0 ? `<p>${free > 0 && fc.daysLeft ? T(`दिनको करिब ${rs(free / fc.daysLeft)} · `, `About ${rs(free / fc.daysLeft)} a day · `) : ""}${days}${fc.dueBills ? T(` · आउने बिल ${rs(fc.dueBills)} छुट्याएर`, ` · bills of ${rs(fc.dueBills)} set aside`) : ""}</p>` : ""}
+      <div class="ma-bar"><i style="width:${Math.min(100, t.exp / bud.total * 100).toFixed(1)}%"></i></div><p>${T(`${rs(bud.total)} बजेटमध्ये ${rs(t.exp)} खर्च`, `${rs(t.exp)} of ${rs(bud.total)} spent`)}</p>${io}</section>`;
+  }
+  // from SMS and waiting: what the app is sure of goes in with one tap, only of those that are on the screen
+  const dev = s => String(s).replace(/[०-९]/g, d => "०१२३४५६७८९".indexOf(d));
+  let allFresh = false;
+  const freshList = () => { const l = window.MeroSms?.pending?.() || []; return allFresh ? l.slice(0, 60) : l.slice(0, 4); };
+  function fresh() {
+    const all = window.MeroSms?.pending?.() || [], l = freshList(); if (!l.length) return "";
+    const { T, rs, np } = AI(), name = window.MeroExpenses.catName, sure = l.filter(t => window.MeroSms.guess(t).cat).length;
+    return `<section class="ma-new" data-no-i18n><h3>${T(np(all.length) + " नयाँ कारोबार, ठिक छ?", all.length + " new, all right?")}</h3>${l.map(t => { const g = window.MeroSms.guess(t); return `<button type="button" class="ma-tx" data-fresh="${esc(t.id)}"><span><b>${esc(t.note || t.sender)}</b><b class="${t.type === "income" ? "mn-g" : ""}">${t.type === "income" ? "+" : "−"} ${rs(t.amount)}</b></span><span><small>${t.note ? esc(t.sender) + " · " : ""}${AI().bs(window.MeroSms.day(t))} ${np(dev(window.MeroSms.time(t)))}</small><i class="${g.cat ? "" : "q"}">${g.cat ? esc(name(t.type, g.cat)) : T("के हो?", "What?")}</i></span></button>`; }).join("")}
+      ${all.length > l.length ? `<button type="button" class="mn-link" id="maAll">${T("सबै " + np(all.length) + " हेर्नुहोस्", "See all " + all.length)}</button>` : ""}${sure ? `<button type="button" class="btn primary ma-b" id="maKeep">${T(np(sure) + " वटा ठिक छ, थप्नुहोस्", "Add these " + sure)}</button>` : ""}</section>`;
+  }
+  function facts() { const items = withAcc(all()), today = ymd(), m = M().monthOf(today), bills = M().recurring(items, today); return { items, today, bills, fc: M().forecast(items, m, today, bills), budget: +budget().total || 0, loans: S().loans, balances: M().accountBalances(items, accounts(), smsTx()) }; }
+  let finds = [];
+  function found() { finds = AI().find(facts()); const { T, np } = AI(); return finds.length ? `<section class="ma-found" data-no-i18n><h3>${T("ध्यान दिने कुरा", "Worth a look")}</h3>${finds.slice(0, 2).map(AI().finding).join("")}${finds.length > 2 ? `<button type="button" class="mn-link" id="maFinds">${T("सबै " + np(finds.length) + " हेर्नुहोस्", "See all " + finds.length)}</button>` : ""}</section>` : ""; }
+  function remind(rec) {
+    const title = (cleanNote(rec.note) || catInfo("expense", rec.cat)[1]) + " · " + rs(rec.amount);
+    (S().reminders ||= []).push({ id: "r" + Date.now().toString(36), title, dueAt: new Date(rec.next + "T09:00:00+05:45").toISOString(), repeat: "monthly", category: "bill", note: "आय-व्ययबाट नियमित बिल", createdAt: new Date().toISOString(), fired: false, dismissed: false, done: false });
+    app().persist(); toast("हरेक महिनाको रिमाइन्डर बन्यो: " + bs(rec.next));
+  }
   function homeHTML(items, m, today) {
     const t = M().totals(items, m), bud = budget(), rec = M().recurring(items, today), cur = today >= m.start && today <= m.end;
     const fc = M().forecast(items, m, cur ? today : m.end, rec), bs2 = M().budgetStatus(items, m, bud.total || Object.keys(bud.cats || {}).length ? bud : null, cur ? today : m.end);
-    const ins = M().insights(ctx(items, m, today, rec, fc, bs2));
     const accs = M().accountBalances(items, accounts(), smsTx()).filter(a => a.known || a.flow || list().some(x => accOf(x) === a.id));
     const tl = items.filter(x => x.date >= m.start && x.date <= m.end).sort(byDate);
     const show = cur ? tl.filter(x => x.date >= M().addDays(today, -1)) : tl.slice(0, 6);
     return `
-      <div class="mn-ringw">${ring(t.inc, t.exp, bud.total)}
-        <div class="mn-lg"><div><span><i class="g"></i>आम्दानी</span><b class="mn-g">${rs(t.inc)}</b></div><div><span><i class="r"></i>खर्च</span><b class="mn-r">${rs(t.exp)}</b></div>
-          ${bud.total ? `<div><span><i></i>बजेट</span><b>${rs(bud.total)}</b></div>` : `<button type="button" class="mn-link" data-mn-go="ana:budget">+ बजेट राख्नुहोस्</button>`}
-          ${cur ? `<p class="mn-mu">${np(fc.daysLeft)} दिन बाँकी${bs2?.total ? (bs2.left > 0 ? " · दिनको " + rs(bs2.perDay) + " भित्र" : " · <b class=mn-r>बजेट " + rs(-bs2.left) + " नाघ्यो</b>") : " · दिनको औसत " + rs(fc.daily)}</p>` : ""}</div></div>
-      ${cur && fc.spent ? `<p class="mn-fc">यही गतिमा महिनाको अन्त्यसम्म खर्च करिब <b>${rs(fc.projected)}</b>${fc.dueBills ? " (आउने नियमित बिल " + rs(fc.dueBills) + " सहित)" : ""}</p>` : ""}
-      ${ins.length ? `<div class="mn-ins">${ins.slice(0, 2).map(i => `<p class="k-${i.k}">${i.t}</p>`).join("")}<button type="button" class="mn-link" data-mn-go="ana">सबै विश्लेषण ›</button></div>` : ""}
+      ${hero(m, t, bud, bs2, fc, cur)}
+      ${cur ? fresh() : ""}
+      ${cur ? `<button type="button" class="ma-open" id="maOpen"><span>पैसाको कुरा सोध्नुहोस्</span><i aria-hidden="true">➤</i></button>${found()}` : ""}
       ${accs.length ? `<h4 class="mn-h">खाता र वालेट</h4><div class="mn-accs">${accs.map(a => `<button type="button" class="mn-ac k-${a.kind}" data-mn-go="acc"><span>${ACC_IC[a.kind] || "▥"} ${esc(a.name)}</span>${a.known ? `<b>${a.shown < 0 ? "−" : ""}${rs(Math.abs(a.shown))}</b><small>${a.sms ? "SMS अनुसार बाँकी" : "हिसाबअनुसार बाँकी"}</small>` : `<b class="${a.flow < 0 ? "mn-r" : "mn-g"}">${a.flow < 0 ? "−" : "+"}${rs(Math.abs(a.flow))}</b><small>यो महिना · बाँकी राख्नुहोस्</small>`}</button>`).join("")}</div>` : ""}
       <h4 class="mn-h">${cur ? "आज र हिजो" : "पछिल्ला कारोबार"}</h4>
       ${show.length ? `<div class="mn-tl">${show.map(txRow).join("")}</div>` : `<p class="mn-empty">${cur ? "आज र हिजो कुनै कारोबार छैन। तलको बटनबाट थप्नुहोस्।" : "यो महिनामा कारोबार छैन।"}</p>`}
@@ -321,6 +333,7 @@
     const fest = M().festivals(items, today), trips = M().tripSpend(items, S().trips);
     const hourly = c.hourly;
     return `
+      <p class="ma-links"><button type="button" class="mn-link" id="maFinds">ध्यान दिने कुरा ›</button><button type="button" class="mn-link" id="maLearned">एपले सिकेका ›</button></p>
       ${ins.length ? `<div class="mn-ins">${ins.map(i => `<p class="k-${i.k}">${i.t}</p>`).join("")}</div>` : ""}
       ${sec("sum", "यो महिना", `<div class="mn-3"><div><small>आम्दानी</small><b class="mn-g">${rs(t.inc)}</b><em>${pt.inc ? "गतभन्दा " + pctTxt(t.inc, pt.inc) : ""}</em></div><div><small>खर्च</small><b class="mn-r">${rs(t.exp)}</b><em>${pt.exp ? "गतभन्दा " + pctTxt(t.exp, pt.exp) : ""}</em></div><div><small>बचत</small><b class="${t.inc - t.exp < 0 ? "mn-r" : "mn-g"}">${t.inc - t.exp < 0 ? "−" : ""}${rs(Math.abs(t.inc - t.exp))}</b><em>${t.inc ? np(Math.round((t.inc - t.exp) / t.inc * 100)) + "% बचत दर" : ""}</em></div></div>
         ${cur && fc.spent ? `<p class="mn-fc">अहिलेसम्म ${np(fc.daysDone)} दिनमा ${rs(fc.spent)} · दैनिक औसत ${rs(fc.daily)} · यही गतिमा अन्त्यसम्म <b>${rs(fc.projected)}</b></p>` : ""}`)}
@@ -394,10 +407,12 @@
       <div class="mn-kp">${["1", "2", "3", "4", "5", "6", "7", "8", "9", ".", "0", "⌫"].map(k => `<button type="button" data-kp="${k}">${k === "." || k === "⌫" ? k : np(k)}</button>`).join("")}</div>
       <div class="mn-shact">${sh.edit ? `<button type="button" class="btn secondary" data-sh-del>मेटाउनुहोस्</button>` : `<button type="button" class="btn secondary" data-sh-close>रद्द</button>`}<button type="button" class="btn primary" data-sh-save>${sh.edit ? "बदल्नुहोस्" : "थप्नुहोस्"}</button></div>
     </div>`;
+    // the note says what it is; the category follows until one is chosen by hand
+    $("#shNote").oninput = e => { if (sh.edit || sh.own || sh.type === "transfer") return; const c = AI()?.guess({ type: sh.type, note: e.target.value }).cat; if (!c || c === sh.cat) return; sh.cat = c; const L = [...box.querySelectorAll("[data-sh-cat]")]; let b = L.find(x => x.dataset.shCat === c); if (!b) { b = L[L.length - 1]; const i = catInfo(sh.type, c); b.dataset.shCat = c; b.innerHTML = `<i>${i[2]}</i>${esc(i[1].split(" / ")[0])}`; } L.forEach(x => x.classList.toggle("on", x === b)); };
     const keepMeta = () => { sh.note = $("#shNote")?.value || sh.note; sh.date = $("#shDate")?.value || sh.date; if ($("#shAcc")) sh.acc = $("#shAcc").value; if ($("#shFrom")) sh.acc = $("#shFrom").value; if ($("#shTo")) sh.to = $("#shTo").value; };
     box.onclick = e => { if (e.target === box) closeSheet(); };
     box.querySelectorAll("[data-sh-type]").forEach(b => b.onclick = () => { keepMeta(); sh.type = b.dataset.shType; sh.cat = (freqCats(sh.type)[0] || ["other"])[0]; sh.all = false; drawSheet(); });
-    box.querySelectorAll("[data-sh-cat]").forEach(b => b.onclick = () => { keepMeta(); sh.cat = b.dataset.shCat; drawSheet(); });
+    box.querySelectorAll("[data-sh-cat]").forEach(b => b.onclick = () => { keepMeta(); sh.cat = b.dataset.shCat; sh.own = true; drawSheet(); });
     box.querySelector("[data-sh-all]")?.addEventListener("click", () => { keepMeta(); sh.all = true; drawSheet(); });
     box.querySelector("[data-sh-repeat]")?.addEventListener("click", () => { keepMeta(); sh.amt = String(last.amount); sh.note = last.note || ""; sh.acc = accOf(last); drawSheet(); });
     box.querySelectorAll("[data-kp]").forEach(b => b.onclick = () => {
@@ -415,6 +430,7 @@
       const rec = sh.type === "transfer" ? { type: "transfer", amount, from: sh.acc, to: sh.to, note: sh.note.trim(), date: sh.date || ymd(), cat: "transfer" }
         : { type: sh.type, amount, cat: sh.cat, acc: sh.acc, pay: (accounts().find(a => a.id === sh.acc) || {}).name || "", note: sh.note.trim(), date: sh.date || ymd() };
       if (sh.edit) { const x = list().find(y => y.id === sh.edit); if (x) { if (rec.type === "transfer") { delete x.acc; delete x.pay; }
+          if (x.fromSms && rec.type !== "transfer" && rec.cat !== x.cat) { x.mine = 1; AI().learn(rec.type, AI().textOf(x), rec.cat); }   // put right by hand: the next one goes there by itself
           if (x.fromSms) { const memo = rec.note; delete rec.note; if (memo) rec.memo = memo; else delete x.memo; }   // SMS को मूल पाठ जोगाएर आफ्नो नोट छुट्टै
           Object.assign(x, rec, { updated: Date.now() }); } toast("बदलियो।"); }
       else {
@@ -490,10 +506,7 @@
     $("#mnReport", page)?.addEventListener("click", () => report(items, m));
     const bf = $("#mnBud", page); if (bf) bf.onsubmit = e => { e.preventDefault(); const b = budget(); b.total = Math.max(0, +$("#mnBudT").value || 0); b.cats = {}; bf.querySelectorAll("[data-mn-bcat]").forEach(i => { if (+i.value > 0) b.cats[i.dataset.mnBcat] = +i.value; }); app().persist(); toast("बजेट सुरक्षित भयो।"); render(); };
     page.querySelectorAll("[data-mn-rem]").forEach(b => b.onclick = () => {
-      const rec = M().recurring(items, ymd())[+b.dataset.mnRem]; if (!rec) return;
-      const title = String(rec.note || catName(rec.cat)).replace(/^SMS · /, "") + " · " + rs(rec.amount);
-      (S().reminders ||= []).push({ id: "r" + Date.now().toString(36), title, dueAt: new Date(rec.next + "T09:00:00+05:45").toISOString(), repeat: "monthly", category: "bill", note: "आय-व्ययबाट नियमित बिल", createdAt: new Date().toISOString(), fired: false, dismissed: false, done: false });
-      app().persist(); toast("हरेक महिनाको रिमाइन्डर बन्यो: " + bs(rec.next));
+      const rec = M().recurring(items, ymd())[+b.dataset.mnRem]; if (rec) remind(rec);
     });
     page.querySelectorAll("[data-mn-saveacc]").forEach(b => b.onclick = () => {
       const id = b.dataset.mnSaveacc, a = accounts().find(x => x.id === id); if (!a) return;
@@ -503,6 +516,10 @@
     });
     page.querySelectorAll("[data-mn-delacc]").forEach(b => b.onclick = () => { if (!confirm("यो खाता हटाउने? (कारोबार हराउँदैनन्)")) return; S().moneyAccounts = accounts().filter(a => a.id !== b.dataset.mnDelacc); app().persist(); render(); });
     const na = $("#mnNewAcc", page); if (na) na.onsubmit = e => { e.preventDefault(); const n = $("#mnAccName").value.trim(); if (!n) return toast("खाताको नाम लेख्नुहोस्।"); accounts().push({ id: "a" + Date.now().toString(36), name: n, kind: $("#mnAccKind").value }); app().persist(); render(); };
+    $("#maOpen", page)?.addEventListener("click", () => AI().openAsk()); $("#maFinds", page)?.addEventListener("click", () => AI().openFind()); $("#maLearned", page)?.addEventListener("click", () => AI().teach(null));
+    $("#maAll", page)?.addEventListener("click", () => { allFresh = true; render(); }); $("#maKeep", page)?.addEventListener("click", () => window.MeroSms.add(freshList().filter(t => window.MeroSms.guess(t).cat).map(t => t.id)));
+    page.querySelectorAll("[data-fresh]").forEach(b => b.onclick = () => window.MeroSms.teach(b.dataset.fresh));
+    page.querySelectorAll(".ma-found .ma-f button").forEach(b => b.onclick = () => AI().act(b, finds, render));
     if (tab === "loan") bindFinance(page);
     if (tab === "sms") window.MeroSms?.bind(page);
   }
@@ -523,7 +540,9 @@
     const blob = new Blob(["﻿" + ["मिति", "प्रकार", "वर्ग", "विवरण", "भुक्तानी", "रकम", "स्रोत"].map(q).join(",") + "\n" + allRows.join("\n")], { type: "text/csv" });
     const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "mero-kharcha-" + ymd() + ".csv"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
   }
-  window.MeroExpenses = { CATS, INC, PAY, render, openSheet, accounts, monthTotal: () => sum(list().filter(x => x.date.slice(0, 7) === ymd().slice(0, 7))) };
+  document.addEventListener("mero:lang", () => { if ($("#page-expenses")?.classList.contains("active")) render(); });
+  const EN_CAT = { food: "Food", market: "Shopping", fuel: "Fuel", travel: "Transport", vehicle: "Vehicle repair", rent: "Rent", home: "Household", util: "Electricity / water", net: "Mobile / internet", bill: "Other bills", insurance: "Insurance", tax: "Tax", interest: "Interest / EMI", health: "Health", edu: "Education", clothes: "Clothes / shoes", personal: "Personal care", social: "Social", fun: "Fun", work: "Work things", gift: "Gifts", salary: "Salary", business: "Business", commission: "Commission", bonus: "Bonus", side: "Side work", other: "Other" };
+  window.MeroExpenses = { catName: (type, k) => AI().T(catInfo(type, k)[1], EN_CAT[catInfo(type, k)[0]]), cats: (type, plain) => (plain ? (type === "income" ? INC : CATS) : [...freqCats(type), ["other", "अन्य"]]), items: () => withAcc(all()), txRow, facts, remind, CATS, INC, PAY, render, openSheet, accounts, monthTotal: () => sum(list().filter(x => x.date.slice(0, 7) === ymd().slice(0, 7))) };
   function boot() {
     const page = $("#page-expenses"); if (!page) return;
     new MutationObserver(() => { if (page.classList.contains("active")) render(); }).observe(page, { attributes: true, attributeFilter: ["class"] });

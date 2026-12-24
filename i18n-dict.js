@@ -508,5 +508,11 @@ window.MERO_EN = {
 "SMS बाट आएको सबै मेटाउने":"Delete everything that came from SMS",
 "अनुमति फिर्ता लिने":"Take the permission back",
 "अनुमति दिइएन। खर्च आफैँ लेख्न सधैँ मिल्छ।":"Not allowed. You can always write spending yourself.",
-"फोनले अनुमति रोकेको छ। सेटिङमा ⋮ → Allow restricted settings (देखिए मात्र), अनि Permissions → SMS → Allow गर्नुहोस्।":"The phone blocked it. In settings: ⋮ → Allow restricted settings (if shown), then Permissions → SMS → Allow."
+"फोनले अनुमति रोकेको छ। सेटिङमा ⋮ → Allow restricted settings (देखिए मात्र), अनि Permissions → SMS → Allow गर्नुहोस्।":"The phone blocked it. In settings: ⋮ → Allow restricted settings (if shown), then Permissions → SMS → Allow.",
+"के हो?":"What?",
+"ध्यान दिने कुरा":"Worth a look",
+"ध्यान दिने कुरा ›":"Worth a look ›",
+"एपले सिकेका ›":"What the app learned ›",
+"पैसाको कुरा सोध्नुहोस्":"Ask about your money",
+"वर्ग बदल्नुहोस्":"Change category"
 };
