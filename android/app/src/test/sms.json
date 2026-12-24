@@ -1,0 +1,640 @@
+{
+ "messages": [
+  {
+   "number": "NIC_ASIA",
+   "received": "2026-12-10 00:15:00",
+   "body": "Dear Customer, Your A/C ##1234567 is debited by NPR 1,250.00 on 2026-12-20. Remarks: Bhatbhateni kirana. Avl Bal NPR 45,300.55"
+  },
+  {
+   "number": "eSewa",
+   "received": "2026-12-10 01:15:00",
+   "body": "Dear Customer, Your A/C ##1234567 is debited by NPR 1,250.00 on 2026-12-20. Remarks: Bhatbhateni kirana. Avl Bal NPR 45,300.55\n  Thank you"
+  },
+  {
+   "number": "eSewa",
+   "received": "2026-12-11 00:15:01",
+   "body": "NPR 45,000.00 credited to your account 0012345678 on 01/12/2026 for salary Mangsir. Available balance is NPR 90,300.55"
+  },
+  {
+   "number": "Khalti",
+   "received": "2026-12-11 01:15:01",
+   "body": "NPR 45,000.00 credited to your account 0012345678 on 01/12/2026 for salary Mangsir. Available balance is NPR 90,300.55\n  Thank you"
+  },
+  {
+   "number": "Khalti",
+   "received": "2026-12-12 00:15:02",
+   "body": "Rs. 200 paid to Ncell recharge 9801234567. Ref 88123344"
+  },
+  {
+   "number": "NIC_ASIA",
+   "received": "2026-12-12 01:15:02",
+   "body": "Rs. 200 paid to Ncell recharge 9801234567. Ref 88123344\n  Thank you"
+  },
+  {
+   "number": "NIC_ASIA",
+   "received": "2026-12-13 00:15:03",
+   "body": "Your OTP is 482913 for payment of Rs 500"
+  },
+  {
+   "number": "eSewa",
+   "received": "2026-12-13 01:15:03",
+   "body": "Your OTP is 482913 for payment of Rs 500\n  Thank you"
+  },
+  {
+   "number": "eSewa",
+   "received": "2026-12-14 00:15:04",
+   "body": "Use code: 482913 to transfer NPR 9,000"
+  },
+  {
+   "number": "Khalti",
+   "received": "2026-12-14 01:15:04",
+   "body": "Use code: 482913 to transfer NPR 9,000\n  Thank you"
+  },
+  {
+   "number": "Khalti",
+   "received": "2026-12-15 00:15:05",
+   "body": "तपाईंको खातामा रु. 5000 जम्मा भयो"
+  },
+  {
+   "number": "NIC_ASIA",
+   "received": "2026-12-15 01:15:05",
+   "body": "तपाईंको खातामा रु. 5000 जम्मा भयो\n  Thank you"
+  },
+  {
+   "number": "NIC_ASIA",
+   "received": "2026-12-16 00:15:06",
+   "body": "तपाईंको खाताबाट रु ३०० खर्च भयो"
+  },
+  {
+   "number": "eSewa",
+   "received": "2026-12-16 01:15:06",
+   "body": "तपाईंको खाताबाट रु ३०० खर्च भयो\n  Thank you"
+  },
+  {
+   "number": "eSewa",
+   "received": "2026-12-17 00:15:07",
+   "body": "रु 1,500.5 भुक्तानी NEA बिजुली बिल"
+  },
+  {
+   "number": "Khalti",
+   "received": "2026-12-17 01:15:07",
+   "body": "रु 1,500.5 भुक्तानी NEA बिजुली बिल\n  Thank you"
+  },
+  {
+   "number": "Khalti",
+   "received": "2026-12-18 00:15:08",
+   "body": "Withdrawn NPR 5000 at ATM Kalanki on 2026-12-11. Balance: 1200 NPR"
+  },
+  {
+   "number": "NIC_ASIA",
+   "received": "2026-12-18 01:15:08",
+   "body": "Withdrawn NPR 5000 at ATM Kalanki on 2026-12-11. Balance: 1200 NPR\n  Thank you"
+  },
+  {
+   "number": "NIC_ASIA",
+   "received": "2026-12-19 00:15:09",
+   "body": "Payment of Rs.350 for Pathao ride successful"
+  },
+  {
+   "number": "eSewa",
+   "received": "2026-12-19 01:15:09",
+   "body": "Payment of Rs.350 for Pathao ride successful\n  Thank you"
+  },
+  {
+   "number": "eSewa",
+   "received": "2026-12-20 00:15:00",
+   "body": "Refund of NPR 99 received from Daraz"
+  },
+  {
+   "number": "Khalti",
+   "received": "2026-12-20 01:15:00",
+   "body": "Refund of NPR 99 received from Daraz\n  Thank you"
+  },
+  {
+   "number": "Khalti",
+   "received": "2026-12-21 00:15:01",
+   "body": "1500 NPR sent to Ram Bahadur (9800000009) from eSewa"
+  },
+  {
+   "number": "NIC_ASIA",
+   "received": "2026-12-21 01:15:01",
+   "body": "1500 NPR sent to Ram Bahadur (9800000009) from eSewa\n  Thank you"
+  },
+  {
+   "number": "NIC_ASIA",
+   "received": "2026-12-22 00:15:02",
+   "body": "Interest NPR 12.35 credited. TDS NPR 0.62 debited"
+  },
+  {
+   "number": "eSewa",
+   "received": "2026-12-22 01:15:02",
+   "body": "Interest NPR 12.35 credited. TDS NPR 0.62 debited\n  Thank you"
+  },
+  {
+   "number": "eSewa",
+   "received": "2026-12-23 00:15:03",
+   "body": "Recharge now! Get 20% bonus on Rs 100 pack"
+  },
+  {
+   "number": "Khalti",
+   "received": "2026-12-23 01:15:03",
+   "body": "Recharge now! Get 20% bonus on Rs 100 pack\n  Thank you"
+  },
+  {
+   "number": "Khalti",
+   "received": "2026-12-24 00:15:04",
+   "body": "Balance is NPR 100"
+  },
+  {
+   "number": "NIC_ASIA",
+   "received": "2026-12-24 01:15:04",
+   "body": "Balance is NPR 100\n  Thank you"
+  },
+  {
+   "number": "NIC_ASIA",
+   "received": "2026-12-10 00:15:05",
+   "body": "Hello, bholi bhetaula"
+  },
+  {
+   "number": "eSewa",
+   "received": "2026-12-10 01:15:05",
+   "body": "Hello, bholi bhetaula\n  Thank you"
+  },
+  {
+   "number": "eSewa",
+   "received": "2026-12-11 00:15:06",
+   "body": "Fund transferred to A/C 111122223333 NPR 7,777 Particulars - ghar bhada; thanks"
+  },
+  {
+   "number": "Khalti",
+   "received": "2026-12-11 01:15:06",
+   "body": "Fund transferred to A/C 111122223333 NPR 7,777 Particulars - ghar bhada; thanks\n  Thank you"
+  },
+  {
+   "number": "Khalti",
+   "received": "2026-12-12 00:15:07",
+   "body": "Cash back Rs 0 received"
+  },
+  {
+   "number": "NIC_ASIA",
+   "received": "2026-12-12 01:15:07",
+   "body": "Cash back Rs 0 received\n  Thank you"
+  },
+  {
+   "number": "NIC_ASIA",
+   "received": "2026-12-13 00:15:08",
+   "body": "Purchase NPR 2,499.99 at KFC restaurant dated 2026-12-01"
+  },
+  {
+   "number": "eSewa",
+   "received": "2026-12-13 01:15:08",
+   "body": "Purchase NPR 2,499.99 at KFC restaurant dated 2026-12-01\n  Thank you"
+  },
+  {
+   "number": "eSewa",
+   "received": "2026-12-14 00:15:09",
+   "body": "Dr NPR 60 bus ticket"
+  },
+  {
+   "number": "Khalti",
+   "received": "2026-12-14 01:15:09",
+   "body": "Dr NPR 60 bus ticket\n  Thank you"
+  },
+  {
+   "number": "Khalti",
+   "received": "2026-12-15 00:15:00",
+   "body": "Cr. NPR 1200.10 by cheque"
+  },
+  {
+   "number": "NIC_ASIA",
+   "received": "2026-12-15 01:15:00",
+   "body": "Cr. NPR 1200.10 by cheque\n  Thank you"
+  },
+  {
+   "number": "NIC_ASIA",
+   "received": "2026-12-16 00:15:01",
+   "body": "NPR 3,000 deposited by SELF"
+  },
+  {
+   "number": "eSewa",
+   "received": "2026-12-16 01:15:01",
+   "body": "NPR 3,000 deposited by SELF\n  Thank you"
+  },
+  {
+   "number": "eSewa",
+   "received": "2026-12-17 00:15:02",
+   "body": "Your fee NPR 1200 paid to school"
+  },
+  {
+   "number": "Khalti",
+   "received": "2026-12-17 01:15:02",
+   "body": "Your fee NPR 1200 paid to school\n  Thank you"
+  },
+  {
+   "number": "Khalti",
+   "received": "2026-12-18 00:15:03",
+   "body": "Loan EMI Rs 9,500 deducted"
+  },
+  {
+   "number": "NIC_ASIA",
+   "received": "2026-12-18 01:15:03",
+   "body": "Loan EMI Rs 9,500 deducted\n  Thank you"
+  },
+  {
+   "number": "9800000001",
+   "received": "2026-12-20 10:00:00",
+   "body": "Bhai khana khayau? 😀"
+  }
+ ],
+ "answers": [
+  {
+   "id": "9957159f654db5b8",
+   "sender": "NIC_ASIA",
+   "received": "2026-12-10 00:15:00",
+   "type": "expense",
+   "amount": 1250.0,
+   "balance": 45300.55,
+   "note": "Bhatbhateni kirana",
+   "cat": "other",
+   "pay": "बैंक"
+  },
+  {
+   "id": "7884b63690883e07",
+   "sender": "eSewa",
+   "received": "2026-12-10 01:15:00",
+   "type": "expense",
+   "amount": 1250.0,
+   "balance": 45300.55,
+   "note": "Bhatbhateni kirana",
+   "cat": "other",
+   "pay": "eSewa / Khalti"
+  },
+  {
+   "id": "495200a5fed2aa60",
+   "sender": "eSewa",
+   "received": "2026-12-11 00:15:01",
+   "type": "income",
+   "amount": 45000.0,
+   "balance": 90300.55,
+   "note": "salary Mangsir",
+   "cat": "salary",
+   "pay": "eSewa / Khalti"
+  },
+  {
+   "id": "4564faf7fec54401",
+   "sender": "Khalti",
+   "received": "2026-12-11 01:15:01",
+   "type": "income",
+   "amount": 45000.0,
+   "balance": 90300.55,
+   "note": "salary Mangsir",
+   "cat": "salary",
+   "pay": "eSewa / Khalti"
+  },
+  {
+   "id": "e5ecec6feb7239d0",
+   "sender": "Khalti",
+   "received": "2026-12-12 00:15:02",
+   "type": "expense",
+   "amount": 200.0,
+   "balance": null,
+   "note": "Ncell recharge ••67",
+   "cat": "net",
+   "pay": "eSewa / Khalti"
+  },
+  {
+   "id": "b860d15f05e7dd88",
+   "sender": "NIC_ASIA",
+   "received": "2026-12-12 01:15:02",
+   "type": "expense",
+   "amount": 200.0,
+   "balance": null,
+   "note": "Ncell recharge ••67",
+   "cat": "net",
+   "pay": "बैंक"
+  },
+  null,
+  null,
+  null,
+  null,
+  {
+   "id": "3e2ca795927f439f",
+   "sender": "Khalti",
+   "received": "2026-12-15 00:15:05",
+   "type": "income",
+   "amount": 5000.0,
+   "balance": null,
+   "note": "",
+   "cat": "other",
+   "pay": "eSewa / Khalti"
+  },
+  {
+   "id": "d90c46bd8f639357",
+   "sender": "NIC_ASIA",
+   "received": "2026-12-15 01:15:05",
+   "type": "income",
+   "amount": 5000.0,
+   "balance": null,
+   "note": "",
+   "cat": "other",
+   "pay": "बैंक"
+  },
+  null,
+  null,
+  {
+   "id": "d78c50ceb752fc0c",
+   "sender": "eSewa",
+   "received": "2026-12-17 00:15:07",
+   "type": "expense",
+   "amount": 1500.5,
+   "balance": null,
+   "note": "",
+   "cat": "util",
+   "pay": "eSewa / Khalti"
+  },
+  {
+   "id": "9ba4f2aae94bc429",
+   "sender": "Khalti",
+   "received": "2026-12-17 01:15:07",
+   "type": "expense",
+   "amount": 1500.5,
+   "balance": null,
+   "note": "",
+   "cat": "util",
+   "pay": "eSewa / Khalti"
+  },
+  {
+   "id": "f79160cddfabbd2f",
+   "sender": "Khalti",
+   "received": "2026-12-18 00:15:08",
+   "type": "expense",
+   "amount": 5000.0,
+   "balance": 1200.0,
+   "note": "ATM Kalanki",
+   "cat": "other",
+   "pay": "eSewa / Khalti"
+  },
+  {
+   "id": "693001de553a8682",
+   "sender": "NIC_ASIA",
+   "received": "2026-12-18 01:15:08",
+   "type": "expense",
+   "amount": 5000.0,
+   "balance": 1200.0,
+   "note": "ATM Kalanki",
+   "cat": "other",
+   "pay": "बैंक"
+  },
+  {
+   "id": "dbc0ede1e1ebcdcd",
+   "sender": "NIC_ASIA",
+   "received": "2026-12-19 00:15:09",
+   "type": "expense",
+   "amount": 350.0,
+   "balance": null,
+   "note": "Pathao ride successful",
+   "cat": "travel",
+   "pay": "बैंक"
+  },
+  {
+   "id": "909b19f40a8a82b9",
+   "sender": "eSewa",
+   "received": "2026-12-19 01:15:09",
+   "type": "expense",
+   "amount": 350.0,
+   "balance": null,
+   "note": "Pathao ride successful",
+   "cat": "travel",
+   "pay": "eSewa / Khalti"
+  },
+  {
+   "id": "7ad59935cef27179",
+   "sender": "eSewa",
+   "received": "2026-12-20 00:15:00",
+   "type": "income",
+   "amount": 99.0,
+   "balance": null,
+   "note": "Daraz",
+   "cat": "other",
+   "pay": "eSewa / Khalti"
+  },
+  {
+   "id": "817e7d4a1ace5fbf",
+   "sender": "Khalti",
+   "received": "2026-12-20 01:15:00",
+   "type": "income",
+   "amount": 99.0,
+   "balance": null,
+   "note": "Daraz",
+   "cat": "other",
+   "pay": "eSewa / Khalti"
+  },
+  {
+   "id": "3421f6ae43e59ac2",
+   "sender": "Khalti",
+   "received": "2026-12-21 00:15:01",
+   "type": "expense",
+   "amount": 1500.0,
+   "balance": null,
+   "note": "Ram Bahadur",
+   "cat": "other",
+   "pay": "eSewa / Khalti"
+  },
+  {
+   "id": "ebfc60a85c2758d5",
+   "sender": "NIC_ASIA",
+   "received": "2026-12-21 01:15:01",
+   "type": "expense",
+   "amount": 1500.0,
+   "balance": null,
+   "note": "Ram Bahadur",
+   "cat": "other",
+   "pay": "बैंक"
+  },
+  {
+   "id": "accd4c20d9cd0b09",
+   "sender": "NIC_ASIA",
+   "received": "2026-12-22 00:15:02",
+   "type": "income",
+   "amount": 12.35,
+   "balance": null,
+   "note": "",
+   "cat": "interest",
+   "pay": "बैंक"
+  },
+  {
+   "id": "ba907651e6cadbec",
+   "sender": "eSewa",
+   "received": "2026-12-22 01:15:02",
+   "type": "income",
+   "amount": 12.35,
+   "balance": null,
+   "note": "",
+   "cat": "interest",
+   "pay": "eSewa / Khalti"
+  },
+  null,
+  null,
+  null,
+  null,
+  null,
+  null,
+  {
+   "id": "72ce696d9eeff461",
+   "sender": "eSewa",
+   "received": "2026-12-11 00:15:06",
+   "type": "expense",
+   "amount": 111122223333.0,
+   "balance": null,
+   "note": "ghar bhada",
+   "cat": "other",
+   "pay": "eSewa / Khalti"
+  },
+  {
+   "id": "020beea748e2a2ac",
+   "sender": "Khalti",
+   "received": "2026-12-11 01:15:06",
+   "type": "expense",
+   "amount": 111122223333.0,
+   "balance": null,
+   "note": "ghar bhada",
+   "cat": "other",
+   "pay": "eSewa / Khalti"
+  },
+  null,
+  null,
+  {
+   "id": "d6c929a6945ec636",
+   "sender": "NIC_ASIA",
+   "received": "2026-12-13 00:15:08",
+   "type": "expense",
+   "amount": 2499.99,
+   "balance": null,
+   "note": "KFC restaurant",
+   "cat": "food",
+   "pay": "बैंक"
+  },
+  {
+   "id": "6af4966e52783b22",
+   "sender": "eSewa",
+   "received": "2026-12-13 01:15:08",
+   "type": "expense",
+   "amount": 2499.99,
+   "balance": null,
+   "note": "KFC restaurant",
+   "cat": "food",
+   "pay": "eSewa / Khalti"
+  },
+  {
+   "id": "048d8eb9a6ae7af4",
+   "sender": "eSewa",
+   "received": "2026-12-14 00:15:09",
+   "type": "expense",
+   "amount": 60.0,
+   "balance": null,
+   "note": "",
+   "cat": "travel",
+   "pay": "eSewa / Khalti"
+  },
+  {
+   "id": "421326b87c31ca4d",
+   "sender": "Khalti",
+   "received": "2026-12-14 01:15:09",
+   "type": "expense",
+   "amount": 60.0,
+   "balance": null,
+   "note": "",
+   "cat": "travel",
+   "pay": "eSewa / Khalti"
+  },
+  {
+   "id": "42530d3b7760b0c6",
+   "sender": "Khalti",
+   "received": "2026-12-15 00:15:00",
+   "type": "income",
+   "amount": 1200.1,
+   "balance": null,
+   "note": "",
+   "cat": "other",
+   "pay": "eSewa / Khalti"
+  },
+  {
+   "id": "846791ed4af441c6",
+   "sender": "NIC_ASIA",
+   "received": "2026-12-15 01:15:00",
+   "type": "income",
+   "amount": 1200.1,
+   "balance": null,
+   "note": "",
+   "cat": "other",
+   "pay": "बैंक"
+  },
+  {
+   "id": "7e369411057e6798",
+   "sender": "NIC_ASIA",
+   "received": "2026-12-16 00:15:01",
+   "type": "income",
+   "amount": 3000.0,
+   "balance": null,
+   "note": "",
+   "cat": "other",
+   "pay": "बैंक"
+  },
+  {
+   "id": "960f6a114deee028",
+   "sender": "eSewa",
+   "received": "2026-12-16 01:15:01",
+   "type": "income",
+   "amount": 3000.0,
+   "balance": null,
+   "note": "",
+   "cat": "other",
+   "pay": "eSewa / Khalti"
+  },
+  {
+   "id": "1cb6b81f73858906",
+   "sender": "eSewa",
+   "received": "2026-12-17 00:15:02",
+   "type": "expense",
+   "amount": 1200.0,
+   "balance": null,
+   "note": "school",
+   "cat": "edu",
+   "pay": "eSewa / Khalti"
+  },
+  {
+   "id": "c64e84205c6439e1",
+   "sender": "Khalti",
+   "received": "2026-12-17 01:15:02",
+   "type": "expense",
+   "amount": 1200.0,
+   "balance": null,
+   "note": "school",
+   "cat": "edu",
+   "pay": "eSewa / Khalti"
+  },
+  {
+   "id": "2c218a89eb21edba",
+   "sender": "Khalti",
+   "received": "2026-12-18 00:15:03",
+   "type": "expense",
+   "amount": 9500.0,
+   "balance": null,
+   "note": "",
+   "cat": "other",
+   "pay": "eSewa / Khalti"
+  },
+  {
+   "id": "78caebf4fcdac162",
+   "sender": "NIC_ASIA",
+   "received": "2026-12-18 01:15:03",
+   "type": "expense",
+   "amount": 9500.0,
+   "balance": null,
+   "note": "",
+   "cat": "other",
+   "pay": "बैंक"
+  },
+  null
+ ]
+}

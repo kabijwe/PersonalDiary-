@@ -1,0 +1,226 @@
+package np.merodiary.app;
+
+import android.Manifest;
+import android.annotation.SuppressLint;
+import android.content.ActivityNotFoundException;
+import android.content.ClipData;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
+import android.graphics.Color;
+import android.net.Uri;
+import android.os.Bundle;
+import android.print.PrintAttributes;
+import android.print.PrintManager;
+import android.provider.MediaStore;
+import android.provider.Settings;
+import android.util.Base64;
+import android.view.View;
+import android.webkit.GeolocationPermissions;
+import android.webkit.PermissionRequest;
+import android.webkit.RenderProcessGoneDetail;
+import android.webkit.ValueCallback;
+import android.webkit.WebChromeClient;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import android.widget.FrameLayout;
+import android.widget.TextView;
+
+import androidx.activity.ComponentActivity;
+import androidx.activity.OnBackPressedCallback;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.core.content.FileProvider;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
+import androidx.webkit.JavaScriptReplyProxy;
+import androidx.webkit.WebViewCompat;
+import androidx.webkit.WebViewFeature;
+
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
+
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+/** The diary's pages, carried inside the app, on an address only this app answers. The page can ask for what is listed in ask(); other addresses cannot. */
+public class MainActivity extends ComponentActivity {
+    static final String HOST = "appassets.androidplatform.net", ORIGIN = "https://" + HOST;
+    private interface Then { void run(Map<String, Boolean> ok); }
+
+    private WebView web, printer; private FrameLayout root;
+    private final ExecutorService work = Executors.newSingleThreadExecutor();
+    private final Map<String, File> files = new HashMap<>();
+    private ActivityResultLauncher<String[]> asker; private ActivityResultLauncher<Intent> picker, saver;
+    private Then then; private ValueCallback<Uri[]> chosen; private Uri shot; private Runnable1 saved;
+    private interface Runnable1 { void run(Uri to); }
+
+    @SuppressLint("SetJavaScriptEnabled")
+    @Override protected void onCreate(Bundle old) {
+        super.onCreate(null);
+        asker = registerForActivityResult(new ActivityResultContracts.RequestMultiplePermissions(), r -> { Then t = then; then = null; if (t != null) t.run(r); });
+        picker = registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), r -> picked(r.getResultCode(), r.getData()));
+        saver = registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), r -> { Runnable1 s = saved; saved = null; if (s != null) s.run(r.getResultCode() == RESULT_OK && r.getData() != null ? r.getData().getData() : null); });
+        root = new FrameLayout(this); root.setBackgroundColor(Color.parseColor("#080b10")); setContentView(root);
+        ViewCompat.setOnApplyWindowInsetsListener(root, (v, i) -> { Insets b = i.getInsets(WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout() | WindowInsetsCompat.Type.ime()); v.setPadding(b.left, b.top, b.right, b.bottom); return WindowInsetsCompat.CONSUMED; });
+        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) { @Override public void handleOnBackPressed() { if (web == null) finish(); else if (web.canGoBack()) web.goBack(); else web.evaluateJavascript("window.MeroNative&&MeroNative.back?(MeroNative.back(),1):0", v -> { if (!"1".equals(v)) finish(); }); } });
+        if (!WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER) || !WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) { TextView t = new TextView(this); t.setText("Play Store मा “Android System WebView” र Chrome अपडेट गरेर फेरि खोल्नुहोस्।"); t.setTextColor(Color.WHITE); t.setTextSize(18); t.setPadding(60, 160, 60, 60); root.addView(t); return; }
+        work.execute(() -> wipe(new File(getCacheDir(), "out")));
+        start();
+    }
+
+    @SuppressLint({"SetJavaScriptEnabled", "RequiresFeature"})
+    private void start() {
+        web = new WebView(this); web.setBackgroundColor(Color.parseColor("#080b10")); root.addView(web, new FrameLayout.LayoutParams(-1, -1));
+        WebSettings s = web.getSettings(); s.setJavaScriptEnabled(true); s.setDomStorageEnabled(true); s.setAllowFileAccess(false); s.setAllowContentAccess(false); s.setMediaPlaybackRequiresUserGesture(false); s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW); s.setTextZoom(100); s.setGeolocationEnabled(true);
+        Set<String> only = Collections.singleton(ORIGIN);
+        WebViewCompat.addWebMessageListener(web, "MeroPort", only, (v, m, from, main, reply) -> { if (main && ORIGIN.equals(from.toString()) && m.getData() != null) ask(m.getData(), reply); });
+        try (InputStream in = getAssets().open("native.js")) { WebViewCompat.addDocumentStartJavaScript(web, new String(all(in), StandardCharsets.UTF_8), only); } catch (IOException e) { throw new IllegalStateException(e); }
+        web.setWebViewClient(new WebViewClient() {
+            @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) { return HOST.equals(r.getUrl().getHost()) ? page(r.getUrl()) : null; }
+            @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) { if (!r.isForMainFrame() || HOST.equals(r.getUrl().getHost())) return false; outside(r.getUrl()); return true; }
+            @Override public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) { root.removeView(v); v.destroy(); web = null; start(); return true; }   // the phone ran out of memory: open again, everything saved is still there
+        });
+        web.setWebChromeClient(new WebChromeClient() {
+            @Override public void onGeolocationPermissionsShowPrompt(String o, GeolocationPermissions.Callback c) { boolean own = Uri.parse(o).getHost() != null && HOST.equals(Uri.parse(o).getHost()); if (!own) { c.invoke(o, false, false); return; } need(r -> c.invoke(o, has(Manifest.permission.ACCESS_COARSE_LOCATION) || has(Manifest.permission.ACCESS_FINE_LOCATION), false), Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION); }
+            @Override public void onPermissionRequest(PermissionRequest q) { runOnUiThread(() -> media(q)); }
+            @Override public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams p) { if (chosen != null) chosen.onReceiveValue(null); chosen = cb; choose(p); return true; }
+        });
+        web.loadUrl(ORIGIN + "/index.html");
+    }
+
+    // ── the pages ──
+    private WebResourceResponse page(Uri u) {
+        String p = u.getPath() == null ? "" : u.getPath().replaceFirst("^/+", "");
+        if (p.startsWith("api/")) return answer(503, "Service Unavailable", "application/json", "{\"error\":\"यो एप अझै अनलाइन सर्भरसँग जोडिएको छैन।\"}");
+        if (p.isEmpty()) p = "index.html"; if (p.contains("..")) return answer(404, "Not Found", "text/plain", "");
+        String e = p.substring(p.lastIndexOf('.') + 1), t = "html".equals(e) ? "text/html" : "js".equals(e) ? "text/javascript" : "css".equals(e) ? "text/css" : "svg".equals(e) ? "image/svg+xml" : "woff2".equals(e) ? "font/woff2" : "webmanifest".equals(e) ? "application/manifest+json" : "png".equals(e) ? "image/png" : "application/octet-stream";
+        try { return new WebResourceResponse(t, t.startsWith("image/png") || t.startsWith("font") ? null : "utf-8", 200, "OK", Collections.singletonMap("Cache-Control", "no-cache"), getAssets().open("www/" + p)); } catch (IOException x) { return answer(404, "Not Found", "text/plain", ""); }
+    }
+    private static WebResourceResponse answer(int code, String why, String type, String body) { return new WebResourceResponse(type, "utf-8", code, why, Collections.emptyMap(), new ByteArrayInputStream(body.getBytes(StandardCharsets.UTF_8))); }
+    private void outside(Uri u) {
+        String s = u.getScheme() == null ? "" : u.getScheme(); if (!s.matches("https?|tel|mailto|geo|sms|smsto")) return;
+        try { startActivity(new Intent("tel".equals(s) ? Intent.ACTION_DIAL : Intent.ACTION_VIEW, u)); } catch (ActivityNotFoundException ignored) { }
+    }
+
+    // ── permissions: asked only when a feature is used ──
+    private boolean has(String p) { return checkSelfPermission(p) == PackageManager.PERMISSION_GRANTED; }
+    private void need(Then t, String... ps) { List<String> no = new ArrayList<>(); for (String p : ps) if (!has(p)) no.add(p); if (no.isEmpty() || then != null) { t.run(Collections.emptyMap()); return; } then = t; asker.launch(no.toArray(new String[0])); }
+    private void media(PermissionRequest q) {
+        if (!HOST.equals(q.getOrigin().getHost())) { q.deny(); return; }
+        Map<String, String> m = new HashMap<>(); for (String r : q.getResources()) { if (PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(r)) m.put(r, Manifest.permission.RECORD_AUDIO); if (PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(r)) m.put(r, Manifest.permission.CAMERA); }
+        need(x -> { List<String> yes = new ArrayList<>(); m.forEach((r, p) -> { if (has(p)) yes.add(r); }); if (yes.isEmpty()) q.deny(); else q.grant(yes.toArray(new String[0])); }, m.values().toArray(new String[0]));
+    }
+
+    // ── choosing a file or taking a photo ──
+    private void choose(WebChromeClient.FileChooserParams p) {
+        String type = p.getAcceptTypes().length > 0 && !p.getAcceptTypes()[0].isEmpty() ? p.getAcceptTypes()[0] : "*/*"; boolean video = type.startsWith("video");
+        if (p.isCaptureEnabled() && (video || type.startsWith("image"))) { need(r -> { if (has(Manifest.permission.CAMERA)) shoot(video); else pickedNone(); }, Manifest.permission.CAMERA); return; }
+        // files kept by name (.json, .txt) are not known by kind on every phone, so there everything is shown
+        List<String> l = new ArrayList<>(); boolean any = false; for (String x : p.getAcceptTypes()) for (String y : x.split(",")) { y = y.trim(); if (y.startsWith(".") || y.contains("json")) any = true; else if (!y.isEmpty()) l.add(y); }
+        String[] kinds = any || l.isEmpty() ? new String[]{"*/*"} : l.toArray(new String[0]);
+        Intent i = new Intent(Intent.ACTION_GET_CONTENT).addCategory(Intent.CATEGORY_OPENABLE).setType(kinds.length == 1 ? kinds[0] : "*/*").putExtra(Intent.EXTRA_ALLOW_MULTIPLE, p.getMode() == WebChromeClient.FileChooserParams.MODE_OPEN_MULTIPLE);
+        if (kinds.length > 1) i.putExtra(Intent.EXTRA_MIME_TYPES, kinds);
+        shot = null; go(i);
+    }
+    private void shoot(boolean video) {
+        try { File f = fresh(video ? "video.mp4" : "photo.jpg"); shot = FileProvider.getUriForFile(this, getPackageName() + ".files", f); } catch (IOException e) { pickedNone(); return; }
+        Intent i = new Intent(video ? MediaStore.ACTION_VIDEO_CAPTURE : MediaStore.ACTION_IMAGE_CAPTURE).putExtra(MediaStore.EXTRA_OUTPUT, shot).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION); i.setClipData(ClipData.newRawUri("", shot)); go(i);
+    }
+    private void go(Intent i) { try { picker.launch(i); } catch (ActivityNotFoundException e) { pickedNone(); } }
+    private void pickedNone() { picked(RESULT_CANCELED, null); }
+    private void picked(int code, Intent d) {
+        ValueCallback<Uri[]> cb = chosen; chosen = null; Uri own = shot; shot = null; if (cb == null) return; if (code != RESULT_OK) { cb.onReceiveValue(null); return; }
+        List<Uri> l = new ArrayList<>(); if (own != null) l.add(own); else if (d != null && d.getClipData() != null) for (int i = 0; i < d.getClipData().getItemCount(); i++) l.add(d.getClipData().getItemAt(i).getUri()); else if (d != null && d.getData() != null) l.add(d.getData());
+        l.removeIf(u -> !"content".equals(u.getScheme())); cb.onReceiveValue(l.isEmpty() ? null : l.toArray(new Uri[0]));
+    }
+
+    // ── what the page may ask ──
+    private void ask(String text, JavaScriptReplyProxy reply) {
+        final JSONObject q; final int id; try { q = new JSONObject(text); id = q.getInt("id"); } catch (JSONException e) { return; }
+        String op = q.optString("op");
+        switch (op) {
+            case "sms.state": ok(reply, id, smsState()); break;
+            case "sms.allow":
+                if (!SmsInbox.built(this)) { ok(reply, id, smsState()); break; }
+                boolean could = shouldShowRequestPermissionRationale(Manifest.permission.READ_SMS); SharedPreferences sp = getSharedPreferences("app", MODE_PRIVATE); boolean before = sp.getBoolean("askedSms", false); sp.edit().putBoolean("askedSms", true).apply();
+                need(r -> { JSONObject o = smsState(); try { o.put("blocked", !SmsInbox.allowed(this) && !shouldShowRequestPermissionRationale(Manifest.permission.READ_SMS) && (before || could || r.isEmpty())); } catch (JSONException ignored) { } ok(reply, id, o); }, Manifest.permission.READ_SMS); break;
+            case "sms.senders": case "sms.scan":
+                if (!SmsInbox.allowed(this)) { no(reply, id, "SMS हेर्ने अनुमति छैन।", "NotAllowedError"); break; }
+                work.execute(() -> { try {
+                    List<SmsParser.Msg> all = SmsInbox.read(this, Math.max(0, q.optInt("days", 90))); if (op.endsWith("senders")) { ok(reply, id, SmsParser.senders(all)); return; }
+                    Set<String> want = new HashSet<>(); JSONArray a = q.optJSONArray("senders"); for (int i = 0; a != null && i < a.length(); i++) want.add(a.getString(i)); ok(reply, id, SmsParser.scan(all, want));
+                } catch (Exception e) { no(reply, id, "SMS पढ्न सकिएन।", "Error"); } }); break;
+            case "settings": startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", getPackageName(), null))); ok(reply, id, true); break;
+            case "file.part": work.execute(() -> part(q, id, reply)); break;
+            case "file.save": save(q, id, reply); break;
+            case "share": share(q, id, reply); break;
+            case "print": print(q, id, reply); break;
+            case "open": outside(Uri.parse(q.optString("url"))); ok(reply, id, true); break;
+            case "exit": ok(reply, id, true); finish(); break;
+            default: no(reply, id, "?", "NotSupportedError");
+        }
+    }
+    private JSONObject smsState() { try { return new JSONObject().put("built", SmsInbox.built(this)).put("allowed", SmsInbox.allowed(this)); } catch (JSONException e) { throw new IllegalStateException(e); } }
+    @SuppressLint("RequiresFeature") private void send(JavaScriptReplyProxy r, JSONObject o) { runOnUiThread(() -> { if (web != null) r.postMessage(o.toString()); }); }
+    private void ok(JavaScriptReplyProxy r, int id, Object v) { try { send(r, new JSONObject().put("id", id).put("ok", true).put("value", v)); } catch (JSONException ignored) { } }
+    private void no(JavaScriptReplyProxy r, int id, String why, String name) { try { send(r, new JSONObject().put("id", id).put("ok", false).put("error", why).put("name", name)); } catch (JSONException ignored) { } }
+
+    // ── files on their way out ──
+    private File fresh(String name) throws IOException { File d = new File(getCacheDir(), "out/" + java.util.UUID.randomUUID()); if (!d.mkdirs()) throw new IOException("mkdirs"); return new File(d, name); }
+    private void part(JSONObject q, int id, JavaScriptReplyProxy reply) {
+        try {
+            String key = q.getString("file"); File f; synchronized (files) { f = files.get(key); if (q.optBoolean("first")) { String n = q.optString("name").replaceAll("[\\\\/:*?\"<>|\\p{Cntrl}]", "_").replaceFirst("^\\.+", ""); f = fresh(n.isEmpty() ? "mero-diary" : SmsParser.cut(n, 80)); files.put(key, f); } }
+            if (f == null) throw new IOException("part"); try (OutputStream o = new FileOutputStream(f, true)) { o.write(Base64.decode(q.getString("data"), Base64.DEFAULT)); } ok(reply, id, true);
+        } catch (Exception e) { no(reply, id, "file", "Error"); }
+    }
+    private File taken(String key) { synchronized (files) { return files.remove(key); } }
+    private void save(JSONObject q, int id, JavaScriptReplyProxy reply) {
+        File f = taken(q.optString("file")); if (f == null || saved != null) { no(reply, id, "file", "Error"); return; }
+        saved = to -> { if (to == null) { ok(reply, id, false); return; } work.execute(() -> { try (InputStream in = new FileInputStream(f); OutputStream o = getContentResolver().openOutputStream(to, "wt")) { copy(in, o); ok(reply, id, true); } catch (Exception e) { no(reply, id, "file", "Error"); } finally { wipe(f.getParentFile()); } }); };
+        String t = q.optString("type").split(";")[0]; try { saver.launch(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType(t.isEmpty() ? "application/octet-stream" : t).putExtra(Intent.EXTRA_TITLE, f.getName())); } catch (ActivityNotFoundException e) { saved = null; no(reply, id, "file", "Error"); }
+    }
+    private void share(JSONObject q, int id, JavaScriptReplyProxy reply) {
+        ArrayList<Uri> us = new ArrayList<>(); String type = null; JSONArray a = q.optJSONArray("files");
+        for (int i = 0; a != null && i < a.length(); i++) { JSONObject x = a.optJSONObject(i); File f = x == null ? null : taken(x.optString("file")); if (f == null) continue; us.add(FileProvider.getUriForFile(this, getPackageName() + ".files", f)); String t = x.optString("type", "*/*").split(";")[0]; type = type == null || type.equals(t) ? t : "*/*"; }
+        Intent i = new Intent(us.size() > 1 ? Intent.ACTION_SEND_MULTIPLE : Intent.ACTION_SEND).setType(type == null || type.isEmpty() ? "text/plain" : type);
+        if (us.size() > 1) i.putParcelableArrayListExtra(Intent.EXTRA_STREAM, us); else if (us.size() == 1) i.putExtra(Intent.EXTRA_STREAM, us.get(0));
+        if (!us.isEmpty()) { ClipData c = ClipData.newRawUri("", us.get(0)); for (int k = 1; k < us.size(); k++) c.addItem(new ClipData.Item(us.get(k))); i.setClipData(c); i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION); }
+        if (!q.optString("text").isEmpty()) i.putExtra(Intent.EXTRA_TEXT, q.optString("text")); if (!q.optString("title").isEmpty()) i.putExtra(Intent.EXTRA_SUBJECT, q.optString("title"));
+        startActivity(Intent.createChooser(i, null)); ok(reply, id, true);
+    }
+    private void print(JSONObject q, int id, JavaScriptReplyProxy reply) {
+        PrintAttributes at = new PrintAttributes.Builder().setMediaSize("A5".equals(q.optString("size")) ? PrintAttributes.MediaSize.ISO_A5 : PrintAttributes.MediaSize.ISO_A4).setMinMargins(PrintAttributes.Margins.NO_MARGINS).build(); String html = q.optString("html");
+        if (html.isEmpty()) { sheet(web, at); web.postDelayed(() -> ok(reply, id, true), 1500); return; }   // the page keeps its printed form until the phone has read it
+        if (printer != null) { root.removeView(printer); printer.destroy(); } printer = new WebView(this); printer.getSettings().setBlockNetworkLoads(true); printer.getSettings().setAllowFileAccess(false); printer.setVisibility(View.INVISIBLE); root.addView(printer, 0, new FrameLayout.LayoutParams(-1, -1));
+        printer.setWebViewClient(new WebViewClient() { boolean once; @Override public void onPageFinished(WebView v, String u) { if (once) return; once = true; v.postDelayed(() -> { sheet(v, at); ok(reply, id, true); }, 400); } });
+        printer.loadDataWithBaseURL("about:blank", html, "text/html", "utf-8", null);
+    }
+    private void sheet(WebView v, PrintAttributes at) { ((PrintManager) getSystemService(PRINT_SERVICE)).print("Mero Diary", v.createPrintDocumentAdapter("Mero Diary"), at); }
+
+    private static void copy(InputStream in, OutputStream out) throws IOException { byte[] b = new byte[65536]; for (int n; (n = in.read(b)) > 0; ) out.write(b, 0, n); }
+    private static byte[] all(InputStream in) throws IOException { ByteArrayOutputStream o = new ByteArrayOutputStream(); copy(in, o); return o.toByteArray(); }
+    private static void wipe(File f) { File[] l = f.listFiles(); if (l != null) for (File x : l) wipe(x); f.delete(); }
+    @Override protected void onDestroy() { work.shutdown(); if (web != null) { root.removeView(web); web.destroy(); web = null; } if (printer != null) printer.destroy(); super.onDestroy(); }
+}

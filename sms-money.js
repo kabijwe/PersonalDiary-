@@ -26,7 +26,11 @@
   const flips = () => opt("flip", {}), ignored = () => opt("ignored", []);
   const txType = t => flips()[t.id] || t.type;
 
+  // the Android app reads this phone's own inbox, after the user allowed it here; no server takes part
+  const nat = () => window.MeroNative?.sms, mine = () => !!nat()?.built, open = () => mine() && nat().allowed && opt("on", false);
+  let refused = "";
   async function api(path, body) {
+    if (mine()) { const N = window.MeroNative; if (!open()) throw new Error("SMS हेर्ने अनुमति छैन।"); return body ? N.call("sms.scan", body) : N.call("sms.senders", { days: +new URL(path, location.href).searchParams.get("days") }); }
     const h = { "Content-Type": "application/json" }; if (token()) h.Authorization = "Bearer " + token();
     const r = await fetch(path, body ? { method: "POST", headers: h, body: JSON.stringify(body) } : { headers: h });
     const j = await r.json().catch(() => ({}));
@@ -48,6 +52,7 @@
   function done(ids) { pending = pending.filter(t => !ids.includes(t.id)); savePending(); if (seen().length > 4000) S().smsSeen = seen().slice(-3000); app().persist(); EX()?.render?.(); }
 
   async function check(silent) {
+    if (mine() && !open()) return;
     const want = opt("senders", []);
     if (!want.length) { showPick = true; if (!silent) await loadSenders(); return; }
     if (busy) return; busy = true; msg = "SMS जाँच्दै…"; if (!silent) EX()?.render?.();
@@ -107,7 +112,29 @@
       <p class="sm-note">SMS मा आएका सबै कारोबारबाट (थपे पनि नथपे पनि; “बेवास्ता” गरेका बाहेक)। SMS नआउने नगद कारोबार यसमा पर्दैनन्।</p>
     </div>`;
   }
-  function html() { return card() + overview(); }
+  function html() { return mine() && !open() ? ask() + overview() : card() + overview() + (open() ? rule() : ""); }
+  // first said what is read and what is not; the phone's own question comes only after "yes"
+  function ask() {
+    const li = (h, l) => `<h4 class="sm-ah">${h}</h4><ul class="sm-al">${l.map(x => `<li>${x}</li>`).join("")}</ul>`;
+    return `<div class="ex-card sm-card" id="smAsk"><h3 class="sm-aq">बैंकका SMS बाट खर्च आफैँ लेख्ने?</h3><p class="sm-note">तपाईंले हुन्छ भनेपछि मात्र सुरु हुन्छ।</p>${li("एपले के गर्छ", ["तपाईंले छानेको बैंक र वालेटका SMS हेर्छ", "रकम, मिति, पठाउनेको नाम र छोटो विवरण राख्छ"])}${li("एपले के गर्दैन", ["OTP, कोड र व्यक्तिगत सन्देश देखाउँदैन, राख्दैन", "SMS फोनबाट बाहिर पठाउँदैन"])}
+      <p class="sm-note">Android को अनुमति सबै SMS का लागि हुन्छ। छान्ने काम एपले यही फोनभित्र गर्छ।</p>${refused ? `<p class="sm-msg" role="alert">${refused}</p>` : ""}
+      <button type="button" class="btn primary" id="smYes">अनुमति दिन्छु</button>${refused ? '<button type="button" class="btn secondary" id="smSet">फोनको सेटिङ खोल्नुहोस्</button>' : ""}<button type="button" class="btn secondary" id="smNo">अहिले होइन, आफैँ लेख्छु</button></div>`;
+  }
+  function rule() { return `<div class="ex-card sm-card" id="smRule"><h3 class="ex-h">SMS अनुमति</h3><p class="sm-note">यी सेटिङ यही फोनका लागि मात्र हुन्।</p><button type="button" class="btn secondary" id="smWipe">SMS बाट आएको सबै मेटाउने</button><button type="button" class="btn secondary" id="smStop">अनुमति फिर्ता लिने</button></div>`; }
+  async function allow() {
+    const s = await window.MeroNative.call("sms.allow"); window.MeroNative.sms = s;
+    if (s.allowed) { refused = ""; setOpt("on", true); showPick = true; schedule(); return loadSenders(); }
+    refused = s.blocked ? "फोनले अनुमति रोकेको छ। सेटिङमा ⋮ → Allow restricted settings (देखिए मात्र), अनि Permissions → SMS → Allow गर्नुहोस्।" : "अनुमति दिइएन। खर्च आफैँ लेख्न सधैँ मिल्छ।"; EX()?.render?.();
+  }
+  const forget = () => { ["senders", "pending", "all", "unread", "last", "flip", "ignored"].forEach(k => localStorage.removeItem("mero.sms." + k)); pending = []; allTx = []; unread = []; senders = null; lastCheck = 0; msg = ""; };
+  function bindOwn(page) {
+    const on = (id, f) => $("#" + id, page)?.addEventListener("click", f);
+    on("smYes", allow); on("smSet", () => window.MeroNative.call("settings")); on("smNo", () => { toast("ठिक छ। जहिले पनि यहीँबाट सुरु गर्न मिल्छ।"); app().showPage("home"); });
+    on("smWipe", () => { const n = (S().expenses || []).filter(x => x.fromSms).length; if (!confirm("SMS बाट आएका " + np(n) + " कारोबार र पढिएको सूची मेटाउने? आफैँले लेखेको खर्च रहन्छ।")) return; S().expenses = (S().expenses || []).filter(x => !x.fromSms); S().smsSeen = []; forget(); app().persist(); toast("SMS बाट आएको सबै मेटियो।"); EX()?.render?.(); });
+    on("smStop", () => { setOpt("on", false); setOpt("auto", false); schedule(); EX()?.render?.(); toast("एपले अब SMS हेर्दैन। फोनबाट पनि हटाउन Permissions → SMS → Don't allow।"); window.MeroNative.call("settings"); });
+  }
+  // the permission can be taken away in the phone's settings at any time
+  document.addEventListener("visibilitychange", async () => { if (document.hidden || !mine()) return; const was = nat().allowed; window.MeroNative.sms = await window.MeroNative.call("sms.state"); if (was !== nat().allowed) { if (nat().allowed && refused) return allow(); EX()?.render?.(); } });
   function card() {
     const want = opt("senders", []);
     const pick = showPick || !want.length;
@@ -131,7 +158,7 @@
     </div>`;
   }
   function bind(page) {
-    const card = $("#smCard", page); if (!card) return;
+    bindOwn(page); const card = $("#smCard", page); if (!card) return;
     $("#smLogin", card)?.addEventListener("click", () => app().showPage("friends"));
     $("#smCheck", card).onclick = () => { if (!opt("senders", []).length) { showPick = true; loadSenders(); } else check(false); };
     $("#smPick", card)?.addEventListener("click", () => { showPick = true; senders ? EX()?.render?.() : loadSenders(); });

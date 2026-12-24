@@ -1,0 +1,1 @@
+<resources><string name="app_name">Mero diary</string><color name="ink">#080b10</color><style name="App" parent="android:Theme.Material.NoActionBar"><item name="android:windowBackground">@color/ink</item><item name="android:colorAccent">#C40014</item></style></resources>

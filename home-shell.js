@@ -199,7 +199,7 @@
       const allow = e.target.closest("[data-allow]"); if (allow) { Notification.requestPermission().then(p => { allow.textContent = p === "granted" ? "ठिक छ, सम्झाउनेछु ✓" : "ब्राउजरले सूचना रोकेको छ।"; }); return; }
       if (e.target.closest("[data-write]")) { exitBox.close(); $("#homeDiaryFab").click(); }
       else if (e.target.closest("[data-exit]")) {
-        leaving = true; exitBox.close(); history.back();
+        leaving = true; exitBox.close(); if (window.MeroNative) return void window.MeroNative.call("exit"); history.back();
         // a page may not close itself; when there is nothing before it, the next back press closes the app
         setTimeout(() => { if (document.visibilityState === "visible") app().toast("back फेरि एक पटक थिच्नुहोस्, एप बन्द हुन्छ।"); }, 500);
         setTimeout(() => { leaving = false; }, 6000);
@@ -225,6 +225,9 @@
       cur = null; askExit();
     });
   }
+
+  // Android app: back with nothing left behind it. Asks once; back again leaves
+  window.MeroExit = () => { const open = [...document.querySelectorAll("dialog[open]")].pop(); if (open && open !== exitBox) { if (open.dispatchEvent(new Event("cancel", { cancelable: true }))) open.close(); return; } if (locked() || asking || exitBox?.open || !exitBox) return void window.MeroNative?.call("exit"); if (page() !== "home") return app().showPage("home"); cur = null; askExit(); };
 
   function boot() {
     if (!window.MeroApp || !window.MeroNav?.config) return setTimeout(boot, 100);

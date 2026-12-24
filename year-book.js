@@ -204,7 +204,7 @@
     paint(); box.showModal();
   }
   function read(html) {
-    const d = document.createElement("dialog"); d.className = "yb-read"; d.setAttribute("aria-label", "वर्षको किताब"); const f = document.createElement("iframe"); f.setAttribute("sandbox", "allow-scripts allow-modals"); f.setAttribute("allow", "fullscreen"); f.title = "वर्षको किताब"; f.srcdoc = html;
+    const d = document.createElement("dialog"); d.className = "yb-read"; d.setAttribute("aria-label", "वर्षको किताब"); const f = document.createElement("iframe"); f.setAttribute("sandbox", "allow-scripts allow-modals"); f.setAttribute("allow", "fullscreen"); f.title = "वर्षको किताब"; f.srcdoc = window.MeroNative ? html.replace("<head>", '<head><script>window.print=()=>parent.postMessage({meroPrint:document.documentElement.outerHTML},"*")</script>') : html;
     const x = document.createElement("button"); x.type = "button"; x.textContent = "×"; x.setAttribute("aria-label", "बन्द गर्नुहोस्"); x.onclick = () => d.close(); d.append(f, x); d.onclose = () => d.remove(); document.body.appendChild(d); d.showModal(); f.focus();
   }
   async function keep(html, name) {

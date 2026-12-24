@@ -1,0 +1,41 @@
+plugins { id "com.android.application" }
+
+def web = rootProject.file("..")                                   // the diary itself: the same files the browser gets
+def signing = new Properties(); def sf = rootProject.file("signing.properties"); if (sf.exists()) sf.withInputStream { signing.load(it) }
+
+android {
+    namespace "np.merodiary.app"
+    compileSdk 36
+    buildToolsVersion "36.0.0"
+    defaultConfig { applicationId "np.merodiary.app"; minSdk 26; targetSdk 36; versionCode 1; versionName "0.1" }
+    // "sms" asks for READ_SMS; "plain" does not hold the permission at all and can go to Google Play on its own
+    flavorDimensions = ["money"]
+    productFlavors { sms { dimension "money" }; plain { dimension "money" } }
+    signingConfigs { own { if (sf.exists()) { storeFile file(signing.storeFile); storePassword signing.storePassword; keyAlias signing.keyAlias; keyPassword signing.keyPassword } } }
+    buildTypes {
+        release { minifyEnabled false; if (sf.exists()) signingConfig signingConfigs.own }
+        trial { initWith release; applicationIdSuffix ".test"; versionNameSuffix "-test"; matchingFallbacks = ["release"] }   // lives beside the real app
+    }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_11; targetCompatibility JavaVersion.VERSION_11 }
+    androidResources { ignoreAssetsPattern "!.git:!.*:!*~" }
+}
+
+abstract class CopyWeb extends DefaultTask {
+    @InputFiles @PathSensitive(PathSensitivity.RELATIVE) abstract ConfigurableFileCollection getFrom()
+    @Internal abstract DirectoryProperty getRoot()
+    @OutputDirectory abstract DirectoryProperty getOut()
+    @Inject abstract FileSystemOperations getFs()
+    @TaskAction void run() { fs.sync { from(root) { include "*.html", "*.js", "*.css", "*.webmanifest", "fonts/**", "icons/**", "licences/**"; exclude "sw.js", "move.html" }; into out.dir("www") } }
+}
+androidComponents { onVariants(selector().all()) { v ->
+    def t = tasks.register("copyWeb${v.name.capitalize()}", CopyWeb) { root.set(web); from.from(fileTree(web) { include "*.html", "*.js", "*.css", "*.webmanifest", "fonts/**", "icons/**", "licences/**" }) }
+    v.sources.assets.addGeneratedSourceDirectory(t, { it.out })
+} }
+
+dependencies {
+    implementation "androidx.activity:activity:1.10.1"
+    implementation "androidx.core:core:1.16.0"
+    implementation "androidx.webkit:webkit:1.14.0"
+    testImplementation "junit:junit:4.13.2"
+    testImplementation "org.json:json:20240303"
+}
