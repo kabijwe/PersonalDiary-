@@ -489,5 +489,6 @@ window.MERO_EN = {
 "हस्ताक्षरको ठाउँ":"Signature position",
 "हस्ताक्षरको रङ":"Signature colour",
 "नामको रङ":"Name colour",
-"शीर्षकको रङ":"Title colour"
+"शीर्षकको रङ":"Title colour",
+"मेरो खाताले लगइन":"Log in with my account","सर्भर चलेकै फोन हो: यहाँ खोल्नुहोस्":"This is the server phone: open here"
 };

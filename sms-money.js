@@ -16,6 +16,10 @@
   const seen = () => (S().smsSeen ||= []);
   const CHECK_MS = 15 * 60 * 1000;
 
+  let locked = false;   // the server did not take this browser for the owner of the phone
+  // the same server as seen from its own phone (HTTPS runs 363 above the plain port)
+  const homeUrl = () => "http://127.0.0.1:" + (location.protocol === "https:" ? (+location.port || 443) - 363 : +location.port || 80) + "/";
+  const doors = () => !locked ? "" : `<div class="sm-acts"><button type="button" class="btn primary sm" id="smLogin">मेरो खाताले लगइन</button>${/^(127\.0\.0\.1|localhost)$/.test(location.hostname) || (location.protocol === "https:" && +location.port !== 8443) ? "" : `<a class="btn secondary sm" href="${homeUrl()}" target="_blank" rel="noopener">सर्भर चलेकै फोन हो: यहाँ खोल्नुहोस्</a>`}</div>`;
   let senders = null, pending = opt("pending", []), busy = false, msg = "", showPick = false, lastCheck = opt("last", 0);
   let allTx = opt("all", []), unread = opt("unread", []), ovPeriod = "month", showUnread = false;
   const DAYS = [[30, "१ महिना"], [90, "३ महिना"], [180, "६ महिना"], [365, "१ वर्ष"], [0, "सबै"]];
@@ -26,6 +30,7 @@
     const h = { "Content-Type": "application/json" }; if (token()) h.Authorization = "Bearer " + token();
     const r = await fetch(path, body ? { method: "POST", headers: h, body: JSON.stringify(body) } : { headers: h });
     const j = await r.json().catch(() => ({}));
+    locked = r.status === 403 && /मालिक/.test(j.error || "");
     if (!r.ok) throw new Error(j.error || "सर्भर उत्तर दिएन (" + r.status + ")");
     return j;
   }
@@ -117,7 +122,7 @@
       ${want.length && !pick ? `<p class="sm-who">हेर्ने: ${want.map(esc).join(", ")} <button type="button" class="sm-link" id="smPick">बदल्नुहोस्</button></p>` : ""}
       <div class="sm-days"><span>कति पुराना SMS</span>${DAYS.map(([d, l]) => `<button type="button" data-sm-days="${d}" class="${opt("days", 90) === d ? "on" : ""}">${l}</button>`).join("")}</div>
       ${list}
-      ${msg ? `<p class="sm-msg">${esc(msg)}</p>` : ""}
+      ${msg ? `<p class="sm-msg">${esc(msg)}</p>` : ""}${doors()}
       ${unread.length ? `<button type="button" class="sm-link sm-unbtn" id="smUnread">${showUnread ? "▴" : "▾"} पढ्न नसकिएका रकमवाला SMS (${np(unread.length)})</button>${showUnread ? `<div class="sm-unread"><p class="sm-note">यी SMS मा रकम छ तर आम्दानी हो कि खर्च छुट्याउन सकिएन। गलत छुटेको भए यस्तै नमुना पठाउनुहोस्, पढ्ने नियम थपिन्छ।</p>${unread.map(u => `<div class="sm-un"><small>${esc(u.sender)} · ${esc(u.received)}</small><p>${esc(u.text)}</p></div>`).join("")}</div>` : ""}` : ""}
       ${pending.length ? `<div class="sm-listhead"><span>भेटिएका कारोबार · जाँचेर थप्नुहोस् (${np(pending.length)})</span>${pending.length > 1 ? `<button type="button" class="sm-link" id="smAll">सबै थप्नुहोस्</button>` : ""}</div>${rows}` : ""}
       <label class="st-row st-toggle ex-diary"><span>नयाँ SMS आफैँ जाँच्ने (एप खुला हुँदा हरेक १५ मिनेट)</span><input type="checkbox" id="smAuto" ${opt("auto", false) ? "checked" : ""}><b class="st-switch" aria-hidden="true"></b></label>
@@ -127,6 +132,7 @@
   }
   function bind(page) {
     const card = $("#smCard", page); if (!card) return;
+    $("#smLogin", card)?.addEventListener("click", () => app().showPage("friends"));
     $("#smCheck", card).onclick = () => { if (!opt("senders", []).length) { showPick = true; loadSenders(); } else check(false); };
     $("#smPick", card)?.addEventListener("click", () => { showPick = true; senders ? EX()?.render?.() : loadSenders(); });
     $("#smSave", card)?.addEventListener("click", () => {
