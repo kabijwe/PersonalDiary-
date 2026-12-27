@@ -118,7 +118,7 @@
   function paintSteps() {
     const el = $("#homeSteps"), s = app()?.state; if (!el || !s || page() !== "home") return;
     const all = (s.locationHistory || []).filter(h => h.source === "gps" && Number.isFinite(h.latitude)), trip = (s.trips || []).find(t => !t.end);
-    const key = [all.length, all[0]?.id, all[all.length - 1]?.id, trip?.id, day(Date.now())].join(); if (key === lastSteps) return; lastSteps = key;
+    const key = [all.length, all[0]?.id, all[all.length - 1]?.id, trip?.id, trip?.updates?.length, trip && window.MeroTripNow?.ask(), day(Date.now())].join(); if (key === lastSteps) return; lastSteps = key;
     const at = h => +new Date(h.timestamp), rows = all.slice().sort((a, b) => at(a) - at(b)), last = rows[rows.length - 1];
     let head = "अहिलेसम्म पाइला छैन", sub = "माथिको रातो बटन थिच्दा पहिलो पाइला बन्छ";
     if (last) {
@@ -127,7 +127,7 @@
       head = "पछिल्लो पाइला · " + (last.label || last.place || "स्थान");
       sub = [(ago <= 0 ? "आज " : ago === 1 ? "हिजो " : np(ago) + " दिनअघि ") + clock(at(last)), np(same.length) + " पाइला", dist >= .1 ? np(dist.toFixed(1)) + " किमी" : ""].filter(Boolean).join(" · ");
     }
-    if (trip) sub = "यात्रा चलिरहेको छ" + (last ? " · " + sub : "");
+    if (trip) { head = trip.name + " · दिन " + np(window.MeroTripNow?.dayNo(trip) || 1); sub = window.MeroTripNow?.ask() || "यात्रा चलिरहेको छ"; }   // one tap: write or speak
     el.innerHTML = `<i aria-hidden="true">⌖</i><span><b>${esc(head)}</b><small>${esc(sub)}</small></span><em aria-hidden="true">›</em>`;
   }
 
@@ -244,7 +244,7 @@
     if (!window.MeroApp || !window.MeroNav?.config) return setTimeout(boot, 100);
     bootMenu(); bootQuick(); bootKeys(); bootBack(); bootBye();
     $("#homeWrite").addEventListener("click", () => $("#homeDiaryFab").click());
-    $("#homeSteps").addEventListener("click", () => app().showPage("records"));
+    $("#homeSteps").addEventListener("click", () => { if (!window.MeroTripNow?.open()) app().showPage("records"); });
     paintSteps(); setInterval(() => { paintSteps(); fitHome(); }, 3000);
     new MutationObserver(paintSteps).observe($("#page-home"), { attributes: true, attributeFilter: ["class"] });
     window.addEventListener("mero:nav", paintQuick);

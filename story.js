@@ -21,6 +21,10 @@
   function fests(d) { const n = []; try { (window.MeroPatro.dayInfo(Date.parse(d + "T00:00:00Z")).items || []).forEach(i => n.push(i.name)); } catch {} (st().events || []).filter(e => e.date === d).forEach(e => n.push(e.title)); return [...new Set(n.filter(Boolean))].slice(0, 2).map(tr); }
   const trips = d => (st().trips || []).filter(t => ymd(t.start) <= d && (!t.end || ymd(t.end) >= d));
 
+  // the weather's own small sign before the words
+  const ICON = [[/चट्याङ|मेघ/, "⛈️"], [/हिउँ|हिमपात/, "❄️"], [/कुहिरो|हुस्सु/, "🌫️"], [/झरी|सिमसिम|हल्का वर्षा/, "🌦️"], [/वर्षा|पानी/, "🌧️"], [/आंशिक/, "⛅"], [/मुख्यतः? सफा|प्रायः सफा/, "🌤️"], [/बादल|बदली/, "☁️"], [/सफा|घाम/, "☀️"]], icon = c => ICON.find(x => x[0].test(c || ""))?.[1] || "";
+  const good = v => v && !/--|लोड|सेवा|स्थान|उपलब्ध|विवरण/.test(v);
+  function sky1(d) { const page = (st().entries || []).find(e => e.date === d && good(e.context?.weatherCondition)), now = d === ymd() ? app().editorContext : null, x = page?.context || gps(d).map(p => p.context).filter(c => good(c?.weatherCondition)).pop() || (good(now?.weatherCondition) ? now : null); return x && { icon: icon(x.weatherCondition), text: [good(x.weatherTemp) && x.weatherTemp, tr(x.weatherCondition)].filter(Boolean).join(" ") }; }
   // facts of one sentence: "A, B र C" with every one of them a separate { v }
   const F = v => ({ v: String(v) }), list = (l, max = 4) => { const a = l.slice(0, max), o = []; a.forEach((x, i) => { if (i) o.push(i === a.length - 1 && l.length <= max ? T(" र ", " and ") : ", "); o.push(...(Array.isArray(x) ? x : [F(x)])); }); if (l.length > max) o.push(T(` र अरू ${np(l.length - max)}`, ` and ${l.length - max} more`)); return o; };
   const quote = l => l.map(x => ["“", F(x), "”"]), LV = ["", "धेरै कम", "कम", "ठिकै", "राम्रो", "भरपूर"], ORD = ["", "पहिलो", "दोस्रो", "तेस्रो", "चौथो", "पाँचौँ", "छैटौँ", "सातौँ", "आठौँ", "नवौँ", "दसौँ"];
@@ -28,7 +32,7 @@
   function facts(d, n = 0, full) {   // full: also the sky and how the spending compares, for the diary page itself
     const o = [], add1 = (k, ...ways) => { const w = ways.filter(Boolean); o.push({ k, p: w[(n + o.length) % w.length].flat(3).filter(x => x !== "") }); }, m = st().mind?.days?.[d], E = en();
     const f = fests(d); if (f.length) add1("fest", [T("आज ", "Today was "), list(f), T(" हो।", ".")], [T("पात्रोमा आज ", "The calendar says "), list(f), T(" परेको छ।", " today.")]);
-    const page = (st().entries || []).find(e => e.date === d && e.context?.weatherCondition), wx = page?.context || gps(d).map(p => p.context).find(c => c?.weatherCondition); if (wx) { const w = [wx.weatherTemp, wx.weatherCondition].filter(Boolean).join(" "); add1("wx", [T("बाहिर ", "Outside it was "), F(w), T(" थियो।", ".")], [T("मौसम ", "The weather was "), F(w), T(" थियो।", ".")]); }
+    const wx = sky1(d); if (wx) { const w = (wx.icon + " " + wx.text).trim(); add1("wx", [T("बाहिर ", "Outside it was "), F(w), T(" थियो।", ".")], [T("मौसम ", "The weather was "), F(w), T(" थियो।", ".")]); }
     if (m?.sleep != null && m.sleep !== "") add1("sleep", [T("राति ", "I slept "), F(np(m.sleep) + T(" घण्टा", " hours")), T(" सुतेँ।", ".")], [T("निद्रा ", "I got "), F(np(m.sleep) + T(" घण्टा", " hours")), T(" पुग्यो।", " of sleep.")]);
     const mood = m?.mood; if (mood) { const why = (m?.why || []).map(tr); add1("mood", [T("मन ", "I felt "), F(E ? tr(mood).toLowerCase() : mood), T(" रह्यो", ""), why.length ? [T(", यसमा ", ", because of "), list(why), T("को हात थियो", "")] : "", T("।", ".")], [T("दिनभर मनको भाव ", "My mood was "), F(tr(mood)), T(" थियो", ""), why.length ? [T(", कारण ", ", because of "), list(why)] : "", T("।", ".")]); }
     if (m?.energy) add1("energy", [T("शरीरमा ऊर्जा ", "My energy was "), F(E ? ["", "very low", "low", "fair", "good", "high"][m.energy] : LV[m.energy]), T(" थियो।", ".")]);
@@ -55,7 +59,7 @@
 
   /* ── the sheet ── */
   let box, S = null;   // { d, n, style, edits: { "k|i|was": now or null }, extra: [], ask, asked }
-  const STYLE = [["tale", ["कथा जस्तै", "Story"]], ["short", ["छोटो", "Short"]], ["points", ["बुँदामा", "Points"]]], SHORT = ["fest", "trip", "place", "mood", "work", "spent", "thanks", "habit", "earned"];
+  const STYLE = [["tale", ["कथा जस्तै", "Story"]], ["short", ["छोटो", "Short"]], ["points", ["बुँदामा", "Points"]]], SHORT = ["fest", "trip", "place", "spent", "earned", "wx", "mood", "work", "thanks", "habit"];
   const LINK = { work: [["त्यसैबीच ", "Meanwhile, "], ["", ""]], spent: [["अनि ", ""], ["", ""]], habit: [["यता ", "Also, "], ["", ""]], thanks: [["दिनको अन्त्यमा ", "At the end of the day, "], ["", ""]] };
   const text = p => p.map(x => typeof x === "string" ? x : x.v).join("");
   function rows() {
@@ -105,7 +109,7 @@
   }
   function click(e) {
     if (e.target === box) return box.close(); const b = e.target.closest("button"); if (!b) return; const d = b.dataset;
-    if ("x" in d) return box.close(); if (d.d) { S = fresh(d.d, S.style); return draw(); } if (d.style) { S.style = d.style; return draw(); } if ("again" in d) { S.n++; return draw(); }
+    if ("x" in d) return box.close(); if (d.d) { S = fresh(d.d, S.style); return draw(); } if (d.style) { S.style = d.style; (st().settings.dayLines ||= {}).style = d.style; app().persist(); return draw(); }   // the page writes itself in the same way if ("again" in d) { S.n++; return draw(); }
     if ("was" in d) return edit(b); if (d.skip) { S.asked.push(d.skip); return draw(); }
     if (d.id === "move") {
       const h = missed(S.d); S.asked.push("move"); if (d.a === "did") { const H = st().habits; (H.log[S.d] ||= []).push(h.id); app().persist(); window.MeroDin.draw(); } else { S.ask = "why"; S.miss = h.name; } return draw();
@@ -125,10 +129,10 @@
     if (!$("#entryId").value && day.value !== d && (!live || !c.value.trim())) { day.value = d; day.dispatchEvent(new Event("change", { bubbles: true })); }
     const had = c.value.trimEnd(); c.value = (had ? had + "\n\n" : "") + t; window.MeroDayLines?.told?.(t); c.dispatchEvent(new Event("input", { bubbles: true })); c.focus(); c.setSelectionRange(c.value.length, c.value.length); app().toast(T("कथा पानामा राखियो। सुरक्षित गर्न नबिर्सनुहोस्।", "The story is in the page. Remember to save."));
   }
-  const fresh = (d, style) => ({ d, n: 0, style: style || "tale", edits: {}, extra: [], ask: "", asked: [] });
+  const fresh = (d, style) => ({ d, n: 0, style: style || st().settings.dayLines?.style || "tale", edits: {}, extra: [], ask: "", asked: [] });
   function open(d) {
     if (!box) { box = document.createElement("dialog"); box.id = "storyDlg"; box.className = "sy sy-fix"; box.setAttribute("data-no-i18n", ""); document.body.append(box); box.addEventListener("click", click); box.addEventListener("submit", e => { const f = e.target.closest("form[data-id]"); if (!f) return; e.preventDefault(); answer(f.dataset.id, $("input", f).value); draw(); }); }
     const t = ymd(), day = d || ($("#editorDialog").open && $("#entryDate").value) || t; S = fresh(day > t || day < add(t, -6) ? t : day); draw(); if (!box.open) box.showModal(); box.scrollTop = 0;
   }
-  window.MeroStory = { open, compose, about, facts, text, missed, work, placesOf, gps, money, habits, ymd, add, MOVE };
+  window.MeroStory = { sky1, icon, open, compose, about, facts, text, missed, work, placesOf, gps, money, habits, ymd, add, MOVE };
 })();

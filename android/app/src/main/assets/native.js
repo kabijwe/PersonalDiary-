@@ -29,6 +29,9 @@
     const d = document.createElement("dialog"), f = document.createElement("iframe"), b = document.createElement("button"); d.style.cssText = "width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;background:#fff"; f.style.cssText = "width:100%;height:100%;border:0"; b.type = "button"; b.textContent = "×"; b.setAttribute("aria-label", "बन्द गर्नुहोस्"); b.style.cssText = "position:absolute;right:10px;top:8px;width:46px;height:46px;border-radius:50%;border:1px solid #999;background:#fff;color:#111;font-size:24px";
     b.onclick = () => d.close(); d.onclose = () => d.remove(); d.append(f, b); document.body.appendChild(d); d.showModal(); const w = f.contentWindow, set = () => { try { f.contentWindow.print = () => sheet(f.contentDocument.documentElement.outerHTML); } catch {} }; set(); f.addEventListener("load", set); setTimeout(set, 300); return w;
   };
+  // a WebView cannot listen by itself: the phone's own voice box does, behind the same name the pages already use
+  class Listen { start() { if (this.on) throw new Error("started"); this.on = true; call("voice", { lang: this.lang || "ne-NP" }).then(t => { if (t && !this.off) this.onresult?.({ resultIndex: 0, results: [Object.assign([{ transcript: t, confidence: 1 }], { isFinal: true })] }); }, e => this.onerror?.({ error: e.name === "NotSupportedError" ? "service-not-allowed" : "aborted" })).then(() => { this.on = false; this.onend?.(); }); } stop() {} abort() { this.off = true; } }
+  def(window, "SpeechRecognition", Listen); def(window, "webkitSpeechRecognition", Listen);
   window.MeroNative = { call, sms: null, back: () => { if (window.MeroExit) window.MeroExit(); else call("exit"); } };
   call("sms.state").then(s => { window.MeroNative.sms = s; });
 })();

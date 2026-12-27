@@ -3,8 +3,8 @@
 //   online visit; the cache is only an offline fallback.
 // - Cross-origin requests (Trisambat, Open-Meteo, BigDataCloud) are never cached here, so weather and
 //   dates can never be served stale from this cache. Pages cache their own data with timestamps.
-const CACHE = "kabijwe-shell-v302";
-const CORE = ["./", "./index.html", "./styles.css", "./panchang.js", "./auth.js", "./extras.js", "./patro.js", "./sky-solar.js", "./sky.js", "./sky-stars.js", "./sky-3d.js", "./graha.js", "./nakshatra.js", "./day-lines.js", "./story.js", "./sky.css", "./sky-ar.js", "./sky-ar-ui.js", "./letterpad.js", "./din.js", "./din.css", "./letter-studio.js", "./page-share.js", "./year-book.js", "./auto-title.js", "./rashifal.js", "./hijje.js", "./hijje-data.js", "./home-shell.js", "./letterpad.css", "./store.js", "./app.js", "./composer.js", "./friends.js", "./feed.js", "./profile.js", "./backup.js", "./safe-copy.js", "./records.js", "./paila.js", "./records.css", "./features.js", "./features.css", "./features2.js", "./features2.css", "./features3.js", "./features3.css", "./settings-ui.js", "./patro-tabs.js", "./side-menu.js", "./nav-custom.js", "./voice-player.js", "./voice-player.css", "./gratitude.js", "./writing-tools.js", "./expenses.js", "./translit.js", "./sun-card.js", "./theme-bridge.js", "./trips.js", "./yatra.js", "./khoj.js", "./srijana.js", "./homecard.js", "./sms-money.js", "./money-insights.js", "./money-ai.js", "./period-summary.js", "./mind.js", "./mind.css", "./money.css", "./i18n-dict.js", "./i18n.js", "./share-server.js", "./sync.js", "./expenses.css", "./profile2.css", "./friends-x.css", "./manifest.webmanifest", "./icons/icon.svg"];
+const CACHE = "kabijwe-shell-v303";
+const CORE = ["./", "./index.html", "./styles.css", "./panchang.js", "./auth.js", "./extras.js", "./patro.js", "./sky-solar.js", "./sky.js", "./sky-stars.js", "./sky-3d.js", "./graha.js", "./nakshatra.js", "./day-lines.js", "./story.js", "./trip-now.js", "./sky.css", "./sky-ar.js", "./sky-ar-ui.js", "./letterpad.js", "./din.js", "./din.css", "./letter-studio.js", "./page-share.js", "./year-book.js", "./auto-title.js", "./rashifal.js", "./hijje.js", "./hijje-data.js", "./home-shell.js", "./letterpad.css", "./store.js", "./app.js", "./composer.js", "./friends.js", "./feed.js", "./profile.js", "./backup.js", "./safe-copy.js", "./records.js", "./paila.js", "./records.css", "./features.js", "./features.css", "./features2.js", "./features2.css", "./features3.js", "./features3.css", "./settings-ui.js", "./patro-tabs.js", "./side-menu.js", "./nav-custom.js", "./voice-player.js", "./voice-player.css", "./gratitude.js", "./writing-tools.js", "./expenses.js", "./translit.js", "./sun-card.js", "./theme-bridge.js", "./trips.js", "./yatra.js", "./khoj.js", "./srijana.js", "./homecard.js", "./sms-money.js", "./money-insights.js", "./money-ai.js", "./period-summary.js", "./mind.js", "./mind.css", "./money.css", "./i18n-dict.js", "./i18n.js", "./share-server.js", "./sync.js", "./expenses.css", "./profile2.css", "./friends-x.css", "./manifest.webmanifest", "./icons/icon.svg"];
 
 self.addEventListener("install", e => {
   self.skipWaiting();
@@ -12,7 +12,7 @@ self.addEventListener("install", e => {
 });
 self.addEventListener("activate", e => {
   e.waitUntil(
-    caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k))))
+    caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE && k !== "mero-trip-notes").map(k => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
@@ -43,6 +43,17 @@ self.addEventListener("message", event => {
   event.waitUntil(self.registration.showNotification(title, options));
 });
 self.addEventListener("notificationclick", event => {
+  const about = event.notification.data || {};
+  // an answer written on the lock screen is kept here first; the app takes it in when it is open
+  if (about.trip) { event.waitUntil((async () => {
+    const text = typeof event.reply === "string" ? event.reply.trim().slice(0, 2000) : "", list = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+    if (event.action === "tripnote" && text) {
+      const id = "n" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), c = await caches.open("mero-trip-notes"); await c.put("./trip-note-" + id, new Response(JSON.stringify({ id, at: Date.now(), q: about.q || "", text }), { headers: { "Content-Type": "application/json" } }));
+      await self.registration.showNotification(event.notification.title, { body: about.ok + "  " + text.slice(0, 80), tag: "mero-trip", silent: true, requireInteraction: true, icon: "icons/icon.svg", data: { ...about, q: "" }, actions: [...(event.notification.actions || [])].map(a => ({ action: a.action, title: a.title, type: a.action === "tripnote" ? "text" : "button" })) });
+      list.forEach(x => x.postMessage({ type: "TRIP_NOTES" })); return;
+    }
+    event.notification.close(); const w = list.find(x => x.visibilityState === "visible") || list[0]; if (w) { w.postMessage({ type: "TRIP_OPEN" }); return w.focus?.(); } return self.clients.openWindow?.("./?trip=1");
+  })()); return; }
   const id = event.notification.data?.reminderId, write = event.notification.data?.write, action = event.action || "";
   event.notification.close();
   event.waitUntil((async () => {

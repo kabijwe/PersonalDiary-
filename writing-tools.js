@@ -48,7 +48,7 @@
   function weather() {
     const c = ctx(), p = [];
     if (ok(c.weatherTemp)) p.push("तापक्रम " + c.weatherTemp + (c.apparentTemperature != null ? " (महसुस " + np(Math.round(c.apparentTemperature)) + "°C)" : ""));
-    if (ok(c.weatherCondition)) p.push(c.weatherCondition);
+    if (ok(c.weatherCondition)) p.push((window.MeroStory?.icon(c.weatherCondition) + " " + c.weatherCondition).trim());
     if (c.tempMin != null && c.tempMax != null) p.push("न्यूनतम " + np(Math.round(c.tempMin)) + "° / अधिकतम " + np(Math.round(c.tempMax)) + "°");
     if (c.humidity != null) p.push("आर्द्रता " + np(Math.round(c.humidity)) + "%");
     if (c.windKmh != null) p.push("हावा " + np(Math.round(c.windKmh)) + " km/h");
@@ -60,12 +60,14 @@
     if (ok(c.place)) p.push(c.place);
     if (Number.isFinite(c.altitudeM)) p.push(np(Math.round(c.altitudeM)) + " मिटर उचाइ");
     if (Number.isFinite(c.latitude)) p.push(np(Number(c.latitude).toFixed(4)) + ", " + np(Number(c.longitude).toFixed(4)));
-    return p.length ? "# आज म यहाँ छु\n" + p.join(" · ") : "";
+    const Y = window.MeroStory, l = Y?.gps(todayYmd()) || [], go = l.length ? Y.placesOf(l) : [], m = l.length > 1 && window.MeroTrips?.metrics(l), way = go.length > 1 || m && m.dist >= .5 ? "आज गएको बाटो: " + go.join(" → ") + (m && m.dist >= .5 ? " (करिब " + np(m.dist.toFixed(1)) + " कि.मि.)" : "") : "";
+    return p.length || way ? "# आज म यहाँ छु\n" + [p.join(" · "), way].filter(Boolean).join("\n") : "";
   }
   function moneyMonth() {
     const month = new Date().toISOString().slice(0, 7), list = (app()?.state.entries || []).filter(e => (e.date || "").startsWith(month));
-    let inc = 0, exp = 0; const items = [];
-    list.forEach(e => String(e.content || "").split("\n").forEach(l => {
+    let inc = 0, exp = 0; const items = [], own = (app()?.state.expenses || []).filter(x => !x.fromDiary && String(x.date).startsWith(month) && x.type !== "transfer");
+    own.forEach(x => { const v = +x.amount || 0; if (x.type === "income") inc += v; else { exp += v; items.push([window.MeroExpenses?.catName("expense", x.cat) || "अन्य", v]); } });
+    if (!own.length) list.forEach(e => String(e.content || "").split("\n").forEach(l => {
       const m = l.match(/रु\.?\s*([\d०-९,]+(?:\.\d+)?)/); if (!m) return; const v = num(m[1]); if (!v) return;
       if (/आम्दानी|कमाइ|तलब/.test(l)) inc += v; else if (!/बचत|जम्मा|बाँकी/.test(l)) { exp += v; items.push([l.replace(/^[-•\s]+/, "").replace(/:?\s*रु.*/, "").trim() || "अन्य", v]); }
     }));
@@ -116,13 +118,19 @@
   const strip = t => String(t || "").replace(/^# .*\n?/, "").trim();
   // रकम "रु" बिना लेखिन्छ, ताकि हिसाबमा दोहोरो नगनियोस्
   const amt = v => np(Math.round(+v || 0).toLocaleString("en-IN"));
+  // today's real amounts, those read from bank messages too; without "रु" so the money page does not count them again
+  function moneyNow() {
+    const xs = (app()?.state.expenses || []).filter(x => x.date === todayYmd() && !x.fromDiary && x.type !== "transfer"); if (!xs.length) return ""; const name = x => window.MeroMoneyAI?.told(x) || window.MeroExpenses?.catName(x.type, x.cat) || "अन्य";
+    const part = (type, h) => { const by = {}; xs.filter(x => x.type === type).forEach(x => { const k = name(x); by[k] = (by[k] || 0) + (+x.amount || 0); }); const l = Object.entries(by).sort((a, b) => b[1] - a[1]); return l.length ? [h + " जम्मा " + amt(l.reduce((n, q) => n + q[1], 0)), ...l.map(([k, v]) => "- " + k + " " + amt(v))] : []; };
+    return T("आम्दानी / खर्च", [...part("income", "आम्दानी"), ...part("expense", "खर्च")]);
+  }
   function todayMoney() {
     const d = todayYmd(), xs = (app()?.state.expenses || []).filter(x => x.date === d && !x.fromDiary);
     if (!xs.length) return "";
     const ex = xs.filter(x => x.type !== "income"), inc = xs.filter(x => x.type === "income"), sum = a => a.reduce((n, x) => n + (+x.amount || 0), 0);
     const parts = [];
-    if (inc.length) parts.push("आज " + inc.map(x => (x.note || "आम्दानी") + " " + amt(x.amount)).join(", ") + " गरी जम्मा " + amt(sum(inc)) + " आम्दानी भयो।");
-    if (ex.length) parts.push("खर्चतर्फ " + ex.map(x => (x.note || "खर्च") + " " + amt(x.amount)).join(", ") + " गरी जम्मा " + amt(sum(ex)) + " खर्च भयो।");
+    if (inc.length) parts.push("आज " + inc.map(x => (window.MeroMoneyAI?.told(x) || "आम्दानी") + " " + amt(x.amount)).join(", ") + " गरी जम्मा " + amt(sum(inc)) + " आम्दानी भयो।");
+    if (ex.length) parts.push("खर्चतर्फ " + ex.map(x => (window.MeroMoneyAI?.told(x) || "खर्च") + " " + amt(x.amount)).join(", ") + " गरी जम्मा " + amt(sum(ex)) + " खर्च भयो।");
     return parts.join(" ");
   }
   function todayTrip() {
@@ -179,7 +187,7 @@
       ["fest", "आजको पर्व", "पात्रोअनुसार आजको दिन", festival],
       ["ago", "यही दिन पहिले", "अघिल्ला वर्षको यही दिनको पाना", yearAgo]]],
     ["हिसाब", [
-      ["money", "आम्दानी / खर्च", "आजको आम्दानी र खर्च", () => T("आम्दानी / खर्च", ["आम्दानी: रु ", "खर्च:", "- खाना: रु ", "- यातायात: रु ", "- मोबाइल / इन्टरनेट: रु ", "- बजार: रु ", "- अन्य: रु "]), "money"],
+      ["money", "आम्दानी / खर्च", "आजको आम्दानी र खर्च", () => moneyNow() || T("आम्दानी / खर्च", ["आम्दानी: रु ", "खर्च:", "- खाना: रु ", "- यातायात: रु ", "- मोबाइल / इन्टरनेट: रु ", "- बजार: रु ", "- अन्य: रु "]), "money"],
       ["month", "यो महिनाको हिसाब", "पानामा लेखेका रकमबाट आफैँ जोडेर", moneyMonth, "money"],
       ["bills", "बिल भुक्तानी", "बिजुली, पानी, इन्टरनेट, भाडा", () => T("बिल भुक्तानी", ["☐ बिजुली: रु ", "☐ पानी: रु ", "☐ इन्टरनेट: रु ", "☐ घरभाडा: रु ", "☐ मोबाइल रिचार्ज: रु "]), "money"],
       ["loan", "सापटी / ऋण", "कसलाई दिएँ, कसबाट लिएँ", () => T("सापटी", ["दिएको (पाउनुपर्ने):", "- नाम: रु  (मिति: )", "लिएको (तिर्नुपर्ने):", "- नाम: रु  (मिति: )"]), "money"],
@@ -267,24 +275,21 @@
 
   /* ---- panel ---- */
   let panel = null;
-  function closePanel() { panel?.remove(); panel = null; $('[data-wt="gen"]')?.classList.remove("on"); }
+  function closePanel() { panel?.remove(); panel = null; $("#dayLines")?.classList.remove("on"); $('[data-wt="gen"]')?.classList.remove("on"); }
   function openPanel() {
     if (panel) return closePanel();
     const host = $("#editorDialog .ft-chips"); if (!host) return;
     panel = document.createElement("div"); panel.className = "wt-panel";
     const btn = ([id, name, sub]) => `<button type="button" data-gen="${id}" data-q="${(name + " " + sub).toLowerCase()}"><b>${name}</b><small>${sub}</small></button>`;
     const rec = recent().map(genById).filter(Boolean);
-    panel.innerHTML = `<div class="wt-panel-head"><b>स्वतः लेख्नुहोस्</b><small>थिचेको मात्र पानामा थपिन्छ</small><button type="button" class="wt-x" aria-label="बन्द">×</button></div>
-      <button type="button" class="wt-story" data-story><b>दिनको कथा बनाउनुहोस्</b><small>खर्च, काम, बानी, मन र ठाउँबाट, इन्टरनेट बिना</small></button>
-      <div class="wt-ai"><button type="button" class="wt-ai-btn" data-ai>✦ AI ले लेख्नुहोस् (१००–४०० शब्द, #ट्याग)</button><small class="wt-ai-note" id="wtAiNote">शीर्षक वा केही शब्द लेखेर थिच्नुहोस्। आजका तथ्य आफैँ जान्छन्।</small></div>
-      <input type="search" class="wt-find" placeholder="खोज्नुहोस्: खर्च, गजल, व्यायाम…" aria-label="ढाँचा खोज्नुहोस्">
+    panel.innerHTML = `<div class="wt-panel-head"><input type="search" class="wt-find" placeholder="के थप्ने? खर्च, मौसम, गजल…" aria-label="ढाँचा खोज्नुहोस्"><button type="button" class="wt-x" aria-label="बन्द">×</button></div>
+      <div class="wt-ai"><button type="button" class="wt-ai-btn" data-ai title="शीर्षक वा केही शब्द लेखेर थिच्नुहोस्">✦ AI ले लेख्नुहोस्</button><small class="wt-ai-note" id="wtAiNote" role="status"></small></div>
       <div class="wt-tabs">${["सबै", ...GEN.map(g => g[0])].map((g, i) => `<button type="button" data-tab="${i ? g : ""}" class="${i ? "" : "on"}">${g}</button>`).join("")}</div>` +
       (rec.length ? `<div class="wt-group" data-group="__recent"><p>हालै प्रयोग गरेका</p><div class="wt-grid">${rec.map(btn).join("")}</div></div>` : "") +
       GEN.map(([g, items]) => `<div class="wt-group" data-group="${g}"><p>${g}</p><div class="wt-grid">${items.map(btn).join("")}</div></div>`).join("");
-    host.after(panel); $('[data-wt="gen"]')?.classList.add("on");
+    const row = $("#dayLines"); (row && !row.hidden ? row : host).after(panel); row?.classList.add("on"); $('[data-wt="gen"]')?.classList.add("on");
     panel.addEventListener("click", e => {
       if (e.target.closest(".wt-x")) return closePanel();
-      if (e.target.closest("[data-story]")) { closePanel(); return window.MeroStory?.open(); }
       const t = e.target.closest("[data-tab]");
       if (t) { panel.querySelectorAll("[data-tab]").forEach(x => x.classList.toggle("on", x === t)); const k = t.dataset.tab; panel.querySelector(".wt-find").value = ""; panel.querySelectorAll("[data-gen]").forEach(x => x.hidden = false); panel.querySelectorAll(".wt-group").forEach(gr => gr.hidden = !!k && gr.dataset.group !== k); return; }
       if (e.target.closest("[data-ai]")) return aiWrite(e.target.closest("[data-ai]"));

@@ -5236,6 +5236,6 @@ body.dark .sy{--sy-bg:#131417;--sy-ink:#ececf0}.sy::backdrop{background:#0008}@m
 
 /* दिनको कथा: पानाको उचाइ उस्तै रहन्छ, बीचको लेख मात्र सर्छ */
 .sy{width:min(560px,100%);max-width:100%;box-sizing:border-box;margin-bottom:var(--kb,0px);max-height:calc(min(92dvh / var(--font-scale,1),820px) - var(--kb,0px))}#khojDlg{height:calc(min(92dvh / var(--font-scale,1),820px) - var(--kb,0px))}
-.sy-fix[open]{display:flex;flex-direction:column;overflow:hidden;height:calc(min(80dvh / var(--font-scale,1),620px) - var(--kb,0px));min-height:min(300px,100%);padding-top:8px;padding-bottom:calc(10px + env(safe-area-inset-bottom))}.sy-fix>*{flex:none}.sy-fix .sy-main{flex:1 1 0;min-height:0;overflow-y:auto;overscroll-behavior:contain;margin:0 -18px;padding:0 18px}
-.sy-fix .sy-days{margin:0 0 2px}.sy-fix .sy-days button{min-height:52px;padding:4px 0;gap:0}.sy-fix .sy-text{padding-top:10px;line-height:1.85;font-size:1.03rem}.sy-fix .sy-q{margin:8px 0;padding:10px 12px}.sy-fix .sy-act{margin:8px 0 0}.sy-fix .sy-act button{min-height:48px}
+.sy-fix[open]{display:flex;flex-direction:column;overflow:hidden;height:calc(min(66dvh / var(--font-scale,1),500px) - var(--kb,0px));min-height:min(300px,100%);padding-top:8px;padding-bottom:calc(10px + env(safe-area-inset-bottom))}.sy-fix>*{flex:none}.sy-fix .sy-main{flex:1 1 0;min-height:0;overflow-y:auto;overscroll-behavior:contain;margin:0 -18px;padding:0 18px}
+.sy-fix .sy-days{margin:0 0 2px}.sy-fix .sy-days button{min-height:46px;padding:4px 0;gap:0}.sy-fix .sy-text{padding-top:10px;line-height:1.85;font-size:1.03rem}.sy-fix .sy-q{margin:8px 0;padding:10px 12px}.sy-fix .sy-act{margin:8px 0 0}.sy-fix .sy-act button{min-height:48px}
 @media (max-height:560px){.sy-fix .sy-days{display:none}}

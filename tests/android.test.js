@@ -23,6 +23,10 @@ async function open(b, o) {
 const sms = async p => { await p.evaluate(() => MeroApp.showPage("expenses")); await p.click('[data-mn-tab="sms"]'); }, shot = (p, n) => process.env.SHOTS ? p.screenshot({ path: `${process.env.SHOTS}/app-${n}.png` }) : null, log = p => p.evaluate(() => phone.log);
 
 const parts = {
+  async trip(b) {
+    const p = await open(b); await p.evaluate(() => { MeroApp.state.trips = [{ id: "T", name: "पोखरा", start: Date.now() - 36e5, plan: [], pack: [], updates: [] }]; MeroApp.persist(); return MeroTripNow.notify(); }); await p.waitForTimeout(100); ok("the running trip goes to the phone's lock screen", (await log(p)).includes("trip.show")); await p.evaluate(() => { MeroApp.state.trips[0].end = Date.now(); return MeroTripNow.notify(); }); await p.waitForTimeout(100); ok("and leaves it when the trip ends", (await log(p)).at(-1) === "trip.hide");
+    const w = await p.evaluate(() => new Promise(r => { const s = new SpeechRecognition(), o = []; s.onresult = e => o.push(typeof e.results[0][0].transcript); s.onend = () => r(o); s.start(); })); ok("voice goes through the phone's own listener", (await log(p)).includes("voice") && w.length === 1, w); ok("no errors (trip)", !p.errors.length, p.errors.join());
+  },
   async money(b) {
     const p = await open(b); await sms(p); await p.waitForSelector("#smAsk"); ok("first it is said what is read, nothing is asked yet", !(await log(p)).some(x => /allow|scan|senders/.test(x)) && /OTP/.test(await p.innerText("#smAsk")) && /सबै SMS/.test(await p.innerText("#smAsk"))); await shot(p, "ask");
     await p.click("#smYes"); await p.waitForSelector(".sm-pick"); ok("after yes: the senders, none chosen", await p.locator(".sm-snd").count() === 2 && await p.locator(".sm-snd input:checked").count() === 0 && !(await log(p)).includes("sms.scan")); await shot(p, "pick");

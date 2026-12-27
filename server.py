@@ -566,8 +566,16 @@ def track_capture():
       TRACK["trip"], t, float(data["latitude"]), float(data["longitude"]), data.get("altitude"), data.get("accuracy"), data.get("speed"), data["provider"], w)
     TRACK["last"] = t; TRACK["count"] += 1; TRACK["error"] = ""
     return t
+TRIP_ASK = ((0, "आज कहाँ-कहाँ जाने? बाटो कस्तो छ?"), (10, "अहिले कहाँ पुग्नुभयो? के खानुभयो?"), (15, "आज देखेको राम्रो कुरा के हो?"), (18, "आज कहाँ बस्ने? सम्झिने क्षण कुन हो?"))
+def _trip_note(ring=False):
+    # stays on the phone's lock screen; a tap opens the diary at the trip's own small box. Everything is passed as separate words, never through a shell
+    hour = time.gmtime(time.time() + 20700).tm_hour; ask = [t for h, t in TRIP_ASK if h <= hour][-1]
+    _termux(["termux-notification", "--id", "merotrip", "--ongoing", "--alert-once" if not ring else "--sound", "--priority", "high", "--title", (TRACK["name"] or "यात्रा"), "--content", ask,
+             "--action", "termux-open-url http://127.0.0.1:%d/?trip=1" % int(CFG["port"])])
 def _track_loop():
     while not _track_stop.is_set():
+        hour = time.gmtime(time.time() + 20700).tm_hour
+        if 7 <= hour <= 20 and time.time() - TRACK.get("asked", 0) >= 3 * 3600: TRACK["asked"] = time.time(); _trip_note(True)
         try: track_capture()
         except Exception as e: TRACK["error"] = str(e)[:120]
         _track_stop.wait(max(5, TRACK["interval"]) * 60)
@@ -578,7 +586,7 @@ def track_start(body):
                  interval=max(5, min(360, int(body.get("interval") or 60))), error="", count=0, started=int(time.time() * 1000))
     _track_stop.clear()
     _termux(["termux-wake-lock"])
-    _termux(["termux-notification", "--id", "merotrip", "--ongoing", "--title", "Mero Diary यात्रा", "--content", (TRACK["name"] or "यात्रा") + " — GPS रेकर्ड हुँदैछ"])
+    TRACK["asked"] = time.time(); _trip_note()
     if not (_track_thread and _track_thread.is_alive()):
         _track_thread = threading.Thread(target=_track_loop, daemon=True); _track_thread.start()
     return track_status()

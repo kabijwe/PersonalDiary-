@@ -9,11 +9,13 @@ import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.print.PrintAttributes;
 import android.print.PrintManager;
 import android.provider.MediaStore;
 import android.provider.Settings;
+import android.speech.RecognizerIntent;
 import android.util.Base64;
 import android.view.View;
 import android.webkit.GeolocationPermissions;
@@ -72,7 +74,7 @@ public class MainActivity extends ComponentActivity {
     private WebView web, printer; private FrameLayout root;
     private final ExecutorService work = Executors.newSingleThreadExecutor();
     private final Map<String, File> files = new HashMap<>();
-    private ActivityResultLauncher<String[]> asker; private ActivityResultLauncher<Intent> picker, saver;
+    private ActivityResultLauncher<String[]> asker; private ActivityResultLauncher<Intent> picker, saver, hearer; private Heard spoken; private interface Heard { void run(String text); } private boolean trip;
     private Then then; private ValueCallback<Uri[]> chosen; private Uri shot; private Runnable1 saved;
     private interface Runnable1 { void run(Uri to); }
 
@@ -82,6 +84,8 @@ public class MainActivity extends ComponentActivity {
         asker = registerForActivityResult(new ActivityResultContracts.RequestMultiplePermissions(), r -> { Then t = then; then = null; if (t != null) t.run(r); });
         picker = registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), r -> picked(r.getResultCode(), r.getData()));
         saver = registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), r -> { Runnable1 s = saved; saved = null; if (s != null) s.run(r.getResultCode() == RESULT_OK && r.getData() != null ? r.getData().getData() : null); });
+        hearer = registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), r -> { Heard h = spoken; spoken = null; List<String> l = r.getResultCode() == RESULT_OK && r.getData() != null ? r.getData().getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS) : null; if (h != null) h.run(l == null || l.isEmpty() ? "" : l.get(0)); });
+        trip = old == null && getIntent().getBooleanExtra("trip", false); TripNote.heard = () -> runOnUiThread(() -> tell("trip.notes"));
         root = new FrameLayout(this); root.setBackgroundColor(Color.parseColor("#080b10")); setContentView(root);
         ViewCompat.setOnApplyWindowInsetsListener(root, (v, i) -> { Insets b = i.getInsets(WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout() | WindowInsetsCompat.Type.ime()); v.setPadding(b.left, b.top, b.right, b.bottom); return WindowInsetsCompat.CONSUMED; });
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) { @Override public void handleOnBackPressed() { if (web == null) finish(); else if (web.canGoBack()) web.goBack(); else web.evaluateJavascript("window.MeroNative&&MeroNative.back?(MeroNative.back(),1):0", v -> { if (!"1".equals(v)) finish(); }); } });
@@ -107,8 +111,10 @@ public class MainActivity extends ComponentActivity {
             @Override public void onPermissionRequest(PermissionRequest q) { runOnUiThread(() -> media(q)); }
             @Override public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams p) { if (chosen != null) chosen.onReceiveValue(null); chosen = cb; choose(p); return true; }
         });
-        web.loadUrl(ORIGIN + "/index.html");
+        web.loadUrl(ORIGIN + "/index.html" + (trip ? "?trip=1" : "")); trip = false;
     }
+    @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); if (i.getBooleanExtra("trip", false)) tell("trip.open"); }
+    private void tell(String what) { if (web != null) web.evaluateJavascript("window.MeroNativeEvent&&MeroNativeEvent('" + what + "')", null); }
 
     // ── the pages ──
     private WebResourceResponse page(Uri u) {
@@ -172,6 +178,13 @@ public class MainActivity extends ComponentActivity {
                     List<SmsParser.Msg> all = SmsInbox.read(this, Math.max(0, q.optInt("days", 90))); if (op.endsWith("senders")) { ok(reply, id, SmsParser.senders(all)); return; }
                     Set<String> want = new HashSet<>(); JSONArray a = q.optJSONArray("senders"); for (int i = 0; a != null && i < a.length(); i++) want.add(a.getString(i)); ok(reply, id, SmsParser.scan(all, want));
                 } catch (Exception e) { no(reply, id, "SMS पढ्न सकिएन।", "Error"); } }); break;
+            case "trip.show": TripNote.show(this, q); ok(reply, id, TripNote.allowed(this)); break;
+            case "trip.hide": TripNote.hide(this); ok(reply, id, true); break;
+            case "trip.take": ok(reply, id, TripNote.take(this)); break;
+            case "trip.allow": if (Build.VERSION.SDK_INT < 33) { ok(reply, id, TripNote.allowed(this)); break; } need(r -> ok(reply, id, TripNote.allowed(this)), Manifest.permission.POST_NOTIFICATIONS); break;
+            case "voice":   // the phone's own listener; the diary gets only the words
+                if (spoken != null) { no(reply, id, "voice", "AbortError"); break; } spoken = t -> ok(reply, id, t); String lang = "en-US".equals(q.optString("lang")) ? "en-US" : "ne-NP";
+                try { hearer.launch(new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM).putExtra(RecognizerIntent.EXTRA_LANGUAGE, lang).putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, lang)); } catch (ActivityNotFoundException e) { spoken = null; no(reply, id, "voice", "NotSupportedError"); } break;
             case "settings": startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", getPackageName(), null))); ok(reply, id, true); break;
             case "file.part": work.execute(() -> part(q, id, reply)); break;
             case "file.save": save(q, id, reply); break;
@@ -222,5 +235,5 @@ public class MainActivity extends ComponentActivity {
     private static void copy(InputStream in, OutputStream out) throws IOException { byte[] b = new byte[65536]; for (int n; (n = in.read(b)) > 0; ) out.write(b, 0, n); }
     private static byte[] all(InputStream in) throws IOException { ByteArrayOutputStream o = new ByteArrayOutputStream(); copy(in, o); return o.toByteArray(); }
     private static void wipe(File f) { File[] l = f.listFiles(); if (l != null) for (File x : l) wipe(x); f.delete(); }
-    @Override protected void onDestroy() { work.shutdown(); if (web != null) { root.removeView(web); web.destroy(); web = null; } if (printer != null) printer.destroy(); super.onDestroy(); }
+    @Override protected void onDestroy() { TripNote.heard = null; work.shutdown(); if (web != null) { root.removeView(web); web.destroy(); web = null; } if (printer != null) printer.destroy(); super.onDestroy(); }
 }
