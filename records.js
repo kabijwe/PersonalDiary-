@@ -16,9 +16,10 @@
   const npt = ms => { const p = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kathmandu", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(new Date(ms)); const g = t => p.find(x => x.type === t).value; return { date: `${g("year")}-${g("month")}-${g("day")}`, hh: +g("hour"), mm: +g("minute") }; };
   const clock = ms => { const p = npt(ms), h = p.hh; return (h < 4 ? "राति" : h < 12 ? "बिहान" : h < 16 ? "दिउँसो" : h < 19 ? "बेलुका" : "राति") + " " + np((h % 12) || 12) + ":" + np(String(p.mm).padStart(2, "0")); };
   const bsOf = ms => { try { const b = window.KabijwePanchang.bsEstimate(ms, 12); return `${np(b.day)} ${b.monthName} ${np(b.year)}`; } catch { return ""; } };
+  const la = p => p.latitude ?? p.lat, lo = p => p.longitude ?? p.lon;   // records say latitude, saved places lat
   function km(a, b) {
-    const R = 6371, t = x => x * Math.PI / 180, dLat = t(b.latitude - a.latitude), dLon = t(b.longitude - a.longitude);
-    const h = Math.sin(dLat / 2) ** 2 + Math.cos(t(a.latitude)) * Math.cos(t(b.latitude)) * Math.sin(dLon / 2) ** 2;
+    const R = 6371, t = x => x * Math.PI / 180, dLat = t(la(b) - la(a)), dLon = t(lo(b) - lo(a));
+    const h = Math.sin(dLat / 2) ** 2 + Math.cos(t(la(a))) * Math.cos(t(la(b))) * Math.sin(dLon / 2) ** 2;
     return 2 * R * Math.asin(Math.sqrt(h));
   }
   const fmtKm = d => d < 1 ? np(Math.round(d * 1000)) + " मि." : np(d.toFixed(d < 10 ? 2 : 1)) + " कि.मि.";
@@ -130,7 +131,7 @@
     $("#rcPicked").addEventListener("click", e => {
       if (e.target.closest("[data-rc-close]")) return pickRow(null);
       const go = e.target.closest("[data-rc-go]");
-      if (go) { const it = document.querySelector(`#rcList [data-rc="${CSS.escape(go.dataset.rcGo)}"]`); if (it) { it.scrollIntoView({ behavior: "smooth", block: "center" }); it.classList.add("is-flash"); setTimeout(() => it.classList.remove("is-flash"), 1600); } return; }
+      if (go) { const it = document.querySelector(`#rcList [data-rc="${CSS.escape(go.dataset.rcGo)}"]`); if (it) { const all = it.closest("details"); if (all) all.open = true; it.scrollIntoView({ behavior: "smooth", block: "center" }); it.classList.add("is-flash"); setTimeout(() => it.classList.remove("is-flash"), 1600); } return; }
       onListClick(e);
     });
     return page;
@@ -191,7 +192,7 @@
       `<div class="rc-empty"><b>${allRows().length ? "यो छनोटमा कुनै रेकर्ड छैन।" : "अहिलेसम्म GPS रेकर्ड छैन।"}</b><span>${allRows().length ? "अर्को मिति वा “सबै” छान्नुहोस्।" : "गृहपृष्ठको “यो क्षण सुरक्षित गर्नुहोस्” थिच्दा यहाँ सुरक्षित हुन्छ।"}</span></div>`;
     renderSaved();
     renderMap(groups);
-    periodCard(); fitOverview();
+    periodCard(); window.MeroPaila?.card(); fitOverview();
     // जिल्लाको अनुमान गलत आउने भएकाले देखाइँदैन र खोजिँदैन
   }
 
@@ -230,9 +231,9 @@
     const color = COLORS[gi % COLORS.length];
     return `<section class="rc-day"><header class="rc-day-head" style="--c:${color}">
         <div><b>${esc(first.context?.bsDate || bsOf(first.timestamp))}</b><small>${wd} · ${np(g.date)}</small></div>
-        <span>${np(g.list.length)} ठाउँ</span></header>
+        <span>${np(g.list.length)} रेकर्ड</span></header>
       ${spark(g.asc, color)}${daySummary(g)}
-      ${g.list.map(r => itemHTML(r)).join("")}</section>`;
+      ${window.MeroPaila ? MeroPaila.timeline(g) : ""}<details class="rc-all"${selecting || query || !window.MeroPaila ? " open" : ""}><summary data-no-i18n>${localStorage.getItem("mero.lang") === "en" ? "All records" : "सबै रेकर्ड"} (${localStorage.getItem("mero.lang") === "en" ? g.list.length : np(g.list.length)})</summary>${g.list.map(r => itemHTML(r)).join("")}</details></section>`;
   }
   function daySummary(g) {
     const a = g.asc, first = a[0], last = a[a.length - 1];
@@ -261,7 +262,8 @@
   function fadeDefs(id, W) { return `<defs><linearGradient id="${id}" x1="0" x2="${W}" y1="0" y2="0" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="currentColor" stop-opacity=".15"/><stop offset=".22" stop-color="currentColor" stop-opacity=".6"/><stop offset=".5" stop-color="currentColor" stop-opacity=".95"/><stop offset=".8" stop-color="currentColor" stop-opacity=".75"/><stop offset="1" stop-color="currentColor" stop-opacity=".2"/></linearGradient><linearGradient id="${id}a" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#ff3024" stop-opacity=".22"/><stop offset="1" stop-color="#ff3024" stop-opacity="0"/></linearGradient></defs>`; }
   function spark(asc, color) {
     const pts = asc.filter(r => Number.isFinite(r.altitudeM)); if (pts.length < 2) return "";
-    const alts = pts.map(r => r.altitudeM), lo = Math.min(...alts), hi = Math.max(...alts), W = 320, H = 64, k = hi - lo || 1, id = "rcSp" + (++curveN);
+    const alts = pts.map(r => r.altitudeM), lo = Math.min(...alts), hi = Math.max(...alts); if (hi - lo < 12) return "";   // a flat line tells nothing
+    const W = 320, H = 64, k = hi - lo || 1, id = "rcSp" + (++curveN);
     const P = alts.map((a, i) => [8 + i / (alts.length - 1) * (W - 16), H - 10 - (a - lo) / k * (H - 26)]);
     const d = smoothPath(P), ti = P.reduce((b, p, i) => p[1] < P[b][1] ? i : b, 0), top = P[ti], L = P[P.length - 1];
     return `<div class="rc-curve" style="--c:${color || "var(--theme-accent,#ff3024)"}"><small>उचाइ ${np(Math.round(lo))}–${np(Math.round(hi))} मि. · ↕ ${np(Math.round(hi - lo))} मि. · सबैभन्दा माथि ${clock(pts[ti].timestamp)}</small>

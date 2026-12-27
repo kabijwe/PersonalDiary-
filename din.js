@@ -5,11 +5,12 @@
   "use strict";
   const $ = (s, r = document) => r.querySelector(s), app = () => window.MeroApp, st = () => app().state;
   const np = n => String(n).replace(/\d/g, d => "०१२३४५६७८९"[d]);
+  const en = () => localStorage.getItem("mero.lang") === "en", T2 = (n, e) => en() ? e : n, num = s => en() ? String(s) : np(s);   // new words carry both languages
   const esc = (s = "") => String(s).replace(/[&<>"']/g, c => "&#" + c.charCodeAt() + ";");
   const uid = () => "d" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
   const NPT = 20700000, DAY = 864e5;                       // Nepal time, like the rest of the app
   const ymd = (t = Date.now()) => new Date(+t + NPT).toISOString().slice(0, 10), addD = (d, n) => new Date(Date.parse(d) + n * DAY).toISOString().slice(0, 10);
-  const diff = d => Math.round((Date.parse(d) - Date.parse(ymd())) / DAY), hourNow = () => new Date(Date.now() + NPT).getUTCHours() + new Date().getUTCMinutes() / 60;
+  const diff = d => Math.round((Date.parse(d) - Date.parse(ymd())) / DAY), hourNow = () => { const t = new Date(Date.now() + NPT); return t.getUTCHours() + t.getUTCMinutes() / 60; };
   const at = (d, h) => new Date(Date.parse(d) + h * 36e5 - NPT).toISOString(), hourOf = iso => { const t = new Date(Date.parse(iso) + NPT); return t.getUTCHours() + t.getUTCMinutes() / 60; };
   const calm = () => matchMedia("(prefers-reduced-motion:reduce)").matches, buzz = n => { try { navigator.vibrate?.(n); } catch {} };
   const WD = ["आ", "सो", "मं", "बु", "बि", "शु", "श"], CUES = ["बिहान उठेपछि", "चियापछि", "खानापछि", "सुत्नुअघि"];
@@ -35,7 +36,8 @@
   }
   const find = key => items().find(x => x.k + x.id === key);
   const isToday = x => x.on ? !!x.at && ymd(x.at) === ymd() : x.d && x.d <= ymd();
-  const order = (a, b) => (skip[a.k + a.id] || 0) - (skip[b.k + b.id] || 0) || String(a.d || "9").localeCompare(String(b.d || "9")) || (a.h ?? 24) - (b.h ?? 24);
+  const isMain = x => x.raw.main === ymd(), subs = x => x.raw.subs || [];
+  const order = (a, b) => (isMain(b) && !skip[b.k + b.id]) - (isMain(a) && !skip[a.k + a.id]) || (skip[a.k + a.id] || 0) - (skip[b.k + b.id] || 0) || String(a.d || "9").localeCompare(String(b.d || "9")) || (a.h ?? 24) - (b.h ?? 24);
   const hDone = (h, d = ymd()) => !!H().log[d]?.includes(h.id), beads = h => Object.values(H().log).filter(l => l?.includes(h.id)).length;
 
   function setDone(x, on) {
@@ -43,9 +45,17 @@
     else if (on) { const was = x.raw.dueAt; app().reminderDone(x.id); if (x.rep) x.raw.prevDueAt = was; }
     else if (x.rep) { const r = x.raw; if (r.prevDueAt) r.dueAt = r.prevDueAt; r.lastDoneAt = null; r.fired = Date.parse(r.dueAt) <= Date.now(); }
     else Object.assign(x.raw, { done: false, dismissed: false, doneAt: null, fired: Date.parse(x.raw.dueAt) <= Date.now() });
-    save(); app().renderReminders?.();
+    if (x.raw.habit) { const L = ownH().log[ymd()] ||= [], i = L.indexOf(x.raw.habit); if (on && i < 0) { L.push(x.raw.habit); clockHabit(x.raw.habit); } else if (!on && i >= 0) L.splice(i, 1); }
+    if (on) delete x.raw.moved; save(); app().renderReminders?.();
+  }
+  // when a habit is usually done: kept by day, and once five days agree roughly it can become a reminder
+  function clockHabit(id) { const t = ownH().times ||= {}; (t[ymd()] ||= {})[id] = Math.round(hourNow() * 60) / 60; const ks = Object.keys(t).sort(); while (ks.length > 60) delete t[ks.shift()]; }
+  function usual(id) {
+    const t = st().habits?.times || {}, l = Object.keys(t).sort().slice(-14).map(d => t[d][id]).filter(Number.isFinite).sort((a, b) => a - b); if (l.length < 5) return null;
+    const m = l[l.length >> 1], near = l.filter(x => Math.abs(x - m) <= 1.25).length; return near / l.length >= .6 ? Math.round(m * 4) / 4 % 24 : null;
   }
   function moveTo(x, d) {
+    if (d > ymd() && x.d && x.d <= ymd()) x.raw.moved = (x.raw.moved || 0) + 1;   // put off once more
     if (x.k === "t") x.raw.due = d; else Object.assign(x.raw, { dueAt: at(d, x.h), fired: false });
     delete skip[x.k + x.id]; save(); app().renderReminders?.();
   }
@@ -87,7 +97,7 @@
   const clock = h => { const M = Math.round(h * 60), a = Math.floor(M / 60) % 24, b = M % 60; return (a < 4 ? "राति" : a < 12 ? "बिहान" : a < 16 ? "दिउँसो" : a < 20 ? "बेलुका" : "राति") + " " + np((a % 12 || 12) + (b ? ":" + String(b).padStart(2, "0") : "")) + " बजे"; };
   const dayWord = d => { if (!d) return "कुनै दिन"; const n = diff(d); return n < 0 ? np(-n) + " दिन ढिलो" : ["आज", "भोलि", "पर्सि"][n] || np(n) + " दिनपछि"; };
   const late = x => !x.on && x.d && (x.d < ymd() || (x.d === ymd() && x.h != null && x.h < hourNow()));
-  const meta = x => [x.rep && !(x.d < ymd()) ? (x.d === ymd() ? "" : dayWord(x.d) + " · ") + REP[x.rep] : dayWord(x.d), x.h != null ? clock(x.h) : ""].filter(Boolean).join(" · ");
+  const meta = x => [isMain(x) ? T2("★ मुख्य", "★ Main") : "", x.rep && !(x.d < ymd()) ? (x.d === ymd() ? "" : dayWord(x.d) + " · ") + REP[x.rep] : dayWord(x.d), x.h != null ? clock(x.h) : "", subs(x).length ? T2(`चरण ${np(subs(x).filter(s => s.on).length)}/${np(subs(x).length)}`, `steps ${subs(x).filter(s => s.on).length}/${subs(x).length}`) : ""].filter(Boolean).join(" · ");
 
   /* ── drawing ── */
   let root, tab = "now", hid = null, skip = {}, kind = null, cue = null, ov = {}, pos = null, drop = null, week = false, undo = null, tt, sw = null, moved = false, openDone = false, going = false;
@@ -124,11 +134,20 @@
     const t = ymd(), L = [...Array(7)].map((_, i) => { const d = addD(t, i - 6); return { d, n: all.filter(x => x.on && x.at && ymd(x.at) === d).length + H().list.filter(h => hDone(h, d)).length }; }), mx = Math.max(1, ...L.map(x => x.n));
     return `<div class="dn-week" aria-label="पछिल्लो ७ दिन">${L.map(x => `<div><span class="s"><i style="bottom:${Math.round(x.n / mx * 100)}%;${x.n ? "" : "opacity:.3"}"></i></span><b>${np(x.n)}</b><small>${x.d === t ? "आज" : WD[new Date(x.d).getUTCDay()]}</small></div>`).join("")}</div><p class="dn-m dn-c">पछिल्लो ७ दिनमा सकिएका कुरा</p>`;
   }
+  const t0 = () => ymd();
+  const stepsHTML = x => subs(x).length ? `<ul class="dn-steps" data-no-i18n>${subs(x).map((s, i) => `<li><button type="button" data-sub="${esc(x.k + x.id)}" data-i="${i}" aria-pressed="${!!s.on}"><i>${s.on ? "✓" : ""}</i><span>${esc(s.t)}</span></button></li>`).join("")}</ul><div class="dn-bar" role="img" aria-label="${num(subs(x).filter(s => s.on).length)}/${num(subs(x).length)}"><i style="width:${subs(x).filter(s => s.on).length / subs(x).length * 100}%"></i></div>` : "";
+  // under the task of the moment: later, or the one main thing of the day
+  function moreHTML(x, n) {
+    const k = esc(x.k + x.id), c = []; if (x.k === "r" && late(x) && x.d === ymd()) { c.push(["10", T2("१० मिनेटपछि", "In 10 minutes")]); if (hourNow() < 17) c.push(["eve", T2("साँझ ६ बजे", "At 6 this evening")]); else c.push(["morn", T2("भोलि बिहान", "Tomorrow morning")]); }
+    const m = !items().some(y => isMain(y)) && n > 1 || isMain(x); if (!c.length && !m) return "";
+    return `<div class="dn-ch dn-more" data-no-i18n>${c.map(q => `<button type="button" data-sn="${k}" data-to="${q[0]}">${q[1]}</button>`).join("")}${m ? `<button type="button" data-mn="${k}" aria-pressed="${isMain(x)}">${isMain(x) ? T2("★ आजको मुख्य काम", "★ Main task today") : T2("☆ आजको मुख्य काम बनाउने", "☆ Make it today's main task")}</button>` : ""}</div>`;
+  }
   function nowHTML(all, td, hs, dn, full) {
     const left = td.filter(x => !x.on).sort(order), f = left[0], hl = hs.filter(h => !hDone(h)), done = [...td.filter(x => x.on).map(row), ...hs.filter(h => hDone(h)).map(hrow)], some = all.filter(x => !x.on && !x.d); let h = "";
-    if (f) { const k = esc(f.k + f.id), past = f.d < ymd(); h += `<div class="dn-now" id="dnNow"><span class="${late(f) ? "lt" : "dn-m"}">अब · ${meta(f)}</span><h2 data-no-i18n>${esc(f.t)}</h2>${f.raw.note ? `<p class="dn-m" data-no-i18n>${esc(f.raw.note)}</p>` : ""}<div><button type="button" class="p" data-c="${k}">सकियो</button><button type="button" data-z="${k}">${past ? "भोलि" : f.k === "r" && late(f) ? "१ घण्टापछि" : "पछि"}</button></div></div>`; }
+    if (f) { const k = esc(f.k + f.id), past = f.d < ymd(); h += `<div class="dn-now" id="dnNow"><span class="${late(f) ? "lt" : "dn-m"}">अब · ${meta(f)}</span><h2 data-no-i18n>${esc(f.t)}</h2>${f.raw.note ? `<p class="dn-m" data-no-i18n>${esc(f.raw.note)}</p>` : ""}${stepsHTML(f)}<div><button type="button" class="p" data-c="${k}">सकियो</button><button type="button" data-z="${k}">${past ? "भोलि" : f.k === "r" && late(f) ? "१ घण्टापछि" : T2("पछि", "Later")}</button></div>${moreHTML(f, left.length)}</div>`; }
     else if (full) h += `<div class="dn-all"><h2>आज यत्ति हो। आराम गर्नुहोस्।</h2><p class="dn-m">${np(dn)} कुरा सकियो</p><button type="button" data-di>आजको डायरीमा राख्नुहोस्</button>${st().mind?.days?.[ymd()] ? "" : `<button type="button" data-mind>आज मन कस्तो छ?</button>`}</div>`;
     else if (!hl.length) h += `<div class="dn-all"><h2>आज के गरौँ?</h2><p class="dn-m">तल एक लाइन लेख्नुहोस्।</p></div>`;
+    const put = left.find(x => x.raw.moved >= 3 && x.raw.nudged !== t0()); if (put) { const k = esc(put.k + put.id); h += `<div class="dn-put" data-no-i18n><p><b>${esc(put.t)}</b> ${T2(`${np(put.raw.moved)} पटक सारियो। के गर्ने?`, `was put off ${put.raw.moved} times. What now?`)}</p><div class="dn-ch"><button type="button" data-pn="${k}">${T2("आज यही पहिले", "First thing today")}</button><button type="button" data-ps="${k}">${T2("सानो चरणमा टुक्र्याउने", "Split into steps")}</button><button type="button" data-pd="${k}">${T2("हटाउने", "Drop it")}</button></div></div>`; }
     if (!f && some.length) h += `<div class="dn-pick"><span>समय भए आज यो गर्ने?<b data-no-i18n>${esc(some[0].t)}</b></span><button type="button" data-today="${esc(some[0].k + some[0].id)}">आज गर्छु</button></div>`;
     if (left.length > 1) h += `<h3>त्यसपछि</h3>` + left.slice(1).map(row).join("");
     if (hl.length) h += `<h3>आजको बानी</h3>` + hl.map(hrow).join("");
@@ -159,8 +178,11 @@
       <div class="dn-mala${big ? " big" : ""}"><svg viewBox="0 0 340 340" aria-hidden="true">${c}<circle cx="170" cy="17" r="8" ${k === 108 ? 'class="f"' : ""}/></svg><button type="button" data-h="${esc(h.id)}" aria-pressed="${hDone(h)}"><b>${np(n)}</b><span>दाना जम्मा</span><em>${hDone(h) ? "आजको थपियो ✓" : "आजको दाना थप्नुहोस्"}</em></button></div>
       <p class="dn-c">${h.cue ? esc(h.cue) : "हरेक दिन"}</p><p class="dn-m dn-c">${full ? np(full) + " माला पूरा भइसक्यो" : k === 108 ? "१ माला पूरा भयो" : "दिन छुटे पनि माला चुँडिँदैन"}</p>
       <div class="dn-wk">${[...Array(7)].map((_, i) => { const d = addD(t, i - 6); return `<button type="button" data-w="${d}" aria-pressed="${hDone(h, d)}"><span>${i === 6 ? "आज" : WD[new Date(d).getUTCDay()]}</span><i></i></button>`; }).join("")}</div>
+      ${usualHTML(h)}
       <button type="button" class="dn-link" data-he="${esc(h.id)}">यो बानी बदल्नुहोस्</button>`;
   }
+
+  function usualHTML(h) { const u = usual(h.id); if (u == null || (st().reminders || []).some(r => r.habit === h.id && !remOver(r))) return ""; const c = en() ? new Date(Math.round(u * 60) * 6e4).toISOString().slice(11, 16) : clock(u); return `<div class="dn-put" data-no-i18n><p>${T2(`प्रायः <b>${c}</b> तिर गर्नुहुन्छ।`, `You usually do this around <b>${c}</b>.`)}</p><div class="dn-ch"><button type="button" data-us="${esc(h.id)}" data-h0="${u}">${T2("हरेक दिन त्यति बेला सम्झाऊ", "Remind me at that time daily")}</button></div></div>`; }
 
   /* ── small messages with undo ── */
   function toast(t, u, title) { if (!root) build(); lift(); const e = $("#dnToast"); undo = u || null; e.innerHTML = `<span>${title ? `<b data-no-i18n>${esc(title)}</b> ` : ""}<span>${t}</span></span>${u ? `<button type="button">फिर्ता</button>` : ""}`; e.hidden = false; clearTimeout(tt); tt = setTimeout(() => { e.hidden = true; }, 4200); }
@@ -171,7 +193,7 @@
     if (on) toast(x.rep ? "सकियो, अर्को पटक फेरि सम्झाउनेछु" : "सकियो", u, x.t);
   }
   function bead(id, d = ymd()) {
-    const L = ownH().log[d] ||= [], i = L.indexOf(id), on = i < 0, u = snap(), h = H().list.find(x => x.id === id); on ? L.push(id) : L.splice(i, 1); save(); if (on) drop = id; buzz(on ? [12, 40, 22] : 8); draw();
+    const L = ownH().log[d] ||= [], i = L.indexOf(id), on = i < 0, u = snap(), h = H().list.find(x => x.id === id); on ? L.push(id) : L.splice(i, 1); if (on && d === ymd()) clockHabit(id); save(); if (on) drop = id; buzz(on ? [12, 40, 22] : 8); draw();
     const k = beads(h) % 108 || 108; if (on) toast(k === 108 ? "१०८ दाना! माला पूरा भयो" : [7, 21, 54].includes(k) ? np(k) + " दाना पुग्यो, राम्रो!" : "मालामा १ दाना थपियो", () => u0(id, d, u));
   }
   const u0 = (id, d) => { const L = ownH().log[d] || [], i = L.indexOf(id); if (i >= 0) L.splice(i, 1); save(); draw(); };
@@ -193,17 +215,20 @@
   }
   function edit(x) {
     const hh = x.h == null ? "" : new Date(Math.round(x.h * 60) * 6e4).toISOString().slice(11, 16), live = x.k === "r" && x.rep ? ymd(Date.parse(x.raw.dueAt)) : x.d || "";
-    sheet(`<label><span>के गर्ने</span><input name="t" maxlength="120" required data-no-i18n value="${esc(x.t)}"></label><div class="two"><label><span>मिति</span><input type="date" name="d" value="${live}"></label><label><span>समय (सम्झाउन)</span><input type="time" name="h" value="${hh}"></label></div><label><span>दोहोरिने</span><select name="rep"><option value="none">एक पटक</option>${Object.entries(REP).map(([k, v]) => `<option value="${k}" ${x.rep === k ? "selected" : ""}>${v}</option>`).join("")}</select></label><label><span>टिप्पणी (चाहिए भने)</span><input name="n" maxlength="200" data-no-i18n value="${esc(x.raw.note || "")}"></label>`, b => {
+    sheet(`<label><span>के गर्ने</span><input name="t" maxlength="120" required data-no-i18n value="${esc(x.t)}"></label><div class="two"><label><span>मिति</span><input type="date" name="d" value="${live}"></label><label><span>समय (सम्झाउन)</span><input type="time" name="h" value="${hh}"></label></div><label><span>दोहोरिने</span><select name="rep"><option value="none">एक पटक</option>${Object.entries(REP).map(([k, v]) => `<option value="${k}" ${x.rep === k ? "selected" : ""}>${v}</option>`).join("")}</select></label><label data-no-i18n><span>${T2("साना चरण, हरफपिच्छे एउटा", "Small steps, one a line")}</span><textarea name="subs" rows="3" maxlength="600" placeholder="${T2("जस्तै: सामान निकाल्ने", "e.g. take things out")}">${esc(subs(x).map(s => s.t).join("\n"))}</textarea></label><label class="dn-mainck" data-no-i18n><input type="checkbox" name="main"${isMain(x) ? " checked" : ""}><span>${T2("आजको मुख्य काम", "Main task today")}</span></label><label><span>टिप्पणी (चाहिए भने)</span><input name="n" maxlength="200" data-no-i18n value="${esc(x.raw.note || "")}"></label>`, b => {
       const v = n => $(`[name=${n}]`, b).value.trim(), t = v("t"), rep = v("rep"), tm = v("h") || (rep !== "none" ? "08:00" : ""), note = v("n"); let d = v("d"); if (!t) return false;
       if (tm) {
         const h = +tm.slice(0, 2) + tm.slice(3) / 60; if (!d) d = h > hourNow() ? ymd() : addD(ymd(), 1); const due = at(d, h);
-        if (x.k === "r") Object.assign(x.raw, { title: t, repeat: rep, note }, due === x.raw.dueAt ? {} : { dueAt: due, fired: false, done: false, dismissed: false, lastDoneAt: null });
+        if (x.k === "r") Object.assign(x.raw, { title: t, repeat: rep, note }, due === x.raw.dueAt ? {} : { base: undefined, dueAt: due, fired: false, done: false, dismissed: false, lastDoneAt: null });
         else { T().items = T().items.filter(i => i.id !== x.id); st().reminders.push({ id: x.id, title: t, dueAt: due, repeat: rep, category: guess(t), note, createdAt: new Date(x.raw.created || Date.now()).toISOString(), fired: false, dismissed: false, done: false }); }
         askPerm();
       } else if (x.k === "t") Object.assign(x.raw, { title: t, due: d, note });
       else { st().reminders = st().reminders.filter(r => r.id !== x.id); T().items.push({ id: x.id, title: t, due: d, note, done: !!remOver(x.raw), doneAt: x.at, created: Date.now() }); }
+      const now = items().find(i => i.id === x.id)?.raw; if (now) { const was = subs(x), l = v("subs").split("\n").map(s => s.replace(/^[-•☐☑]\s*/, "").trim()).filter(Boolean).slice(0, 12).map(s => ({ t: s.slice(0, 80), on: !!was.find(w => w.t === s)?.on })); if (l.length) now.subs = l; else delete now.subs; setMain(now, $("[name=main]", b).checked); }
     }, () => { if (x.k === "t") T().items = T().items.filter(i => i.id !== x.id); else st().reminders = st().reminders.filter(r => r.id !== x.id); });
   }
+  // only one main task a day
+  function setMain(raw, on) { [...T().items, ...(st().reminders || [])].forEach(r => { if (r.main && (on || r === raw)) delete r.main; }); if (on) raw.main = ymd(); }
   function editHabit(id) {
     const h = H().list.find(x => x.id === id); if (!h) return; const cues = h.cue && !CUES.includes(h.cue) ? [h.cue, ...CUES] : CUES;
     sheet(`<label><span>बानी</span><input name="t" maxlength="40" required data-no-i18n value="${esc(h.name)}"></label><label><span>कहिले गर्ने</span><select name="c"><option value="">हरेक दिन</option>${cues.map(c => `<option ${c === h.cue ? "selected" : ""}>${esc(c)}</option>`).join("")}</select></label>`, b => { const t = $("[name=t]", b).value.trim(); if (!t) return false; h.name = t; const s = $("[name=c]", b); h.cue = s.selectedIndex ? cues[s.selectedIndex - 1] : ""; }, () => { ownH().list = ownH().list.filter(x => x.id !== id); hid = null; });
@@ -241,6 +266,13 @@
     if (d.c) { const x = find(d.c); if (x) finish(x, snap()); }
     else if (d.z) { const x = find(d.z), u = snap(); if (!x) return; if (x.d < ymd()) { moveTo(x, addD(ymd(), 1)); toast("भोलिमा सारियो", u, x.t); } else if (x.k === "r" && late(x)) { app().reminderSnooze(x.id, 60); toast("१ घण्टापछि सम्झाउनेछु", u); } else { skip[d.z] = Math.max(0, ...Object.values(skip)) + 1; toast("अलि पछि देखाउनेछु"); } buzz(10); draw(); }
     else if (d.e) { const x = find(d.e); if (x) edit(x); }
+    else if (d.sub) { const x = find(d.sub), q = subs(x)[d.i]; if (!q) return; q.on = !q.on; save(); buzz(q.on ? 14 : 6); draw(); if (q.on && subs(x).every(s => s.on)) toast(T2("सबै चरण पुग्यो। अब “सकियो” थिच्नुहोस्।", "Every step is done. Now tap done.")); }
+    else if (d.mn) { const x = find(d.mn), u = snap(); setMain(x.raw, !isMain(x)); save(); draw(); if (isMain(x)) toast(T2("आजको मुख्य काम", "Main task today"), u, x.t); }
+    else if (d.pn) { const x = find(d.pn), u = snap(); if (x.d !== ymd() && x.k === "t") x.raw.due = ymd(); setMain(x.raw, true); x.raw.nudged = ymd(); save(); tab = "now"; draw(); toast(T2("आज यही पहिले", "First thing today"), u, x.t); }
+    else if (d.ps) { const x = find(d.ps); x.raw.nudged = ymd(); save(); draw(); edit(x); setTimeout(() => $("#dnSheet [name=subs]")?.focus(), 60); }
+    else if (d.pd) { const x = find(d.pd), u = snap(); if (x.k === "t") T().items = T().items.filter(i => i.id !== x.id); else st().reminders = st().reminders.filter(r => r.id !== x.id); save(); app().renderReminders?.(); draw(); toast("हटाइयो", u, x.t); }
+    else if (d.sn) { const x = find(d.sn), u = snap(), to = d.to === "10" ? 10 : Math.max(1, Math.round((Date.parse(d.to === "eve" ? at(ymd(), 18) : at(addD(ymd(), 1), 7)) - Date.now()) / 6e4)); app().reminderSnooze(x.id, to); buzz(10); draw(); toast(T2("त्यति बेला फेरि सम्झाउनेछु", "I will remind you again then"), u, x.t); }
+    else if (d.us) { const h = H().list.find(x => x.id === d.us), u = snap(), t = +d.h0; addItem({ t: h.name, h: t, d: t > hourNow() && !hDone(h) ? ymd() : addD(ymd(), 1), rep: "daily" }); st().reminders.at(-1).habit = h.id; save(); askPerm(); draw(); toast(T2("हरेक दिन सम्झाउनेछु", "I will remind you every day"), u, h.name); }
     else if (d.h) bead(d.h); else if (d.w) { const h = H().list.find(x => x.id === hid) || H().list[0]; bead(h.id, d.w); }
     else if (d.hb) { hid = d.hb; tab = "habit"; draw(); } else if (d.he) editHabit(d.he);
     else if (d.new) { const h = { id: uid(), name: d.new, cue: "" }; ownH().list.push(h); save(); hid = h.id; draw(); toast("नयाँ माला सुरु भयो", () => { ownH().list = ownH().list.filter(x => x.id !== h.id); save(); draw(); }); }

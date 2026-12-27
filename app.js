@@ -1398,10 +1398,11 @@ const stripEnd=v=>v==null?"":String(v).replace(/^\s*समाप्ति\s*[:·
     if(changed){persist();renderReminders();}
   }
   function remMarkDone(r,quiet){
-    if(r.repeat&&r.repeat!=="none"){let t=new Date(r.dueAt).getTime();do{t=remNext(t,r.repeat)}while(t<=Date.now());r.dueAt=new Date(t).toISOString();r.fired=false;r.lastDoneAt=new Date().toISOString();if(!quiet)toast("सकियो · अर्को पटक "+remWhen(t));}
+    if(r.repeat&&r.repeat!=="none"){let t=new Date(r.base||r.dueAt).getTime();delete r.base;do{t=remNext(t,r.repeat)}while(t<=Date.now());r.dueAt=new Date(t).toISOString();r.fired=false;r.lastDoneAt=new Date().toISOString();if(!quiet)toast("सकियो · अर्को पटक "+remWhen(t));}
     else{r.done=true;r.doneAt=new Date().toISOString();}
   }
-  function remSnooze(r,min=10){r.dueAt=new Date(Date.now()+min*60000).toISOString();r.fired=false;}
+  function remSnooze(r,min=10){if(r.repeat&&r.repeat!=="none")r.base||=r.dueAt;   // the usual hour comes back next time
+    r.dueAt=new Date(Date.now()+min*60000).toISOString();r.fired=false;}
   function remResetForm(){
     const f=$("#reminderForm");if(!f)return;f.reset();remEditId=null;
     const v=remLocalInput(Date.now()+3600e3);$("#reminderDate").value=v.date;$("#reminderTime").value=v.time.slice(0,3)+"00";
