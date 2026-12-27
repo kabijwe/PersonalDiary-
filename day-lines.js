@@ -47,9 +47,10 @@
   }
 
   /* ── in the editor ── */
+  let tale = [];                 // stories put in by story.js: the day is already told, so no lines by themselves
   let pick = null, open = null;   // chosen lines of the page being written
-  const own = e => { const s = new Set((e.auto || []).map(a => a.t)); return s.size ? String(e.content || "").split("\n").filter(l => !s.has(l)).join("\n") : String(e.content || ""); };
-  const hasToday = id => (st().entries || []).some(e => e.id !== id && e.auto?.length && e.date === ymd());
+  const own = e => { const s = new Set([...(e.auto || []).map(a => a.t), ...(e.told || [])]); return s.size ? String(e.content || "").split("\n").filter(l => !s.has(l)).join("\n") : String(e.content || ""); };
+  const hasToday = id => (st().entries || []).some(e => e.id !== id && (e.auto?.length || e.told?.length) && e.date === ymd());
   function panel() {
     let box = $("#dayLines"); if (!box) { const card = $("#editorDialog .cmp-card"); if (!card) return; box = document.createElement("section"); box.id = "dayLines"; box.setAttribute("data-no-i18n", ""); card.after(box); box.addEventListener("click", click); box.addEventListener("change", change); }
     const id = $("#entryId").value; open = (st().entries || []).find(e => e.id === id) || null; box.hidden = $("#entryDate").value !== ymd() || $("#entryType").value !== "diary"; if (box.hidden) { pick = new Set(); return; }
@@ -58,18 +59,23 @@
     const row = x => { const hide = shared && PRIVATE.includes(x.k); return `<label class="dl-row"><input type="checkbox" data-k="${x.k}"${pick.has(x.k) && !hide ? " checked" : ""}${hide ? " disabled" : ""}><span><b>${T(...LABEL[x.k])}</b>${esc(x.t.slice(2))}${hide ? `<small>${T("साथीले देख्ने पानामा यो राखिँदैन", "Left out of a page friends can see")}</small>` : ""}</span></label>`; };
     box.innerHTML = `<div class="dl-head"><b>${T("आजको दिनबाट", "From your day")}</b><label class="dl-sw"><input type="checkbox" data-auto${p.off ? "" : " checked"}><span>${T("आफैँ थप्ने", "Add by itself")}</span></label></div>
       ${all.length ? `<p class="dl-note">${T("चिनो लगाएका कुरा सुरक्षित गर्दा पानाको अन्त्यमा आफैँ लेखिन्छन्।", "Ticked lines are written at the end of the page when you save.")}</p>${all.map(row).join("")}` : `<p class="dl-note">${open?.auto?.length ? T("आजका कुरा यो पानामै छन्, दिनभर आफैँ मिल्दै जान्छन्।", "Today's lines are in this page and stay up to date through the day.") : T("आज खर्च, काम, बानी वा मन राखेपछि यहाँ आफैँ आउँछ।", "What you note today (money, work, habits, mood) will show up here.")}</p>`}
+      <button type="button" class="dl-tale" data-tale>${T("यसैबाट दिनको कथा बनाउनुहोस्", "Turn it into a story of the day")}</button>
       <div class="dl-start" aria-label="${T("लेख्न सुरु गर्ने शब्द", "First words")}">${starters().map(s => `<button type="button" data-say="${esc(s)}">${esc(s.trim())}…</button>`).join("")}</div>`;
   }
   function click(e) {
-    const b = e.target.closest("[data-say]"); if (!b) return; const c = $("#entryContent"), v = c.value.trimEnd(); c.value = (v ? v + "\n\n" : "") + b.dataset.say; c.dispatchEvent(new Event("input", { bubbles: true })); c.focus(); c.setSelectionRange(c.value.length, c.value.length); b.remove();
+    if (e.target.closest("[data-tale]")) return window.MeroStory?.open(); const b = e.target.closest("[data-say]"); if (!b) return; const c = $("#entryContent"), v = c.value.trimEnd(); c.value = (v ? v + "\n\n" : "") + b.dataset.say; c.dispatchEvent(new Event("input", { bubbles: true })); c.focus(); c.setSelectionRange(c.value.length, c.value.length); b.remove();
   }
   function change(e) {
     const d = e.target.dataset; if ("auto" in d) { pref().off = !e.target.checked; pick = null; if (open || hasToday($("#entryId").value)) pick = new Set(); app().persist(); panel(); return; }
     if (!d.k) return; e.target.checked ? pick.add(d.k) : pick.delete(d.k); if (open) return;   // remembered: what is left out once stays out until it is ticked again
     const s = new Set(pref().skip || []); e.target.checked ? s.delete(d.k) : s.add(d.k); pref().skip = [...s]; app().persist();
   }
+  function told(t) { tale.push(...t.split("\n").filter(Boolean)); pick = new Set(); panel(); }
   // called by app.js when a page is saved → the content with the chosen lines, and the record of them
   function take(content, old) {
+    const r = lines(content, old), rows = content.split("\n"), t = [...new Set([...(old?.told || []), ...tale])].filter(x => rows.includes(x)); return { ...r, told: t.length ? t : undefined };
+  }
+  function lines(content, old) {
     if (!pick || $("#entryType").value !== "diary") return { content }; const shared = $("#entryVisibility").value !== "private", now = today().filter(x => pick.has(x.k) && !(shared && PRIVATE.includes(x.k))), rows = content.split("\n");
     const kept = (old?.auto || []).filter(a => rows.includes(a.t)), gone = (old?.auto || []).filter(a => !rows.includes(a.t)).map(a => a.k), add = now.filter(x => !kept.some(a => a.k === x.k)); if (!old && !add.length) return { content };
     const auto = [...kept, ...add], off = [...new Set([...(old?.autoOff || []), ...gone, ...(old ? [] : today().filter(x => !add.includes(x)).map(x => x.k))])].filter(k => !auto.some(a => a.k === k));
@@ -87,9 +93,9 @@
   let keepNow = () => app().persist(), timer = 0; const later = () => { clearTimeout(timer); timer = setTimeout(refresh, 1500); };
   function boot() {
     if (!window.MeroApp) return setTimeout(boot, 100); const A = window.MeroApp, save = A.persist; keepNow = save; A.persist = () => { const r = save(); later(); return r; };
-    const dlg = $("#editorDialog"), show = dlg.showModal.bind(dlg); dlg.showModal = () => { pick = null; show(); try { panel(); } catch (e) { console.warn(e); } }; dlg.addEventListener("close", () => { pick = null; later(); });
+    const dlg = $("#editorDialog"), show = dlg.showModal.bind(dlg); dlg.showModal = () => { pick = null; tale = []; show(); try { panel(); } catch (e) { console.warn(e); } }; dlg.addEventListener("close", () => { pick = null; later(); });
     for (const id of ["entryDate", "entryType", "entryVisibility"]) $("#" + id)?.addEventListener("change", () => { if (dlg.open) { if (id !== "entryVisibility") pick = null; panel(); } });
     setInterval(() => document.hidden || refresh(), 6e4); document.addEventListener("visibilitychange", () => document.hidden || later()); setTimeout(refresh, 4000);
   }
-  window.MeroDayLines = { today, starters, take, refresh, own }; boot();
+  window.MeroDayLines = { today, starters, take, refresh, own, told }; boot();
 })();

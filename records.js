@@ -428,5 +428,5 @@
     new MutationObserver(() => { if (page.classList.contains("active")) { render(); setTimeout(() => map && map.invalidateSize(), 120); } }).observe(page, { attributes: true, attributeFilter: ["class"] });
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot); else boot();
-  window.MeroRecords = { render: () => render(), setRange: (start, end, label) => { range = { start, end, label }; pickDay = ""; render(); document.getElementById("locationMap")?.scrollIntoView({ behavior: "smooth", block: "start" }); } };
+  window.MeroRecords = { nameOf, km, render: () => render(), setRange: (start, end, label) => { range = { start, end, label }; pickDay = ""; render(); document.getElementById("locationMap")?.scrollIntoView({ behavior: "smooth", block: "start" }); } };
 })();

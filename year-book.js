@@ -24,10 +24,10 @@
     const $ = s => document.querySelector(s), np = s => String(s).replace(/\d/g, d => "०१२३४५६७८९"[d]), stage = $("#stage"), shell = $("#desk"), KEY = "mero.book." + B.id;
     const fill = h => h.replace(/data-im="(\d+)"/g, (m, i) => `src="${B.im[i]}"`).replace(/<i data-sg><\/i>/g, B.sg);
     const el = h => { const d = document.createElement("div"); d.innerHTML = h; return d.firstElementChild; };
-    let P = [], at = 0, busy = false, bound = 0;
+    let P = [], mo = {}, at = 0, busy = false, bound = 0;
     const html = i => {
       const p = P[i]; if (!p) return ""; if (p.h) return p.h;
-      const a = el(fill(B.pages[p.e])), b = a.querySelector(".lpg-bd"), n = a.querySelector(".lpg-info span:last-child"); if (n) n.textContent = n.textContent.trim() ? np(i) : "";
+      const a = el(fill(B.pages[p.e])), b = a.querySelector(".lpg-bd"), n = a.querySelector(".lpg-info span:last-child"); if (n) { const x = B.info[p.e]; n.textContent = x.name.split(" ")[0] + " " + np(x.d) + (p.of > 1 ? " · " + np(p.i + 1) + "/" + np(p.of) : ""); if (mo[x.m]) n.dataset.go = mo[x.m]; }
       if (p.cut) { const w = document.createElement("div"); while (b.firstChild) w.appendChild(b.firstChild); w.style.marginTop = -p.y * 100 + "cqw"; b.appendChild(w); b.style.cssText = `flex:none;height:${p.t * 100}cqw;padding-top:0;padding-bottom:0;margin-top:${p.g * 100}cqw;margin-bottom:auto`; }
       return a.outerHTML;
     };
@@ -60,18 +60,18 @@
     }
     const page = (cls, body, st = "") => `<article class="lpg yb ${cls}" style="--paper:${B.paper};--pi:${B.ink};${st}">${body}</article>`;
     async function bind(print) {
-      const parts = await split(print), rows = []; let m = -1;
-      B.info.forEach((x, e) => { if (x.m !== m) { m = x.m; rows.push({ month: m }); } rows.push({ e }); });
-      const PER = 17, sheets = [[]]; let n = 0; rows.forEach(r => { const w = r.month != null ? 1.6 : 1; if (n + w > PER || (r.month != null && n + w + 1 > PER)) { sheets.push([]); n = 0; } sheets[sheets.length - 1].push(r); n += w; });
-      const first = 2 + sheets.length, no = {}, mo = {}, body = []; m = -1;
-      parts.forEach((pp, e) => { if (B.info[e].m !== m) { m = B.info[e].m; mo[m] = first + body.length; body.push({ h: page("yb-month", B.months[m], "") }); } no[e] = first + body.length; pp.forEach(p => body.push(p)); });
-      const toc = sheets.map((s, i) => ({ h: page("yb-toc", `<h2>${i ? "सूची (क्रमशः)" : "विषय सूची"}</h2><div>${s.map(r => r.month != null ? `<a class="m" data-go="${mo[r.month]}"><b>${B.info.find(x => x.m === r.month).name}</b><i></i><u>${np(mo[r.month])}</u></a>` : `<a data-go="${no[r.e]}"><span>${np(B.info[r.e].d)}</span><em>${B.info[r.e].t}</em><i></i><u>${np(no[r.e])}</u></a>`).join("")}</div><footer>${np(2 + i)}</footer>`) }));
+      const parts = await split(print), years = [...new Set(B.info.map(x => Math.floor((x.m - 1) / 12)))], first = 2 + years.length, no = {}, count = {}, body = []; let m = -1; mo = {};
+      parts.forEach((pp, e) => { const x = B.info[e]; count[x.m] = (count[x.m] || 0) + 1; if (x.m !== m) { m = x.m; mo[m] = first + body.length; body.push({ month: m }); } no[e] = first + body.length; pp.forEach((p, i) => body.push({ ...p, i, of: pp.length })); });
+      body.forEach(p => { if (p.month) p.h = page("yb-month", B.months[p.month].replace(/data-e="(\d+)"/g, (s, e) => `data-go="${no[e]}"`), ""); });
+      // the whole year on one page: twelve boxes, each opens its month
+      const toc = years.map(y => ({ h: page("yb-toc", `<h2>विषय सूची</h2><p>वि.सं. ${np(y)} · ${np(B.info.filter(x => Math.floor((x.m - 1) / 12) === y).length)} पाना</p><div>${B.names.map((n, i) => { const k = y * 12 + i + 1; return count[k] ? `<a class="m" data-go="${mo[k]}"><b>${n}</b><span>${np(count[k])} पाना</span><u>पृष्ठ ${np(mo[k])}</u></a>` : `<a class="no"><b>${n}</b><span>खाली</span></a>`; }).join("")}</div><footer>महिना थिच्नुहोस्</footer>`) }));
       P = [{ h: B.cover }, { h: page("yb-title", B.title) }, ...toc, ...body, { h: page("yb-end", B.end) }, { h: B.back }];
     }
+    const where = i => { const p = P[i] || {}, x = B.info[p.e] || (p.month && B.info.find(q => q.m === p.month)); return x ? x.name + (p.month ? "" : " " + np(x.d)) : np(i) + " / " + np(P.length - 2); };   // "पुस ९" says more than page 192
     function show(i) {
       at = Math.max(0, Math.min(P.length - 1, i)); stage.querySelectorAll(":scope>.lpg").forEach(x => x.remove()); const a = el(html(at)); a.id = "live"; stage.prepend(a);
       const k = P.length < 2 ? 0 : at / (P.length - 1), inside = at > 0 && at < P.length - 1; stage.style.setProperty("--l", inside ? 1 + k * 5 : 0); stage.style.setProperty("--r", inside ? 6 - k * 5 : at ? 0 : 3); stage.classList.toggle("shut", !inside);
-      $("#num").textContent = at === 0 ? "आवरण" : at === P.length - 1 ? "पछिल्लो आवरण" : np(at) + " / " + np(P.length - 2); $("#slide").value = at; $("#prev").disabled = !at; $("#next").disabled = at === P.length - 1;
+      $("#num").textContent = at === 0 ? "आवरण" : at === P.length - 1 ? "पछिल्लो आवरण" : where(at); $("#slide").value = at; $("#prev").disabled = !at; $("#next").disabled = at === P.length - 1;
       document.body.dataset.at = at; try { localStorage.setItem(KEY, at); } catch {}
     }
     const lift = (n, low) => curl({ stage, shell, live: $("#live"), other: html(at + n), forward: n > 0, low });
@@ -82,12 +82,12 @@
       size(); await document.fonts.ready; try { await Promise.all([...document.fonts].map(f => f.load().catch(() => {}))); } catch {}
       stage.style.visibility = "hidden"; await bind(); bound = stage.clientWidth; $("#slide").max = P.length - 1; let was = 0; try { was = +localStorage.getItem(KEY) || 0; } catch {}
       show(0); stage.style.visibility = ""; $("#wait").remove(); document.body.classList.add("ready"); window.BOOK = { count: () => P.length, at: () => at, go, turn, show };
-      if (was > 1 && was < P.length - 1) { const b = $("#cont"); b.hidden = false; b.textContent = "पहिले पढेको पाना " + np(was) + " खोल्नुहोस्"; b.onclick = () => { b.hidden = true; go(was); }; setTimeout(() => { b.hidden = true; }, 9000); }
+      if (was > 1 && was < P.length - 1) { const b = $("#cont"); b.hidden = false; b.textContent = "पहिले पढेको ठाउँ (" + where(was) + ") खोल्नुहोस्"; b.onclick = () => { b.hidden = true; go(was); }; setTimeout(() => { b.hidden = true; }, 9000); }
     }
     // another width (phone turned, window changed): the pages are cut anew and the same writing stays open
     let later = 0; const rebind = async () => { if (!window.BOOK) return; if (busy) { later = setTimeout(rebind, 300); return; } if (Math.abs(stage.clientWidth - bound) < 1) return; busy = true; try { const p = P[at], k = at / Math.max(1, P.length - 1); bound = stage.clientWidth; await bind(); const n = p && p.e != null ? P.findLastIndex(q => q.e === p.e && (q.y || 0) <= (p.y || 0) + .01) : -1; $("#slide").max = P.length - 1; show(n >= 0 ? n : at < 3 ? at : Math.round(k * (P.length - 1))); } finally { busy = false; } };
     addEventListener("resize", () => { size(); clearTimeout(later); later = setTimeout(rebind, 250); }); $("#prev").onclick = () => turn(-1); $("#next").onclick = () => turn(1); $("#toc").onclick = () => go(2);
-    $("#slide").oninput = e => { const v = +e.target.value; $("#num").textContent = v ? np(v) : "आवरण"; }; $("#slide").onchange = e => go(+e.target.value);
+    $("#slide").oninput = e => { const v = +e.target.value; $("#num").textContent = v ? where(v) : "आवरण"; }; $("#slide").onchange = e => go(+e.target.value);
     addEventListener("keydown", e => { const n = { ArrowRight: 1, PageDown: 1, " ": 1, ArrowLeft: -1, PageUp: -1 }[e.key]; if (n && e.target.tagName !== "INPUT") { e.preventDefault(); turn(n); } else if (e.key === "Home") go(0); else if (e.key === "End") go(P.length - 1); });
     const full = $("#full"); if (!document.documentElement.requestFullscreen) full.hidden = true; full.onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {});
     // paper: every page after the other, A5
@@ -125,9 +125,10 @@
 .yb-f svg{width:calc(170*var(--u));height:auto;fill:none;stroke:currentColor;stroke-width:1.1;stroke-linejoin:round;overflow:visible}.yb-f svg .s{fill:currentColor;stroke:none}.yb-f h1{font-size:calc(var(--ts,40)*var(--u));line-height:1.35;font-weight:400;margin-top:calc(30*var(--u));overflow-wrap:anywhere}.yb-f .y{font-size:calc(25*var(--u));margin-top:calc(10*var(--u));letter-spacing:.06em}.yb-f .n{margin-top:auto;font-size:calc(20*var(--u))}
 .yb-back .yb-f{justify-content:center;border:0;outline:0;opacity:.9}
 .yb-title{align-items:center;text-align:center}.yb-title h1{font-size:calc(34*var(--u));font-weight:400;margin-top:calc(70*var(--u));line-height:1.4;overflow-wrap:anywhere}.yb-title .y{font-size:calc(20*var(--u));opacity:.75}.yb-title .k{display:grid;grid-template-columns:1fr 1fr;gap:calc(20*var(--u)) calc(34*var(--u));margin:calc(54*var(--u)) 0 auto;font:calc(14*var(--u))/1.4 Mukta,sans-serif}.yb-title .k b{display:block;font:calc(28*var(--u))/1.2 var(--bf),Mukta,sans-serif;font-weight:400;color:var(--red)}.yb-title .o{font:calc(13*var(--u))/1.6 Mukta,sans-serif;opacity:.7}
-.yb-toc h2{font-size:calc(27*var(--u));font-weight:400;margin-bottom:calc(12*var(--u))}.yb-toc>div{flex:1;min-height:0;overflow:hidden}.yb-toc a{display:flex;align-items:baseline;gap:calc(8*var(--u));height:calc(22*var(--u));font:calc(14.5*var(--u))/calc(22*var(--u)) Mukta,sans-serif;cursor:pointer}.yb-toc a.m{height:calc(35*var(--u));padding-top:calc(11*var(--u));color:var(--red);font-size:calc(16*var(--u))}
-.yb-toc a>span{min-width:calc(20*var(--u));opacity:.65}.yb-toc em{font-style:normal;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}.yb-toc i{flex:1;min-width:calc(16*var(--u));border-bottom:1px dotted;opacity:.45}.yb-toc u{text-decoration:none}.yb-toc footer{text-align:center;font:calc(12.5*var(--u)) Mukta,sans-serif;opacity:.7}
-.yb-month{align-items:center;text-align:center;justify-content:center}.yb-month h2{font-size:calc(54*var(--u));font-weight:400;line-height:1.4}.yb-month p{font:calc(15*var(--u))/1.6 Mukta,sans-serif;opacity:.75}.yb-month svg{width:calc(150*var(--u));fill:none;stroke:currentColor;stroke-width:.9;overflow:visible;margin-bottom:calc(16*var(--u))}.yb-month svg .s{fill:var(--red);stroke:none}.yb-month .g{display:grid;grid-template-columns:repeat(8,1fr);gap:calc(9*var(--u));margin-top:calc(34*var(--u))}.yb-month .g i{width:calc(20*var(--u));height:calc(20*var(--u));border-radius:50%;border:1px solid color-mix(in srgb,var(--pi) 28%,transparent);font:normal calc(10*var(--u))/calc(19*var(--u)) Mukta,sans-serif;color:color-mix(in srgb,var(--pi) 60%,transparent)}.yb-month .g .on{background:var(--red);border-color:var(--red);color:#fff}
+.yb-toc h2{font-size:calc(30*var(--u));font-weight:400;text-align:center}.yb-toc>p{text-align:center;font:calc(14*var(--u))/1.6 Mukta,sans-serif;opacity:.7;margin-bottom:calc(16*var(--u))}.yb-toc>div{flex:1;min-height:0;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(4,1fr);gap:calc(10*var(--u))}.yb-toc a{display:flex;flex-direction:column;align-items:center;justify-content:center;border:1px solid color-mix(in srgb,var(--pi) 26%,transparent);border-radius:calc(12*var(--u));font:calc(13.5*var(--u))/1.5 Mukta,sans-serif;text-align:center}
+.yb-toc a.m{cursor:pointer}.yb-toc b{font:400 calc(21*var(--u))/1.4 var(--yb,inherit)}.yb-toc .m b{color:var(--red)}.yb-toc u{text-decoration:none;font-size:calc(11.5*var(--u));opacity:.6}.yb-toc .no{opacity:.38;border-style:dashed}.yb-toc footer{text-align:center;font:calc(12.5*var(--u)) Mukta,sans-serif;opacity:.6;margin-top:calc(10*var(--u))}@media print{.yb-toc footer{visibility:hidden}}
+.yb-month{align-items:center;text-align:center;justify-content:center}.yb-month h2{font-size:calc(35*var(--u));font-weight:400;line-height:1.35}.yb-month p{font:calc(15*var(--u))/1.6 Mukta,sans-serif;opacity:.75}.yb-month svg{width:calc(84*var(--u));fill:none;stroke:currentColor;stroke-width:.9;overflow:visible;margin-bottom:calc(8*var(--u))}.yb-month svg .s{fill:var(--red);stroke:none}.yb-month .g{display:grid;grid-template-columns:repeat(7,calc(34*var(--u)));gap:calc(4*var(--u)) calc(7*var(--u));margin-top:calc(12*var(--u));font:calc(13*var(--u))/calc(28*var(--u)) Mukta,sans-serif}.yb-month .g>*{width:calc(28*var(--u));justify-self:center;height:calc(28*var(--u));border-radius:50%;font-style:normal}.yb-month .g small{font-size:calc(11*var(--u));opacity:.6;height:calc(20*var(--u));line-height:calc(20*var(--u))}.yb-month .g i{opacity:.55}.yb-month .g .on{background:var(--red);color:#fff;cursor:pointer}
+.yb-month .r{align-self:stretch;margin-top:calc(14*var(--u));text-align:left;font:calc(14.5*var(--u))/1.5 Mukta,sans-serif}.yb-month .r b{display:block;font-weight:600;margin-bottom:calc(4*var(--u))}.yb-month .r a{display:flex;gap:calc(10*var(--u));padding:calc(3.5*var(--u)) 0;border-top:1px solid color-mix(in srgb,var(--pi) 16%,transparent);cursor:pointer}.yb-month .r span{min-width:calc(22*var(--u));color:var(--red)}.yb-month .r em{font-style:normal;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .yb-end{align-items:center;justify-content:center;text-align:center}.yb-end h2{font-size:calc(36*var(--u));font-weight:400}.yb-end p{font-size:calc(17*var(--u));line-height:1.8;margin-top:calc(14*var(--u));opacity:.85}
 #all{display:none}@media print{@page{size:A5;margin:0}#all .lpg-grain::before,#all .lpg::after{display:none}#all .lpg-lokta{background-image:none!important}#all .yb-cover,#all .yb-back{background-image:none!important}html,body{height:auto;overflow:visible;background:#fff}body>*{display:none!important}#all{display:block!important}#all .lpg-stage{width:148mm;height:209mm!important;--bh:209mm;break-after:page;overflow:hidden;print-color-adjust:exact;-webkit-print-color-adjust:exact}#all .lpg-stage .lpg{height:209mm!important;border-radius:0!important}}`;
 
@@ -152,10 +153,16 @@
       words += (String(e.content || "").match(/\S+/g) || []).length; if (e.context?.place) places.add(e.context.place);
       if (i % 5 === 0) { tell?.(i / list.length); await new Promise(r => setTimeout(r)); }
     }
-    const months = {}; for (const m of new Set(info.map(x => x.m))) { const of = info.filter(x => x.m === m), on = new Set(of.map(x => x.d)); let last = 30; try { last = window.MeroPatro?.monthDays?.(Math.floor((m - 1) / 12), (m - 1) % 12 + 1) || Math.max(30, ...on); } catch {} months[m] = `${RIDGE}<h2>${esc(of[0].name)}</h2><p>${np(of.length)} पाना</p><div class="g" aria-hidden="true">${Array.from({ length: last }, (_, i) => `<i${on.has(i + 1) ? ' class="on"' : ""}>${np(i + 1)}</i>`).join("")}</div>`; }
+    const months = {}, WD = ["आ", "सो", "मं", "बु", "बि", "शु", "श"]; for (const m of new Set(info.map(x => x.m))) {
+      const of = info.map((x, e) => ({ ...x, e })).filter(x => x.m === m), on = new Map(), y = Math.floor((m - 1) / 12), mm = (m - 1) % 12 + 1, M = window.MeroPatro; of.forEach(x => on.has(x.d) || on.set(x.d, x.e));
+      let last = 30, off = 0; try { last = M?.monthDays?.(y, mm) || Math.max(30, ...on.keys()); const a = M?.bsToAdAny?.(y, mm, 1); if (a) off = new Date(a.ms).getUTCDay(); } catch {}
+      // a few pages to remember: with a photo first, then the longest, in the order of the days
+      const best = of.map(x => ({ x, w: (list[x.e].media?.length ? 5000 : 0) + Math.min(4000, String(list[x.e].content || "").length) })).sort((a, b) => b.w - a.w).slice(0, off + last > 35 ? 3 : 4).map(q => q.x).sort((a, b) => a.e - b.e);
+      months[m] = `${RIDGE}<h2>${esc(of[0].name)}</h2><p>${np(of.length)} पाना</p><div class="g">${WD.map(w => `<small>${w}</small>`).join("")}${"<i></i>".repeat(off)}${Array.from({ length: last }, (_, i) => on.has(i + 1) ? `<a class="on" data-e="${on.get(i + 1)}">${np(i + 1)}</a>` : `<i>${np(i + 1)}</i>`).join("")}</div><div class="r"><b>यो महिनाका सम्झना</b>${best.map(x => `<a data-e="${x.e}"><span>${np(x.d)}</span><em>${x.t}</em></a>`).join("")}</div>`;
+    }
     const T = esc(title), Y = year ? np(year) : np(Math.floor((info[0].m - 1) / 12)) + "–" + np(Math.floor((info[info.length - 1].m - 1) / 12)), N = esc(name), [cl, foil] = CLOTH[cloth] || CLOTH[0], size = [...title].length > 18 ? 30 : 40;
     const cs = `--paper:${cl};--pi:${foil};--foil:${foil};--ts:${size}`, red = document.documentElement.style.getPropertyValue("--theme-accent") || "#b3202a";
-    const B = { id: Date.now().toString(36), paper, ink, pages, info, im, sg, months,
+    const B = { id: Date.now().toString(36), paper, ink, pages, info, im, sg, months, names: MONTHS,
       cover: `<article class="lpg yb-cover" style="${cs}"><div class="yb-f">${RIDGE}<h1>${T}</h1><div class="y">वि.सं. ${Y}</div><div class="n">${N}</div></div></article>`,
       back: `<article class="lpg yb-back" style="${cs}"><div class="yb-f">${RIDGE}</div></article>`,
       title: `<h1>${T}</h1><p class="y">वि.सं. ${Y}</p><div class="k"><div><b>${np(list.length)}</b>पाना</div><div><b>${np(words)}</b>शब्द</div><div><b>${np(places.size)}</b>ठाउँ</div><div><b>${np(shots)}</b>तस्बिर</div></div><p class="o">यो किताब ${N}को हो।<br>भेट्नुभयो भने कृपया फिर्ता गरिदिनुहोस्।</p>`,

@@ -275,6 +275,7 @@
     const btn = ([id, name, sub]) => `<button type="button" data-gen="${id}" data-q="${(name + " " + sub).toLowerCase()}"><b>${name}</b><small>${sub}</small></button>`;
     const rec = recent().map(genById).filter(Boolean);
     panel.innerHTML = `<div class="wt-panel-head"><b>स्वतः लेख्नुहोस्</b><small>थिचेको मात्र पानामा थपिन्छ</small><button type="button" class="wt-x" aria-label="बन्द">×</button></div>
+      <button type="button" class="wt-story" data-story><b>दिनको कथा बनाउनुहोस्</b><small>खर्च, काम, बानी, मन र ठाउँबाट, इन्टरनेट बिना</small></button>
       <div class="wt-ai"><button type="button" class="wt-ai-btn" data-ai>✦ AI ले लेख्नुहोस् (१००–४०० शब्द, #ट्याग)</button><small class="wt-ai-note" id="wtAiNote">शीर्षक वा केही शब्द लेखेर थिच्नुहोस्। आजका तथ्य आफैँ जान्छन्।</small></div>
       <input type="search" class="wt-find" placeholder="खोज्नुहोस्: खर्च, गजल, व्यायाम…" aria-label="ढाँचा खोज्नुहोस्">
       <div class="wt-tabs">${["सबै", ...GEN.map(g => g[0])].map((g, i) => `<button type="button" data-tab="${i ? g : ""}" class="${i ? "" : "on"}">${g}</button>`).join("")}</div>` +
@@ -283,6 +284,7 @@
     host.after(panel); $('[data-wt="gen"]')?.classList.add("on");
     panel.addEventListener("click", e => {
       if (e.target.closest(".wt-x")) return closePanel();
+      if (e.target.closest("[data-story]")) { closePanel(); return window.MeroStory?.open(); }
       const t = e.target.closest("[data-tab]");
       if (t) { panel.querySelectorAll("[data-tab]").forEach(x => x.classList.toggle("on", x === t)); const k = t.dataset.tab; panel.querySelector(".wt-find").value = ""; panel.querySelectorAll("[data-gen]").forEach(x => x.hidden = false); panel.querySelectorAll(".wt-group").forEach(gr => gr.hidden = !!k && gr.dataset.group !== k); return; }
       if (e.target.closest("[data-ai]")) return aiWrite(e.target.closest("[data-ai]"));
