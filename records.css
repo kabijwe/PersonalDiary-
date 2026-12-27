@@ -383,3 +383,5 @@ body.dark #page-records #trStop,body.dark .tr-next small{color:#ff6a5f}
 /* a running trip: its window first, then the map, past trips and summary; ended: map first again */
 .trip-on #rcTripsPane:not([hidden]),.trip-on #rcTripsPane:not([hidden]) #rcTrips{display:contents}
 .trip-on .rc-ov[data-tab="trips"]{order:2}.trip-on .rc-tabs{order:0}.trip-on .tr-card{order:1;border-color:var(--ink)}.trip-on .tr-past{order:3}.trip-on #trPeriod{order:4}
+.rc-ov[data-tab="trips"] .rc-chips,.rc-ov[data-tab="trips"] .rc-range{display:none!important}#page-records .rc-ov .rc-chips{border:0;border-bottom:1px solid var(--line);border-radius:0;flex:none}.rc-ov .rc-range{margin:8px 12px;flex:none}
+.rc-day-head .rc-dk{display:grid;justify-items:end}.rc-dk small{font-size:.78rem;font-weight:400;color:var(--muted)}.rc-ov .rc-picked{border:0;border-top:1px solid var(--line);border-radius:0;flex:none}

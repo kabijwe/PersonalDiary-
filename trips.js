@@ -289,7 +289,7 @@
           if (xs.length > 1) { const m = metrics(xs); dist += m.dist; moving += m.moving; up += m.up; if (m.hi != null) hi = hi == null ? m.hi : Math.max(hi, m.hi); }
           s.ex.forEach(x => { const ms = Date.parse(x.date + "T12:00:00+05:45"); if (ms >= b.start && ms <= b.end) spent += +x.amount || 0; });
         });
-        return { value: dist, stats: [n > 1 && ["यात्रा", np(n)], moving > .05 && ["हिँडेको समय", durText(moving)], up > 5 && ["चढाइ", "↑" + np(Math.round(up)) + " मि."], hi != null && ["अग्लो", np(Math.round(hi)) + " मि."], spent && ["खर्च", rs(spent)]].filter(Boolean) };
+        return { value: dist, stats: [n && ["यात्रा", np(n)], dist && ["दूरी", fmtKm(dist)], moving > .05 && ["हिँडेको समय", durText(moving)], up > 5 && ["चढाइ", "↑" + np(Math.round(up)) + " मि."], hi != null && ["अग्लो", np(Math.round(hi)) + " मि."], spent && ["खर्च", rs(spent)]].filter(Boolean) };
       }
     });
   }
@@ -437,12 +437,12 @@
       const hrs = a.moving > 0.05 ? a.moving : (Date.now() - t.start) / 36e5, avg = hrs > 0 ? a.dist / hrs : 0;
       html += `<div class="tr-active"><div class="tr-live"><i></i><b>${esc(t.name)}${ty ? ` <small class="tr-ty">· ${ty[1]}</small>` : ""}</b><span>दिन ${np(dayN)}${t.plannedDays ? " / " + np(t.plannedDays) : ""}</span><button type="button" class="rc-dot tr-dot" data-tr-pop="${t.id}" aria-label="यात्रा विवरण" title="यात्रा विवरण"></button></div>
         <div class="tr-hero"><p><b class="tr-km">${fmtKm(a.dist)}</b><small>दूरी</small></p><p class="tr-watch"><b id="trWatch">${watchText(Date.now() - t.start)}</b><small>यात्रा सुरु भएदेखि</small></p></div>
-        ${a.cur != null || s.spent ? `<p class="tr-line tr-mini">${[a.cur != null ? "उचाइ " + np(Math.round(a.cur)) + " मि." : "", s.spent ? "खर्च " + rs(s.spent) : ""].filter(Boolean).join(" · ")}</p>` : ""}${(n => n ? `<p class="tr-next" data-no-i18n><small>${en() ? "Next" : "अब"}</small> ${esc(n.text)}</p>` : "")((t.plan || []).find(p => !p.done))}${window.MeroYatra?.budget(t, s.spent) || ""}
+        ${s.pts.length || s.spent ? `<p class="tr-line tr-mini">${[a.cur != null ? "उचाइ " + np(Math.round(a.cur)) + " मि." : "", np(s.pts.length) + " रेकर्ड", s.spent ? "खर्च " + rs(s.spent) : ""].filter(Boolean).join(" · ")}</p>` : ""}${(n => n ? `<p class="tr-next" data-no-i18n><small>${en() ? "Next" : "अब"}</small> ${esc(n.text)}</p>` : "")((t.plan || []).find(p => !p.done))}${window.MeroYatra?.budget(t, s.spent) || ""}
         ${window.MeroTripNow ? `<button type="button" class="tr-quick" id="trQuick" data-no-i18n><span>${esc(window.MeroTripNow.ask())}</span><b>${en() ? "Write / speak" : "लेख्नुहोस् / बोल्नुहोस्"}</b></button>` : ""}
         <div class="tr-btns tr-btns4"><button type="button" class="btn secondary" id="trNow">${ic("M12 21s-7-6.2-7-11.5a7 7 0 0114 0C19 14.8 12 21 12 21zM12 7v5M9.5 9.5h5")}<span>अहिले रेकर्ड</span></button><button type="button" class="btn secondary" id="trExp">${ic("M4 7h16v11H4zM4 11h16M15 15h2")}<span>खर्च</span></button><button type="button" class="btn secondary" id="trMap">${ic("M4 6l5-2 6 2 5-2v14l-5 2-6-2-5 2zM9 4v14M15 6v14")}<span>नक्सामा</span></button><button type="button" class="btn secondary" id="trStop">${ic("M6 21V4M6 5h11l-2.5 3.5L17 12H6")}<span>यात्रा सकियो</span></button></div>
         <button type="button" class="tr-more" id="trMore" aria-expanded="${cardOpen ? "true" : "false"}">${cardOpen ? "कम देखाउनुहोस् ▴" : "थप देखाउनुहोस् ▾"}</button>
         <div class="tr-extra"${cardOpen ? "" : " hidden"}>
-        ${a.dist > .05 ? `<div class="tr-stats"><div><small>औसत गति</small><b>${n1(avg)} km/h</b></div>${a.up ? `<div><small>चढाइ</small><b>↑${np(Math.round(a.up))} मि.</b></div>` : ""}${a.hi != null ? `<div><small>सबैभन्दा माथि</small><b>${np(Math.round(a.hi))} मि.</b></div>` : ""}</div>` : ""}
+        ${a.dist > .05 ? `<div class="tr-stats"><div><small>दूरी</small><b>${fmtKm(a.dist)}</b></div>${a.cur != null ? `<div><small>उचाइ</small><b>${np(Math.round(a.cur))} मि.</b></div>` : ""}<div><small>औसत गति</small><b>${n1(avg)} km/h</b></div>${a.up ? `<div><small>चढाइ</small><b>↑${np(Math.round(a.up))} मि.</b></div>` : ""}${a.hi != null ? `<div><small>सबैभन्दा माथि</small><b>${np(Math.round(a.hi))} मि.</b></div>` : ""}</div>` : ""}
         <p class="tr-line">${np(s.pts.length)} GPS रेकर्ड · ${np(s.es)} पाना · खर्च ${s.spent ? rs(s.spent) : "—"}${t.budget ? " / अनुमान " + rs(t.budget) : ""}</p>
         ${t.budget ? `<div class="tr-budget${s.spent > t.budget ? " over" : ""}"><i style="width:${Math.min(100, s.spent / t.budget * 100)}%"></i></div><small class="tr-budget-t">${s.spent > t.budget ? "अनुमानभन्दा " + rs(s.spent - t.budget) + " बढी" : "बाँकी " + rs(t.budget - s.spent)}</small>` : ""}
         ${(t.plan || []).length ? `<div class="tr-plan tr-plan-live">${t.plan.map(p => `<label class="tr-check"><input type="checkbox" data-tr-pdone="${p.id}"${p.done ? " checked" : ""}><span${p.done ? ' class="done"' : ""}>${esc(p.text)}</span></label>`).join("")}</div>` : ""}
@@ -460,7 +460,7 @@
     if (past.length) html += `<div class="tr-past"><p class="tr-sub">पुराना यात्रा</p>${past.map(p => {
       const s = summary(p), ty = typeOf(p.type);
       return `<div class="tr-item"><button type="button" class="tr-item-head" data-tr-pop="${p.id}">${mini(s.all.pts)}<span class="tr-ih"><b>${esc(p.name)}${ty ? ` <small class="tr-ty">· ${ty[1]}</small>` : ""}</b><small>${bs(p.start)}${s.nDays > 1 ? " – " + bs(p.end) : ""} · ${np(s.nDays)} दिन</small></span>
-        <span class="tr-if">${[s.dist > .05 ? `<b>${fmtKm(s.dist)}</b>` : "", s.all.hi != null ? `<span>▲ ${np(Math.round(s.all.hi))} मि.</span>` : "", s.photos ? `<span>${np(s.photos)} तस्बिर</span>` : "", s.spent ? `<span>${rs(s.spent)}</span>` : ""].filter(Boolean).join("")}</span></button></div>`;
+        <span class="tr-if">${[s.dist > .05 ? `<b>${fmtKm(s.dist)}</b>` : "", s.all.hi != null ? `<span>उचाइ ${np(Math.round(s.all.lo))}–${np(Math.round(s.all.hi))} मि.</span>` : "", `<span>${np(s.pts.length)} रेकर्ड</span>`, s.photos ? `<span>${np(s.photos)} तस्बिर</span>` : "", s.spent ? `<span>खर्च ${rs(s.spent)}</span>` : ""].filter(Boolean).join("")}</span></button></div>`;
     }).join("")}</div>`;
     const wrap = host.closest(".rc-wrap"), moved = wrap && wrap.classList.contains("trip-on") !== !!t; wrap?.classList.toggle("trip-on", !!t);   // while a trip runs its window stands above the map
     host.innerHTML = html;
@@ -570,7 +570,7 @@
         <button type="button" class="btn secondary sm" id="trPopExp">＋ खर्च थप्नुहोस्${t.end ? " (मितिसहित)" : ""}</button>
         <h3 class="tr-h">दिनअनुसार (${np(s.dayRows.length)} दिन)</h3><dl class="tr-kvs">${tripDaysKV(t, s)}</dl>
         <h3 class="tr-h">पानाहरू (${np(s.ents.length)})</h3>${s.ents.length ? s.ents.slice().sort((x, y) => x.created - y.created).map(e => `<button type="button" class="tr-pt tr-entbtn" data-tr-ent="${e.id}"><b>${hm(e.created)} · ${esc(e.title || "शीर्षकविहीन")}${e.tripNote ? ' <i class="tr-tag">यात्राको पाना</i>' : ""}</b>${(e.content || "").trim() ? `<small class="tr-txt">${esc(e.content.trim().slice(0, 200))}</small>` : ""}</button>`).join("") : `<p class="tr-empty">पाना छैन।</p>`}
-        <details class="tr-recs"><summary>GPS रेकर्ड (${np(recs.length)})</summary>
+        <details class="tr-recs" open><summary>GPS रेकर्ड (${np(recs.length)})</summary>
         ${recs.length ? recs.map(p => { const c = p.context || {}, w = [c.weatherTemp, c.weatherCondition].filter(Boolean).join(" "); return `<div class="tr-rec"><button type="button" class="rc-dot tr-recdot" data-tr-rec="${p.id}" aria-label="यस क्षणको सम्पूर्ण विवरण"></button><div><b>${bs(p.timestamp)} · ${hm(p.timestamp)}</b><small>${esc(p.place || p.label || "GPS स्थान")}${Number.isFinite(p.altitudeM) ? " · उचाइ " + np(Math.round(p.altitudeM)) + " मि." : ""}${Number.isFinite(p.accuracyM) ? " · ±" + np(Math.round(p.accuracyM)) + " मि." : ""}${w ? " · " + esc(w) : ""}${p.background ? " · पृष्ठभूमि" : ""}</small></div></div>`; }).join("") : `<p class="tr-empty">GPS रेकर्ड छैन।</p>`}</details>
         <div class="tr-actrow"><button type="button" class="btn secondary sm" data-tr-gpx="${t.id}">GPX फाइल</button>${t.end ? `<button type="button" class="tr-x" data-tr-del="${t.id}" title="यात्रा हटाउनुहोस्" aria-label="यात्रा हटाउनुहोस्">×</button>` : ""}</div>
       </div>`, "tr-pop");
