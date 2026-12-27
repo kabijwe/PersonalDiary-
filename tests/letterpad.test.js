@@ -24,7 +24,8 @@ const shot = async (page, n) => { if (process.env.SHOTS) await page.screenshot({
 async function letterpad(browser) {
   const { ctx, page, errors } = await open(browser, LOCAL);
   const show = i => page.evaluate(i => window.MeroApp.openPostView(window.MeroApp.state.entries[i]), i);
-  await show(0); await page.waitForTimeout(500);
+  ok("until something is chosen: Nepali paper, written by hand", await page.evaluate(() => { const d = document.createElement("div"); d.innerHTML = MeroApp.letterPage(MeroApp.state.entries[0], { number: 1, total: 1, settings: {}, entry: {} }); const a = d.firstElementChild; return a.dataset.theme === "lokta" && /Kalam/.test(a.style.getPropertyValue("--lf")); }));
+  await page.evaluate(() => { MeroApp.state.settings.letterpad = { k: "auto" }; }); await show(0); await page.waitForTimeout(500);
   const text = () => page.locator("#activeBookPage").innerText();
   ok("nickname on the page, no fixed name", /परीक्षक/.test(await text()) && !/KABIJWE/.test(await text()));
   ok("footer shows place, weather and tithi", /काठमाडौँ · १०°C कुहिरो · .*पूर्णिमा/.test(await text()), (await page.locator("#postViewDialog .lpg-info").innerText()).replace(/\n/g, " | "));
@@ -66,7 +67,7 @@ async function letterpad(browser) {
   ok("no sideways overflow", await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
 
   // zoom, dark mode, add-later
-  await page.evaluate(() => { delete window.MeroApp.state.settings.letterpad; document.body.classList.add("dark"); }); await show(1); ok("dark mode picks the black theme by itself", await page.evaluate(() => document.querySelector("#activeBookPage").dataset.theme === "kalo")); await shot(page, "dark");
+  await page.evaluate(() => { window.MeroApp.state.settings.letterpad = { k: "auto" }; document.body.classList.add("dark"); }); await show(1); ok("dark mode picks the black theme by itself", await page.evaluate(() => document.querySelector("#activeBookPage").dataset.theme === "kalo")); await shot(page, "dark");
   const w = () => page.evaluate(() => { const r = document.querySelector("#activeBookPage").getBoundingClientRect(); return Math.round(r.width); }), fs = () => page.evaluate(() => { const r = document.createRange(); r.selectNodeContents(document.querySelector("#activeBookPage h1")); return r.getBoundingClientRect().height; });
   const w1 = await w(), f1 = await fs(); await page.evaluate(() => document.querySelector("#bookZoomIn").click()); ok("zoom enlarges the writing, not the page width", Math.abs(await w() - w1) < 3 && await fs() > f1 * 1.15, `${w1}→${await w()} px, ${f1.toFixed(0)}→${(await fs()).toFixed(0)}`);
   ok("add-later button is with the other buttons", await page.locator(".book-actions .f3-addlater").count() === 1);
@@ -81,7 +82,7 @@ async function studio(browser) {
   const slide = (k, v) => page.locator("#lpc-" + k).evaluate((x, v) => { x.value = v; x.dispatchEvent(new Event("input", { bubbles: true })); }, v), has = c => page.evaluate(c => document.querySelector("#lpStage .lpg").matches(c), c);
   ok("one screen: page above, design below, buttons in reach", await page.evaluate(() => { const v = document.querySelector(".lp-view").getBoundingClientRect(), d = document.querySelector(".lp-do").getBoundingClientRect(), n = document.querySelector(".mobile-nav").getBoundingClientRect(); return v.height > 250 && d.bottom <= n.top + 1 && document.documentElement.scrollHeight <= innerHeight + 1 && document.documentElement.scrollWidth <= innerWidth; })); await shot(page, "studio");
   await page.click('#lpPanel [data-theme-key="lokta"]'); ok("theme shows at once", await has("[data-theme=lokta].lpg-lokta") && await lp(" .lpg-fr").count() === 0 && await lp(" svg").count() === 0);
-  await T("अक्षर"); await set("hf", "Yatra One"); await set("ta", "justify"); await slide("hs", 2); await page.check("#lpc-dc"); ok("letters: title font and size, both edges, first letter", /Yatra/.test(await css("--hf")) && /Martel/.test(await css("--lf")) && await css("--ta") === "justify" && await css("--hs") === "2" && await has(".lpg-dc"));
+  await T("अक्षर"); await set("hf", "Yatra One"); await set("ta", "justify"); await slide("hs", 2); await page.check("#lpc-dc"); ok("letters: title font and size, both edges, first letter", /Yatra/.test(await css("--hf")) && /Kalam|Martel/.test(await css("--lf")) && await css("--ta") === "justify" && await css("--hs") === "2" && await has(".lpg-dc"));
   await T("कागज"); await set("pat", "grid"); await set("edge", "holes"); await set("tex", "grad"); ok("paper: lines, holes, blended colour", await lp(" .lpg-grid").count() === 1 && await has(".lpg-e-holes.lpg-grad"));
   await page.locator("[data-photo]").setInputFiles({ name: "a.png", mimeType: "image/png", buffer: await page.screenshot() }); await page.waitForSelector("#lpStage .lpg-bg"); ok("own photo behind the page, kept small", await page.evaluate(() => { const v = window.MeroApp.state.settings.letterpad.bg; return /^data:image\/jpeg/.test(v) && v.length < 300000; }), await page.evaluate(() => Math.round(window.MeroApp.state.settings.letterpad.bg.length / 1024) + " KB")); await shot(page, "studio-photo");
   await T("घेरा"); await set("fr", "cor"); await slide("rad", 20); ok("frame", await lp(" .lpg-fr.cor").count() === 1 && await css("--rad") === "20");

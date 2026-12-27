@@ -186,7 +186,7 @@
       try {
         ids ||= await ask(s => s.getAllKeys());
         if (ids.length) { const id = ids.shift(); return win.postMessage({ type: "mero-move-file", id, blob: await ask(s => s.get(id)) }, to); }
-        const data = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); data[k] = localStorage.getItem(k); }
+        const data = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); data[k] = localStorage.getItem(k); } delete data["mero.store"]; delete data["mero.store.tail"]; data["kabijwe.v1"] = window.MeroStore.snapshot();
         win.postMessage({ type: "mero-move-end", ls: data }, to);
       } catch { toast("सार्न सकिएन।"); }
     });

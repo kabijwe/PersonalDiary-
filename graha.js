@@ -179,6 +179,6 @@
   }
   // called when a rashi is picked: the birth data typed there is kept with the settings
   function keep() { if (!form) return; const dob = dobOf(form); if (dob) S().birth = { dob, tob: form.tob, place: form.place }; form = null; }
-  function refresh() { sigCard = sigDay = ""; card(1); day(1); window.MeroSky2?.mine(myRashi()); }
+  function refresh() { sigCard = sigDay = ""; card(1); day(1); window.MeroSky2?.mine(myRashi()); window.MeroNakshatra?.draw(); }
   Object.assign(api, { tick, show, birth, where, birthHTML, birthBind, keep, refresh, words, myRashi, get who() { return who; } });
 })(typeof window !== "undefined" ? window : globalThis);

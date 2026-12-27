@@ -6,7 +6,7 @@
   "use strict";
   const $ = s => document.querySelector(s), app = () => window.MeroApp, B = () => window.MeroBackup;
   const np = n => String(n).replace(/\d/g, d => "०१२३४५६७८९"[d]), WEEK = 7 * 864e5;
-  const LAST = "mero.out.last", LATER = "mero.out.later", REMIND = "mero.out.remind", CAP = 60 * 1024 * 1024;
+  const LAST = "mero.out.last", LATER = "mero.out.later", REMIND = "mero.out.remind";
   const num = k => +localStorage.getItem(k) || 0;
   let box, run = 0, ready = null, note;
 
@@ -36,13 +36,13 @@
   async function make() {
     const me = ++run; draw("फाइल तयार हुँदै छ…", '<p role="status">पाना र फोटो जम्मा गरेर लक गर्दै छु। केही बेर लाग्न सक्छ।</p><div class="sc-wait"></div>');
     try {
-      const p = await B().buildPlain(CAP), text = await B().seal(p.text);
-      const back = JSON.parse(await B().unseal(text)); if ((back.entries || []).length !== p.entries) throw new Error("check");   // opened again before it is trusted
+      const say = (a, n) => { const e = box.querySelector("[role=status]"); if (e && me === run) e.textContent = `फोटो र मिडिया ${np(a)} / ${np(n)} लक गर्दै छु…`; }, p = await B().sealAll(say);
+      const back = await B().checkAll(p.blob); if (back.entries !== p.entries || back.files < p.files - p.inline) throw new Error("check");   // opened again before it is trusted
       if (me !== run) return;
-      const day = new Date(Date.now() + 20700000).toISOString().slice(0, 10); ready = new File([text], `mero-diary-${day}.txt`, { type: "text/plain" });
+      const day = new Date(Date.now() + 20700000).toISOString().slice(0, 10); ready = new File([p.blob], `mero-diary-${day}.txt`, { type: "text/plain" });
       const share = (() => { try { return !!navigator.canShare?.({ files: [ready] }); } catch { return false; } })(), lost = p.skipped + p.missing;
       draw("फाइल तयार भयो", `<p class="sc-sum"><b>${np(p.entries)}</b> पाना · <b>${np(p.files)}</b> फोटो/मिडिया · <b>${np(Math.max(.1, ready.size / 1048576).toFixed(1))}</b> MB<br><small>फाइल खोलेर जाँचियो ✓</small></p>
-        ${lost ? `<p class="sc-warn"><b>${np(lost)}</b> <span>मिडिया यसमा छैनन् (धेरै ठुला वा फोनमा नभेटिएका)।</span></p>` : ""}
+        ${lost ? `<p class="sc-warn"><b>${np(lost)}</b> <span>मिडिया यसमा छैनन् (फोनमै नभेटिएका)।</span></p>` : ""}
         ${share ? '<button type="button" class="btn primary" data-send>Drive वा अरू एपमा पठाउनुहोस्</button>' : ""}<button type="button" class="btn ${share ? "secondary" : "primary"}" data-down>फाइल डाउनलोड गर्नुहोस्</button>
         <p class="sc-small">खोल्न तपाईँको ब्याकअप पासवर्ड चाहिन्छ। <button type="button" data-forgot>पासवर्ड बिर्सेँ</button></p>`);
       const on = (s, f) => { const b = box.querySelector(s); if (b) b.onclick = f; };
@@ -72,7 +72,7 @@
     const f = box.querySelector("form"); f.a.focus();
     f.onsubmit = async e => {
       e.preventDefault(); const b = f.querySelector("button"), err = f.querySelector(".sc-err"); b.disabled = true; err.textContent = "";
-      try { const text = (await file.text()).trim(); if (!text.startsWith("MDB1.")) throw new Error("यो Mero Diary को ब्याकअप फाइल होइन।"); await B().restoreText(text, f.a.value); box.close(); }
+      try { if (await file.slice(0, 4).text() === "MDB2") { await B().restoreAll(file, f.a.value, n => { b.textContent = "फोटो " + np(n) + " फर्कियो…"; }); return box.close(); } const text = (await file.text()).trim(); if (!text.startsWith("MDB1.")) throw new Error("यो Mero Diary को ब्याकअप फाइल होइन।"); await B().restoreText(text, f.a.value); box.close(); }
       catch (x) { err.textContent = x.message; b.disabled = false; }
     };
   }

@@ -16,6 +16,40 @@
 @font-face{font-family:"Martel";font-display:swap;src:url(fonts/martel-devanagari.woff2) format("woff2");unicode-range:U+0900-097F,U+1CD0-1CF9,U+200C-200D,U+20B9,U+25CC,U+A830-A839,U+A8E0-A8FF}
 @font-face{font-family:"Yatra One";font-display:swap;src:url(fonts/yatra-one-latin.woff2) format("woff2")}
 @font-face{font-family:"Yatra One";font-display:swap;src:url(fonts/yatra-one-devanagari.woff2) format("woff2");unicode-range:U+0900-097F,U+1CD0-1CF9,U+200C-200D,U+20B9,U+25CC,U+A830-A839,U+A8E0-A8FF}
+@font-face{font-family:"Ranga";font-display:swap;src:url(fonts/ranga-latin.woff2) format("woff2")}
+@font-face{font-family:"Ranga";font-display:swap;src:url(fonts/ranga-devanagari.woff2) format("woff2");unicode-range:U+0900-097F,U+1CD0-1CF9,U+200C-200D,U+20B9,U+25CC,U+A830-A839,U+A8E0-A8FF}
+@font-face{font-family:"Jaini";font-display:swap;src:url(fonts/jaini-latin.woff2) format("woff2")}
+@font-face{font-family:"Jaini";font-display:swap;src:url(fonts/jaini-devanagari.woff2) format("woff2");unicode-range:U+0900-097F,U+1CD0-1CF9,U+200C-200D,U+20B9,U+25CC,U+A830-A839,U+A8E0-A8FF}
+@font-face{font-family:"Laila";font-display:swap;src:url(fonts/laila-latin.woff2) format("woff2")}
+@font-face{font-family:"Laila";font-display:swap;src:url(fonts/laila-devanagari.woff2) format("woff2");unicode-range:U+0900-097F,U+1CD0-1CF9,U+200C-200D,U+20B9,U+25CC,U+A830-A839,U+A8E0-A8FF}
+@font-face{font-family:"Baloo 2";font-display:swap;src:url(fonts/baloo-2-latin.woff2) format("woff2")}
+@font-face{font-family:"Baloo 2";font-display:swap;src:url(fonts/baloo-2-devanagari.woff2) format("woff2");unicode-range:U+0900-097F,U+1CD0-1CF9,U+200C-200D,U+20B9,U+25CC,U+A830-A839,U+A8E0-A8FF}
+@font-face{font-family:"Tiro Devanagari Sanskrit";font-display:swap;src:url(fonts/tiro-devanagari-sanskrit-latin.woff2) format("woff2")}
+@font-face{font-family:"Tiro Devanagari Sanskrit";font-display:swap;src:url(fonts/tiro-devanagari-sanskrit-devanagari.woff2) format("woff2");unicode-range:U+0900-097F,U+1CD0-1CF9,U+200C-200D,U+20B9,U+25CC,U+A830-A839,U+A8E0-A8FF}
+@font-face{font-family:"Rozha One";font-display:swap;src:url(fonts/rozha-one-latin.woff2) format("woff2")}
+@font-face{font-family:"Rozha One";font-display:swap;src:url(fonts/rozha-one-devanagari.woff2) format("woff2");unicode-range:U+0900-097F,U+1CD0-1CF9,U+200C-200D,U+20B9,U+25CC,U+A830-A839,U+A8E0-A8FF}
+@font-face{font-family:"Modak";font-display:swap;src:url(fonts/modak-latin.woff2) format("woff2")}
+@font-face{font-family:"Modak";font-display:swap;src:url(fonts/modak-devanagari.woff2) format("woff2");unicode-range:U+0900-097F,U+1CD0-1CF9,U+200C-200D,U+20B9,U+25CC,U+A830-A839,U+A8E0-A8FF}
+@font-face{font-family:"Mero Type";font-display:swap;src:url(fonts/mero-type-latin.woff2) format("woff2")}
+@font-face{font-family:"Mero Type";font-display:swap;src:url(fonts/mero-type-devanagari.woff2) format("woff2");unicode-range:U+0900-097F,U+1CD0-1CF9,U+200C-200D,U+20B9,U+25CC,U+A830-A839,U+A8E0-A8FF}
+@font-face{font-family:"Mero Type Sura";font-display:swap;src:url(fonts/mero-type-sura-latin.woff2) format("woff2")}
+@font-face{font-family:"Mero Type Sura";font-display:swap;src:url(fonts/mero-type-sura-devanagari.woff2) format("woff2");unicode-range:U+0900-097F,U+1CD0-1CF9,U+200C-200D,U+20B9,U+25CC,U+A830-A839,U+A8E0-A8FF}
+@font-face{font-family:"Annapurna SIL";font-display:swap;src:url(fonts/annapurna-sil-latin.woff2) format("woff2")}
+@font-face{font-family:"Annapurna SIL";font-display:swap;src:url(fonts/annapurna-sil-devanagari.woff2) format("woff2");unicode-range:U+0900-097F,U+1CD0-1CF9,U+200C-200D,U+20B9,U+25CC,U+A830-A839,U+A8E0-A8FF}
+@font-face{font-family:"Alkatra";font-display:swap;src:url(fonts/alkatra-latin.woff2) format("woff2")}
+@font-face{font-family:"Alkatra";font-display:swap;src:url(fonts/alkatra-devanagari.woff2) format("woff2");unicode-range:U+0900-097F,U+1CD0-1CF9,U+200C-200D,U+20B9,U+25CC,U+A830-A839,U+A8E0-A8FF}
+@font-face{font-family:"Matangi";font-display:swap;src:url(fonts/matangi-latin.woff2) format("woff2")}
+@font-face{font-family:"Matangi";font-display:swap;src:url(fonts/matangi-devanagari.woff2) format("woff2");unicode-range:U+0900-097F,U+1CD0-1CF9,U+200C-200D,U+20B9,U+25CC,U+A830-A839,U+A8E0-A8FF}
+@font-face{font-family:"Rhodium Libre";font-display:swap;src:url(fonts/rhodium-libre-latin.woff2) format("woff2")}
+@font-face{font-family:"Rhodium Libre";font-display:swap;src:url(fonts/rhodium-libre-devanagari.woff2) format("woff2");unicode-range:U+0900-097F,U+1CD0-1CF9,U+200C-200D,U+20B9,U+25CC,U+A830-A839,U+A8E0-A8FF}
+@font-face{font-family:"Mero Serif";font-display:swap;src:url(fonts/noto-serif-devanagari-latin.woff2) format("woff2")}
+@font-face{font-family:"Mero Serif";font-display:swap;src:url(fonts/noto-serif-devanagari-devanagari.woff2) format("woff2");unicode-range:U+0900-097F,U+1CD0-1CF9,U+200C-200D,U+20B9,U+25CC,U+A830-A839,U+A8E0-A8FF}
+@font-face{font-family:"Inknut Antiqua";font-display:swap;src:url(fonts/inknut-antiqua-latin.woff2) format("woff2")}
+@font-face{font-family:"Inknut Antiqua";font-display:swap;src:url(fonts/inknut-antiqua-devanagari.woff2) format("woff2");unicode-range:U+0900-097F,U+1CD0-1CF9,U+200C-200D,U+20B9,U+25CC,U+A830-A839,U+A8E0-A8FF}
+@font-face{font-family:"Bakbak One";font-display:swap;src:url(fonts/bakbak-one-latin.woff2) format("woff2")}
+@font-face{font-family:"Bakbak One";font-display:swap;src:url(fonts/bakbak-one-devanagari.woff2) format("woff2");unicode-range:U+0900-097F,U+1CD0-1CF9,U+200C-200D,U+20B9,U+25CC,U+A830-A839,U+A8E0-A8FF}
+@font-face{font-family:"Gajraj One";font-display:swap;src:url(fonts/gajraj-one-latin.woff2) format("woff2")}
+@font-face{font-family:"Gajraj One";font-display:swap;src:url(fonts/gajraj-one-devanagari.woff2) format("woff2");unicode-range:U+0900-097F,U+1CD0-1CF9,U+200C-200D,U+20B9,U+25CC,U+A830-A839,U+A8E0-A8FF}
 .lpg-stage{container-type:inline-size;position:relative;width:100%;max-width:560px;margin:4px auto 16px}
 .lpg{--u:min(calc(100cqw / 360),1.25px);--lh:calc(var(--lhn)*var(--u));--lc:color-mix(in srgb,var(--pi) 38%,transparent);--rl:color-mix(in srgb,var(--pi) 13%,transparent);--rd:color-mix(in srgb,var(--pi) 24%,transparent);
   --ink:var(--pi);--muted:color-mix(in srgb,var(--pi) 70%,transparent);--line:var(--lc);
@@ -168,3 +202,7 @@ svg.lpg-sg{display:block;margin:calc(8*var(--u)) 0 0 auto;max-width:100%;fill:no
 .lpg-framed .lpg-hd b{line-height:1.3}
 .yb-list summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-size:14.5px;text-decoration:underline;text-underline-offset:4px}.yb-list ol{margin:0;padding:0 0 0 2em;max-height:40vh;overflow:auto;font-size:14.5px;line-height:1.9}.yb-list span{opacity:.65;margin-right:6px}
 .lpg-sg.left{text-align:left}.lpg-sg.center{text-align:center}svg.lpg-sg.left{margin-left:0;margin-right:auto}svg.lpg-sg.center{margin-inline:auto}
+
+/* typed letters: rough edges and a ribbon that is not equally wet everywhere */
+.lpg-ink{position:absolute;width:0;height:0}.lpg-typed :is(.lpg-text,.lpg-bd h1,.lpg-hd b){filter:url(#lpgInk)}
+.lpg-seg.fonts h5{flex:0 0 100%;margin:10px 0 0;font:600 .82rem/1.5 inherit;opacity:.7}.lpg-seg.fonts h5:first-child{margin-top:0}

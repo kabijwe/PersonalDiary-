@@ -6,7 +6,7 @@
   "use strict";
   const KINDS = ["entries", "events", "memories", "templates", "reminders", "expenses", "loans", "assets", "locationHistory", "habits", "tasks", "trips"];
   const MAP_KEY = "mero.sync.map", CUR_KEY = "mero.sync.cursor", DEV_KEY = "mero.sync.device", ON_KEY = "mero.sync.on", LAST_KEY = "mero.sync.last";
-  const STATE_KEY = "kabijwe.v1", CHUNK = 800, MEDIA_INLINE_MAX = 1500000;
+  const CHUNK = 800, MEDIA_INLINE_MAX = 1500000;
   const np = s => String(s).replace(/\d/g, d => "०१२३४५६७८९"[d]);
   const app = () => window.MeroApp, st = () => app()?.state;
   const tok = () => localStorage.getItem("mero.server.token") || "";
@@ -87,7 +87,7 @@
       ls.set(MAP_KEY, map); localStorage.setItem(CUR_KEY, String(cursor)); localStorage.setItem(LAST_KEY, String(Date.now()));
       if (changed) {
         if (Array.isArray(s.entries)) s.entries.sort((a, b) => String(a.date || "").localeCompare(String(b.date || "")) || (+a.created || 0) - (+b.created || 0));
-        try { app().persist ? app().persist() : localStorage.setItem(STATE_KEY, JSON.stringify(s)); } catch {}
+        try { app().persist(); } catch {}
         try { app().renderAll?.(); } catch {}
       }
       setStatus(`अन्तिम सिंक: ${np(new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }))}` + (pushedH.size || pulled ? ` · पठाइयो ${np(pushedH.size)}, आयो ${np(pulled)}` : " · सबै मिलेको छ"));
@@ -130,7 +130,7 @@
 
   /* ---- कहिले sync गर्ने ---- */
   let lastSnap = "", timer = 0;
-  const snap = () => { try { return hash(localStorage.getItem(STATE_KEY) || ""); } catch { return ""; } };
+  const snap = () => String(window.MeroStore.rev);
   function watch() {
     // हरेक ४ सेकेन्डमा डायरी बदलियो कि हेर्ने; बदलिए ३ सेकेन्डपछि पठाउने। हरेक ६० सेकेन्डमा अरूका बदलाव ल्याउने।
     setInterval(() => { if (document.hidden) return; const s = snap(); if (s !== lastSnap) { lastSnap = s; clearTimeout(timer); timer = setTimeout(() => sync(false), 3000); } }, 4000);

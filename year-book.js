@@ -49,7 +49,7 @@
         const part = []; let y = 0;
         while (T - y > 4 && part.length < 400) {
           // what is wholly inside this page, and above any photo that has to wait for the next one; line boxes may overlap a little
-          const c = y + V, wait = Math.min(Infinity, ...solid.filter(s => s[2] && s[1] > c + 1).map(s => s[0])), fit = solid.filter(s => s[1] > y && s[1] <= c + 1 && s[1] <= wait + 8).map(s => s[1]);
+          const c = y + V, wait = Math.min(Infinity, ...solid.filter(s => s[2] && s[1] > c + 1).map(s => s[0])), fit = solid.filter(s => s[1] > y && s[1] <= c + .2 && s[1] <= wait + 8).map(s => s[1]);
           const end = fit.length ? Math.max(...fit) : c, next = Math.min(...solid.filter(s => s[1] > end + .5).map(s => s[0])), done = !Number.isFinite(next);
           part.push({ e, cut: 1, y: Math.max(0, y) / W, t: (Math.min(c, done ? T + 2 : end + 3) - y) / W, g: (pad + parseFloat(cs.marginTop)) / W });
           if (done) break; y = Math.max(y + 10, next - 2);   // the next page starts right at what did not fit
@@ -132,7 +132,7 @@
 #all{display:none}@media print{@page{size:A5;margin:0}#all .lpg-grain::before,#all .lpg::after{display:none}#all .lpg-lokta{background-image:none!important}#all .yb-cover,#all .yb-back{background-image:none!important}html,body{height:auto;overflow:visible;background:#fff}body>*{display:none!important}#all{display:block!important}#all .lpg-stage{width:148mm;height:209mm!important;--bh:209mm;break-after:page;overflow:hidden;print-color-adjust:exact;-webkit-print-color-adjust:exact}#all .lpg-stage .lpg{height:209mm!important;border-radius:0!important}}`;
 
   const RIDGE = '<svg viewBox="0 0 300 70" aria-hidden="true"><path d="M0 68H50L92 30 104 38 140 6 166 32 178 24 214 68H300"/><path d="M200 50L232 26 244 33 262 18 292 60" opacity=".65"/><circle class="s" cx="206" cy="14" r="5"/></svg>';
-  function look() { const st = app().state.settings, lp = st.letterpad || {}; return { dark: document.body.classList.contains("dark"), auto: !lp.k || lp.k === "auto" }; }
+  function look() { const st = app().state.settings, lp = st.letterpad || {}; return { dark: document.body.classList.contains("dark"), auto: lp.k === "auto" }; }
   // entries → the whole book as one HTML text
   async function make({ list, title, year, name, cloth, photos, tell }) {
     const S = window.MeroShare, st = app().state.settings, lp = Object.assign({}, st.letterpad || {}), L = look();

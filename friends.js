@@ -473,14 +473,10 @@
   async function syncAll(quiet) {
     if (!token) return;
     let entries = [];
-    try { entries = (JSON.parse(localStorage.getItem("kabijwe.v1") || localStorage.getItem(findStateKey()) || "{}").entries) || []; } catch {}
+    try { entries = window.MeroApp.state.entries || []; } catch {}
     const shared = entries.filter(e => e.visibility === "friends" && !e.locked);
     for (const e of shared) await syncEntry(e, true);
     if (!quiet) toast(shared.length ? `${np(shared.length)} साझा पाना सिंक भयो।` : "साझा गर्न मिल्ने पाना छैन।");
-  }
-  function findStateKey() {
-    for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (/state|diary/i.test(k) && !k.startsWith("mero.")) { try { const v = JSON.parse(localStorage.getItem(k)); if (v && Array.isArray(v.entries)) return k; } catch {} } }
-    return "";
   }
   window.addEventListener("mero:entry-saved", e => syncEntry(e.detail, false));
   window.addEventListener("mero:entry-deleted", e => { if (token) api("POST", "/api/posts/delete", { local_id: e.detail }).catch(() => {}); });

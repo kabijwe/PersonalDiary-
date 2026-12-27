@@ -34,7 +34,7 @@
     if (fx) { fx.textContent = facts.join(" · "); fx.hidden = !facts.length; }
     const form = $("#profForm");
     if (form && (form.hidden || !$("#pf-phone")) && document.activeElement?.form !== form) fillForm(a);
-    const last = (() => { try { return JSON.parse(localStorage.getItem("kabijwe.v1") || "{}").settings?.lastExport; } catch { return null; } })();
+    const last = (() => { try { return window.MeroApp?.state.settings?.lastExport; } catch { return null; } })();
     const note = $("#stBackupNote");
     if (note) note.textContent = last ? "अन्तिम ब्याकअप: " + np(new Date(last).toISOString().slice(0, 10)) + "। नियमित निर्यात गर्नुहोस्।" : "अहिलेसम्म ब्याकअप लिइएको छैन। निर्यात गरेर सुरक्षित ठाउँमा राख्नुहोस्।";
   }

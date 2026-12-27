@@ -7,7 +7,7 @@
   const app = () => window.MeroApp, WIDTH = 432, MAX = 10;   // browsers share at most 10 files at once
 
   const dataUrl = blob => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(blob); });
-  const FACES = { Mukta: "mukta", Kalam: "kalam", "Playpen Sans Deva": "playpen-sans-deva", Tillana: "tillana", Amita: "amita", Dekko: "dekko", Gotu: "gotu", Martel: "martel", "Yatra One": "yatra-one" }, fontCache = {};
+  const FACES = { Mukta: "mukta", Kalam: "kalam", "Playpen Sans Deva": "playpen-sans-deva", Tillana: "tillana", Amita: "amita", Dekko: "dekko", Gotu: "gotu", Martel: "martel", "Yatra One": "yatra-one", "Ranga": "ranga", "Jaini": "jaini", "Laila": "laila", "Baloo 2": "baloo-2", "Tiro Devanagari Sanskrit": "tiro-devanagari-sanskrit", "Rozha One": "rozha-one", "Modak": "modak", "Mero Type": "mero-type", "Mero Type Sura": "mero-type-sura", "Annapurna SIL": "annapurna-sil", "Alkatra": "alkatra", "Matangi": "matangi", "Rhodium Libre": "rhodium-libre", "Mero Serif": "noto-serif-devanagari", "Inknut Antiqua": "inknut-antiqua", "Bakbak One": "bakbak-one", "Gajraj One": "gajraj-one" }, fontCache = {};
   const font = name => fontCache[name] ||= Promise.all([["latin", ""], ["devanagari", ";unicode-range:U+0900-097F,U+1CD0-1CF9,U+200C-200D,U+20B9,U+25CC,U+A830-A839,U+A8E0-A8FF"]].map(async ([set, range]) => {
     const r = await fetch(`fonts/${FACES[name]}-${set}.woff2`); if (!r.ok) throw new Error("font");
     return `@font-face{font-family:"${name}";src:url(${await dataUrl(await r.blob())}) format("woff2")${range}}`;
@@ -56,7 +56,7 @@
     page.querySelectorAll(".book-audio").forEach(a => { a.outerHTML = "<p>♫ आवाज</p>"; });
     for (const i of page.querySelectorAll("img")) { if (i.src.startsWith("data:image/jpeg")) continue; i.removeAttribute("loading"); const src = i.src ? await still(i, max, q) : ""; if (src) i.src = src; else i.remove(); }
   }
-  const facesOf = page => { const used = v => Object.keys(FACES).find(f => page.style.getPropertyValue(v).includes(f)) || "Kalam"; return [...new Set([used("--lf"), used("--hf")])]; };
+  const facesOf = page => { const used = v => Object.keys(FACES).find(f => page.style.getPropertyValue(v).replace(/["']/g, "").trim() === f) || "Kalam"; return [...new Set([used("--lf"), used("--hf")])]; };
 
   // what: number of an open book page, or the HTML of a page
   async function picture(what) {

@@ -7,7 +7,7 @@
   const np = n => String(n).replace(/\d/g, d => "०१२३४५६७८९"[d]);
   const toast = msg => { const el = $("#toast"); if (!el) return; el.textContent = msg; el.classList.add("show"); setTimeout(() => el.classList.remove("show"), 2800); };
   const KEY_LS = "mero.backup.key", LAST_LS = "mero.backup.last", AUTO_LS = "mero.backup.auto", REM_LS = "mero.reminder";
-  const STATE_KEY = "kabijwe.v1", MEDIA_CAP = 25 * 1024 * 1024, ITER = 250000;
+  const MEDIA_CAP = 25 * 1024 * 1024, ITER = 250000;
   const b64 = buf => { const b = new Uint8Array(buf); let s = ""; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000)); return btoa(s); };
   const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
   const token = () => localStorage.getItem("mero.server.token") || "";
@@ -38,7 +38,7 @@
   const toDataUrl = blob => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(r.error); r.readAsDataURL(blob); });
 
   async function buildPlain(cap = MEDIA_CAP) {
-    const state = JSON.parse(localStorage.getItem(STATE_KEY) || "{}");
+    const state = JSON.parse(window.MeroStore.snapshot());
     const items = (state.entries || []).flatMap(e => (e.media || []).filter(m => m && m.id && !m.data));
     const blobs = await idbAll(items.map(m => m.id));
     let used = 0, skipped = 0, missing = 0, files = (state.entries || []).flatMap(e => e.media || []).filter(m => m && m.data).length;
@@ -58,6 +58,37 @@
   async function setPass(password) {
     const salt = crypto.getRandomValues(new Uint8Array(16));
     localStorage.setItem(KEY_LS, JSON.stringify({ salt: b64(salt), key: b64(await deriveRaw(password, salt)) })); renderStatus();
+  }
+
+  /* The copy outside the phone holds every photo, however many: "MDB2" · salt(16) · parts of [length(4) · iv(12) · locked bytes].
+     Part one is the diary, each next one a file: [head length(4) · {id,type} · bytes]. One part is in memory at a time. */
+  const u32 = n => { const b = new Uint8Array(4); new DataView(b.buffer).setUint32(0, n); return b; }, enc = new TextEncoder(), dec = new TextDecoder();
+  async function sealAll(tell) {
+    const k = storedKey(), key = await aesKey(unb64(k.key)), out = [enc.encode("MDB2"), unb64(k.salt)], text = window.MeroStore.snapshot(), entries = (JSON.parse(text).entries || []);
+    const part = async bytes => { const iv = crypto.getRandomValues(new Uint8Array(12)), ct = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, bytes); out.push(new Blob([u32(ct.byteLength), iv, ct])); };
+    await part(enc.encode(text)); const items = [...new Map(entries.flatMap(e => (e.media || []).filter(m => m && m.id && !m.data)).map(m => [m.id, m])).values()]; const inline = entries.flatMap(e => e.media || []).filter(m => m && m.data).length; let files = inline, missing = 0;
+    for (let i = 0; i < items.length; i++) {
+      const b = (await idbAll([items[i].id])).get(items[i].id); tell?.(i + 1, items.length); if (!b) { missing++; continue; }
+      const head = enc.encode(JSON.stringify({ id: items[i].id, type: b.type || items[i].type || "" })); await part(await new Blob([u32(head.length), head, b]).arrayBuffer()); files++;
+    }
+    return { blob: new Blob(out, { type: "text/plain" }), entries: entries.length, files, inline, missing, skipped: 0 };
+  }
+  // walks through a file part by part; every part is checked by its own lock
+  async function openAll(file, raw, each) {
+    const key = await aesKey(raw); let at = 20, n = 0;
+    while (at < file.size) {
+      const h = new Uint8Array(await file.slice(at, at + 16).arrayBuffer()), len = new DataView(h.buffer).getUint32(0); if (h.length < 16 || at + 16 + len > file.size) throw new Error("फाइल अधुरो छ। फेरि डाउनलोड गर्नुहोस्।");
+      let plain; try { plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: h.slice(4) }, key, await file.slice(at + 16, at + 16 + len).arrayBuffer()); } catch { throw new Error(n ? "फाइल बिग्रिएको छ।" : "ब्याकअप पासवर्ड मिलेन।"); }
+      if (!n) await each(dec.decode(plain)); else { const v = new DataView(plain), l = v.getUint32(0); await each(null, JSON.parse(dec.decode(new Uint8Array(plain, 4, l))), new Uint8Array(plain, 4 + l)); } n++; at += 16 + len;
+    }
+    return n;
+  }
+  const checkAll = async file => { let entries = 0, files = 0; await openAll(file, unb64(storedKey().key), (t, h) => { if (t) entries = (JSON.parse(t).entries || []).length; else if (h.id) files++; }); return { entries, files }; };
+  async function restoreAll(file, password, tell) {
+    const salt = new Uint8Array(await file.slice(4, 20).arrayBuffer()), raw = await deriveRaw(password, salt); let text = "", n = 0;
+    const db = await new Promise((ok, no) => { const r = indexedDB.open("mero-diary-media", 1); r.onupgradeneeded = () => r.result.createObjectStore("files"); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
+    try { await openAll(file, raw, async (t, h, bytes) => { if (t) { text = t; return; } await new Promise((ok, no) => { const x = db.transaction("files", "readwrite"); x.objectStore("files").put(new Blob([bytes], { type: h.type }), h.id); x.oncomplete = ok; x.onerror = x.onabort = () => no(new Error("फोनमा ठाउँ पुगेन।")); }); tell?.(++n); }); } finally { db.close(); }
+    localStorage.setItem(KEY_LS, JSON.stringify({ salt: b64(salt), key: b64(raw) })); return handIn(text);
   }
 
   async function backupNow(quiet) {
@@ -92,10 +123,14 @@
     try { plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: unb64(iv) }, await aesKey(raw), unb64(ct)); }
     catch { throw new Error("ब्याकअप पासवर्ड मिलेन।"); }
     localStorage.setItem(KEY_LS, JSON.stringify({ salt, key: b64(raw) }));
-    // hand the decrypted backup to the app's own Import, so media go back into IndexedDB the usual way
-    const file = new File([new TextDecoder().decode(plain)], "mero-diary-server-backup.json", { type: "application/json" });
+    return handIn(new TextDecoder().decode(plain));
+  }
+  // hand the decrypted backup to the app's own Import, so media go back into IndexedDB the usual way
+  function handIn(text) {   // → true once the diary is in place, false when the user said no
+    const done = new Promise(r => addEventListener("mero-import", e => r(e.detail), { once: true }));
+    const file = new File([text], "mero-diary-server-backup.json", { type: "application/json" });
     const input = $("#importData"), dt = new DataTransfer(); dt.items.add(file);
-    input.files = dt.files; input.dispatchEvent(new Event("change", { bubbles: true }));
+    input.files = dt.files; input.dispatchEvent(new Event("change", { bubbles: true })); return done;
   }
 
   function setStatus(t) { const el = $("#bkStatus"); if (el) el.textContent = t; }
@@ -119,7 +154,7 @@
   /* ---------- daily reminder ---------- */
   function rem() { try { return Object.assign({ on: false, time: "21:00", last: "" }, JSON.parse(localStorage.getItem(REM_LS) || "{}")); } catch { return { on: false, time: "21:00", last: "" }; } }
   function nptNow() { const p = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kathmandu", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(new Date()); const g = t => p.find(x => x.type === t).value; return { date: `${g("year")}-${g("month")}-${g("day")}`, hm: `${g("hour")}:${g("minute")}` }; }
-  function wroteToday(date) { try { return (JSON.parse(localStorage.getItem(STATE_KEY) || "{}").entries || []).some(e => e.date === date); } catch { return false; } }
+  function wroteToday(date) { try { return (window.MeroApp.state.entries || []).some(e => e.date === date); } catch { return false; } }
   async function checkReminder() {
     const r = rem(); if (!r.on) return;
     const now = nptNow();
@@ -191,6 +226,6 @@
     const r = rem(), perm = "Notification" in window ? Notification.permission : "unsupported";
     el.textContent = !r.on ? "बन्द छ।" : perm === "granted" ? `सक्रिय · ${np(r.time)} पछि त्यस दिन नलेखेको भए सूचना आउँछ (एप वा ब्राउजर खुला/पृष्ठभूमिमा हुँदा)।` : `सक्रिय · सूचनाको अनुमति नभएकाले एप खोल्दा सन्देश देखिन्छ।`;
   }
-  window.MeroBackup = { backupNow, restore, restoreText, checkReminder, buildPlain, seal, unseal, setPass, hasPass: () => !!storedKey()?.key };
+  window.MeroBackup = { backupNow, restore, restoreText, checkReminder, buildPlain, sealAll, checkAll, restoreAll, seal, unseal, setPass, hasPass: () => !!storedKey()?.key };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot); else boot();
 })();
