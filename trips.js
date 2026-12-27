@@ -116,7 +116,7 @@
 
   async function start(f) {
     const ty = typeOf(f.type), interval = f.interval || (ty ? ty[2] : 15);
-    const t = { id: "t" + Date.now().toString(36), name: f.name || "मेरो यात्रा", type: ty ? ty[0] : "", plan: (f.plan || []).map((x, i) => ({ id: "p" + i + Date.now().toString(36), text: x, done: false })), start: Date.now(), budget: f.budget || 0, plannedDays: f.days, interval, wake: f.wake, bgWanted: f.bg };
+    const t = { id: "t" + Date.now().toString(36), name: f.name || "मेरो यात्रा", type: ty ? ty[0] : "", plan: (f.plan || []).map((x, i) => ({ id: "p" + i + Date.now().toString(36), text: x, done: false })), pack: f.pack || [], start: Date.now(), budget: f.budget || 0, plannedDays: f.days, interval, wake: f.wake, bgWanted: f.bg };
     trips().push(t); app().persist(); formOpen = false;
     captureNow(true);
     if (t.wake) wakeOn();
@@ -407,6 +407,7 @@
         <div class="tr-fl"><span>यात्रामा गर्ने कामहरू (योजना)</span>
           <div class="tr-plan">${formPlan.map((p, i) => `<div class="tr-plan-i"><span>☐ ${esc(p)}</span><button type="button" class="tr-x sm" data-tr-pdel="${i}" aria-label="हटाउनुहोस्">×</button></div>`).join("")}</div>
           <div class="tr-plan-add"><input id="trPlanIn" maxlength="80" placeholder="जस्तै: अमरगढी किल्ला हेर्ने"><button type="button" class="btn secondary sm" id="trPlanAdd">＋ थप्नुहोस्</button></div></div>
+        ${window.MeroYatra?.packForm(formType) || ""}
         <div class="tr-row"><label><span>कति दिनको</span><select id="trDays">${[1, 2, 3, 4, 5, 6, 7, 10, 14].map(d => `<option value="${d}"${d === 1 ? " selected" : ""}>${np(d)} दिन</option>`).join("")}<option value="0">थाहा छैन</option></select></label>
         <label><span>कति बेरमा रेकर्ड</span><select id="trInt"><option value="0" selected>स्वतः (प्रकारअनुसार)</option><option value="5">५ मिनेट</option><option value="10">१० मिनेट</option><option value="15">१५ मिनेट</option><option value="30">३० मिनेट</option><option value="60">१ घण्टा</option></select></label></div>
         <label><span>अनुमानित खर्च (रु, ऐच्छिक)</span><input id="trBudget" type="number" inputmode="numeric" min="0" step="100" placeholder="जस्तै: ५०००"></label>
@@ -427,7 +428,7 @@
       const hrs = a.moving > 0.05 ? a.moving : (Date.now() - t.start) / 36e5, avg = hrs > 0 ? a.dist / hrs : 0;
       html += `<div class="tr-active"><div class="tr-live"><i></i><b>${esc(t.name)}${ty ? ` <small class="tr-ty">· ${ty[1]}</small>` : ""}</b><span>दिन ${np(dayN)}${t.plannedDays ? " / " + np(t.plannedDays) : ""}</span><button type="button" class="rc-dot tr-dot" data-tr-pop="${t.id}" aria-label="यात्रा विवरण" title="यात्रा विवरण"></button></div>
         <div class="tr-watch"><b id="trWatch">${watchText(Date.now() - t.start)}</b><small>यात्रा सुरु भएदेखि</small></div>
-        <p class="tr-line tr-mini">${fmtKm(a.dist)} · ${a.cur != null ? "उचाइ " + np(Math.round(a.cur)) + " मि." : "उचाइ —"} · ${np(s.pts.length)} रेकर्ड · खर्च ${s.spent ? rs(s.spent) : "—"}</p>
+        <p class="tr-line tr-mini">${fmtKm(a.dist)} · ${a.cur != null ? "उचाइ " + np(Math.round(a.cur)) + " मि." : "उचाइ —"} · ${np(s.pts.length)} रेकर्ड · खर्च ${s.spent ? rs(s.spent) : "—"}</p>${window.MeroYatra?.budget(t, s.spent) || ""}
         <div class="tr-btns tr-btns4"><button type="button" class="btn secondary" id="trNow">अहिले रेकर्ड</button><button type="button" class="btn secondary" id="trExp">＋ खर्च</button><button type="button" class="btn secondary" id="trMap">नक्सामा</button><button type="button" class="btn primary" id="trStop">यात्रा सकियो</button></div>
         <button type="button" class="tr-more" id="trMore" aria-expanded="${cardOpen ? "true" : "false"}">${cardOpen ? "कम देखाउनुहोस् ▴" : "थप देखाउनुहोस् ▾"}</button>
         <div class="tr-extra"${cardOpen ? "" : " hidden"}>
@@ -435,6 +436,7 @@
         <p class="tr-line">${np(s.pts.length)} GPS रेकर्ड · ${np(s.es)} पाना · खर्च ${s.spent ? rs(s.spent) : "—"}${t.budget ? " / अनुमान " + rs(t.budget) : ""}</p>
         ${t.budget ? `<div class="tr-budget${s.spent > t.budget ? " over" : ""}"><i style="width:${Math.min(100, s.spent / t.budget * 100)}%"></i></div><small class="tr-budget-t">${s.spent > t.budget ? "अनुमानभन्दा " + rs(s.spent - t.budget) + " बढी" : "बाँकी " + rs(t.budget - s.spent)}</small>` : ""}
         ${(t.plan || []).length ? `<div class="tr-plan tr-plan-live">${t.plan.map(p => `<label class="tr-check"><input type="checkbox" data-tr-pdone="${p.id}"${p.done ? " checked" : ""}><span${p.done ? ' class="done"' : ""}>${esc(p.text)}</span></label>`).join("")}</div>` : ""}
+        ${window.MeroYatra?.packLive(t) || ""}
         <div class="tr-meta" id="trMeta"></div>
         ${over ? `<p class="tr-over">योजना गरेको ${np(t.plannedDays)} दिन पुग्यो। यात्रा सकियो भने तल थिच्नुहोस्।</p>` : ""}
         ${updOpen === t.id ? updateForm(t) : ""}
@@ -456,11 +458,12 @@
     host.querySelector("#trNew")?.addEventListener("click", () => { formOpen = !formOpen; formType = ""; formPlan = []; render(); if (formOpen) setTimeout(() => $("#trName")?.focus(), 50); });
     const keepForm = fn => { const n = $("#trName")?.value, b = $("#trBudget")?.value, d = $("#trDays")?.value, i = $("#trInt")?.value, bgc = $("#trBg")?.checked, w = $("#trWake")?.checked; fn(); render(); if ($("#trName")) { $("#trName").value = n || ""; $("#trBudget").value = b || ""; $("#trDays").value = d; $("#trInt").value = i; $("#trBg").checked = bgc; $("#trWake").checked = w; } };
     host.querySelectorAll("[data-tr-type]").forEach(b => b.onclick = () => keepForm(() => { formType = formType === b.dataset.trType ? "" : b.dataset.trType; }));
+    window.MeroYatra?.packBind(host, () => $("#trForm") ? keepForm(() => {}) : render());
     const addPlan = () => { const v = ($("#trPlanIn")?.value || "").trim(); if (!v) return; keepForm(() => { formPlan.push(v); }); setTimeout(() => $("#trPlanIn")?.focus(), 30); };
     host.querySelector("#trPlanAdd")?.addEventListener("click", addPlan);
     host.querySelector("#trPlanIn")?.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); addPlan(); } });
     host.querySelectorAll("[data-tr-pdel]").forEach(b => b.onclick = () => keepForm(() => { formPlan.splice(+b.dataset.trPdel, 1); }));
-    host.querySelector("#trForm")?.addEventListener("submit", e => { e.preventDefault(); const pend = ($("#trPlanIn")?.value || "").trim(); if (pend) formPlan.push(pend); start({ name: $("#trName").value.trim(), type: formType, plan: formPlan.slice(), budget: Math.max(0, +$("#trBudget").value || 0), days: +$("#trDays").value || 0, interval: +$("#trInt").value || 0, bg: $("#trBg").checked, wake: $("#trWake").checked }); formPlan = []; formType = ""; });
+    host.querySelector("#trForm")?.addEventListener("submit", e => { e.preventDefault(); const pend = ($("#trPlanIn")?.value || "").trim(); if (pend) formPlan.push(pend); start({ name: $("#trName").value.trim(), type: formType, plan: formPlan.slice(), pack: window.MeroYatra?.packTake(), budget: Math.max(0, +$("#trBudget").value || 0), days: +$("#trDays").value || 0, interval: +$("#trInt").value || 0, bg: $("#trBg").checked, wake: $("#trWake").checked }); formPlan = []; formType = ""; });
     host.querySelectorAll("[data-tr-pdone]").forEach(c => c.onchange = () => { const t = active(), p = t?.plan?.find(x => x.id === c.dataset.trPdone); if (p) { p.done = c.checked; app().persist(); render(); } });
     host.querySelector("#trNow")?.addEventListener("click", () => { if (!captureNow()) toast("GPS बटन तयार छैन, गृहपृष्ठ एक पटक खोल्नुहोस्।"); });
     host.querySelector("#trStop")?.addEventListener("click", stop);
@@ -536,7 +539,8 @@
     const recs = s.pts.slice().sort((x, y) => x.timestamp - y.timestamp);
     const box = sheet(`<div class="tr-mhead"><button type="button" class="tr-back" data-tr-close aria-label="फर्कनुहोस्">‹ फर्कनुहोस्</button><b>यात्रा विवरण</b><small>${esc(t.name)}${ty ? " · " + ty[1] : ""} · ${bs(t.start)}${s.nDays > 1 ? " – " + bs(t.end || Date.now()) : ""}${t.end ? "" : " · चलिरहेको"}</small><button type="button" class="tr-x" data-tr-close aria-label="बन्द गर्नुहोस्">×</button></div>
       <div class="tr-mbody">
-        <h3 class="tr-h">नक्सा: बाटो, GPS बिन्दु र तस्बिर</h3><div class="tr-mapbox" id="trMapBox-${t.id}" role="region" aria-label="यात्राको बाटो नक्सामा"></div><p class="tr-mapnote" id="trMapNote-${t.id}"></p>${elevSvg(a)}
+        <h3 class="tr-h">नक्सा: बाटो, GPS बिन्दु र तस्बिर</h3><div class="tr-mapbox" id="trMapBox-${t.id}" role="region" aria-label="यात्राको बाटो नक्सामा"></div><p class="tr-mapnote" id="trMapNote-${t.id}"></p>${window.MeroYatra?.replayHTML(a.pts) || ""}${elevSvg(a)}
+        ${(q => q && `<h3 class="tr-h">दिन दिनको कथा</h3>${q}`)(window.MeroYatra?.storyHTML(t) || "")}
         <h3 class="tr-h">सारांश</h3>${summaryBlock(t, s)}
         <h3 class="tr-h">यात्राको जानकारी</h3><dl class="tr-kvs">${tripInfoKV(t, s)}</dl>
         ${photos.length ? `<h3 class="tr-h">तस्बिरहरू (${np(photos.length)})</h3><div class="tr-photos">${photos.map(({ m, e }) => `<button type="button" class="tr-ph" data-tr-ent="${e.id}" aria-label="${esc(e.title || "तस्बिर")}"><img ${src(m)} alt="${esc(e.title || "यात्राको तस्बिर")}" loading="lazy"></button>`).join("")}</div>` : ""}
@@ -555,6 +559,7 @@
     box.querySelector("[data-tr-gpx]")?.addEventListener("click", () => gpx(t));
     box.querySelector("[data-tr-del]")?.addEventListener("click", () => { if (!confirm(`“${t.name}” यात्रा सूचीबाट हटाउने? (GPS रेकर्ड रहन्छन्)`)) return; st().trips = trips().filter(x => x !== t); app().persist(); box._close(); render(); });
     box.querySelector("#trPopExp").onclick = () => quickExpense(t, !!t.end, true);
+    window.MeroYatra?.replayBind(box, a.pts, () => maps["pop-" + t.id]); window.MeroYatra?.storyBind(box, t, () => box._close());
     drawMap(t, s, "pop-" + t.id);
   }
 

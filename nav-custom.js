@@ -70,6 +70,9 @@
     habits: svg('<path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M19.5 3.5v4h-4"/>'),
     mind: svg('<circle cx="12" cy="12" r="8.5"/><path d="M8.5 14.2c1.9 2.3 5.1 2.3 7 0M9 9.5v.4M15 9.5v.4"/>'),
     book: svg('<path d="M6.5 4H18v16H6.5A2.5 2.5 0 0 1 4 17.5v-11A2.5 2.5 0 0 1 6.5 4zM4 17.5A2.5 2.5 0 0 1 6.5 15H18M9 8h5"/>'),
+    khoj: svg('<circle cx="10.800" cy="10.800" r="6.300"/><path d="m15.500 15.500 4.500 4.500"/>'),
+    story: svg('<path d="M5 5.500h14M5 10h14M5 14.500h9"/><path d="m15.500 19.500 4-4"/>'),
+    week: svg('<rect x="4" y="5.500" width="16" height="14.500" rx="3"/><path d="M8.500 3.500v4M15.500 3.500v4M7.500 12h9M7.500 15.500h6"/>'),
     all: svg('<rect x="4" y="4" width="6.5" height="6.5" rx="2"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="2"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="2"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="2"/>')
   };
   function applyHome(c) {

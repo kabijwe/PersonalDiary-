@@ -149,6 +149,7 @@
     else if (!hl.length) h += `<div class="dn-all"><h2>आज के गरौँ?</h2><p class="dn-m">तल एक लाइन लेख्नुहोस्।</p></div>`;
     const put = left.find(x => x.raw.moved >= 3 && x.raw.nudged !== t0()); if (put) { const k = esc(put.k + put.id); h += `<div class="dn-put" data-no-i18n><p><b>${esc(put.t)}</b> ${T2(`${np(put.raw.moved)} पटक सारियो। के गर्ने?`, `was put off ${put.raw.moved} times. What now?`)}</p><div class="dn-ch"><button type="button" data-pn="${k}">${T2("आज यही पहिले", "First thing today")}</button><button type="button" data-ps="${k}">${T2("सानो चरणमा टुक्र्याउने", "Split into steps")}</button><button type="button" data-pd="${k}">${T2("हटाउने", "Drop it")}</button></div></div>`; }
     if (!f && some.length) h += `<div class="dn-pick"><span>समय भए आज यो गर्ने?<b data-no-i18n>${esc(some[0].t)}</b></span><button type="button" data-today="${esc(some[0].k + some[0].id)}">आज गर्छु</button></div>`;
+    h += window.MeroWeek?.card() || "";
     if (left.length > 1) h += `<h3>त्यसपछि</h3>` + left.slice(1).map(row).join("");
     if (hl.length) h += `<h3>आजको बानी</h3>` + hl.map(hrow).join("");
     if (left.length > 1 && hourNow() >= 19) h += `<button type="button" class="dn-link" data-rest>बाँकी सबै भोलि सार्नुहोस्</button>`;
@@ -277,6 +278,7 @@
     else if (d.hb) { hid = d.hb; tab = "habit"; draw(); } else if (d.he) editHabit(d.he);
     else if (d.new) { const h = { id: uid(), name: d.new, cue: "" }; ownH().list.push(h); save(); hid = h.id; draw(); toast("नयाँ माला सुरु भयो", () => { ownH().list = ownH().list.filter(x => x.id !== h.id); save(); draw(); }); }
     else if (d.today) { const x = find(d.today), u = snap(); moveTo(x, ymd()); draw(); toast("आजमा राखियो", u, x.t); }
+    else if ("week" in d) window.MeroWeek.open(window.MeroWeek.due());
     else if ("rest" in d) { const r = moveRest(); toast("बाँकी काम भोलि सारियो", r.undo); }
     else if ("di" in d) toDiary(); else if ("mind" in d) app().showPage("mind"); else if ("perm" in d) askPerm();
     else if (d.gdel) { const u = snap(); T().goals = T().goals.filter(g => g.id !== d.gdel); save(); goalsOpen = true; draw(); toast("हटाइयो", u); }

@@ -15,6 +15,15 @@ async function open(b, time = "2026-12-23T10:30:00+05:45", over = {}) {
 const S = (p, f) => p.evaluate(f => { const s = JSON.parse(localStorage.getItem("kabijwe.v1")); return new Function("s", "return " + f)(s); }, f), go = async (p, n) => { await p.evaluate(n => MeroApp.showPage(n), n); await p.waitForTimeout(80); };
 const swipe = async (p, sel, dx) => { await p.locator(sel).scrollIntoViewIfNeeded(); const b = await p.locator(sel).boundingBox(), y = b.y + b.height / 2, x = b.x + b.width / 2; await p.mouse.move(x, y); await p.mouse.down(); await p.mouse.move(x + dx, y + 2, { steps: 8 }); await p.mouse.up(); await p.waitForTimeout(450); };
 const part = {
+  async more(b) {   // steps, the one main task, put-off tasks, snooze, usual hour of a habit
+    const log = {}, times = {}; for (let i = 1; i < 20; i++) { const d = new Date(Date.parse("2026-12-23") - i * 864e5).toISOString().slice(0, 10); log[d] = ["a"]; times[d] = { a: 6.5 }; }
+    const p = await open(b, "2026-12-23T10:30:00+05:45", { habits: { list: [{ id: "a", name: "ध्यान" }], log, times }, tasks: { items: [{ id: "1", title: "घर सफा", due: "2026-12-23", subs: [{ t: "भान्सा" }, { t: "कोठा" }] }, { id: "2", title: "मोबाइल", due: "2026-12-23", moved: 4 }], goals: [] }, reminders: [{ id: "m", title: "औषधि", dueAt: "2026-12-23T04:40:00.000Z", repeat: "daily" }] });
+    await go(p, "reminders"); await p.click('[data-t="now"]'); ok("a task put off 4 times is asked about", /4|४/.test(await p.innerText(".dn-put"))); await p.click(".dn-put [data-pn]"); ok("“first thing today” makes it the main task and it asks no more today", await p.innerText("#dnNow h2") === "मोबाइल" && await p.locator(".dn-put").count() === 0 && await S(p, 's.tasks.items[1].main') === "2026-12-23");
+    await p.click("#dnNow .p"); await p.waitForTimeout(500); await p.evaluate(() => { MeroApp.reminderSnooze("m", 60); MeroDin.draw(); }); ok("a snoozed daily reminder remembers its usual hour", await S(p, 's.reminders[0].base') === "2026-12-23T04:40:00.000Z" && await S(p, 's.reminders[0].dueAt') > "2026-12-23T05:44");
+    await p.locator('[data-c="rm"]').first().click(); await p.waitForTimeout(500); ok("done after a snooze: tomorrow at the usual hour, not the late one", await S(p, 's.reminders[0].dueAt') === "2026-12-24T04:40:00.000Z" && !(await S(p, 's.reminders[0].base')), await S(p, 's.reminders[0].dueAt'));
+    ok("steps of a task show", await p.innerText("#dnNow h2") === "घर सफा" && await p.locator("#dnNow [data-sub]").count() === 2); await p.click("#dnNow [data-sub] >> nth=0"); ok("one step is ticked, the task is not", await S(p, 's.tasks.items[0].subs[0].on && !s.tasks.items[0].done'));
+    await go(p, "habits"); ok("no page errors (more)", !p.errors.length, p.errors); await p.locator('[data-us]').first().click(); ok("the usual hour of a habit can become its reminder", await S(p, 's.reminders.some(r=>r.habit==="a")'));
+  },
   async day(b) {
     const p = await open(b);
     const P = t => p.evaluate(t => { const r = MeroDin.parse(t); return [r.t, r.d, r.h, r.rep].join("|"); }, t);

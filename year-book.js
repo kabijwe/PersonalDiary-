@@ -174,17 +174,18 @@
 
   /* ── choosing, reading, keeping ── */
   let box, run = 0;
-  function open() {
-    const old = (app().state.memories || []).map(m => ({ id: "m" + m.id, old: 1, title: m.title || "पुरानो सम्झना", content: m.text || "", date: m.date, type: "diary", visibility: "private", created: Date.parse(m.date) || 0, media: m.image ? [{ type: "image/jpeg", name: "", data: m.image }] : [], context: {} }));
-    const can = (app().state.entries || []).concat(old).map(dated).sort((a, b) => day(a).localeCompare(day(b)) || a.created - b.created);
+  // trip = { list, title }: the same book, made of the pages of one trip
+  function open(trip) {
+    trip = trip?.list ? trip : null; const old = trip ? [] : (app().state.memories || []).map(m => ({ id: "m" + m.id, old: 1, title: m.title || "पुरानो सम्झना", content: m.text || "", date: m.date, type: "diary", visibility: "private", created: Date.parse(m.date) || 0, media: m.image ? [{ type: "image/jpeg", name: "", data: m.image }] : [], context: {} }));
+    const can = (trip?.list || app().state.entries || []).concat(old).map(dated).sort((a, b) => day(a).localeCompare(day(b)) || a.created - b.created);
     if (!can.length) return app().toast("किताब बनाउन पाना छैन।");
     if (!box) { box = document.createElement("dialog"); box.id = "yearBook"; box.className = "ps yb-ask"; document.body.appendChild(box); box.addEventListener("click", e => { if (e.target === box) box.close(); }); box.addEventListener("close", () => { run++; box.innerHTML = ""; }); }
     const years = [...new Set(can.map(e => bs(e).y))].sort((a, b) => b - a), pick = { year: years.length > 1 ? 0 : years[0], cloth: 0, photos: true, unlock: false, old: true };
     const nick = window.MeroLetter.nickname(app().state.settings);
-    box.innerHTML = `<div class="ps-in"><div class="ps-head"><b>वर्षको किताब</b><button type="button" class="icon-btn" data-x aria-label="बन्द गर्नुहोस्">×</button></div><div class="yb-body">
+    box.innerHTML = `<div class="ps-in"><div class="ps-head"><b>${trip ? "यात्राको किताब" : "वर्षको किताब"}</b><button type="button" class="icon-btn" data-x aria-label="बन्द गर्नुहोस्">×</button></div><div class="yb-body">
       <div class="yb-pick"><div class="yb-mini" data-no-i18n><b></b><span></span><small></small></div><div class="yb-set"><div class="lpg-seg" data-years>${years.length > 1 ? '<button type="button" data-y="0">सबै वर्ष</button>' : ""}${years.map(y => `<button type="button" data-y="${y}">${np(y)}</button>`).join("")}</div>
       <div class="yb-cl" role="group" aria-label="आवरणको रङ">${CLOTH.map((c, i) => `<button type="button" data-c="${i}" aria-label="रङ ${np(i + 1)}" style="background:${c[0]};color:${c[1]}">✦</button>`).join("")}</div></div></div>
-      <label class="yb-in">किताबको नाम<input name="t" maxlength="40" value="मेरो डायरी"></label><label class="yb-in">लेखक<input name="n" maxlength="40" value="${esc(nick)}"></label>
+      <label class="yb-in">किताबको नाम<input name="t" maxlength="40" value="${esc(trip?.title || "मेरो डायरी")}"></label><label class="yb-in">लेखक<input name="n" maxlength="40" value="${esc(nick)}"></label>
       <label class="yb-ck"><input type="checkbox" name="p" checked> फोटो पनि राख्ने</label>${can.some(opened) ? '<label class="yb-ck"><input type="checkbox" name="u"> खोलिसकेका ताल्चाका पाना पनि पढ्न मिल्ने</label>' : ""}${old.length ? `<label class="yb-ck"><input type="checkbox" name="m" checked> पुराना सम्झना पनि राख्ने (${np(old.length)})</label>` : ""}<p class="ps-msg" data-count></p><details class="yb-list"><summary>कुन कुन पाना जान्छन्, हेर्नुहोस्</summary><ol data-no-i18n></ol></details></div>
       <p class="ps-msg" role="status"></p><div class="ps-btns"><button type="button" class="btn primary" data-read>किताब खोल्नुहोस्</button><button type="button" class="btn secondary" data-save>फाइल राख्नुहोस्</button></div></div>`;
     const q = s => box.querySelector(s), chosen = () => can.filter(e => (!pick.year || bs(e).y === pick.year) && (pick.old || !e.old)); let made = null, key = "";
@@ -206,7 +207,7 @@
       const b = e.target.closest("button"); if (!b) return; const d = b.dataset;
       if ("x" in d) return box.close(); if (d.y) pick.year = +d.y; if (d.c) pick.cloth = +d.c; if (d.y || d.c) return paint();
       if ("read" in d) { const h = await build(); if (h) read(h); }
-      if ("save" in d) { const h = await build(); if (h) await keep(h, "Mero-Diary-" + (pick.year || years[years.length - 1] + "-" + years[0]) + ".html"); }
+      if ("save" in d) { const h = await build(); if (h) await keep(h, (trip ? "Mero-Yatra-" : "Mero-Diary-") + (pick.year || years[years.length - 1] + "-" + years[0]) + ".html"); }
     };
     paint(); box.showModal();
   }

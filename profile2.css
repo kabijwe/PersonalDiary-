@@ -818,3 +818,7 @@ body:not(.dark) .s2-ctrl button:not(.on){background:#eef0f6}
 
 /* any number of favourites: the rows get lower as the list grows */
 .menu-drawer .md-list{grid-auto-rows:minmax(28px,54px);min-height:calc(var(--n,7)*28px + 8px)}
+
+.menu-drawer .md-khoj{position:absolute;right:14px;top:max(16px,env(safe-area-inset-top));z-index:2;width:46px;height:46px;min-height:0;padding:0;display:grid;place-items:center;border-radius:50%;background:none}.md-khoj svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round}.menu-drawer .md-me:has(+.md-khoj){padding-right:58px}.md-me:has(+.md-khoj) em{display:none}
+.menu-drawer .md-wide{width:100%;text-align:left;min-height:48px;padding:8px 12px;border-radius:14px;border:1px solid var(--line);margin:8px 0;color:inherit}.md-wide[hidden]{display:none!important}
+.menu-drawer .md-list.two{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(40px,54px);gap:0 6px;min-height:calc(var(--n,9)*40px + 8px)}.menu-drawer .md-list.two button{gap:9px;padding:0 2px}.menu-drawer .md-list.two b{font-size:15px}
