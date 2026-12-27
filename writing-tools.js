@@ -240,8 +240,8 @@
     const s = body.selectionStart ?? body.value.length, before = body.value.slice(0, s), after = body.value.slice(body.selectionEnd ?? s);
     const pre = before.trim() ? (before.endsWith("\n\n") ? "" : before.endsWith("\n") ? "\n" : "\n\n") : "";
     body.value = before + pre + text + (after.trim() ? "\n\n" : "") + after;
-    const pos = (before + pre + text).length; body.selectionStart = body.selectionEnd = pos;
-    body.dispatchEvent(new Event("input", { bubbles: true })); body.focus();
+    // the pen stands at the first blank of the form ("नाम: ▮", "- ▮", "☐ ▮"), or after the text when nothing is left to fill
+    const gap = text.match(/(?:[:：]|(?:^|\n)[-•☐])[ ]?(?=\n|$)/), from = (before + pre).length, pos = from + (gap ? gap.index + gap[0].length : text.length); body.dispatchEvent(new Event("input", { bubbles: true })); body.focus(); body.setSelectionRange(pos, pos);
   }
   function setCat(k) { const c = $("#entryCategory"); if (c && k && !c.value) c.value = k; }
   function runGen(id) {
@@ -275,26 +275,36 @@
   }
 
   /* ---- panel ---- */
-  let panel = null;
-  function closePanel() { panel?.remove(); panel = null; $("#dayLines")?.classList.remove("on"); $('[data-wt="gen"]')?.classList.remove("on"); }
-  function openPanel() {
+  let panel = null, anchor = null;
+  // a small window right at the button that was tapped; the page itself does not move
+  function place() {
+    if (!panel) return; const a = (anchor?.isConnected && anchor.offsetWidth ? anchor : $('#editorDialog [data-wt="gen"]')).getBoundingClientRect(), v = window.visualViewport, H = v?.height || innerHeight, W = v?.width || innerWidth;
+    panel.style.left = panel.style.top = "0px"; const o = panel.getBoundingClientRect(), z = o.width / panel.offsetWidth || 1, under = H - a.bottom - 20, over = a.top - 20, below = under >= Math.min(300 * z, over), room = Math.max(150, Math.min(360 * z, below ? under : over)); panel.style.maxHeight = room / z + "px";
+    const h = panel.getBoundingClientRect().height, w = o.width, x = Math.max(10, Math.min(W - w - 10, a.left + a.width / 2 - w / 2)), y = below ? Math.min(a.bottom + 9, H - h - 8) : Math.max(8, a.top - 9 - h);
+    panel.style.left = (x - o.left) / z + "px"; panel.style.top = (y - o.top) / z + "px"; panel.dataset.at = below ? "under" : "over"; panel.style.setProperty("--tip", Math.max(18, Math.min(w - 18, a.left + a.width / 2 - x)) / z + "px");
+  }
+  const away = e => { if (panel && !panel.contains(e.target) && !e.target.closest?.('[data-wt="gen"],[data-forms]')) closePanel(); }, esc_ = e => { if (panel && e.key === "Escape") { e.preventDefault(); e.stopPropagation(); closePanel(); } }, slid = e => { if (panel && !panel.contains(e.target)) place(); };
+  const watch = on => { const f = on ? "addEventListener" : "removeEventListener"; document[f]("pointerdown", away, true); document[f]("keydown", esc_, true); document[f]("scroll", slid, true); window[f]("resize", place); window.visualViewport?.[f]("resize", place); };
+  function closePanel() { if (panel) watch(false); panel?.remove(); panel = null; anchor = null; $("#dayLines")?.classList.remove("on"); $('[data-wt="gen"]')?.classList.remove("on"); }
+  function openPanel(by) {
     if (panel) return closePanel();
     const host = $("#editorDialog .ft-chips"); if (!host) return;
-    panel = document.createElement("div"); panel.className = "wt-panel";
+    panel = document.createElement("div"); panel.className = "wt-panel"; panel.setAttribute("role", "dialog"); panel.setAttribute("aria-label", "ढाँचा"); anchor = by || null;
     const btn = ([id, name, sub]) => `<button type="button" data-gen="${id}" data-q="${(name + " " + sub).toLowerCase()}"><b>${name}</b><small>${sub}</small></button>`;
     const rec = recent().map(genById).filter(Boolean);
-    panel.innerHTML = `<div class="wt-panel-head"><input type="search" class="wt-find" placeholder="के थप्ने? खर्च, मौसम, गजल…" aria-label="ढाँचा खोज्नुहोस्"><button type="button" class="wt-x" aria-label="बन्द">×</button></div>
-      <div class="wt-ai"><button type="button" class="wt-ai-btn" data-ai title="शीर्षक वा केही शब्द लेखेर थिच्नुहोस्">✦ AI ले लेख्नुहोस्</button><small class="wt-ai-note" id="wtAiNote" role="status"></small></div>
-      <div class="wt-tabs">${["सबै", ...GEN.map(g => g[0])].map((g, i) => `<button type="button" data-tab="${i ? g : ""}" class="${i ? "" : "on"}">${g}</button>`).join("")}</div>` +
+    const K = $("#dayLines") && !$("#dayLines").hidden ? [["tale", "दिनको कथा"], ...(window.MeroKinds?.KINDS || []).map(k => [k[0], k[1]])] : [];
+    panel.innerHTML = `<div class="wt-top"><div class="wt-panel-head"><input type="search" class="wt-find" placeholder="के थप्ने? खर्च, गजल…" aria-label="ढाँचा खोज्नुहोस्"><button type="button" class="wt-ai-btn" data-ai title="शीर्षक वा केही शब्द लेखेर थिच्नुहोस्">✦ AI</button><button type="button" class="wt-x" aria-label="बन्द">×</button></div><small class="wt-ai-note" id="wtAiNote" role="status"></small>
+      <div class="wt-tabs">${["सबै", ...GEN.map(g => g[0])].map((g, i) => `<button type="button" data-tab="${i ? g : ""}" class="${i ? "" : "on"}">${g}</button>`).join("")}</div></div><div class="wt-body">` +
+      (K.length ? `<div class="wt-group" data-group="__auto"><p>आजको रेकर्डबाट आफैँ लेखिने</p><div class="wt-grid">${K.map(([k, n]) => `<button type="button" data-gen="" data-kind="${k}" data-q="${n}"><b>✦ ${n}</b></button>`).join("")}</div></div>` : "") +
       (rec.length ? `<div class="wt-group" data-group="__recent"><p>हालै प्रयोग गरेका</p><div class="wt-grid">${rec.map(btn).join("")}</div></div>` : "") +
-      GEN.map(([g, items]) => `<div class="wt-group" data-group="${g}"><p>${g}</p><div class="wt-grid">${items.map(btn).join("")}</div></div>`).join("");
-    const row = $("#dayLines"); (row && !row.hidden ? row : host).after(panel); row?.classList.add("on"); $('[data-wt="gen"]')?.classList.add("on");
+      GEN.map(([g, items]) => `<div class="wt-group" data-group="${g}"><p>${g}</p><div class="wt-grid">${items.map(btn).join("")}</div></div>`).join("") + "</div>";
+    $("#editorDialog").append(panel); $('[data-wt="gen"]')?.classList.add("on"); place(); watch(true);
     panel.addEventListener("click", e => {
       if (e.target.closest(".wt-x")) return closePanel();
       const t = e.target.closest("[data-tab]");
       if (t) { panel.querySelectorAll("[data-tab]").forEach(x => x.classList.toggle("on", x === t)); const k = t.dataset.tab; panel.querySelector(".wt-find").value = ""; panel.querySelectorAll("[data-gen]").forEach(x => x.hidden = false); panel.querySelectorAll(".wt-group").forEach(gr => gr.hidden = !!k && gr.dataset.group !== k); return; }
       if (e.target.closest("[data-ai]")) return aiWrite(e.target.closest("[data-ai]"));
-      const b = e.target.closest("[data-gen]"); if (b) runGen(b.dataset.gen);
+      const b = e.target.closest("[data-gen]"); if (!b) return; if (b.dataset.kind) { closePanel(); const k = b.dataset.kind; window.MeroDayLines.gen(0, k === "tale" ? null : k) || toast("यो दिनको केही राखिएको छैन।"); $("#entryContent").focus({ preventScroll: true }); return; } runGen(b.dataset.gen);
     });
     panel.querySelector(".wt-find").addEventListener("input", e => {
       const q = e.target.value.trim().toLowerCase();
@@ -360,7 +370,7 @@
     bar.querySelectorAll('[data-ft-tpl],[data-ft-prompt],[data-f2c="week"],[data-f2c="letter"],[data-f3="site"]').forEach(b => b.classList.add("wt-moved"));
     bar.addEventListener("click", e => {
       const b = e.target.closest("[data-wt]"); if (!b) return;
-      if (b.dataset.wt === "gen") openPanel();
+      if (b.dataset.wt === "gen") openPanel(b);
       if (b.dataset.wt === "poem") setPoem(!dlg.classList.contains("poem-mode"));
       if (b.dataset.wt === "form") runGen(b.dataset.gen);
       if (b.dataset.wt === "hint") { b.dataset.used = $("#entryTitle").value.trim(); b.hidden = true; runGen(b.dataset.gen); }
@@ -369,6 +379,7 @@
     if (ti) { ti.dataset.ph = ti.placeholder; ti.addEventListener("input", titleHint); }
     if (body) body.dataset.ph = body.placeholder;
     $("#entryType")?.addEventListener("change", e => setPoem(e.target.value === "poem", true));
+    dlg.addEventListener("cancel", e => { if (e.target === dlg && panel) { e.preventDefault(); closePanel(); } });   // back closes the forms first
     new MutationObserver(() => {
       if (dlg.open) { setPoem($("#entryType").value === "poem", true); const h = $('[data-wt="hint"]'); if (h) { h.hidden = true; h.dataset.used = ""; } }
       else closePanel();
@@ -376,7 +387,7 @@
     return true;
   }
 
-  window.MeroWriting = { guess, catOf, catLabel: e => catName(catOf(e)), get activeCat() { return activeCat; }, share, setPoem, run: runGen };
+  window.MeroWriting = { forms: openPanel, closeForms: () => panel ? (closePanel(), true) : false, guess, catOf, catLabel: e => catName(catOf(e)), get activeCat() { return activeCat; }, share, setPoem, run: runGen };
   function boot() {
     const tryC = () => { if (!bootComposer()) setTimeout(tryC, 400); };
     tryC(); bootFilter();

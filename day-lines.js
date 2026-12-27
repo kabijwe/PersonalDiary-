@@ -88,7 +88,7 @@
   const cur_ = () => has() ? draft.cat || draft.s : "", none = () => app().toast(T("यो दिनको केही राखिएको छैन। खर्च, काम वा मन राखेपछि आफैँ लेखिन्छ।", "Nothing is kept for this day yet. Add money, work or mood and it writes itself."));
   function click(e) { if (e.target.closest("[data-tale]")) return window.MeroStory?.open(); const b = e.target.closest("button"); if (!b) return;
     if ("genOpen" in b.dataset || "again" in b.dataset) { if (!gen(1)) none(); }
-    else if ("drop" in b.dataset) drop(); else if ("forms" in b.dataset) $('#editorDialog [data-wt="gen"]')?.click();
+    else if ("drop" in b.dataset) drop(); else if ("forms" in b.dataset) window.MeroWriting?.forms(b);
     else if (b.dataset.cat) gen(cur_() === b.dataset.cat ? 1 : 0, b.dataset.cat); else if (b.dataset.st) { const again = cur_() === b.dataset.st; pref().style = b.dataset.st; app().persist(); if (!gen(again ? 1 : 0, null)) none(); }
   }
   function change(e) { if (!("auto" in e.target.dataset)) return; pref().off = !e.target.checked; pick = null; app().persist(); panel(); }
