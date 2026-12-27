@@ -32,35 +32,42 @@
   function facts(d, n = 0, full) {   // full: also the sky and how the spending compares, for the diary page itself
     const o = [], add1 = (k, ...ways) => { const w = ways.filter(Boolean); o.push({ k, p: w[(n + o.length) % w.length].flat(3).filter(x => x !== "") }); }, m = st().mind?.days?.[d], E = en();
     const f = fests(d); if (f.length) add1("fest", [T("आज ", "Today was "), list(f), T(" हो।", ".")], [T("पात्रोमा आज ", "The calendar says "), list(f), T(" परेको छ।", " today.")]);
-    const wx = sky1(d); if (wx) { const w = (wx.icon + " " + wx.text).trim(); add1("wx", [T("बाहिर ", "Outside it was "), F(w), T(" थियो।", ".")], [T("मौसम ", "The weather was "), F(w), T(" थियो।", ".")]); }
-    if (m?.sleep != null && m.sleep !== "") add1("sleep", [T("राति ", "I slept "), F(np(m.sleep) + T(" घण्टा", " hours")), T(" सुतेँ।", ".")], [T("निद्रा ", "I got "), F(np(m.sleep) + T(" घण्टा", " hours")), T(" पुग्यो।", " of sleep.")]);
-    const mood = m?.mood; if (mood) { const why = (m?.why || []).map(tr); add1("mood", [T("मन ", "I felt "), F(E ? tr(mood).toLowerCase() : mood), T(" रह्यो", ""), why.length ? [T(", यसमा ", ", because of "), list(why), T("को हात थियो", "")] : "", T("।", ".")], [T("दिनभर मनको भाव ", "My mood was "), F(tr(mood)), T(" थियो", ""), why.length ? [T(", कारण ", ", because of "), list(why)] : "", T("।", ".")]); }
+    const wx = sky1(d); if (wx) { const w = (wx.icon + " " + wx.text).trim(); add1("wx", [T("बाहिर ", "Outside it was "), F(w), T(" थियो।", ".")], [T("मौसम ", "The weather was "), F(w), T(" थियो।", ".")], [T("दिनभर आकाश ", "All day the sky said "), F(w), T(" रह्यो।", ".")]); }
+    if (m?.sleep != null && m.sleep !== "") add1("sleep", [T("राति ", "I slept "), F(np(m.sleep) + T(" घण्टा", " hours")), T(" सुतेँ।", ".")], [T("निद्रा ", "I got "), F(np(m.sleep) + T(" घण्टा", " hours")), T(" पुग्यो।", " of sleep.")], [F(np(m.sleep) + T(" घण्टा", " hours")), T("को निद्रापछि दिन सुरु भयो।", " of sleep, and the day began.")]);
+    const mood = m?.mood; if (mood) { const why = (m?.why || []).map(tr); add1("mood", [T("मन ", "I felt "), F(E ? tr(mood).toLowerCase() : mood), T(" रह्यो", ""), why.length ? [T(", यसमा ", ", because of "), list(why), T("को हात थियो", "")] : "", T("।", ".")], [T("आज भित्रबाट ", "Inside, I felt "), F(E ? tr(mood).toLowerCase() : mood), T(" महसुस भयो", ""), why.length ? [T("। कारण: ", ". Because of "), list(why)] : "", T("।", ".")], [T("दिनभर मनको भाव ", "My mood was "), F(tr(mood)), T(" थियो", ""), why.length ? [T(", कारण ", ", because of "), list(why)] : "", T("।", ".")]); }
     if (m?.energy) add1("energy", [T("शरीरमा ऊर्जा ", "My energy was "), F(E ? ["", "very low", "low", "fair", "good", "high"][m.energy] : LV[m.energy]), T(" थियो।", ".")]);
     for (const t of trips(d).slice(0, 2)) { const k = Math.round((Date.parse(d) - Date.parse(ymd(t.start))) / DAY) + 1, u = (t.updates || []).filter(x => x.day === d && x.text).map(x => cut(x.text, 80)); add1("trip", [T("“", "It was day " + k + " of “"), F(cut(t.name, 40)), T(`” यात्राको ${ORD[k] || np(k) + " औँ"} दिन थियो`, "”"), T("।", ".")]); if (u.length) o.push({ k: "trip", p: [T("बाटोमा टिपेको कुरा: ", "Noted on the way: "), ...list(u, 3), T("।", ".")] }); }
     const g = gps(d), pl = placesOf(g), mt = g.length > 1 && window.MeroTrips?.metrics?.(g), km = mt && mt.dist >= .5 ? np(mt.dist.toFixed(1)) + T(" कि.मि.", " km") : "";
     if (pl.length > 1) add1("place", [T("", "I went to "), list(pl), T(" पुगेँ", ""), km ? [T(", करिब ", ", about "), F(km), T(" हिँडडुल भयो", " in all")] : "", T("।", ".")], [T("आजको बाटो ", "My way today was "), list(pl), T(" हुँदै गयो", ""), km ? [T(", जम्मा करिब ", ", about "), F(km)] : "", T("।", ".")]); else if (pl.length) add1("place", [T("दिन ", "The day was spent at "), F(pl[0]), T("मा बित्यो", ""), km ? [T(", करिब ", ", moving about "), F(km), T(" हिँडडुल पनि भयो", "")] : "", T("।", ".")]); else if (km) add1("place", [T("करिब ", "I moved about "), F(km), T(" हिँडडुल भयो।", ".")]);
-    const w = work(d); if (w.length) add1("work", [T("काममा ", "I finished "), list(quote(w), 5), T(" सकेँ।", ".")], [list(quote(w), 5), T(" को काम टुङ्गियो।", " got done.")]);
-    const h = habits(d); if (h.done.length) add1("habit", [T("बानीमा ", "I kept "), list(h.done.map(x => cut(x.name, 30)), 5), T(" पूरा गरेँ।", ".")], [T("आफ्ना बानी ", "My habits "), list(h.done.map(x => cut(x.name, 30)), 5), T(" पनि छुटाइनँ।", " were not missed.")]);
+    const w = work(d); if (w.length) add1("work", [T("काममा ", "I finished "), list(quote(w), 5), T(" सकेँ।", ".")], [list(quote(w), 5), T(" को काम टुङ्गियो।", " got done.")], [T("हातमा लिएको ", "What I took up, "), list(quote(w), 5), T(" पूरा भयो।", ", is complete.")]);
+    const h = habits(d); if (h.done.length) add1("habit", [T("बानीमा ", "I kept "), list(h.done.map(x => cut(x.name, 30)), 5), T(" पूरा गरेँ।", ".")], [T("आफूलाई दिएको वचन पनि राखेँ: ", "I kept my word to myself: "), list(h.done.map(x => cut(x.name, 30)), 5), T("।", ".")], [T("आफ्ना बानी ", "My habits "), list(h.done.map(x => cut(x.name, 30)), 5), T(" पनि छुटाइनँ।", " were not missed.")]);
     const x = money(d, "expense"), i = money(d, "income"), sum = a => a.reduce((s, q) => s + (+q.amount || 0), 0), by = a => { const b = {}; a.forEach(q => { const k = about(q); b[k] = (b[k] || 0) + +q.amount; }); return Object.entries(b).sort((p, q) => q[1] - p[1]).map(([k, v]) => [F(k), E ? " (Rs " : /[ऀ-ॿ]$/.test(k) ? "मा रु " : " मा रु ", F(num(v)), E ? ")" : ""]); };
-    if (i.length) add1("earned", [T("जम्मा रु ", "A total of Rs "), F(num(sum(i))), T(" आम्दानी भयो।", " came in.")]);
+    if (i.length) add1("earned", [T("जम्मा रु ", "A total of Rs "), F(num(sum(i))), T(" आम्दानी भयो।", " came in.")], [T("आज ", "Today "), list(by(i)), T(" आम्दानी भयो।", " came in.")]);
     if (x.length) { const b = by(x); add1("spent", b.length > 1 ? [T("खर्च जम्मा रु ", "I spent a total of Rs "), F(num(sum(x))), T(" भयो: ", ": "), list(b), T("।", ".")] : [T("आजको जम्मा खर्च: ", "Total spent: "), b[0], T("।", ".")], b.length > 1 && [T("खर्चतिर ", "Money: "), list(b), T(" गरी जम्मा रु ", ", a total of Rs "), F(num(sum(x))), T(" लाग्यो।", ".")]); }
     if (full && x.length) { const c = window.MeroDayLines?.usual?.(d, sum(x)); if (c) o[o.length - 1].p.push(c > 0 ? T(" अरू दिनभन्दा बढी।", " More than usual.") : T(" अरू दिनभन्दा कम।", " Less than usual.")); }
     if (full && mt?.up >= 30) { const q = o.find(r => r.k === "place"); if (q) q.p.push(T(" ", " "), F(np(Math.round(mt.up)) + T(" मिटर", " m")), T(" उकालो चढियो।", " uphill.")); }
     const gr = (m?.grat || []).map(q => cut(q, 60)).filter(Boolean); if (gr.length) add1("thanks", [T("आज कृतज्ञ छु: ", "I am grateful for "), list(gr), T("।", ".")], [T("मनमा राख्न लायक कुरा: ", "Worth keeping in mind: "), list(gr), T("।", ".")]);
+    if (full) {   // what the days before say about this one; each rides with its own subject, so leaving that out leaves this out too
+      const tell = (k, ...p) => { const q = o.findLast(r => r.k === k); if (q) q.p.push(" ", ...p); }, y = add(d, -1), was = st().mind?.days?.[y]?.mood, all = window.MeroDin?.habits?.() || { log: {} };
+      if (mood && was && was !== mood) tell("mood", T("हिजो मन ", "Yesterday it was "), F(E ? tr(was).toLowerCase() : was), T(" थियो।", "."));
+      const run = h.done.map(a => { let n = 1; while (n < 400 && (all.log[add(d, -n)] || []).includes(a.id)) n++; return [n, a.name]; }).sort((p, q) => q[0] - p[0])[0]; if (run?.[0] >= 3) tell("habit", F(cut(run[1], 30)), T(" लगातार ", ": "), F(np(run[0]) + T(" दिन", " days")), T(" पुग्यो।", " in a row."));
+      if (i.length && x.length && sum(i) > sum(x)) tell("earned", T("खर्च कटाएर रु ", "After spending, Rs "), F(num(sum(i) - sum(x))), T(" हातमा रह्यो।", " is left."));
+      if (o.length) { const b = window.KabijwePanchang?.bsEstimate(Date.parse(d + "T06:15:00Z"), 12), mon = E ? "" : b?.monthName || "", w = WD[new Date(d).getUTCDay()][0] + "बार"; const ways = E ? [["It is ", F(new Date(d).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" })), "."]] : [[F(w), "को दिन।"], mon ? [F(mon + " " + np(b.day) + " गते"), ", ", F(w), "।"] : ["आज ", F(w), "।"], ["आज ", F(w), "को पाना।"]]; o.unshift({ k: "open", p: ways[n % ways.length] }); }
+    }
     if (full) { const s = window.MeroDayLines?.skyOf?.(d); if (s) o.push({ k: "sky", p: ["आकाशमा चन्द्रमा ", F(s.moon), " राशि, ", F(s.nak), " नक्षत्रमा छ। ", F(s.mine), " राशिलाई: ", F(s.say.replace(/।\s*$/, "")), "।"] }); }
     return o;
   }
   // the chosen subjects of a day as one paragraph for the page being written
   const SUBJ = { mood: "mind", energy: "mind", sleep: "mind", place: "walk" };
-  function compose(d, want, style = "tale", n = 0) {
-    let l = facts(d, n, true).filter(r => want.has(SUBJ[r.k] || r.k)); if (style === "short") l = SHORT.map(k => l.find(r => r.k === k)).filter(Boolean);
-    return l.map((r, i) => { const k = style === "tale" && i > 1 && LINK[r.k] && LINK[r.k][n % 2]; return (k ? T(...k) : "") + text(r.p); }).join(" ").replace(/\s+/g, " ").trim();
+  function compose(d, want, style = "tale", n = 0) {   // n: another wording
+    let l = facts(d, n, true).filter(r => r.k === "open" || want.has(SUBJ[r.k] || r.k)); if (!l.some(r => r.k !== "open")) return ""; if (style === "points") return l.filter(r => r.k !== "open").map(r => "• " + text(r.p).replace(/\s+/g, " ").trim()).join("\n"); if (style === "short") l = SHORT.map(k => l.find(r => r.k === k)).filter(Boolean);
+    return l.map((r, i) => { const k = style === "tale" && i > 1 && LINK[r.k] && LINK[r.k][n % LINK[r.k].length]; return (k ? T(...k) : "") + text(r.p); }).join(" ").replace(/\s+/g, " ").trim();
   }
 
   /* ── the sheet ── */
   let box, S = null;   // { d, n, style, edits: { "k|i|was": now or null }, extra: [], ask, asked }
   const STYLE = [["tale", ["कथा जस्तै", "Story"]], ["short", ["छोटो", "Short"]], ["points", ["बुँदामा", "Points"]]], SHORT = ["fest", "trip", "place", "spent", "earned", "wx", "mood", "work", "thanks", "habit"];
-  const LINK = { work: [["त्यसैबीच ", "Meanwhile, "], ["", ""]], spent: [["अनि ", ""], ["", ""]], habit: [["यता ", "Also, "], ["", ""]], thanks: [["दिनको अन्त्यमा ", "At the end of the day, "], ["", ""]] };
+  const LINK = { work: [["त्यसैबीच ", "Meanwhile, "], ["", ""], ["दिनको मुख्य भाग: ", "The main part of the day: "]], spent: [["अनि ", ""], ["", ""]], habit: [["सँगै ", "Also, "], ["", ""]], thanks: [["दिनको अन्त्यमा ", "At the end of the day, "], ["", ""]] };
   const text = p => p.map(x => typeof x === "string" ? x : x.v).join("");
   function rows() {
     let l = facts(S.d, S.n, true).map(r => { const p = []; let gone = false; r.p.forEach(x => { if (typeof x === "string") return p.push(x); const e = S.edits[r.k + "|" + x.v]; if (e === null) { gone = true; return p.push(null); } p.push({ ...x, k: r.k, was: x.v, v: e ?? x.v }); }); return { k: r.k, p: gone ? mend(p) : p }; }).filter(r => r.p.some(x => x && x.v));
@@ -76,8 +83,8 @@
   }
   function told(html) {
     const f = html ? x => typeof x === "string" ? esc(x) : `<button type="button" class="sy-f" data-k="${esc(x.k)}" data-was="${esc(x.was)}">${esc(x.v)}</button>` : x => typeof x === "string" ? x : x.v, l = rows();
-    if (S.style === "points") return l.map(r => html ? `<li>${r.p.map(f).join("")}</li>` : "• " + r.p.map(f).join("")).join(html ? "" : "\n");
-    const s = l.map((r, i) => { const k = S.style === "tale" && i > 1 && LINK[r.k] && LINK[r.k][S.n % 2]; const lead = k ? T(...k) : ""; return (html ? esc(lead) : lead) + r.p.map(f).join(""); });
+    if (S.style === "points") return l.filter(r => r.k !== "open").map(r => html ? `<li>${r.p.map(f).join("")}</li>` : "• " + r.p.map(f).join("")).join(html ? "" : "\n");
+    const s = l.map((r, i) => { const k = S.style === "tale" && i > 1 && LINK[r.k] && LINK[r.k][S.n % LINK[r.k].length]; const lead = k ? T(...k) : ""; return (html ? esc(lead) : lead) + r.p.map(f).join(""); });
     if (S.style === "short") return s.join(" "); const cutAt = s.length > 5 ? Math.ceil(s.length / 2) : s.length, a = s.slice(0, cutAt).join(" "), b = s.slice(cutAt).join(" "); return html ? `<p>${a}</p>${b ? `<p>${b}</p>` : ""}` : a + (b ? "\n" + b : "");
   }
   const missed = d => habits(d).not.find(h => MOVE.test(h.name));
@@ -109,7 +116,8 @@
   }
   function click(e) {
     if (e.target === box) return box.close(); const b = e.target.closest("button"); if (!b) return; const d = b.dataset;
-    if ("x" in d) return box.close(); if (d.d) { S = fresh(d.d, S.style); return draw(); } if (d.style) { S.style = d.style; (st().settings.dayLines ||= {}).style = d.style; app().persist(); return draw(); }   // the page writes itself in the same way if ("again" in d) { S.n++; return draw(); }
+    if ("x" in d) return box.close(); if (d.d) { S = fresh(d.d, S.style); return draw(); } if (d.style) { S.style = d.style; (st().settings.dayLines ||= {}).style = d.style; app().persist(); return draw(); }   // (the page then writes itself in the same way)
+    if ("again" in d) { S.n++; return draw(); }
     if ("was" in d) return edit(b); if (d.skip) { S.asked.push(d.skip); return draw(); }
     if (d.id === "move") {
       const h = missed(S.d); S.asked.push("move"); if (d.a === "did") { const H = st().habits; (H.log[S.d] ||= []).push(h.id); app().persist(); window.MeroDin.draw(); } else { S.ask = "why"; S.miss = h.name; } return draw();

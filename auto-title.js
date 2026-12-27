@@ -46,7 +46,7 @@
   function boot() {
     if (!app()?.renderAll) return setTimeout(boot, 100);
     fix(); const title = document.getElementById("entryTitle"), body = document.getElementById("entryContent"), box = document.getElementById("editorDialog"), empty = "शीर्षक (नलेखे आफैँ बन्छ)";
-    const hint = () => { const c = body.value.trim(); title.placeholder = c.split(/\s+/).length > 2 ? make({ content: c, type: document.getElementById("entryType")?.value }) : empty; };
+    const hint = () => { const c = (window.MeroDayLines?.mine?.(body.value) ?? body.value).trim(); title.placeholder = c.split(/\s+/).length > 2 ? make({ content: c, type: document.getElementById("entryType")?.value }) : empty; };
     body.addEventListener("input", hint); new MutationObserver(() => { if (box.open) hint(); }).observe(box, { attributes: true, attributeFilter: ["open"] });
   }
   window.MeroTitle = { make, fix, PLAIN };

@@ -463,11 +463,11 @@
     host.querySelector("#trQuick")?.addEventListener("click", () => window.MeroTripNow.open());
     const more = () => { const i = $("#trPlanMore"), v = (i?.value || "").trim(), t = active(); if (!v || !t) return; split(v).forEach((x, k) => (t.plan ||= []).push({ id: "p" + k + Date.now().toString(36), text: x, done: false })); i.value = ""; app().persist(); render(); };
     host.querySelector("#trPlanMoreAdd")?.addEventListener("click", more); host.querySelector("#trPlanMore")?.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); more(); } });
-    host.querySelector("#trNew")?.addEventListener("click", () => { formOpen = !formOpen; formType = ""; formPlan = []; render(); if (formOpen) setTimeout(() => $("#trName")?.focus(), 50); });
+    host.querySelector("#trNew")?.addEventListener("click", () => { formOpen = !formOpen; formType = ""; formPlan = []; render(); if (formOpen) $("#trName")?.focus(); });   // at once: a later focus would steal what is typed elsewhere
     const keepForm = fn => { const n = $("#trName")?.value, b = $("#trBudget")?.value, d = $("#trDays")?.value, i = $("#trInt")?.value, bgc = $("#trBg")?.checked, w = $("#trWake")?.checked; fn(); render(); if ($("#trName")) { $("#trName").value = n || ""; $("#trBudget").value = b || ""; $("#trDays").value = d; $("#trInt").value = i; $("#trBg").checked = bgc; $("#trWake").checked = w; } };
     host.querySelectorAll("[data-tr-type]").forEach(b => b.onclick = () => keepForm(() => { formType = formType === b.dataset.trType ? "" : b.dataset.trType; }));
     window.MeroYatra?.packBind(host, () => $("#trForm") ? keepForm(() => {}) : render());
-    const addPlan = () => { const v = ($("#trPlanIn")?.value || "").trim(); if (!v) return; keepForm(() => { formPlan.push(...split(v)); $("#trPlanIn").value = ""; }); setTimeout(() => $("#trPlanIn")?.focus(), 30); };
+    const addPlan = () => { const v = ($("#trPlanIn")?.value || "").trim(); if (!v) return; keepForm(() => { formPlan.push(...split(v)); $("#trPlanIn").value = ""; }); $("#trPlanIn")?.focus(); };
     host.querySelector("#trPlanAdd")?.addEventListener("click", addPlan);
     host.querySelector("#trPlanIn")?.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); addPlan(); } });
     host.querySelectorAll("[data-tr-pdel]").forEach(b => b.onclick = () => keepForm(() => { formPlan.splice(+b.dataset.trPdel, 1); }));

@@ -258,7 +258,8 @@
   /* ---- AI ले लेख्ने (server.py मा API key भए मात्र) ---- */
   async function aiWrite(btn) {
     const body = $("#entryContent"), title = ($("#entryTitle")?.value || "").trim(), draft = (body?.value || "").trim();
-    if (!title && !draft) { toast("पहिले शीर्षक वा केही शब्द लेख्नुहोस्, त्यसैको विषयमा AI ले लेख्छ।"); $("#entryTitle")?.focus(); return; }
+    const alone = () => { closePanel(); return window.MeroDayLines?.gen(1); };   // no key, no internet: the diary writes from its own records
+    if (!title && !draft) { if (!alone()) { toast("पहिले शीर्षक वा केही शब्द लेख्नुहोस्।"); $("#entryTitle")?.focus(); } return; }
     const note = $("#wtAiNote"), old = btn.textContent; btn.disabled = true; btn.textContent = "AI लेख्दै छ…";
     try {
       const facts = strip(fullDay()).replace(/\n*(आज मनमा|राम्रो भएको कुरा|भोलिका लागि):\s*/g, "").trim();
@@ -269,7 +270,7 @@
       body.value = text; body.dispatchEvent(new Event("input", { bubbles: true }));
       const f = $("#entryTags"); if (f && tags.length) { const have = f.value.split(/[,\s]+/).map(x => x.replace(/^#/, "")).filter(Boolean); f.value = [...new Set([...have, ...tags])].join(", "); }
       setCat(guess(title, text)); closePanel(); toast("AI ले पाना लेख्यो। जाँचेर आवश्यक भए सच्याउनुहोस्।");
-    } catch (err) { if (note) note.textContent = err.message; toast(err.message); }
+    } catch (err) { if (alone()) toast("इन्टरनेटको AI भेटिएन, तपाईंकै रेकर्डबाट लेखियो।"); else { if (note) note.textContent = err.message; toast(err.message); } }
     finally { btn.disabled = false; btn.textContent = old; }
   }
 
@@ -354,7 +355,7 @@
   function bootComposer() {
     const bar = $("#editorDialog .ft-chips"), dlg = $("#editorDialog"); if (!bar || bar.dataset.wt) return false;
     bar.dataset.wt = "1";
-    bar.insertAdjacentHTML("afterbegin", `<button type="button" data-wt="hint" class="wt-hint" hidden></button><button type="button" data-wt="gen" class="wt-keep">✦ स्वतः लेख</button><button type="button" data-wt="poem" class="wt-keep">✎ कविता</button><span class="wt-forms wt-keep">${[["gajal", "गजल"], ["muktak", "मुक्तक"], ["haiku", "हाइकु"], ["song", "गीत"]].map(([k, l]) => `<button type="button" data-wt="form" data-gen="${k}" class="wt-keep">${l}</button>`).join("")}</span>`);
+    bar.insertAdjacentHTML("afterbegin", `<button type="button" data-wt="hint" class="wt-hint" hidden></button><button type="button" data-wt="gen" class="wt-keep">▤ ढाँचा</button><button type="button" data-wt="poem" class="wt-keep">✎ कविता</button><span class="wt-forms wt-keep">${[["gajal", "गजल"], ["muktak", "मुक्तक"], ["haiku", "हाइकु"], ["song", "गीत"]].map(([k, l]) => `<button type="button" data-wt="form" data-gen="${k}" class="wt-keep">${l}</button>`).join("")}</span>`);
     // the templates now live inside the स्वतः लेख panel, so the chip row stays short
     bar.querySelectorAll('[data-ft-tpl],[data-ft-prompt],[data-f2c="week"],[data-f2c="letter"],[data-f3="site"]').forEach(b => b.classList.add("wt-moved"));
     bar.addEventListener("click", e => {
