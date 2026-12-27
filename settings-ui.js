@@ -134,7 +134,8 @@
   function boot() {
     if (!$("#f3Settings") || !$("#profileCard")) return setTimeout(boot, 300);
     organize();
-    const page = $("#page-settings"); if (page) new MutationObserver(() => { if (page.classList.contains("active")) renderStats(); }).observe(page, { attributes: true, attributeFilter: ["class"] });
+    const page = $("#page-settings"), num = document.querySelector('meta[name="mero-version"]')?.content; if (page && num) page.insertAdjacentHTML("beforeend", `<p class="st-ver" style="text-align:center;opacity:.7;font-size:.82rem;margin:18px 0 6px">संस्करण ${num.replace(/\d/g, d => "०१२३४५६७८९"[d])}</p>`);
+    if (page) new MutationObserver(() => { if (page.classList.contains("active")) renderStats(); }).observe(page, { attributes: true, attributeFilter: ["class"] });
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot); else boot();
 })();

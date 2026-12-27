@@ -107,18 +107,21 @@
   }
 
   /* ───── 43 · नयाँ संस्करण ───── */
+  // the page carries its number (mero-version); the server's number is asked when the app comes back into view. A page left open
+  // in the phone's memory is the old one: it is loaded again by itself if nothing was touched yet, or on coming back to a resting home page; otherwise one tap does it
   function bootUpdate() {
-    if (!navigator.serviceWorker) return;
-    navigator.serviceWorker.getRegistration().then(reg => {
-      if (!reg) return;
-      const show = () => {
-        if ($(".f2-update")) return; const b = document.createElement("div"); b.className = "f2-update";
-        b.innerHTML = `<span>Mero Diary को नयाँ संस्करण आयो।</span><button type="button">अहिले अपडेट</button>`;
-        b.querySelector("button").onclick = () => location.reload(); document.body.appendChild(b);
-      };
-      reg.addEventListener("updatefound", () => { const w = reg.installing; w?.addEventListener("statechange", () => { if (w.state === "installed" && navigator.serviceWorker.controller) show(); }); });
-      setInterval(() => reg.update().catch(() => {}), 30 * 60000);
-    }).catch(() => {});
+    if (!navigator.serviceWorker || window.MeroNative || !/^http/.test(location.protocol)) return; const mine = +$('meta[name="mero-version"]')?.content || 0; let last = 0;
+    const show = v => {
+      if ($(".f2-update")) return; const b = document.createElement("div"); b.className = "f2-update";
+      b.innerHTML = `<span>Mero Diary को नयाँ संस्करण आयो।</span><button type="button">अहिले अपडेट</button>`;
+      b.querySelector("button").onclick = async () => { try { await window.MeroStore?.settled(); } catch {} location.reload(); }; document.body.appendChild(b);
+    };
+    const idle = () => $("#page-home")?.classList.contains("active") && !$("dialog[open]") && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || "");
+    const ask = async back => {
+      if (document.hidden || Date.now() - last < 30000) return; last = Date.now(); let v = 0; try { const r = await fetch("./index.html", { cache: "no-store" }); v = r.ok ? +((await r.text()).match(/mero-version" content="(\d+)"/) || [])[1] || 0 : 0; } catch {}
+      if (v <= mine) return; if ((!navigator.userActivation?.hasBeenActive || back === true && idle()) && sessionStorage.getItem("mero.fresh") !== String(v)) { sessionStorage.setItem("mero.fresh", v); return location.reload(); } show(v); navigator.serviceWorker.getRegistration().then(r => r?.update()).catch(() => {});
+    };
+    document.addEventListener("visibilitychange", () => ask(true)); setInterval(ask, 10 * 60000); setTimeout(ask, 2500);
   }
 
   /* ───── 13, 16 · एल्बम र स्लाइड शो ───── */

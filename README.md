@@ -145,6 +145,7 @@ createdb merodiary
 
 ### हरेक पटक चलाउँदा
 ```bash
+sh naya.sh      # नयाँ संस्करण ल्याउने + PostgreSQL + सर्भर, एकै पटक (test: sh naya.sh test)
 pg_ctl -D $PREFIX/var/lib/postgresql start   # PostgreSQL बन्द भए
 cd ~/kabijwe
 python server.py                             # http://localhost:8080
