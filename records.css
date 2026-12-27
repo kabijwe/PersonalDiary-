@@ -305,14 +305,14 @@
 
 /* ── पाइलाहरू: नक्सा + सारांश ग्राफ एउटै कार्ड, एउटै स्क्रिन ── */
 .rc-ov{display:grid;gap:12px}
-.rc-ov[data-tab="trips"] #rcPeriod,.rc-ov[data-tab="steps"] #trPeriod{display:none}
+.rc-ov[data-tab="trips"] #rcPeriod,.rc-ov[hidden]{display:none!important}
 .rc-ov[data-tab]{display:flex;flex-direction:column;gap:0;height:var(--ov-h,640px);border:1px solid var(--line);border-radius:18px;overflow:hidden;background:var(--paper)}
 .rc-ov[data-tab] .rc-map-card{flex:1 1 auto;min-height:200px;border:0;border-radius:0;display:flex;flex-direction:column}
 .rc-ov[data-tab] .rc-map{flex:1 1 auto;height:auto;min-height:200px}
 .rc-ov[data-tab] .rc-map-note{display:none}
 .rc-ov[data-tab]:not(.map-big){height:auto}
 .rc-ov[data-tab]:not(.map-big) .rc-map-card{min-height:0}
-.rc-ov[data-tab]:not(.map-big) .rc-map{flex:none;height:150px;min-height:0}
+.rc-ov[data-tab]:not(.map-big) .rc-map{flex:none;height:190px;min-height:0}
 .rc-map-card{position:relative}
 .rc-map-size{position:absolute;top:8px;right:8px;z-index:500;width:40px;height:40px;border-radius:12px;border:1px solid var(--line);background:var(--paper);color:var(--ink);font-size:19px;line-height:1;cursor:pointer}
 .rc-ov[data-tab] #rcPeriod,.rc-ov[data-tab] #trPeriod{flex:none;border-top:1px solid var(--line)}
@@ -339,3 +339,44 @@ body:not(.dark) .pg-compact .pg-stats div{background:#f3f3f3}
 .yt-now{margin:6px 0 8px;line-height:1.6;min-height:3.2em}.yt-now small{opacity:.72}.yt-play>div{display:flex;align-items:center;gap:14px}.yt-go{flex:none;width:48px;height:48px;border-radius:50%;border:0;background:#C40014;color:#fff;font-size:1rem;cursor:pointer}.yt-play input{flex:1;min-width:0;accent-color:#ff3024;height:44px}
 .yt-story p{margin:0 0 12px;line-height:1.85}.yt-story p b{display:block;font-weight:600}.yt-btns{display:flex;flex-wrap:wrap;gap:8px}.yt-bud{margin:6px 0 10px;font-size:.95rem;line-height:1.6}.yt-pack{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 10px}.yt-pack button{font:inherit;color:inherit;min-height:42px;padding:0 14px;border-radius:21px;border:1px solid color-mix(in srgb,currentColor 26%,transparent);background:none;cursor:pointer}.yt-pack [aria-pressed=true]{border-color:#ff3024;box-shadow:inset 0 0 0 1px #ff3024}.yt-bag{margin:10px 0}.yt-bag summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:600}
 .rc-map-card{isolation:isolate}   /* its ⤢ button must not shine through a sheet above */
+
+/* ── पाइला र यात्रा, सफा रूप: one day open and on the map at a time, black way + one red ── */
+#page-records .rc-wrap{gap:14px}#page-records .rc-wrap>*{min-width:0}
+.rc-nav{display:flex;align-items:center;gap:4px;padding:4px 6px}.rc-nav:empty{display:none}.rc-nav p{flex:1;min-width:0;margin:0;text-align:center;font-size:.9rem;line-height:1.5}.rc-nav b{font-size:1.05rem;margin-right:4px}
+.rc-nav button{flex:none;width:44px;height:44px;border:0;border-radius:50%;background:none;color:var(--ink);font-size:1.7rem;line-height:1;cursor:pointer}.rc-nav button:disabled{opacity:.2}
+#rcPeriod[hidden],#trPeriod[hidden],.pg-stats[hidden]{display:none!important}
+#rcStepsPane,#rcTripsPane,#rcTrips{display:grid;gap:14px;min-width:0}#rcStepsPane[hidden],#rcTripsPane[hidden]{display:none}
+#trPeriod{border:1px solid var(--line);border-radius:18px;background:var(--paper)}
+.pg-x.on{fill:currentColor}.pg-zero{fill:currentColor;fill-opacity:.3}
+#page-records .rc-chips{display:grid;grid-template-columns:repeat(5,1fr);gap:0;border:1px solid var(--line);border-radius:14px;padding:3px;overflow:visible}
+#page-records .rc-chips button{min-height:40px;padding:0 2px;border:0;border-radius:11px;font-size:.88rem;white-space:nowrap}
+.rc-find{display:flex;gap:8px;align-items:center}.rc-find .rc-search{flex:1;min-width:0;height:46px;margin:0;border-radius:14px!important}
+.rc-find .rc-daypick,.rc-morebtn{position:relative;flex:none;width:46px;height:46px;margin:0;border:1px solid var(--line);border-radius:14px;display:grid!important;place-items:center;background:var(--paper);color:var(--ink);font:inherit;font-size:1.3rem;cursor:pointer;overflow:hidden}
+.rc-daypick svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round}.rc-daypick input{position:absolute;inset:0;width:100%!important;max-width:none!important;height:100%;opacity:0;cursor:pointer}.rc-daypick input::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:100%;height:100%;cursor:pointer}
+.rc-daypick:focus-within,.rc-morebtn[aria-expanded=true]{border-color:var(--ink)}
+.rc-more-pane{display:grid;gap:10px;padding:12px;border:1px solid var(--line);border-radius:14px}.rc-more-pane[hidden]{display:none}
+.rc-sum{margin:0;font-size:.86rem;color:var(--muted)}.rc-sum:empty{display:none}
+#page-records .rc-list{gap:0;border:1px solid var(--line);border-radius:18px;background:var(--paper);overflow:hidden}
+#page-records .rc-day{gap:0;border-top:1px solid var(--line)}#page-records .rc-day:first-child{border-top:0}
+#page-records .rc-day-head{display:grid;grid-template-columns:minmax(0,1fr) auto 12px;align-items:center;gap:10px;width:100%;min-height:62px;padding:10px 16px;border:0;background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.rc-day-head .rc-dh{display:grid;gap:1px;min-width:0;white-space:normal;color:inherit}.rc-day-head .rc-dh b{font-size:1rem;font-weight:600}.rc-day-head .rc-dh small{font-size:.82rem;font-weight:400}
+.rc-day-head .rc-dw{font-size:.86rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rc-day-head .rc-dk{font-size:.95rem;font-weight:600;color:inherit}
+.rc-chev{width:8px;height:8px;border:solid currentColor;border-width:0 1.8px 1.8px 0;transform:rotate(45deg);opacity:.5;margin-top:-4px}.is-open .rc-chev{transform:rotate(225deg);margin-top:4px}
+.rc-day-body{display:grid;gap:8px;padding:4px 16px 12px}.rc-day-body .rc-day-sum{margin:0 0 0 8px}.is-open .rc-dh b{font-weight:700}
+.pl-line li::before{background:var(--ink,currentColor)}.pl-line li:last-child::before{background:var(--theme-accent,#C40014)}
+.rc-older{width:100%;min-height:52px;border:0;border-top:1px solid var(--line);background:none;color:var(--ink);font:inherit;font-weight:600;cursor:pointer}
+#page-records .btn.tr-start{width:100%;min-height:54px;border-radius:16px;font-size:1.05rem}.tr-hint{margin:0;color:var(--muted);line-height:1.7}
+.tr-hero{display:grid;grid-template-columns:1.2fr 1fr;gap:12px;align-items:end;margin:4px 0}.tr-hero p{margin:0;display:grid;gap:2px;text-align:left}.tr-hero b{white-space:nowrap}.tr-hero .tr-km{font-size:2.1rem;font-weight:800;line-height:1.15}.tr-hero .tr-watch b{font-size:1.25rem;font-weight:600;line-height:1.5}.tr-hero small{font-size:.8rem;color:var(--muted);opacity:1}
+.tr-next{margin:0;font-size:.95rem;line-height:1.6}.tr-next small{color:var(--theme-accent,#C40014);font-weight:700;margin-right:6px}
+#page-records .tr-btns.tr-btns4{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}#page-records .tr-btns4 .btn{display:grid;justify-items:center;align-content:center;gap:5px;min-height:74px;padding:6px 2px;border-radius:14px;border-color:var(--line);font-size:.78rem;line-height:1.3;font-weight:600;white-space:normal}
+.tr-btns4 svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}#page-records #trStop{color:var(--theme-accent,#C40014)}
+#page-records .tr-stats{grid-template-columns:repeat(auto-fit,minmax(90px,1fr))}
+body:not(.dark) #page-records .tr-more{border:0}
+.tr-past{gap:10px}.tr-past .tr-sub{margin:4px 0 0}.tr-past .tr-item{border-radius:16px;background:var(--paper)}
+.tr-past .tr-item-head{grid-template-columns:56px minmax(0,1fr);gap:4px 14px;align-items:center;padding:12px 14px}.tr-mini-way{grid-row:1/3;width:56px;height:56px;border-radius:12px;background:color-mix(in srgb,currentColor 6%,transparent)}.tr-mini-way path{fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}.tr-mini-way .e{fill:var(--theme-accent,#C40014)}
+.tr-past .tr-ih{display:grid;gap:1px;justify-content:start}.tr-past .tr-ih b{font-size:1rem}.tr-if{display:flex;flex-wrap:wrap;gap:2px 12px;font-size:.86rem}.tr-if span{color:var(--muted)}
+.tr-recs{margin:14px 0}.tr-recs summary{min-height:48px;display:flex;align-items:center;cursor:pointer;font-weight:600}.tr-recs summary::after{content:"▾";margin-left:auto;opacity:.6}.tr-recs[open] summary::after{content:"▴"}
+@media(max-width:370px){.tr-hero .tr-km{font-size:1.75rem}.tr-hero .tr-watch b{font-size:1.1rem}#page-records .tr-btns4 .btn{font-size:.72rem}}
+#plCard .pl-name>div{gap:6px}#plCard .pl-name button{padding:0 12px}
+body.dark #page-records #trStop,body.dark .tr-next small{color:#ff6a5f}
+.rc-ov.map-big #rcPeriod{display:none!important}   /* a big map gets the whole card */

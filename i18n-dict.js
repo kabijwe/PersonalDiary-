@@ -17,7 +17,7 @@ window.MERO_EN = {
 "आइतबार":"Sunday","सोमबार":"Monday","मङ्गलबार":"Tuesday","बुधबार":"Wednesday","बिहीबार":"Thursday","शुक्रबार":"Friday","शनिबार":"Saturday",
 "आइत":"Sun","सोम":"Mon","मङ्गल":"Tue","बुध":"Wed","बिही":"Thu","शुक्र":"Fri","शनि":"Sat",
 "तिथि गणना हुँदै छ…":"Calculating tithi…","मौसम लोड हुँदै छ…":"Loading weather…","नेपाली मिति लोड हुँदै…":"Loading Nepali date…",
-"हप्ता —":"Week —","हप्ता":"Week","नक्षत्र · पाद":"Nakshatra · pada","योग":"Yoga","करण":"Karana","चन्द्र राशि":"Moon sign","सूर्य राशि":"Sun sign",
+"हप्ता —":"Week —","पाइलाको सारांश":"Footsteps summary","यात्राको सारांश":"Trip summary","अग्लो":"Highest","उचाइ फरक":"Height range","पुराना यात्रा":"Past trips","योजनामा थप्नुहोस्":"Add to the plan","सक्रिय दिन":"Active days","हप्ता":"Week","वर्ष":"Year","नक्षत्र · पाद":"Nakshatra · pada","योग":"Yoga","करण":"Karana","चन्द्र राशि":"Moon sign","सूर्य राशि":"Sun sign",
 "मास पद्धति":"Month system","अयन":"Ayana","घडी · पला (सूर्योदयदेखि)":"Ghadi · pala (since sunrise)","थप विवरण देखाउनुहोस् ↓":"Show more details ↓",
 "कम विवरण देखाउनुहोस् ↑":"Show fewer details ↑","स्थान तथा मौसम":"Location & weather","काठमाडौँ":"Kathmandu","पूर्वनिर्धारित":"Default",
 "निर्देशाङ्क: उपलब्ध छैन":"Coordinates: not available","▲ उचाइ: उपलब्ध छैन":"▲ Altitude: not available","ऋतु":"Season","नेपाली मिति पर्खँदै…":"Waiting for Nepali date…",

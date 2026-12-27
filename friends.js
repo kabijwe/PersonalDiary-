@@ -420,10 +420,20 @@
   }
 
   /* ---------- sharing diary pages ---------- */
+  // Money stays with its owner: whatever names an amount (written by the app or by hand) is taken out of what friends get, sentence by sentence.
+  const MONEY = /(?<![\u0900-\u097Fa-z])(?:रु|रू|rs|npr|₨)\.?\s*[:-]?\s*[\d०-९]|[\d०-९]\s*(?:रुपैयाँ|रुपैया|रुपिया|रुपियाँ|rupees?|rupaiya|rs\b|\/-)|(?:खर्च|आम्दानी|kharcha|kharch|expense|income)[^।]*[\d०-९](?![\d०-९,.]*\s*(?:दिन|घण्टा|मिनेट|din|ghanta|days?|hours?|min))|[\d०-९]\s*(?:खर्च|आम्दानी|kharcha|kharch)|^\s*(?:अरू दिनभन्दा (?:बढी|कम)|(?:More|Less) than usual)/i;
+  const LEDGER = /^\s*(?:#+\s*(?:आजको हिसाब|Money today)|(?:खर्च|आम्दानी|Spent|Income|Earned)[^:।]*:)/i, ITEM = /^\s*[-•]|^\s*(?:(?:खर्च|आम्दानी|Spent|Income|Earned)[^:।]*|बाँकी|Left):\s*-?[\d०-९,.]*\s*$/i;
+  function noMoney(text) {
+    let book = false;
+    return String(text || "").split("\n").map(l => {
+      if (LEDGER.test(l) && !/।/.test(l)) { book = true; return null; } if (book && ITEM.test(l)) return null; book = false; if (!l.trim()) return l;
+      const s = l.split(/(?<=[।!?])\s*|(?<=[^\s.]{3}\.)\s+/), k = s.filter(x => !MONEY.test(x)); return k.length === s.length ? l : k.join(" ").replace(/^\s*[-•☐☑]\s*$/, "").trim() || null;
+    }).filter(l => l !== null).join("\n").replace(/\n{3,}/g, "\n\n").trim();
+  }
   function postPayload(entry) {
     const place = entry.context?.place || entry.context?.address?.short || "";
     return {
-      local_id: entry.id, title: entry.title || "", content: entry.content || "", mood: entry.mood || "", visibility: (entry.visibility === "friends" && !entry.locked) ? "friends" : "private",
+      local_id: entry.id, title: noMoney(entry.title), content: noMoney(entry.content), mood: entry.mood || "", visibility: (entry.visibility === "friends" && !entry.locked) ? "friends" : "private",
       date: entry.date || "", time: entry.created > 1e12 ? new Date(entry.created + 20700000).toISOString().slice(11, 16) : "", place: typeof place === "string" ? place : "",
       audience: (entry.sharedWith || []).map(f => f.id).filter(Boolean),
       media_keys: (entry.media || []).map(mediaKey).filter(Boolean).slice(0, 12)
@@ -447,11 +457,11 @@
   }
   const MAX_UPLOAD = 40 * 1024 * 1024;
   async function syncEntry(entry, quiet = true) {
-    if (!token || !entry?.id) return;
+    if (!token || !entry?.id) return false;
     try {
       const payload = postPayload(entry);
       const r = await api("POST", "/api/posts/sync", payload);
-      if (!r.shared) return;
+      if (!r.shared) return true;
       const media = (entry.media || []).slice(0, 12);
       let skipped = 0;
       for (let i = 0; i < media.length; i++) {
@@ -468,15 +478,17 @@
       }
       if (skipped && !quiet) toast(`${np(skipped)} फाइल धेरै ठुलो वा नमिल्ने भएकाले सेयर भएन (४० MB सम्म मात्र)।`);
       else if (skipped) toast(`${np(skipped)} फाइल सेयर भएन (४० MB भन्दा ठुलो)।`);
-    } catch {}
+      return true;
+    } catch { return false; }
   }
   async function syncAll(quiet) {
     if (!token) return;
     let entries = [];
     try { entries = window.MeroApp.state.entries || []; } catch {}
     const shared = entries.filter(e => e.visibility === "friends" && !e.locked);
-    for (const e of shared) await syncEntry(e, true);
+    let all = true; for (const e of shared) if (!await syncEntry(e, true)) all = false;
     if (!quiet) toast(shared.length ? `${np(shared.length)} साझा पाना सिंक भयो।` : "साझा गर्न मिल्ने पाना छैन।");
+    return all;
   }
   window.addEventListener("mero:entry-saved", e => syncEntry(e.detail, false));
   window.addEventListener("mero:entry-deleted", e => { if (token) api("POST", "/api/posts/delete", { local_id: e.detail }).catch(() => {}); });
@@ -484,6 +496,8 @@
   /* ---------- boot ---------- */
   function boot() {
     bootAudience();
+    // pages shared before money was taken out are sent once more, so the server has no amounts either
+    if (token && localStorage.getItem("mero.share.clean") !== "1") setTimeout(async () => { if (await syncAll(true)) localStorage.setItem("mero.share.clean", "1"); }, 6000);
     const page = $("#page-friends"); if (!page) return;
     const wantsAdd = readAddParam();
     new MutationObserver(() => { if (page.classList.contains("active")) render(); }).observe(page, { attributes: true, attributeFilter: ["class"] });
@@ -529,6 +543,6 @@
     paintCards();
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", bootPaint); else bootPaint();
-  window.MeroFriends = { render, syncAll, api, comments, openFull, get token() { return token; }, get user() { return me; } };
+  window.MeroFriends = { render, syncAll, noMoney, api, comments, openFull, get token() { return token; }, get user() { return me; } };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot); else boot();
 })();

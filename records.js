@@ -8,8 +8,9 @@
   const np = n => String(n).replace(/\d/g, d => "०१२३४५६७८९"[d]);
   const esc = (s = "") => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const DAY = 864e5, WEEK = ["आइतबार", "सोमबार", "मङ्गलबार", "बुधबार", "बिहीबार", "शुक्रबार", "शनिबार"];
-  const COLORS = ["var(--theme-accent,#C40014)", "#1e88e5", "#2e7d32", "#f57c00", "#6a1b9a", "#00838f", "#ad1457", "#5d4037"];
-  let filter = "all", query = "", pickDay = "", range = null, selecting = false, selected = new Set(), map = null, layer = null, openDay = null;
+  const en = () => localStorage.getItem("mero.lang") === "en", T = (n, e) => en() ? e : n, N = v => en() ? String(v) : np(v);
+  let filter = "all", query = "", pickDay = "", range = null, selecting = false, selected = new Set(), map = null, layer = null;
+  const STEP = 7; let groups = [], openDays = new Set(), shut = false, limit = STEP, tripAt = null;   // one day is open (and on the map) at a time
 
   const app = () => window.MeroApp;
   const toast = m => (app()?.toast ? app().toast(m) : alert(m));
@@ -69,30 +70,29 @@
           <button type="button" role="tab" id="rcTabSteps" data-rctab="steps" aria-controls="rcStepsPane">पाइलाहरू</button>
         </div>
         <div class="rc-ov" id="rcOv">
-          <div class="rc-map-card"><div id="locationMap" class="rc-map" role="region" aria-label="GPS स्थान नक्सा"></div><button type="button" class="rc-map-size" id="rcMapSize" aria-label="नक्सा ठुलो बनाउनुहोस्" aria-expanded="false">⤢</button><p class="rc-map-note" id="rcMapNote"></p></div>
-          <div id="rcPeriod"></div><div id="trPeriod"></div>
+          <div class="rc-map-card"><div id="locationMap" class="rc-map" role="region" aria-label="GPS स्थान नक्सा"></div><button type="button" class="rc-map-size" id="rcMapSize" aria-label="नक्सा ठुलो बनाउनुहोस्" aria-expanded="false">⤢</button><p class="rc-map-note" id="rcMapNote"></p><div class="rc-nav" id="rcNav" data-no-i18n></div></div>
+          <div id="rcPeriod"></div>
         </div>
-        <div id="rcTripsPane" role="tabpanel" aria-labelledby="rcTabTrips"><div id="rcTrips"></div></div>
+        <div id="rcTripsPane" role="tabpanel" aria-labelledby="rcTabTrips"><div id="rcTrips"></div><div id="trPeriod"></div></div>
         <div id="rcStepsPane" class="rc-pane" role="tabpanel" aria-labelledby="rcTabSteps">
         <div class="rc-picked" id="rcPicked" hidden aria-live="polite"></div>
         <div class="rc-tools">
           <div class="rc-chips" id="rcChips">
-            <button type="button" data-rcf="today">आज</button><button type="button" data-rcf="week">यो हप्ता</button><button type="button" data-rcf="month">यो महिना</button><button type="button" data-rcf="year">यो वर्ष</button><button type="button" data-rcf="all" class="on">सबै</button>
-            <label class="rc-daypick"><span>मिति</span><input type="date" id="rcDay"></label>
+            <button type="button" data-rcf="today">आज</button><button type="button" data-rcf="week">हप्ता</button><button type="button" data-rcf="month">महिना</button><button type="button" data-rcf="year">वर्ष</button><button type="button" data-rcf="all" class="on">सबै</button>
           </div>
+          <div class="rc-find"><input type="search" id="rcSearch" class="rc-search" placeholder="ठाउँ, नाम वा टिप्पणी खोज्नुहोस्" autocomplete="off"><label class="rc-daypick" aria-label="मिति"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v14H4zM4 10h16M8 3v5M16 3v5"/></svg><input type="date" id="rcDay" aria-label="मिति"></label><button type="button" class="rc-morebtn" id="rcMore" aria-expanded="false" aria-controls="rcMorePane" data-no-i18n>⋯</button></div>
           <div class="rc-range" id="rcRange" hidden></div>
         </div>
-        <div class="rc-stats" id="rcStats"></div>
-        <input type="search" id="rcSearch" class="rc-search" placeholder="ठाउँ, नाम वा टिप्पणी खोज्नुहोस्" autocomplete="off">
-        <div class="rc-actions">
+        <div class="rc-more-pane" id="rcMorePane" hidden><div class="rc-actions">
           <button type="button" class="small-btn" id="rcSelect">छान्नुहोस्</button>
           <button type="button" class="small-btn rc-danger" id="rcDeleteSel" hidden>छानिएका मेटाउनुहोस्</button>
           <span class="rc-spacer"></span>
           <button type="button" class="small-btn" id="rcGpx">GPX</button><button type="button" class="small-btn" id="rcCsv">CSV</button>
         </div>
-        <div id="rcList" class="rc-list"></div>
         <details class="rc-saved"><summary>सुरक्षित ठाउँहरू <b id="rcSavedCount"></b></summary><div id="rcSavedList"></div><p class="rc-hint">कुनै रेकर्ड “सम्पादन” गरेर “यो ठाउँ सुरक्षित गर्नुहोस्” छान्दा त्यहाँ वरिपरि (१५० मिटरभित्र) का सबै रेकर्डमा त्यही नाम आफैँ देखिन्छ।</p></details>
-        <button type="button" class="rc-clear" id="rcClearAll">सबै GPS रेकर्ड मेटाउनुहोस्</button>
+        <button type="button" class="rc-clear" id="rcClearAll">सबै GPS रेकर्ड मेटाउनुहोस्</button></div>
+        <p class="rc-sum" id="rcStats" data-no-i18n></p>
+        <div id="rcList" class="rc-list"></div>
         </div>
       </div>`;
     // ट्याब: यात्रा चलिरहेको भए यात्रा, नत्र पछिल्लो पटक खोलेको
@@ -100,7 +100,7 @@
       page.dataset.tab = t; try { localStorage.setItem("mero.rc.tab", t); } catch {}
       page.querySelectorAll("[data-rctab]").forEach(b => { const on = b.dataset.rctab === t; b.classList.toggle("on", on); b.setAttribute("aria-selected", on ? "true" : "false"); b.tabIndex = on ? 0 : -1; });
       $("#rcTripsPane").hidden = t !== "trips"; $("#rcStepsPane").hidden = t !== "steps";
-      $("#rcOv").dataset.tab = t; fitOverview();
+      $("#rcOv").dataset.tab = t; if (map) renderMap(); fitOverview();
     };
     let lastW = innerWidth; addEventListener("resize", () => { if (innerWidth !== lastW) { lastW = innerWidth; fitOverview(); } });   // किबोर्ड खुल्दा होइन, घुमाउँदा मात्र
     page.querySelectorAll("[data-rctab]").forEach(b => b.addEventListener("click", () => setTab(b.dataset.rctab)));
@@ -110,10 +110,13 @@
     // the map starts small; ⤢ or a tap on the empty map makes it fill the screen, ⤢ again shrinks it
     $("#rcMapSize").addEventListener("click", () => bigMap(!$("#rcOv").classList.contains("map-big")));
     window.MeroRecordsTab = setTab;
-    $("#rcSearch").addEventListener("input", e => { query = e.target.value; render(); });
-    page.querySelectorAll("[data-rcf]").forEach(b => b.addEventListener("click", () => { filter = b.dataset.rcf; pickDay = ""; range = null; $("#rcDay").value = ""; render(); }));
-    $("#rcDay").addEventListener("change", e => { pickDay = e.target.value; range = null; render(); });
-    $("#rcRange").addEventListener("click", e => { if (e.target.closest("[data-rc-range-x]")) { range = null; render(); } });
+    $("#rcSearch").addEventListener("input", e => { query = e.target.value; again(); });
+    $("#rcMore").setAttribute("aria-label", T("अरू", "More"));
+    $("#rcMore").addEventListener("click", () => { const p = $("#rcMorePane"); p.hidden = !p.hidden; $("#rcMore").setAttribute("aria-expanded", String(!p.hidden)); if (p.hidden && selecting) { selecting = false; selected.clear(); render(); } });
+    $("#rcNav").addEventListener("click", e => { const b = e.target.closest("[data-rcnav]"); if (!b) return; if (page.dataset.tab === "trips") { tripAt = b.dataset.rcnav; renderMap(); } else openOnly(b.dataset.rcnav); });
+    page.querySelectorAll("[data-rcf]").forEach(b => b.addEventListener("click", () => { filter = b.dataset.rcf; pickDay = ""; range = null; $("#rcDay").value = ""; again(); }));
+    $("#rcDay").addEventListener("change", e => { pickDay = e.target.value; range = null; again(); });
+    $("#rcRange").addEventListener("click", e => { if (e.target.closest("[data-rc-range-x]")) { range = null; again(); } });
     $("#rcSelect").addEventListener("click", () => { selecting = !selecting; selected.clear(); render(); });
     $("#rcDeleteSel").addEventListener("click", () => {
       if (!selected.size || !confirm(`${np(selected.size)} वटा रेकर्ड मेटाउने?`)) return;
@@ -131,7 +134,7 @@
     $("#rcPicked").addEventListener("click", e => {
       if (e.target.closest("[data-rc-close]")) return pickRow(null);
       const go = e.target.closest("[data-rc-go]");
-      if (go) { const it = document.querySelector(`#rcList [data-rc="${CSS.escape(go.dataset.rcGo)}"]`); if (it) { const all = it.closest("details"); if (all) all.open = true; it.scrollIntoView({ behavior: "smooth", block: "center" }); it.classList.add("is-flash"); setTimeout(() => it.classList.remove("is-flash"), 1600); } return; }
+      if (go) { const w = app().state.locationHistory.find(h => h.id === go.dataset.rcGo); if (w) openOnly(npt(w.timestamp).date); const it = document.querySelector(`#rcList [data-rc="${CSS.escape(go.dataset.rcGo)}"]`); if (it) { const all = it.closest("details"); if (all) all.open = true; it.scrollIntoView({ behavior: "smooth", block: "center" }); it.classList.add("is-flash"); setTimeout(() => it.classList.remove("is-flash"), 1600); } return; }
       onListClick(e);
     });
     return page;
@@ -161,15 +164,23 @@
   /* ---------- render ---------- */
   /* दिन / हप्ता / महिना सारांश: रेकर्ड सङ्ख्याको मुलायम वक्र + त्यस अवधिको उचाइ, दिन र ठाउँ */
   function periodCard() {
-    const rows = allRows();
+    const by = groupByDay(allRows()).map(g => ({ ...g, km: kmOf(g), at: Date.parse(g.date + "T12:00:00+05:45") }));
     window.MeroPeriod?.mount($("#rcPeriod"), {
-      id: "steps", title: "पाइलाको सारांश", compact: true, metric: "GPS रेकर्ड", fmt: v => np(v) + " रेकर्ड", short: v => np(v),
+      id: "steps", title: "पाइलाको सारांश", compact: true, auto: true, metric: "हिँडेको दूरी", fmt: v => fmtKm(v), short: v => fmtKm(v),
       compute: b => {
-        const xs = rows.filter(r => r.timestamp >= b.start && r.timestamp <= b.end), alts = xs.map(r => r.altitudeM).filter(Number.isFinite);
-        const days = new Set(xs.map(r => npt(r.timestamp).date)).size, places = new Set(xs.map(nameOf).filter(n => n && n !== "GPS स्थान")).size;
-        return { value: xs.length, stats: [["रेकर्ड", np(xs.length)], ["सक्रिय दिन", np(days)], ["ठाउँ", np(places)], ["अग्लो", alts.length ? np(Math.round(Math.max(...alts))) + " मि." : "—"], ["होचो", alts.length ? np(Math.round(Math.min(...alts))) + " मि." : "—"], ["उचाइ फरक", alts.length > 1 ? np(Math.round(Math.max(...alts) - Math.min(...alts))) + " मि." : "—"]] };
+        const ds = by.filter(g => g.at >= b.start && g.at <= b.end), xs = ds.flatMap(g => g.list), alts = xs.map(r => r.altitudeM).filter(Number.isFinite);
+        const places = new Set(xs.map(nameOf).filter(n => n && n !== "GPS स्थान")).size, hi = Math.round(Math.max(...alts)), up = hi - Math.round(Math.min(...alts));
+        return { value: ds.reduce((a, g) => a + g.km, 0), stats: [places && ["ठाउँ", np(places)], b.end - b.start > DAY && ds.length && ["सक्रिय दिन", np(ds.length)], alts.length && ["अग्लो", np(hi) + " मि."], up >= 20 && ["उचाइ फरक", np(up) + " मि."]].filter(Boolean).slice(0, 3) };
       }
     });
+  }
+  const kmOf = g => window.MeroTrips?.metrics?.(g.list)?.dist ?? g.dist, again = () => { openDays.clear(); shut = false; limit = STEP; render(); };   // a new choice starts from its newest day
+  function openOnly(d) { openDays = new Set([d]); shut = false; const i = groups.findIndex(g => g.date === d); if (i >= limit) limit = i + 1; drawList(); renderMap(); }
+  function drawList() {
+    if (!shut && ![...openDays].some(d => groups.some(g => g.date === d)) && groups[0]) openDays = new Set([groups[0].date]);
+    const rest = groups.length - limit;
+    $("#rcList").innerHTML = groups.length ? groups.slice(0, limit).map(g => dayHTML(g)).join("") + (rest > 0 ? `<button type="button" class="rc-older" data-rc-older data-no-i18n>${T(`अझै पुराना ${np(rest)} दिन`, `${rest} older days`)}</button>` : "") :
+      `<div class="rc-empty"><b>${allRows().length ? "यो छनोटमा कुनै रेकर्ड छैन।" : "अहिलेसम्म GPS रेकर्ड छैन।"}</b><span>${allRows().length ? "अर्को मिति वा “सबै” छान्नुहोस्।" : "गृहपृष्ठको “यो क्षण सुरक्षित गर्नुहोस्” थिच्दा यहाँ सुरक्षित हुन्छ।"}</span></div>`;
   }
   function render() {
     if (!app()) return;
@@ -179,19 +190,11 @@
     $("#rcSelect").textContent = selecting ? "रद्द" : "छान्नुहोस्";
     $("#rcDeleteSel").hidden = !selecting;
     $("#rcDeleteSel").textContent = selected.size ? `छानिएका ${np(selected.size)} मेटाउनुहोस्` : "छानिएका मेटाउनुहोस्";
-    const rows = filtered(), groups = groupByDay(rows);
-    const total = groups.reduce((a, g) => a + g.dist, 0);
-    const high = rows.reduce((m, r) => Number.isFinite(r.altitudeM) && (!m || r.altitudeM > m.altitudeM) ? r : m, null);
-    const low = rows.reduce((m, r) => Number.isFinite(r.altitudeM) && (!m || r.altitudeM < m.altitudeM) ? r : m, null);
-    $("#rcStats").innerHTML = [
-      ["रेकर्ड", np(rows.length)], ["दिन", np(groups.length)],
-      ["सबैभन्दा अग्लो", high ? np(Math.round(high.altitudeM)) + " मि." : "—"],
-      ["सबैभन्दा होचो", low ? np(Math.round(low.altitudeM)) + " मि." : "—"]
-    ].map(([k, v]) => `<div class="rc-stat"><small>${k}</small><b>${v}</b></div>`).join("");
-    $("#rcList").innerHTML = groups.length ? groups.map((g, gi) => dayHTML(g, gi)).join("") :
-      `<div class="rc-empty"><b>${allRows().length ? "यो छनोटमा कुनै रेकर्ड छैन।" : "अहिलेसम्म GPS रेकर्ड छैन।"}</b><span>${allRows().length ? "अर्को मिति वा “सबै” छान्नुहोस्।" : "गृहपृष्ठको “यो क्षण सुरक्षित गर्नुहोस्” थिच्दा यहाँ सुरक्षित हुन्छ।"}</span></div>`;
+    const rows = filtered(), alts = rows.map(r => r.altitudeM).filter(Number.isFinite), lo = Math.round(Math.min(...alts)), hi = Math.round(Math.max(...alts)); groups = groupByDay(rows);
+    $("#rcStats").textContent = rows.length ? [T(`${np(groups.length)} दिन`, `${groups.length} ${groups.length === 1 ? "day" : "days"}`), T(`${np(rows.length)} रेकर्ड`, `${rows.length} records`), alts.length ? T("उचाइ ", "height ") + (hi - lo < 5 ? N(hi) : N(lo) + "–" + N(hi)) + T(" मि.", " m") : ""].filter(Boolean).join(" · ") : "";
+    drawList();
     renderSaved();
-    renderMap(groups);
+    renderMap();
     periodCard(); window.MeroPaila?.card(); fitOverview();
     // जिल्लाको अनुमान गलत आउने भएकाले देखाइँदैन र खोजिँदैन
   }
@@ -226,25 +229,17 @@
       if (changed) { app().persist(); render(); }
     } finally { filling = false; }
   }
-  function dayHTML(g, gi) {
-    const first = g.list[0], wd = WEEK[new Date(Date.parse(g.date + "T12:00:00+05:45")).getUTCDay()];
-    const color = COLORS[gi % COLORS.length];
-    return `<section class="rc-day"><header class="rc-day-head" style="--c:${color}">
-        <div><b>${esc(first.context?.bsDate || bsOf(first.timestamp))}</b><small>${wd} · ${np(g.date)}</small></div>
-        <span>${np(g.list.length)} रेकर्ड</span></header>
-      ${spark(g.asc, color)}${daySummary(g)}
-      ${window.MeroPaila ? MeroPaila.timeline(g) : ""}<details class="rc-all"${selecting || query || !window.MeroPaila ? " open" : ""}><summary data-no-i18n>${localStorage.getItem("mero.lang") === "en" ? "All records" : "सबै रेकर्ड"} (${localStorage.getItem("mero.lang") === "en" ? g.list.length : np(g.list.length)})</summary>${g.list.map(r => itemHTML(r)).join("")}</details></section>`;
+  function dayHTML(g) {
+    const first = g.list[0], wd = WEEK[new Date(Date.parse(g.date + "T12:00:00+05:45")).getUTCDay()], on = openDays.has(g.date), today = npt(Date.now()).date, ago = Math.round((Date.parse(today) - Date.parse(g.date)) / DAY);
+    const names = [...new Set(g.asc.map(nameOf).filter(n => n && n !== "GPS स्थान").map(n => n.split(",")[0].trim()))], k = kmOf(g), trip = (app().state.trips || []).find(t => first.timestamp >= t.start && first.timestamp <= (t.end || Date.now()));
+    const facts = [names.length > 2 ? esc(names[0]) + T(` र अरू ${np(names.length - 1)} ठाउँ`, ` and ${names.length - 1} more`) : esc(names.join(" → ")) || T(`${np(g.list.length)} रेकर्ड`, `${g.list.length} records`)].filter(Boolean).join(" · ");
+    const temps = g.asc.map(r => parseFloat(String(r.context?.weatherTemp || "").replace(/[०-९]/g, d => "०१२३४५६७८९".indexOf(d)))).filter(Number.isFinite), t0 = Math.round(Math.min(...temps)), t1 = Math.round(Math.max(...temps));
+    return `<section class="rc-day${on ? " is-open" : ""}"><button type="button" class="rc-day-head" data-rc-day="${g.date}" aria-expanded="${on}">
+        <span class="rc-dh"><b>${ago === 0 ? "आज · " : ago === 1 ? "हिजो · " : ""}${esc(String(first.context?.bsDate || bsOf(first.timestamp)).replace(/\s*[०-९]{4}\s*$/, ""))} <small>${wd}</small></b><span class="rc-dw" data-no-i18n>${trip ? `<i class="rc-trip-tag">${esc(trip.name)}</i> ` : ""}${facts}</span></span>
+        <span class="rc-dk" data-no-i18n>${k >= .05 ? kmText(k) : ""}</span><i class="rc-chev" aria-hidden="true"></i></button>
+      ${on ? `<div class="rc-day-body">${window.MeroPaila ? MeroPaila.timeline(g) : ""}${spark(g.asc)}${temps.length ? `<p class="rc-day-sum" data-no-i18n>${T("तापक्रम ", "Temperature ")}${N(t0)}${t1 > t0 ? "–" + N(t1) : ""}°C</p>` : ""}<details class="rc-all"${selecting || query || !window.MeroPaila ? " open" : ""}><summary data-no-i18n>${T("सबै रेकर्ड", "All records")} (${N(g.list.length)})</summary>${g.list.map(r => itemHTML(r)).join("")}</details></div>` : ""}</section>`;
   }
-  function daySummary(g) {
-    const a = g.asc, first = a[0], last = a[a.length - 1];
-    const names = []; a.forEach(r => { const n = nameOf(r); if (n && names[names.length - 1] !== n) names.push(n); });
-    const route = names.length > 1 ? names.slice(0, 1).concat(names.length > 2 ? ["…"] : [], names.slice(-1)).join(" → ") : (names[0] || "");
-    const temps = a.map(r => parseFloat(String(r.context?.weatherTemp || "").replace(/[०-९]/g, d => "०१२३४५६७८९".indexOf(d)))).filter(Number.isFinite);
-    const parts = [a.length > 1 ? clock(first.timestamp) + " – " + clock(last.timestamp) : clock(first.timestamp), route,
-      temps.length ? np(Math.round(Math.min(...temps))) + "°–" + np(Math.round(Math.max(...temps))) + "°C" : ""].filter(Boolean);
-    const trip = (app().state.trips || []).find(t => first.timestamp >= t.start && first.timestamp <= (t.end || Date.now()));
-    return `<p class="rc-day-sum">${trip ? `<i class="rc-trip-tag">${esc(trip.name)}</i> ` : ""}${esc(parts.join(" · "))}</p>`;
-  }
+  const kmText = d => d < 1 ? N(Math.round(d * 1000)) + T(" मि.", " m") : N(d.toFixed(d < 100 ? 1 : 0)) + T(" कि.मि.", " km");
   function diaryOn(r) { const d = npt(r.timestamp).date; return (app().state.entries || []).filter(e => e.date === d).sort((a, b) => Math.abs((a.created || 0) - r.timestamp) - Math.abs((b.created || 0) - r.timestamp))[0] || null; }
   /* मुलायम वक्र (monotone cubic): सूर्यचक्रजस्तै, तर उचाइभन्दा माथि/तल नउछिट्टिने */
   function smoothPath(P) {
@@ -266,7 +261,7 @@
     const W = 320, H = 64, k = hi - lo || 1, id = "rcSp" + (++curveN);
     const P = alts.map((a, i) => [8 + i / (alts.length - 1) * (W - 16), H - 10 - (a - lo) / k * (H - 26)]);
     const d = smoothPath(P), ti = P.reduce((b, p, i) => p[1] < P[b][1] ? i : b, 0), top = P[ti], L = P[P.length - 1];
-    return `<div class="rc-curve" style="--c:${color || "var(--theme-accent,#ff3024)"}"><small>उचाइ ${np(Math.round(lo))}–${np(Math.round(hi))} मि. · ↕ ${np(Math.round(hi - lo))} मि. · सबैभन्दा माथि ${clock(pts[ti].timestamp)}</small>
+    return `<div class="rc-curve" ><small>उचाइ ${np(Math.round(lo))}–${np(Math.round(hi))} मि. · ↕ ${np(Math.round(hi - lo))} मि. · सबैभन्दा माथि ${clock(pts[ti].timestamp)}</small>
       <svg viewBox="0 0 ${W} ${H}" aria-label="उचाइको ग्राफ ${np(Math.round(lo))}–${np(Math.round(hi))} मि.">${fadeDefs(id, W)}
       <line x1="0" x2="${W}" y1="${H - 4}" y2="${H - 4}" class="rc-cv-base"/>
       <path d="${d}L${L[0].toFixed(1)},${H - 4}L${P[0][0].toFixed(1)},${H - 4}Z" fill="url(#${id}a)"/>
@@ -302,7 +297,24 @@
     });
   }
 
-  function renderMap(groups) {
+  /* The map tells one story at a time: the open day, one trip, or (nothing open) every place as a dot. */
+  function mapView() {
+    const trips = (app().state.trips || []).slice().sort((a, b) => b.start - a.start), day = t => { const d = (bsOf(t) || "").split(" "); return d.slice(0, 2).join(" "); };
+    if ($("#page-records").dataset.tab === "trips") {
+      const i = Math.max(0, trips.findIndex(t => t.id === tripAt)), t = trips[i]; if (!t) return { lines: [], dots: [] };
+      const l = allRows().filter(r => r.timestamp >= t.start && r.timestamp <= (t.end || Date.now())).reverse(), k = window.MeroTrips?.metrics?.(l)?.dist || 0;
+      return { lines: [l], dots: l, title: t.name, sub: [day(t.start), k >= .05 ? kmText(k) : ""], prev: trips[i + 1]?.id, next: trips[i - 1]?.id };
+    }
+    const asc = l => l.flatMap(g => g.asc);
+    if (range) return { lines: [asc(groups.slice().reverse())], dots: asc(groups.slice().reverse()), title: range.label || "", sub: [T(`${np(groups.length)} दिन`, `${groups.length} days`)] };
+    const open = groups.filter(g => openDays.has(g.date)); if (!open.length) return { lines: [], dots: asc(groups), title: groups.length ? T("सबै दिनका ठाउँ", "Places of all days") : "", sub: [], prev: groups[0]?.date };
+    const i = groups.indexOf(open[0]), g = open[0], n = new Set(g.asc.map(nameOf)).size, k = kmOf(g);
+    return { lines: open.map(g => g.asc), dots: asc(open), title: open.length > 1 ? T(`${np(open.length)} दिन`, `${open.length} days`) : day(g.asc[0].timestamp), sub: open.length > 1 ? [] : [T(`${np(n)} ठाउँ`, `${n} ${n === 1 ? "place" : "places"}`), k >= .05 ? kmText(k) : ""], prev: groups[i + 1]?.date, next: groups[i - 1]?.date };
+  }
+  function renderMap() {
+    const v = mapView(), nm = s => window.MeroLang?.t && en() ? String(s).split(" ").map(w => window.MeroLang.t(w) || w).join(" ").replace(/[०-९]/g, d => "०१२३४५६७८९".indexOf(d)) : s, trips = $("#page-records").dataset.tab === "trips";
+    $("#rcOv").hidden = !v.dots.length && trips;   // no way walked yet: no empty map
+    $("#rcNav").innerHTML = v.title ? `<button type="button" data-rcnav="${esc(v.prev || "")}"${v.prev ? "" : " disabled"} aria-label="${trips ? T("अघिल्लो यात्रा", "Earlier trip") : T("अघिल्लो दिन", "Earlier day")}">‹</button><p><b>${esc(trips || range ? v.title : nm(v.title))}</b> ${esc(v.sub.filter(Boolean).map(nm).join(" · "))}</p><button type="button" data-rcnav="${esc(v.next || "")}"${v.next ? "" : " disabled"} aria-label="${trips ? T("पछिल्लो यात्रा", "Later trip") : T("पछिल्लो दिन", "Later day")}">›</button>` : "";
     const el = $("#locationMap"), note = $("#rcMapNote");
     if (!window.L) { el.innerHTML = `<div class="rc-map-off">नक्सा लोड हुन इन्टरनेट चाहिन्छ।</div>`; note.textContent = ""; return; }
     if (!map || map.getContainer() !== el) {
@@ -313,28 +325,25 @@
       map.on("click", () => { if (!$("#rcOv").classList.contains("map-big")) bigMap(true); });
     }
     layer.clearLayers(); markers.clear();
-    const pts = [];
-    groups.forEach((g, gi) => {
-      const color = COLORS[gi % COLORS.length], line = g.asc.map(r => [r.latitude, r.longitude]);
-      if (line.length > 1) L.polyline(line, { color, weight: 3, opacity: .8 }).addTo(layer);
-      g.asc.forEach((r, i) => {
-        pts.push([r.latitude, r.longitude]);
-        const m = L.circleMarker([r.latitude, r.longitude], { radius: 8, color: "#fff", weight: 2, fillColor: color, fillOpacity: 1 }).addTo(layer);
-        m._rcId = r.id; m._rcColor = color; markers.set(r.id, m);
-        m.on("click", () => pickRow(r.id));
-      });
+    const pts = v.dots.map(r => [r.latitude, r.longitude]), last = v.lines.length ? v.dots[v.dots.length - 1] : null;
+    v.lines.forEach(l => { if (l.length < 2) return; const c = l.map(r => [r.latitude, r.longitude]); L.polyline(c, { color: "#fff", weight: 7, opacity: .9 }).addTo(layer); L.polyline(c, { color: "#111", weight: 3.4, opacity: 1 }).addTo(layer); });
+    v.dots.forEach(r => {   // black way, red where it ended
+      const color = r === last ? "var(--theme-accent,#C40014)" : "#111", rad = r === last ? 9 : last ? 6.5 : 6;
+      const m = L.circleMarker([r.latitude, r.longitude], { radius: rad, color: "#fff", weight: 2, fillColor: color, fillOpacity: 1 }).addTo(layer);
+      m._rcId = r.id; m._rcColor = color; m._rcR = rad; markers.set(r.id, m);
+      m.on("click", () => pickRow(r.id));
     });
     if (pts.length) map.fitBounds(pts, { padding: [28, 28], maxZoom: 16 }); else map.setView([28.3, 84.1], 6);
     if (picked && markers.has(picked)) pickRow(picked, true); else pickRow(null);
     setTimeout(() => map.invalidateSize(), 60);
-    note.textContent = pts.length ? "हरेक रङ एउटा दिन हो; रेखाले त्यो दिनको बाटो जोड्छ। थोप्ला थिच्दा त्यसको विवरण नक्साको तल आउँछ।" : "";
+    note.textContent = "";
   }
 
   /* the tapped map dot's details appear right under the map, and the dot stays highlighted */
   const markers = new Map(); let picked = null;
   function pickRow(id, quiet) {
     const box = $("#rcPicked"); if (!box) return;
-    if (picked && markers.has(picked)) { const o = markers.get(picked); o.setStyle({ radius: 8, weight: 2, color: "#fff", fillColor: o._rcColor }); }
+    if (picked && markers.has(picked)) { const o = markers.get(picked); o.setStyle({ radius: o._rcR, weight: 2, color: "#fff", fillColor: o._rcColor }); }
     document.querySelectorAll("#rcList .rc-item.is-picked").forEach(x => x.classList.remove("is-picked"));
     const r = id && app().state.locationHistory.find(h => h.id === id);
     if (!r) { picked = null; box.hidden = true; box.innerHTML = ""; return; }
@@ -352,6 +361,13 @@
 
   /* ---------- actions ---------- */
   function onListClick(e) {
+    const day = e.target.closest("[data-rc-day]"), more = e.target.closest("[data-rc-older]");
+    if (more) { limit += 14; return drawList(); }
+    if (day) {
+      const d = day.dataset.rcDay, y = day.getBoundingClientRect().top;
+      if (openDays.has(d)) { openDays.delete(d); shut = !openDays.size; } else { if (!selecting) openDays.clear(); openDays.add(d); shut = false; }
+      drawList(); renderMap(); const h = document.querySelector(`#rcList [data-rc-day="${d}"]`); if (h) { scrollBy(0, h.getBoundingClientRect().top - y); h.focus({ preventScroll: true }); } return;   // the tapped line stays under the finger
+    }
     const diary = e.target.closest("[data-rc-diary]");
     if (diary) return app().openPostView((app().state.entries || []).find(x => x.id === diary.dataset.rcDiary));
     const full = e.target.closest("[data-rc-full]"), edit = e.target.closest("[data-rc-edit]"), pick = e.target.closest("[data-rc-pick]");
@@ -430,5 +446,5 @@
     new MutationObserver(() => { if (page.classList.contains("active")) { render(); setTimeout(() => map && map.invalidateSize(), 120); } }).observe(page, { attributes: true, attributeFilter: ["class"] });
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot); else boot();
-  window.MeroRecords = { nameOf, km, render: () => render(), setRange: (start, end, label) => { range = { start, end, label }; pickDay = ""; render(); document.getElementById("locationMap")?.scrollIntoView({ behavior: "smooth", block: "start" }); } };
+  window.MeroRecords = { nameOf, km, render: () => render(), setRange: (start, end, label) => { range = { start, end, label }; pickDay = ""; again(); document.getElementById("locationMap")?.scrollIntoView({ behavior: "smooth", block: "start" }); } };
 })();

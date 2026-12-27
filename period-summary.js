@@ -44,6 +44,11 @@
   function mount(el, cfg) {
     if (!el) return;
     const st = state[cfg.id] ||= { period: "day", sel: null };
+    const val = p => { const l = buckets(p).map(b => cfg.compute(b).value || 0); let i = l.length - 1; while (i >= 0 && !l[i]) i--; return i; };
+    if (cfg.auto) {   // nothing walked at all: no card; else open where there is something
+      const p = ["day", "week", "month"].find(p => val(p) >= 0); el.hidden = !p; if (!p) { el.innerHTML = ""; return; }
+      if (!st.own) st.period = p; const i = val(st.period); if (!st.own && i >= 0) st.sel = i;
+    }
     const bs = buckets(st.period), data = bs.map(b => ({ ...b, ...cfg.compute(b) }));
     const sel = st.sel != null && st.sel < data.length ? st.sel : data.length - 1;
     const W = 320, H = cfg.compact ? 104 : 132, L = 14, R = W - 14, top = 22, bot = H - 26;
@@ -68,10 +73,10 @@
         ${data.map((d, i) => (i % lblEvery === (data.length - 1) % lblEvery || i === sel) ? `<text x="${X(i).toFixed(1)}" y="${H - 8}" text-anchor="middle" class="pg-x${i === sel ? " on" : ""}">${esc(d.label)}</text>` : "").join("")}
         ${data.map((d, i) => `<rect x="${(X(i) - (R - L) / Math.max(1, data.length - 1) / 2).toFixed(1)}" y="0" width="${((R - L) / Math.max(1, data.length - 1)).toFixed(1)}" height="${H}" fill="transparent" data-pg-i="${i}" style="cursor:pointer"/>`).join("")}
       </svg>` : `<p class="pg-empty">यो अवधिमा ${esc(cfg.metric)} छैन।</p>`}
-      <div class="pg-stats">${(cur.stats || []).map(([k, v]) => `<div><small>${esc(k)}</small><b>${v}</b></div>`).join("")}</div>
+      <div class="pg-stats"${cfg.auto && !(cur.stats || []).length ? " hidden" : ""}>${(cur.stats || []).map(([k, v]) => `<div><small>${esc(k)}</small><b>${v}</b></div>`).join("")}</div>
     </div>`;
-    el.querySelectorAll("[data-pg]").forEach(b => b.onclick = () => { st.period = b.dataset.pg; st.sel = null; mount(el, cfg); });
-    el.querySelectorAll("[data-pg-i]").forEach(r => r.onclick = () => { st.sel = +r.dataset.pgI; mount(el, cfg); });
+    el.querySelectorAll("[data-pg]").forEach(b => b.onclick = () => { st.period = b.dataset.pg; st.sel = null; st.own = true; mount(el, cfg); });
+    el.querySelectorAll("[data-pg-i]").forEach(r => r.onclick = () => { st.sel = +r.dataset.pgI; st.own = true; mount(el, cfg); });
   }
   window.MeroPeriod = { mount, buckets };
 })();

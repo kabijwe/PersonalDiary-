@@ -115,6 +115,7 @@
     let before = ""; const text = new Map();
     const l = endless(box, async () => {
       const r = await friends().api("GET", "/api/feed" + (before ? "?before=" + encodeURIComponent(before) : "")); before = r.next || "";
+      const own = friends().noMoney; r.posts = r.posts.map(p => ({ ...p, title: own(p.title), content: own(p.content) })).filter(p => p.title || p.content || p.media.length);   // pages of friends whose app is older
       r.posts.forEach(p => text.set(String(p.id), plain(p.content)));
       return { more: !!r.next, html: r.posts.map(p => friendCard(p, r.people)).join("") };
     }, added => added.forEach(x => wire(x, text)), HELP);

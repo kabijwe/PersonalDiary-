@@ -107,7 +107,7 @@ const T = {
   },
   async map(b) {
     const p = await open(b, 390, 780), h = () => p.evaluate(() => Math.round(document.querySelector("#locationMap").getBoundingClientRect().height)); await p.click('.mobile-nav [data-page="records"]'); await p.waitForTimeout(500); const a = await h(); await shot(p, "sh-map"); await p.click("#rcMapSize"); await p.waitForTimeout(300); const c = await h(); await p.click("#rcMapSize"); await p.waitForTimeout(300);
-    ok("map is small, grows and shrinks", a === 150 && c > 280 && await h() === 150, `${a} → ${c} → ${await h()}`); ok("no errors (map)", !p.errors.length, p.errors.join());
+    ok("map is small, grows and shrinks", a === 190 && c > 400 && await h() === 190, `${a} → ${c} → ${await h()}`); ok("no errors (map)", !p.errors.length, p.errors.join());
   }
 };
 (async () => { const b = await chromium.launch(), pick = process.argv.slice(2); await Promise.all(Object.entries(T).filter(([k]) => !pick.length || pick.includes(k)).map(([k, f]) => f(b).catch(e => ok(k + " finished", false, e.message.slice(0, 300))))); await b.close(); console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0); })();
