@@ -51,5 +51,24 @@
 
   const BLANK = { check: ["# चेकलिस्ट\n☐ \n☐ \n☐ ", "# Checklist\n☐ \n☐ \n☐ "], money: ["# आजको हिसाब\nआम्दानी:\n- \nखर्च:\n- ", "# Money today\nIncome:\n- \nSpent:\n- "], work: ["# आजको काम\nसकेको:\n- \nबाँकी:\n- ", "# Work today\nDone:\n- \nLeft:\n- "], trip: ["# यात्रा\nकहाँबाट कहाँ: \nकोसँग: \nराम्रो क्षण: ", "# Trip\nFrom where to where: \nWith whom: \nGood moment: "], mind: ["# आजको मन\nमन: \nकारण: \nकृतज्ञ छु: ", "# My mind today\nMood: \nBecause of: \nGrateful for: "], letter: ["प्रिय डायरी,\n\n\n\nबाँकी कुरा भोलि।", "Dear diary,\n\n\n\nThe rest tomorrow."] };
   function make(kind, d, { n = 0, shared = false, ks = [] } = {}) { if (shared && SECRET.includes(kind)) return null; const t = { check, poem: verses, muktak, money, work, trip, mind, letter }[kind](d, n, shared, ks); return t ? { t } : { t: T(...BLANK[kind]), blank: true }; }
-  window.MeroKinds = { KINDS, make, SECRET };
+
+  /* ── a few words made into sentences: "साथीसँग पोखरा गएको, मम खाएको" → "साथीसँग पोखरा गएँ।" "मम खाएँ।"
+     Only endings that are sure are changed. What is not understood stays word for word; nothing is added to it. ── */
+  const SELF = { "भएको": "भयो", "परेको": "पर्‍यो", "लागेको": "लाग्यो", "मिलेको": "मिल्यो", "बितेको": "बित्यो", "झरेको": "झर्‍यो", "बिग्रेको": "बिग्रियो", "सुरु भएको": "सुरु भयो" }, WHO = /^(आमा|बुबा|बुवा|बा|हजुरआमा|हजुरबुबा|साथी|साथीहरू|साथीहरु|दाइ|दाई|भाइ|दिदी|बहिनी|भाउजू|श्रीमती|श्रीमान|छोरा|छोरी|काका|काकी|मामा|माइजू|पाहुना|ग्राहक|सर|मिस|पानी|बत्ती|बिजुली|बस|गाडी|फोन|पैसा|सबै|सबैजना|उनी|उहाँ|ऊ|तिमी|हामी|हामीले|घाम|वर्षा|खबर|नेट|इन्टरनेट)$/;
+  const FIN = /(ँ|यो|यौँ|यौं|छ|छु|छन्|छौँ|थिए|थिएन|हो|होइन|छैन|इन|इनँ|एन|न्छु|न्छ|पर्छ|हुनेछ)$/, NEXT = /^(बेला|बेलामा|ठाउँ|ठाउँमा|कुरा|दिन|मान्छे|काम|समय|बाटो|थियो|थिएँ|थिएन|थिए|छ|छु|छैन|हो|होइन|हुँ|र|पनि|भनेर|जस्तो|कारण|कारणले|भए|हुनाले|ले|मा|थिएनँ)$/;
+  function verb(w, all) {
+    const i = all.length - 1; if (!/एको$|ेको$/.test(w) || (/^न/.test(w) && !/^(नुहाएको|नाचेको)$/.test(w))) return w; if (w === "भएको" && /^(बिरामी|खुसी|दुखी|थकित|दिक्क|तयार)$/.test(all[i - 1] || "")) return "भएँ"; if (SELF[w]) return SELF[w];
+    if (/िएको$/.test(w) && !/^(दि|लि|पि|सि)एको$/.test(w)) return w.replace(/िएको$/, "ियो"); const by = all.slice(0, i); if (by.some(x => WHO.test(x) || (/ले$/.test(x) && !/^(मैले|पहिले|अहिले|हिँडेरले)$/.test(x) && /^(गरे|दि|ल्या|भने|बना|पठा|बोला)/.test(w)))) return w;
+    return /ेको$/.test(w) ? w.replace(/ेको$/, "ेँ") : w.replace(/एको$/, "एँ");
+  }
+  function tidy(raw) {   // → { s: [sentences], loose: words without a verb }
+    let t = String(raw || "").replace(/(^|\s)(?:अनि|त्यसपछि|त्यस पछि|and then|then)(?=\s)/gi, "$1,"); const w = t.split(/\s+/), ends = w.filter(x => /(एको|ेको)$/.test(x)).length;
+    if (!/[,;।\n]/.test(t) && ends > 1) t = w.map((x, i) => /(एको|ेको)$/.test(x) && w[i + 1] && !NEXT.test(w[i + 1]) ? x + "," : x).join(" ");   // speech has no commas
+    const s = [], loose = []; t.split(/[,;।\n]+/).map(x => x.replace(/^\s*(?:र|and)\s+/i, "").replace(/\s+/g, " ").trim()).filter(Boolean).forEach(p => {
+      const a = p.split(" "), z = a[a.length - 1]; if (en() || /[a-z]/i.test(p)) return s.push(p[0].toUpperCase() + p.slice(1) + (/[.!?]$/.test(p) ? "" : en() ? "." : "।"));
+      const v = verb(z, a); if (v !== z || /(एको|ेको)$/.test(z) || FIN.test(z)) s.push([...a.slice(0, -1), v].join(" ") + "।"); else if (/[^\s]ने$/.test(z) && a.length > 1) s.push(p + " योजना छ।"); else (a.length > 4 ? s : loose).push(a.length > 4 ? p + "।" : p); });
+    return { s, loose };
+  }
+  function sentences(raw) { const { s, loose } = tidy(raw), l = loose; if (l.length) s.push(T("सम्झिने कुरा: ", "To remember: ") + (l.length > 1 ? l.slice(0, -1).join(", ") + T(" र ", " and ") + l[l.length - 1] : l[0]) + T("।", ".")); if (s[0] && !en() && !loose.length && !/आज|हिजो|भोलि|बिहान|दिउँसो|साँझ|बेलुका|राति|अहिले/.test(raw)) s[0] = "आज " + s[0]; return s; }
+  window.MeroKinds = { KINDS, make, SECRET, sentences };
 })();

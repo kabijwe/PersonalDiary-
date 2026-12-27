@@ -53,45 +53,60 @@
   /* ── in the editor ── */
   let tale = [];                 // stories put in by story.js: the day is already told, so no lines by themselves
   let pick = null, open = null, way = 0;   // chosen lines of the page being written
-  let draft = null;              // { d, t, ks, s, n, rows? }: today's text as it was written into the box, before saving
-  const box_ = () => $("#entryContent"), has = () => !!draft && box_().value.includes(draft.t), shared_ = () => $("#entryVisibility").value !== "private";
+  let draft = null;              // { d, t, ks, s, n, rows?, raw?, own?, w? }: today's text as it was written into the box, before saving
+  // raw: the few words it was made from · own: those words as sentences standing above t · w: raw, when they are woven into t itself
+  const box_ = () => $("#entryContent"), full = a => a.own ? a.own + "\n\n" + a.t : a.t, has = () => !!draft && box_().value.includes(draft.t), shared_ = () => $("#entryVisibility").value !== "private";
   function put(v) { const c = box_(); c.value = v; c.dispatchEvent(new Event("input", { bubbles: true })); }
+  // a few loose words (not sentences, not a list): they may be made into the text
+  const loose = v => { v = v.trim(); return v && v.split(/\s+/).length <= 60 && !/[।!?]|\.(\s|$)|^\s*([-•☐☑#]|[\d०-९]+[.)])/m.test(v) && !open?.auto?.length && !open?.told?.length ? v : null; };
+  const live = d => d === ymd() && !hasToday($("#entryId").value), knit = (raw, d, ks, s, n) => { try { return window.MeroStory.weave(window.MeroKinds.sentences(raw), d, new Set(ks), s, n); } catch (e) { console.warn("day-lines", e); return ""; } };
   // writes the day into the page at once, without internet. step 1: the same day in other words. true when there was something to write
   // cat: one of auto-kinds.js (checklist, poem …) in place of the story; null goes back to the story
   function gen(step = 0, cat = has() ? draft.cat : null) {
     const d = $("#entryDate").value, now = d === ymd(), c = box_(), s = style(); if (!d || d > ymd()) return false;
     if (draft && !has()) { if ((draft.cat || null) === (cat || null) && c.value.split("\n").some(r => like(r, draft.t.split("\n")))) { app().toast(T("तपाईंले फेरेको लेख जस्ताको तस्तै राखियो।", "Your edited text was left as it is.")); return true; } if (!draft.blank) tale.push(...telling(draft)); draft = null; }
     const day = now ? today() : [], ks = (now ? day.map(x => x.k) : KEYS).filter(k => !(shared_() && PRIVATE.includes(k))), old = has() ? draft : null; let n = old ? old.n + step : way, t = "", rows = null, blank = false;
+    // money named in the words must stay in a line of its own: the money page reads it from there
+    const kept = old && c.value.includes(full(old)), raw = old ? (kept ? old.raw || null : null) : loose(c.value), w = raw && !cat && s !== "points" && live(d) && !(window.MeroTripNow?.amount(raw) > 0) ? raw : null, mine = raw && !w ? (cat ? raw : window.MeroKinds.sentences(raw).join(" ")) : null, make = n => w ? knit(w, d, ks, s, n) : tell(ks, s, n, d);
     if (cat) { const K = window.MeroKinds; for (let i = 0; i < 6; i++, n++) { const r = K.make(cat, d, { n, shared: shared_(), ks }); if (!r) { if (old) drop(); app().toast(T("पैसा र मनका कुरा साथीले देख्ने पानामा राखिँदैन।", "Money and mood are not put in a page friends can see.")); return true; } t = r.t; blank = !!r.blank; if (!old || !step || t !== old.t) break; } if (blank) app().toast(T("यसको रेकर्ड छैन, खाली फारम राखियो। आफैँ भर्नुहोस्।", "Nothing recorded for this, so here is an empty form.")); }
-    else if (s === "points" && now) { rows = day.filter(x => ks.includes(x.k)); t = rows.map(x => x.t).join("\n"); } else for (let i = 0; i < 6; i++, n++) { t = tell(ks, s, n, d); if (!old || !step || t !== old.t) break; }
+    else if (s === "points" && now) { rows = day.filter(x => ks.includes(x.k)); t = rows.map(x => x.t).join("\n"); } else for (let i = 0; i < 6; i++, n++) { t = make(n); if (!old || !step || t !== old.t) break; }
     if (!t) { if (old) drop(); return false; }
-    const had = c.value; draft = { d, t, ks, s, n, rows, cat, blank }; pick = new Set(); put(old ? had.replace(old.t, () => t) : (had.trim() ? had.trimEnd() + "\n\n" : "") + t); panel(); show(); return true;
+    const had = c.value; draft = { d, t, ks, s, n, rows, cat, blank, raw, own: mine, w }; pick = new Set(); put(old ? had.replace(kept ? full(old) : old.t, () => full(draft)) : raw ? full(draft) : (had.trim() ? had.trimEnd() + "\n\n" : "") + t); panel(); show(); return true;
   }
   // lines whose amounts the money page has already: all of a story, of the other kinds only those that name an amount
   const telling = a => a.blank ? [] : a.t.split("\n").filter(l => l && (!a.cat || /रु|Rs|NPR/i.test(l)));
-  function drop() { if (has()) put(box_().value.replace(draft.t, () => "").replace(/\n{3,}/g, "\n\n").trim()); draft = null; pick = new Set(); panel(); }
+  const back = v => v.includes(full(draft)) ? v.replace(full(draft), () => draft.raw || "") : v.replace(draft.t, () => "");
+  function drop() { if (has()) put(back(box_().value).replace(/\n{3,}/g, "\n\n").trim()); draft = null; pick = new Set(); panel(); }
   function show() { const c = box_(), i = c.value.indexOf(draft.t); if (c.scrollHeight > c.clientHeight + 4) c.scrollTop = Math.max(0, c.scrollHeight * i / Math.max(1, c.value.length) - 20); c.closest(".cmp-card")?.scrollIntoView({ block: "nearest" }); }
   // the same line, touched by hand: its amounts are already in the money page
   const words = s => new Set(String(s).split(/[\s,।:“”•]+/).filter(Boolean)), like = (r, l) => { const a = words(r); return a.size > 3 && l.some(x => { const b = words(x); let k = 0; a.forEach(w => b.has(w) && k++); return k >= Math.max(a.size, b.size) / 2; }); };
-  const own = e => { const s = new Set([...(e.auto || []).map(a => a.t), ...(e.told || [])]); return s.size ? String(e.content || "").split("\n").filter(l => !s.has(l)).join("\n") : String(e.content || ""); };
+  const own = e => { const s = new Set([...(e.auto || []).map(a => a.t), ...(e.told || [])]), w = e.auto?.[0]?.w; return s.size ? (w ? w + "\n" : "") + String(e.content || "").split("\n").filter(l => !s.has(l)).join("\n") : String(e.content || ""); };
   const hasToday = id => (st().entries || []).some(e => e.id !== id && (e.auto?.length || e.told?.length || e.autoOff?.length) && e.date === ymd());
   function panel() {
-    let box = $("#dayLines"); if (!box) { const card = $("#editorDialog .cmp-card"); if (!card) return; box = document.createElement("section"); box.id = "dayLines"; box.setAttribute("data-no-i18n", ""); card.after(box); box.addEventListener("click", click); box.addEventListener("change", change); }
+    let box = $("#dayLines"); if (!box) { const card = $("#editorDialog .cmp-card"); if (!card) return; box = document.createElement("section"); box.id = "dayLines"; box.setAttribute("data-no-i18n", ""); card.after(box); box.addEventListener("click", click); box_().addEventListener("input", typed); }
     const id = $("#entryId").value; open = (st().entries || []).find(e => e.id === id) || null; const date = $("#entryDate").value, now = date === ymd(); box.hidden = !date || date > ymd() || $("#entryType").value !== "diary"; if (box.hidden) { pick = new Set(); return; }
     const p = pref(), other = hasToday(id), all = today(); if (!pick) pick = new Set(p.off || open || other || !now ? [] : all.map(x => x.k));
-    const shared = $("#entryVisibility").value !== "private", on = all.filter(x => pick.has(x.k) && !(shared && PRIVATE.includes(x.k))).map(x => T(...LABEL[x.k]));
-    const say = has() && !open?.auto?.length ? T("पानामा लेखियो। चाहेको फेर्नुहोस्।", "Written in the page. Change anything you like.") : !now ? T("थिच्नुहोस्, त्यो दिनको लेख आउँछ", "Tap to write that day") : open?.auto?.length ? T("आजका कुरा यसमै छन्, दिनभर आफैँ मिल्छन्", "Today is in this page and stays up to date") : p.off ? T("बन्द छ", "Off") : open || other ? T("आजका कुरा अर्को पानामा छन्", "Today is told in another page") : on.length ? on.join(", ") : T("खर्च, ठाउँ, मौसम आफैँ आउँछ", "Money, places and weather come by themselves");
-    const on_ = has(), was = $(".dl-cats", box)?.scrollLeft || 0, cur = on_ && (draft.cat || draft.s); box.classList.toggle("wrote", on_);
-    box.innerHTML = `<label class="dl-sw"${now ? "" : " hidden"}><input type="checkbox" role="switch" data-auto${p.off ? "" : " checked"} aria-label="${T("आजका कुरा आफैँ लेख्ने", "Write today by itself")}"><i></i></label><button type="button" class="dl-gen" data-gen-open><b>✦ ${T("स्वतः लेख", "Auto write")}</b><small>${esc(say)}</small></button><button type="button" class="dl-tale" data-tale>${T("दिनको कथा", "Day's story")} ›</button><div class="dl-more">${on_ ? `<button type="button" data-again aria-label="${T("अर्को शब्दमा", "Other words")}">↻</button>` : ""}<div class="dl-cats" role="group" aria-label="${T("लेखको प्रकार", "Kind of text")}">${STYLES.map(([k, a, b]) => `<button type="button" data-st="${k}" aria-pressed="${k === cur}">${T(a, b)}</button>`).join("")}${(window.MeroKinds?.KINDS || []).map(([k, a, b]) => `<button type="button" data-cat="${k}" aria-pressed="${k === cur}">${T(a, b)}</button>`).join("")}<button type="button" data-forms>${T("सबै ढाँचा", "All forms")} ›</button></div>${on_ ? `<button type="button" data-drop aria-label="${T("हटाउने", "Remove")}">×</button>` : ""}</div>`;
-    const row = $(".dl-cats", box), sel = $("[aria-pressed=true]", row); row.scrollLeft = was; if (sel) { const a = sel.offsetLeft - row.offsetLeft; if (a < was || a + sel.offsetWidth > was + row.clientWidth - 24) row.scrollLeft = a - 40; }
+    const shared = shared_();
+    const v = box_().value, told_ = all.filter(x => !(shared && PRIVATE.includes(x.k))).map(x => T(...LABEL[x.k])).slice(0, 4).join(", "), mode = has() ? "wrote" : edited() ? "mine" : "new", forms = `<button type="button" class="dl-forms" data-forms>${T("अरू रूप", "Other kinds")} ›</button>`; box.className = mode;
+    if (mode === "new") {
+      const w = loose(v); box.innerHTML = `<button type="button" class="dl-go" data-gen-open>✦ <span>${w ? T("यसैबाट पूरा लेख बनाउनुहोस्", "Make the page from this") : v.trim() ? T("आजका कुरा थपिदिनुहोस्", "Add the day to this") : now ? T("आजको दिन लेखिदिनुहोस्", "Write my day") : T("त्यो दिन लेखिदिनुहोस्", "Write that day")}</span></button><button type="button" class="tn-mic dl-mic" data-speak aria-label="${T("बोलेर लेख्नुहोस्", "Speak")}"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button><div class="dl-foot"><small>${esc(v.trim() ? told_ ? T("आजको " + told_ + " मिलाएर", "With today's " + told_.toLowerCase()) : T("तपाईंका शब्दबाट", "From your words") : other && now ? T("आजका कुरा अर्को पानामा छन्", "Today is told in another page") : T("वा माथि २–४ शब्द लेखेर थिच्नुहोस्", "Or write 2–4 words above, then tap"))}</small>${forms}</div>`;
+    } else {
+      const b = (d, l, on) => `<button type="button" ${d}${on === undefined ? "" : ` aria-pressed="${on}"`}>${l}</button>`, s = !draft.cat && draft.s;
+      box.innerHTML = (mode === "wrote" ? `<div class="dl-act" role="group" aria-label="${T("लेख फेर्ने", "Change the text")}">${b("data-again", "↻ " + T("अर्को", "Other"))}${b('data-st="short"', T("छोटो", "Short"), s === "short")}${b('data-st="tale"', T("लामो", "Long"), s === "tale")}${b("data-drop", T("हटाउने", "Remove"))}</div>` : "") + `<div class="dl-foot"><small>${esc(mode === "mine" ? T("तपाईंले फेरेको लेख यस्तै रहन्छ", "Your edited text stays as it is") : open?.auto?.length ? T("दिनभर आफैँ मिल्छ", "Stays up to date all day") : T("मन पर्‍यो भने माथि सुरक्षित", "Like it? Save above"))}</small>${forms}</div>`;
+    }
   }
-  const cur_ = () => has() ? draft.cat || draft.s : "", none = () => app().toast(T("यो दिनको केही राखिएको छैन। खर्च, काम वा मन राखेपछि आफैँ लेखिन्छ।", "Nothing is kept for this day yet. Add money, work or mood and it writes itself."));
-  function click(e) { if (e.target.closest("[data-tale]")) return window.MeroStory?.open(); const b = e.target.closest("button"); if (!b) return;
-    if ("genOpen" in b.dataset || "again" in b.dataset) { if (!gen(1)) none(); }
-    else if ("drop" in b.dataset) drop(); else if ("forms" in b.dataset) window.MeroWriting?.forms(b);
-    else if (b.dataset.cat) gen(cur_() === b.dataset.cat ? 1 : 0, b.dataset.cat); else if (b.dataset.st) { const again = cur_() === b.dataset.st; pref().style = b.dataset.st; app().persist(); if (!gen(again ? 1 : 0, null)) none(); }
+  const edited = () => !!draft && !has() && box_().value.split("\n").some(r => like(r, draft.t.split("\n")));
+  const cur_ = () => has() ? draft.cat || draft.s : "", none = () => app().toast(T("यो दिनको केही राखिएको छैन। माथि २–४ शब्द लेखेर थिच्नुहोस्।", "Nothing is kept for this day yet. Write 2–4 words above, then tap."));
+  // one of the kinds, from the forms' window: a style of the story, or a shape from auto-kinds.js
+  function kind(k) { const again = cur_() === k ? 1 : 0, s = STYLES.some(x => x[0] === k); if (s) { pref().style = k; app().persist(); } if (!gen(again, s ? null : k)) none(); }
+  function speak(b) { window.MeroTripNow?.listen(box_, b, () => { if (!$("#editorDialog").open) return; if (!has() && loose(box_().value)) gen(0); else panel(); }); }
+  function click(e) {
+    const b = e.target.closest("button"); if (!b) return; const d = b.dataset;
+    if ("genOpen" in d || "again" in d) { if (!gen(1)) none(); } else if ("speak" in d) speak(b); else if ("drop" in d) drop(); else if ("forms" in d) window.MeroWriting?.forms(b); else if (d.st) kind(d.st);
   }
-  function change(e) { if (!("auto" in e.target.dataset)) return; pref().off = !e.target.checked; pick = null; app().persist(); panel(); }
+  // while typing only what changed is drawn again, so a listening microphone keeps its button
+  let look = ""; function typed() { const x = $("#dayLines"); if (!x || x.hidden || !$("#editorDialog").open) return; const v = box_().value, k = [has(), edited(), !!v.trim(), !!loose(v)].join(); if (k === look) return; look = k; if (!$(".dl-mic.on", x)) panel(); }
+  const auto = on => { if (on !== undefined) { pref().off = !on; pick = null; app().persist(); panel(); if (has()) pick = new Set(); } return !pref().off; };
   // what saving now would add, for looking at it beforehand
   const preview = () => { const s = style(), l = today().filter(x => (pick || new Set(KEYS)).has(x.k)); return s === "points" ? l.map(x => x.t).join("\n") : tell(l.map(x => x.k), s, way); };
   function told(t) { tale.push(...t.split("\n").filter(Boolean)); pick = new Set(); panel(); }
@@ -105,7 +120,7 @@
       const rows = content.split("\n"), t = draft.t, whole = content.includes(t), id = $("#entryId").value;
       if (!whole && draft.rows && draft.d === ymd() && !hasToday(id)) { const auto = draft.rows.filter(a => rows.includes(a.t)); return { content, auto: auto.length ? auto : undefined, autoOff: KEYS.filter(k => !auto.some(a => a.k === k)) }; }   // lines: those left alone stay up to date
       if (!whole || draft.d !== ymd() || $("#entryDate").value !== draft.d || hasToday(id)) return { content, autoOff: draft.d === ymd() && !hasToday(id) ? KEYS : undefined };
-      const off = today().map(x => x.k).filter(k => !draft.ks.includes(k)); return { content, auto: draft.rows || [{ k: "tale", t, ks: draft.ks, s: draft.s, n: draft.n }], autoOff: off.length ? off : undefined };
+      const off = today().map(x => x.k).filter(k => !draft.ks.includes(k)); return { content, auto: draft.rows || [{ k: "tale", t, ks: draft.ks, s: draft.s, n: draft.n, ...(draft.w ? { w: draft.w } : {}) }], autoOff: off.length ? off : undefined };
     }
     if (isTale(old)) { const a = old.auto[0]; return content.split("\n").includes(a.t) ? { content, auto: old.auto, autoOff: old.autoOff } : { content, autoOff: KEYS }; }   // changed by hand: it is the user's now
     if (!pick || $("#entryType").value !== "diary") return { content }; const shared = $("#entryVisibility").value !== "private", now = today().filter(x => pick.has(x.k) && !(shared && PRIVATE.includes(x.k))), rows = content.split("\n");
@@ -120,7 +135,7 @@
     if (!app() || pref().off || $("#editorDialog")?.open) return false; const d = ymd(), page = (st().entries || []).find(e => e.auto?.length && e.date === d && !e.locked && !e.openOn && (e.visibility || "private") === "private" && (e.type || "diary") === "diary"); if (!page) return false;
     if (isTale(page)) {
       const a = page.auto[0], L = String(page.content || "").split("\n"), i = L.indexOf(a.t), no = new Set(page.autoOff || []); let next = page.auto;
-      if (i < 0) { page.auto = undefined; page.autoOff = KEYS; next = null; } else { const ks = today().map(x => x.k).filter(k => !no.has(k)), t = tell(ks, a.s, a.n || 0); if (!t || t === a.t) return false; L[i] = t; next = [{ ...a, t, ks }]; }
+      if (i < 0) { page.auto = undefined; page.autoOff = KEYS; next = null; } else { const ks = today().map(x => x.k).filter(k => !no.has(k)), t = a.w ? knit(a.w, d, ks, a.s, a.n || 0) : tell(ks, a.s, a.n || 0); if (!t || t === a.t) return false; L[i] = t; next = [{ ...a, t, ks }]; }
       Object.assign(page, { content: L.join("\n"), auto: next || undefined, updated: Date.now() }); keepNow(); try { app().renderAll(); } catch (e) { console.warn(e); } return true;
     }
     const now = today(), rows = String(page.content || "").split("\n"), off = new Set(page.autoOff || []), auto = []; let changed = false, last = -1;
@@ -131,9 +146,9 @@
   let keepNow = () => app().persist(), timer = 0; const later = () => { clearTimeout(timer); timer = setTimeout(refresh, 1500); };
   function boot() {
     if (!window.MeroApp) return setTimeout(boot, 100); const A = window.MeroApp, save = A.persist; delete pref().skip; keepNow = save; A.persist = () => { const r = save(); later(); return r; };
-    const dlg = $("#editorDialog"), show = dlg.showModal.bind(dlg); dlg.showModal = () => { pick = null; tale = []; draft = null; way = Math.floor(Date.parse(ymd()) / DAY) % 2; show(); try { panel(); if (open?.auto?.length) { const a = open.auto, t = a.map(x => x.t).join("\n"); if (box_().value.includes(t)) { draft = { d: open.date, t, ks: isTale(open) ? a[0].ks : a.map(x => x.k), s: isTale(open) ? a[0].s : "points", n: a[0].n || 0, rows: isTale(open) ? null : a }; panel(); } } } catch (e) { console.warn(e); } }; dlg.addEventListener("close", () => { pick = null; draft = null; later(); });
+    const dlg = $("#editorDialog"), show = dlg.showModal.bind(dlg); dlg.showModal = () => { pick = null; tale = []; draft = null; way = Math.floor(Date.parse(ymd()) / DAY) % 2; show(); try { panel(); if (open?.auto?.length) { const a = open.auto, t = a.map(x => x.t).join("\n"); if (box_().value.includes(t)) { draft = { d: open.date, t, ks: isTale(open) ? a[0].ks : a.map(x => x.k), s: isTale(open) ? a[0].s : "points", n: a[0].n || 0, rows: isTale(open) ? null : a, raw: a[0].w || null, w: a[0].w || null }; panel(); } } } catch (e) { console.warn(e); } }; dlg.addEventListener("close", () => { pick = null; draft = null; later(); });
     for (const id of ["entryDate", "entryType", "entryVisibility"]) $("#" + id)?.addEventListener("change", () => { if (dlg.open) { const was = has(); if (id !== "entryVisibility") pick = null; panel(); if (was) { if ($("#dayLines").hidden) drop(); else gen(0); } else if (draft && shared_()) app().toast(T("यो पानामा खर्च वा मनका कुरा छन् भने सेयर गर्नुअघि हेर्नुहोस्।", "Check this page for money or mood before sharing it.")); } });
     setInterval(() => document.hidden || refresh(), 6e4); document.addEventListener("visibilitychange", () => document.hidden || later()); setTimeout(refresh, 4000);
   }
-  window.MeroDayLines = { today, preview, gen, mine: v => has() ? v.replace(draft.t, () => "").trim() : v, take, refresh, own, told, usual, skyOf }; boot();
+  window.MeroDayLines = { today, preview, gen, kind, auto, mine: v => has() ? back(v).trim() : v, take, refresh, own, told, usual, skyOf }; boot();
 })();

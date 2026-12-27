@@ -59,9 +59,15 @@
   }
   // the chosen subjects of a day as one paragraph for the page being written
   const SUBJ = { mood: "mind", energy: "mind", sleep: "mind", place: "walk" };
-  function compose(d, want, style = "tale", n = 0) {   // n: another wording
-    let l = facts(d, n, true).filter(r => r.k === "open" || want.has(SUBJ[r.k] || r.k)); if (!l.some(r => r.k !== "open")) return ""; if (style === "points") return l.filter(r => r.k !== "open").map(r => "• " + text(r.p).replace(/\s+/g, " ").trim()).join("\n"); if (style === "short") l = SHORT.map(k => l.find(r => r.k === k)).filter(Boolean);
-    return l.map((r, i) => { const k = style === "tale" && i > 1 && LINK[r.k] && LINK[r.k][n % LINK[r.k].length]; return (k ? T(...k) : "") + text(r.p); }).join(" ").replace(/\s+/g, " ").trim();
+  function parts(d, want, style, n) {
+    let l = facts(d, n, true).filter(r => r.k === "open" || want.has(SUBJ[r.k] || r.k)); if (!l.some(r => r.k !== "open")) return []; if (style === "short") l = SHORT.map(k => l.find(r => r.k === k)).filter(Boolean);
+    return l.map((r, i) => { const k = style === "tale" && i > 1 && LINK[r.k] && LINK[r.k][n % LINK[r.k].length]; return { k: r.k, t: ((k ? T(...k) : "") + text(r.p)).replace(/\s+/g, " ").trim() }; });
+  }
+  function compose(d, want, style = "tale", n = 0) { const l = parts(d, want, style, n); return style === "points" ? l.filter(r => r.k !== "open").map(r => "• " + r.t).join("\n") : l.map(r => r.t).join(" "); }   // n: another wording
+  // the user's own sentences stay in their order, what the day knows goes in between: weather after the first, the sky at the end
+  function weave(own, d, want, style = "tale", n = 0) {
+    const l = parts(d, want, style, n).filter(r => r.k !== "open"), top = l.filter(r => r.k === "fest" || r.k === "wx"), sky = l.filter(r => r.k === "sky"), rest = l.filter(r => !top.includes(r) && !sky.includes(r)).map(r => r.t), mid = own.slice(1), last = mid.length > 1 ? [mid.pop()] : [];
+    const o = [own[0], ...top.map(r => r.t)]; while (mid.length || rest.length) { if (mid.length) o.push(mid.shift()); if (rest.length) o.push(rest.shift()); } return [...o, ...last, ...sky.map(r => r.t)].filter(Boolean).join(" ");
   }
 
   /* ── the sheet ── */
@@ -142,5 +148,5 @@
     if (!box) { box = document.createElement("dialog"); box.id = "storyDlg"; box.className = "sy sy-fix"; box.setAttribute("data-no-i18n", ""); document.body.append(box); box.addEventListener("click", click); box.addEventListener("submit", e => { const f = e.target.closest("form[data-id]"); if (!f) return; e.preventDefault(); answer(f.dataset.id, $("input", f).value); draw(); }); }
     const t = ymd(), day = d || ($("#editorDialog").open && $("#entryDate").value) || t; S = fresh(day > t || day < add(t, -6) ? t : day); draw(); if (!box.open) box.showModal(); box.scrollTop = 0;
   }
-  window.MeroStory = { sky1, icon, open, compose, about, facts, text, missed, work, placesOf, gps, money, habits, ymd, add, MOVE };
+  window.MeroStory = { sky1, icon, open, compose, weave, about, facts, text, missed, work, placesOf, gps, money, habits, ymd, add, MOVE };
 })();
