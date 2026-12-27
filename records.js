@@ -301,8 +301,10 @@
   function mapView() {
     const trips = (app().state.trips || []).slice().sort((a, b) => b.start - a.start), day = t => { const d = (bsOf(t) || "").split(" "); return d.slice(0, 2).join(" "); };
     if ($("#page-records").dataset.tab === "trips") {
-      const i = Math.max(0, trips.findIndex(t => t.id === tripAt)), t = trips[i]; if (!t) return { lines: [], dots: [] };
-      const l = allRows().filter(r => r.timestamp >= t.start && r.timestamp <= (t.end || Date.now())).reverse(), k = window.MeroTrips?.metrics?.(l)?.dist || 0;
+      const way = t => allRows().filter(r => r.timestamp >= t.start && r.timestamp <= (t.end || Date.now())).reverse(); let i = trips.findIndex(t => t.id === tripAt);
+      if (i < 0) i = trips.some(t => !t.end) ? trips.findIndex(t => !t.end) : Math.max(0, trips.findIndex(t => way(t).length));   // the running trip, else the newest that has a way
+      const t = trips[i]; if (!t) return { lines: [], dots: [] };
+      const l = way(t), k = window.MeroTrips?.metrics?.(l)?.dist || 0;
       return { lines: [l], dots: l, title: t.name, sub: [day(t.start), k >= .05 ? kmText(k) : ""], prev: trips[i + 1]?.id, next: trips[i - 1]?.id };
     }
     const asc = l => l.flatMap(g => g.asc);
@@ -446,5 +448,5 @@
     new MutationObserver(() => { if (page.classList.contains("active")) { render(); setTimeout(() => map && map.invalidateSize(), 120); } }).observe(page, { attributes: true, attributeFilter: ["class"] });
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot); else boot();
-  window.MeroRecords = { nameOf, km, render: () => render(), setRange: (start, end, label) => { range = { start, end, label }; pickDay = ""; again(); document.getElementById("locationMap")?.scrollIntoView({ behavior: "smooth", block: "start" }); } };
+  window.MeroRecords = { nameOf, km, render: () => render(), tripMoved: () => { tripAt = null; if (map) render(); }, setRange: (start, end, label) => { range = { start, end, label }; pickDay = ""; again(); document.getElementById("locationMap")?.scrollIntoView({ behavior: "smooth", block: "start" }); } };
 })();

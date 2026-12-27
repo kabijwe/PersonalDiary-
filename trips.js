@@ -418,7 +418,7 @@
         <button class="btn primary" type="submit">यात्रा सुरु गर्नुहोस्</button></form>`;
   }
 
-  let cardOpen = false;
+  let cardOpen = false, started = false;
   const en = () => localStorage.getItem("mero.lang") === "en", ic = d => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
   /* the shape of the way walked, small: no map needed */
   function mini(pts) {
@@ -462,11 +462,14 @@
       return `<div class="tr-item"><button type="button" class="tr-item-head" data-tr-pop="${p.id}">${mini(s.all.pts)}<span class="tr-ih"><b>${esc(p.name)}${ty ? ` <small class="tr-ty">· ${ty[1]}</small>` : ""}</b><small>${bs(p.start)}${s.nDays > 1 ? " – " + bs(p.end) : ""} · ${np(s.nDays)} दिन</small></span>
         <span class="tr-if">${[s.dist > .05 ? `<b>${fmtKm(s.dist)}</b>` : "", s.all.hi != null ? `<span>▲ ${np(Math.round(s.all.hi))} मि.</span>` : "", s.photos ? `<span>${np(s.photos)} तस्बिर</span>` : "", s.spent ? `<span>${rs(s.spent)}</span>` : ""].filter(Boolean).join("")}</span></button></div>`;
     }).join("")}</div>`;
+    const wrap = host.closest(".rc-wrap"), moved = wrap && wrap.classList.contains("trip-on") !== !!t; wrap?.classList.toggle("trip-on", !!t);   // while a trip runs its window stands above the map
     host.innerHTML = html;
     tripPeriod();
     if (was.length) { was.forEach(([id, v]) => { const x = host.querySelector("#" + id); if (x) x[x.type === "checkbox" ? "checked" : "value"] = v; }); if (at) host.querySelector("#" + at)?.focus({ preventScroll: true }); }
     bind(host); bindUpdate(host, t || null); renderActiveMeta();
     if (t) runWatch();
+    if (moved && started) window.MeroRecords?.tripMoved();
+    if (moved && started && !host.closest("[hidden]") && document.getElementById("page-records")?.classList.contains("active")) scrollTo(0, 0); started = true;   // begun or ended just now: show the top
   }
   const split = v => { const l = window.MeroTripNow?.plans(v); return l?.length ? l : [v.slice(0, 80)]; };
   function bind(host) {

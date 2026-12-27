@@ -380,3 +380,6 @@ body:not(.dark) #page-records .tr-more{border:0}
 #plCard .pl-name>div{gap:6px}#plCard .pl-name button{padding:0 12px}
 body.dark #page-records #trStop,body.dark .tr-next small{color:#ff6a5f}
 .rc-ov.map-big #rcPeriod{display:none!important}   /* a big map gets the whole card */
+/* a running trip: its window first, then the map, past trips and summary; ended: map first again */
+.trip-on #rcTripsPane:not([hidden]),.trip-on #rcTripsPane:not([hidden]) #rcTrips{display:contents}
+.trip-on .rc-ov[data-tab="trips"]{order:2}.trip-on .rc-tabs{order:0}.trip-on .tr-card{order:1;border-color:var(--ink)}.trip-on .tr-past{order:3}.trip-on #trPeriod{order:4}
