@@ -420,7 +420,7 @@
   let cardOpen = false;
   function render() {
     const host = document.getElementById("rcTrips"); if (!host || !app()) return;
-    const t = active();
+    const t = active(), F = "#trForm input[id],#trForm select[id]", was = [...host.querySelectorAll(F)].map(x => [x.id, x.type === "checkbox" ? x.checked : x.value]), at = host.querySelector("#trForm :focus")?.id;   // a redraw from outside must not wipe a form being filled in
     let html = `<section class="tr-card"><div class="tr-head"><b>यात्रा</b>${t ? "" : `<button type="button" class="btn ${formOpen ? "secondary" : "primary"} sm" id="trNew">${formOpen ? "रद्द" : "＋ यात्रा सुरु"}</button>`}</div>`;
     if (!t && formOpen) html += formHtml();
     if (t) {
@@ -451,6 +451,7 @@
     }).join("")}</div>`;
     host.innerHTML = html + `</section>`;
     tripPeriod();
+    if (was.length) { was.forEach(([id, v]) => { const x = host.querySelector("#" + id); if (x) x[x.type === "checkbox" ? "checked" : "value"] = v; }); if (at) host.querySelector("#" + at)?.focus({ preventScroll: true }); }
     bind(host); bindUpdate(host, t || null); renderActiveMeta();
     if (t) runWatch();
   }
@@ -459,7 +460,7 @@
     const keepForm = fn => { const n = $("#trName")?.value, b = $("#trBudget")?.value, d = $("#trDays")?.value, i = $("#trInt")?.value, bgc = $("#trBg")?.checked, w = $("#trWake")?.checked; fn(); render(); if ($("#trName")) { $("#trName").value = n || ""; $("#trBudget").value = b || ""; $("#trDays").value = d; $("#trInt").value = i; $("#trBg").checked = bgc; $("#trWake").checked = w; } };
     host.querySelectorAll("[data-tr-type]").forEach(b => b.onclick = () => keepForm(() => { formType = formType === b.dataset.trType ? "" : b.dataset.trType; }));
     window.MeroYatra?.packBind(host, () => $("#trForm") ? keepForm(() => {}) : render());
-    const addPlan = () => { const v = ($("#trPlanIn")?.value || "").trim(); if (!v) return; keepForm(() => { formPlan.push(v); }); setTimeout(() => $("#trPlanIn")?.focus(), 30); };
+    const addPlan = () => { const v = ($("#trPlanIn")?.value || "").trim(); if (!v) return; keepForm(() => { formPlan.push(v); $("#trPlanIn").value = ""; }); setTimeout(() => $("#trPlanIn")?.focus(), 30); };
     host.querySelector("#trPlanAdd")?.addEventListener("click", addPlan);
     host.querySelector("#trPlanIn")?.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); addPlan(); } });
     host.querySelectorAll("[data-tr-pdel]").forEach(b => b.onclick = () => keepForm(() => { formPlan.splice(+b.dataset.trPdel, 1); }));
