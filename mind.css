@@ -21,13 +21,12 @@ body:not(.dark) .mind{--mi-bg:#f7f7f7;--mi-line:#e6e6e6;--mi-mu:#6f6f6f;--mi-ink
 .mi-mon{display:flex;justify-content:center;align-items:center;gap:14px;margin-bottom:10px}
 .mi-mon button{width:32px;height:32px;border-radius:50%;border:1px solid var(--mi-line);background:none;color:var(--mi-ink)}
 .mi-mon button:disabled{opacity:.3}
-.mi-cal{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
-.mi-cal .w{font-size:.7rem;color:var(--mi-mu);text-align:center}
-.mi-cal button{border:0;background:none;color:var(--mi-mu);display:grid;justify-items:center;gap:2px;padding:4px 0;font:inherit;border-radius:12px}
-.mi-cal button i{width:28px;height:28px;border-radius:50%;background:var(--c,transparent);border:1px dashed var(--mi-line)}
-.mi-cal button[style*="--c"] i{border:0}
-.mi-cal button small{font-size:.66rem}.mi-cal button.now small{color:var(--mi-ink);font-weight:700}
-.mi-cal button.sel{background:var(--mi-bg)}.mi-cal button.fut{opacity:.35}
+
+
+
+.mi-dist i{background:var(--mi-ink);opacity:.9}.mi-dist i:nth-child(even){opacity:.45}.mi-dist i:nth-child(3n){opacity:.22}
+
+
 .mi-legend{display:flex;flex-wrap:wrap;gap:6px 12px;justify-content:center;font-size:.72rem;color:var(--mi-mu);margin:12px 0}
 .mi-legend span{display:inline-flex;align-items:center;gap:5px}
 .mi-day{text-align:left}.mi-day .mi-today{justify-content:flex-start}
@@ -39,5 +38,5 @@ body:not(.dark) .mind{--mi-bg:#f7f7f7;--mi-line:#e6e6e6;--mi-mu:#6f6f6f;--mi-ink
 .mi-ins b{color:var(--theme-accent,#ff4a3d)}
 .mi-bars{display:grid;grid-template-columns:repeat(8,1fr);gap:8px;height:90px;align-items:end;margin-top:8px}
 .mi-bars div{display:flex;gap:3px;align-items:flex-end;justify-content:center;height:100%;border-bottom:1px solid var(--mi-line)}
-.mi-bars i{width:40%;border-radius:4px 4px 0 0;min-height:2px}.mi-bars i.e{background:#3DBE8B}.mi-bars i.s{background:#B07D48}
+.mi-bars i{width:40%;border-radius:4px 4px 0 0;min-height:2px}.mi-bars i.e,.mi-legend i.e{background:var(--mi-ink)}.mi-bars i.s,.mi-legend i.s{background:var(--theme-accent,#C40014)}
 /* गृहपृष्ठ कार्ड */

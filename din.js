@@ -128,7 +128,7 @@
     root.querySelectorAll("[data-t]").forEach(b => b.setAttribute("aria-selected", b.dataset.t === tab));
     $("#dnWeek", root).innerHTML = week ? weekHTML(all) : ""; $(".dn-sunb", root).setAttribute("aria-expanded", week);
     $("#dnMain", root).innerHTML = tab === "now" ? nowHTML(all, td, hs, dn, full) : tab === "all" ? allHTML(all) : habitHTML(hs);
-    const d = $("#dnDone", root); if (d) d.ontoggle = () => { openDone = d.open; };
+    root.classList.toggle("hab", tab === "habit"); mountRing(); const d = $("#dnDone", root); if (d) d.ontoggle = () => { openDone = d.open; };
   }
   function weekHTML(all) {
     const t = ymd(), L = [...Array(7)].map((_, i) => { const d = addD(t, i - 6); return { d, n: all.filter(x => x.on && x.at && ymd(x.at) === d).length + H().list.filter(h => hDone(h, d)).length }; }), mx = Math.max(1, ...L.map(x => x.n));
@@ -172,15 +172,42 @@
   }
   function habitHTML(hs) {
     if (!hs.length) return `<div class="dn-all"><h2>एउटा सानो बानी रोजौँ</h2><p class="dn-m">हरेक दिन एक दाना, १०८ मा माला पूरा।</p><div class="dn-ch c">${["१० मिनेट ध्यान", "३० मिनेट हिँडाइ", "८ गिलास पानी", "५ पाना पढ्ने"].map(x => `<button type="button" data-new="${x}">${x}</button>`).join("")}</div></div>`;
-    const h = hs.find(x => x.id === hid) || hs[0], n = beads(h), full = Math.floor(Math.max(0, n - 1) / 108), k = n - full * 108, t = ymd(); let c = "";
+    if (!hs.some(x => x.id === hid)) return ringHTML(hs);
+    const h = hs.find(x => x.id === hid), n = beads(h), full = Math.floor(Math.max(0, n - 1) / 108), k = n - full * 108, t = ymd(); let c = "";
     for (let i = 0; i < 108; i++) { const a = (i + .5) / 108 * 2 * Math.PI - Math.PI / 2; c += `<circle cx="${(170 + 148 * Math.cos(a)).toFixed(1)}" cy="${(174 + 148 * Math.sin(a)).toFixed(1)}" r="3.7" class="${i < k ? "f" : ""}${drop === h.id && i === k - 1 ? " nw" : ""}"/>`; }
     const big = drop === h.id && [7, 21, 54, 108].includes(k); drop = null;
-    return `<div class="dn-hs">${hs.map(y => `<button type="button" data-hb="${esc(y.id)}" aria-pressed="${y === h}" data-no-i18n>${esc(y.name)}</button>`).join("")}</div>
+    return `<div class="mn-back"><button type="button" data-hback aria-label="पछाडि">‹</button><b data-no-i18n>${esc(h.name)}</b></div>
       <div class="dn-mala${big ? " big" : ""}"><svg viewBox="0 0 340 340" aria-hidden="true">${c}<circle cx="170" cy="17" r="8" ${k === 108 ? 'class="f"' : ""}/></svg><button type="button" data-h="${esc(h.id)}" aria-pressed="${hDone(h)}"><b>${np(n)}</b><span>दाना जम्मा</span><em>${hDone(h) ? "आजको थपियो ✓" : "आजको दाना थप्नुहोस्"}</em></button></div>
       <p class="dn-c">${h.cue ? esc(h.cue) : "हरेक दिन"}</p><p class="dn-m dn-c">${full ? np(full) + " माला पूरा भइसक्यो" : k === 108 ? "१ माला पूरा भयो" : "दिन छुटे पनि माला चुँडिँदैन"}</p>
       <div class="dn-wk">${[...Array(7)].map((_, i) => { const d = addD(t, i - 6); return `<button type="button" data-w="${d}" aria-pressed="${hDone(h, d)}"><span>${i === 6 ? "आज" : WD[new Date(d).getUTCDay()]}</span><i></i></button>`; }).join("")}</div>
       ${usualHTML(h)}
       <button type="button" class="dn-link" data-he="${esc(h.id)}">यो बानी बदल्नुहोस्</button>`;
+  }
+
+  // all habits on one ring, one question at a time; a tap on a name keeps it too
+  const goal = h => window.MeroRing.goal(h), count = (h, d = ymd()) => window.MeroRing.count(h, d);
+  function ringHTML(hs) {
+    const dn = hs.filter(h => hDone(h)).length, left = hs.filter(h => !hDone(h)), h = left.find(x => !later.has(x.id + ymd())), many = h && goal(h) > 1, c = h ? count(h) : 0, nm = h && `<bdi>${esc(h.name)}</bdi>`;
+    const q = h ? `<p class="mr-ask">${many ? T2(`${nm}: अहिलेसम्म ${np(c)}`, `${nm}: ${c} so far`) : T2(`आज ${nm} भयो?`, `Did you do ${nm} today?`)}</p><div class="mr-ch"><button type="button" class="mr-yes" data-h="${esc(h.id)}">${many ? T2("+ १", "+ 1") : T2("भयो", "Done")}</button><button type="button" data-hlater="${esc(h.id)}">${T2("पछि", "Later")}</button></div>`
+      : left.length ? `<p class="mr-ask">${T2(`${np(left.length)} वटा पछिका लागि`, `${left.length} left for later`)}</p><div class="mr-ch"><button type="button" data-hask>${T2("फेरि सोध्नुहोस्", "Ask again")}</button></div>` : `<p class="mr-ask">${T2("आजका सबै भयो", "All done today")}</p><div class="mr-ch"><button type="button" class="mr-yes" data-hmonth>${T2("महिना हेर्ने ›", "See the month ›")}</button></div>`;
+    return `<div class="mr-ring" id="dnRing" data-no-i18n role="img" aria-label="${T2(`${np(hs.length)} मध्ये ${np(dn)} बानी भयो`, `${dn} of ${hs.length} habits done`)}"><div class="mr-mid"><b>${num(dn)}/${num(hs.length)}</b><span>${T2("आज", "today")}</span></div></div><div class="mr-foot" data-no-i18n>${q}</div>
+      <div class="dn-hl" data-no-i18n>${hs.map(x => { const g = goal(x), k = count(x), on = hDone(x); return `<div><button type="button" class="k" data-h="${esc(x.id)}" aria-pressed="${on}"><i style="--p:${Math.round(k / g * 100)}%">${on ? "✓" : ""}</i><b>${esc(x.name)}</b>${g > 1 ? `<em>${num(k)}/${num(g)}</em>` : ""}</button><button type="button" class="o" data-hb="${esc(x.id)}" aria-label="${esc(x.name)}: ${T2("माला र पात्रो", "mala and calendar")}"><small>${T2(np(beads(x)) + " दाना", beads(x) + " beads")}</small> ›</button></div>`; }).join("")}</div>`;
+  }
+  let later = new Set(), hring = null, trace = null;
+  function mountRing() {
+    const box = $("#dnRing", root); if (!box) { hring?.stop(); hring = null; return; } hring?.stop(); const hs = () => H().list, word = $(".mr-mid b", box), sub = $(".mr-mid span", box), rest = [word.textContent, sub.textContent], ask = $(".mr-yes[data-h]", root)?.dataset.h;
+    const which = a => Math.min(hs().length - 1, Math.floor(a * hs().length)), tell = (i, k) => { const h = hs()[i], g = goal(h); word.textContent = h.name; word.classList.add("nm"); sub.textContent = g > 1 ? num(k ?? count(h)) + " / " + num(g) : k ?? hDone(h) ? T2("भयो", "done") : ""; }, calmBack = () => { word.textContent = rest[0]; word.classList.remove("nm"); sub.textContent = rest[1]; };
+    hring = window.MeroRing.make(box, { parts: () => hs().map(h => count(h) / goal(h)), active: () => trace ? trace.i : hs().findIndex(h => h.id === (lit || ask)),
+      tap: a => { const h = hs()[which(a)]; if (h) bead(h.id); },
+      turn: a => { const n = hs().length; trace ||= { i: which(a) }; const x = a * n - trace.i, w = x > n / 2 ? x - n : x < -n / 2 ? x + n : x, p = Math.max(0, Math.min(1, w)), g = goal(hs()[trace.i]), k = p > .85 ? g : Math.floor(p * g + .001); if (trace.k != null && k !== trace.k) buzz(k >= g ? 18 : 6); trace.p = p; trace.k = k; hring.hold(trace.i, p); tell(trace.i, k); },
+      up: () => { const z = trace; trace = null; if (!z) return; const h = hs()[z.i], g = goal(h); calmBack(); if (g > 1 ? z.k !== count(h) : z.k && !hDone(h)) setCount(h, z.k); }, cancel: () => { trace = null; calmBack(); } });
+    if (seen0) { hring.prime(seen0); } seen0 = hs().map(h => count(h) / goal(h));
+    if (lit) { const i = hs().findIndex(h => h.id === lit), h = hs()[i]; if (h) { hring.pluck((i + .5) / hs().length, hDone(h) || count(h) ? 560 : -260); tell(i); clearTimeout(lt); lt = setTimeout(() => { if (box.isConnected && !trace) calmBack(); }, 1300); if (hs().every(x => hDone(x)) && hDone(h)) hring.sweep(); } lit = null; }
+  }
+  let lit = null, lt = 0, seen0 = null;
+  function setCount(h, k) {   // counted habits: glasses, times
+    const g = goal(h), d = ymd(), u = snap(), O = ownH(), L = O.log[d] ||= [], C = ((O.cnt ||= {})[d] ||= {}), was = L.includes(h.id); k = Math.max(0, Math.min(g, k)); if (g > 1) C[h.id] = k; Object.keys(O.cnt).sort().slice(0, -400).forEach(x => delete O.cnt[x]);
+    if (k >= g && !was) { L.push(h.id); clockHabit(h.id); } else if (k < g && was) L.splice(L.indexOf(h.id), 1); save(); lit = h.id; buzz(k >= g ? [12, 40, 22] : 8); draw(); if (k >= g && !was) cheer(h, u);
   }
 
   function usualHTML(h) { const u = usual(h.id); if (u == null || (st().reminders || []).some(r => r.habit === h.id && !remOver(r))) return ""; const c = en() ? new Date(Math.round(u * 60) * 6e4).toISOString().slice(11, 16) : clock(u); return `<div class="dn-put" data-no-i18n><p>${T2(`प्रायः <b>${c}</b> तिर गर्नुहुन्छ।`, `You usually do this around <b>${c}</b>.`)}</p><div class="dn-ch"><button type="button" data-us="${esc(h.id)}" data-h0="${u}">${T2("हरेक दिन त्यति बेला सम्झाऊ", "Remind me at that time daily")}</button></div></div>`; }
@@ -194,10 +221,10 @@
     if (on) toast(x.rep ? "सकियो, अर्को पटक फेरि सम्झाउनेछु" : "सकियो", u, x.t);
   }
   function bead(id, d = ymd()) {
-    const L = ownH().log[d] ||= [], i = L.indexOf(id), on = i < 0, u = snap(), h = H().list.find(x => x.id === id); on ? L.push(id) : L.splice(i, 1); if (on && d === ymd()) clockHabit(id); save(); if (on) drop = id; buzz(on ? [12, 40, 22] : 8); draw();
-    const k = beads(h) % 108 || 108; if (on) toast(k === 108 ? "१०८ दाना! माला पूरा भयो" : [7, 21, 54].includes(k) ? np(k) + " दाना पुग्यो, राम्रो!" : "मालामा १ दाना थपियो", () => u0(id, d, u));
+    const h = H().list.find(x => x.id === id), g = goal(h); if (g > 1 && d === ymd()) return setCount(h, hDone(h) ? 0 : count(h) + 1);
+    const L = ownH().log[d] ||= [], i = L.indexOf(id), on = i < 0, u = snap(); on ? L.push(id) : L.splice(i, 1); if (on && d === ymd()) clockHabit(id); save(); if (on) drop = id; if (d === ymd()) lit = id; buzz(on ? [12, 40, 22] : 8); draw(); if (on) cheer(h, u);
   }
-  const u0 = (id, d) => { const L = ownH().log[d] || [], i = L.indexOf(id); if (i >= 0) L.splice(i, 1); save(); draw(); };
+  function cheer(h, u) { const k = beads(h) % 108 || 108; toast(k === 108 ? "१०८ दाना! माला पूरा भयो" : [7, 21, 54].includes(k) ? np(k) + " दाना पुग्यो, राम्रो!" : "मालामा १ दाना थपियो", u); }
   function moveRest() { const l = items().filter(x => !x.on && x.d && x.d <= ymd()), u = snap(), t = addD(ymd(), 1); l.forEach(x => moveTo(x, t)); draw(); return { n: l.length, undo: u }; }
   function toDiary() {
     const d = ymd(), L = items().filter(x => x.on && x.at && ymd(x.at) === d).map(x => x.t).concat(H().list.filter(h => hDone(h)).map(h => h.name)); if (!L.length) return toast("आज सकिएको केही छैन।");
@@ -232,7 +259,7 @@
   function setMain(raw, on) { [...T().items, ...(st().reminders || [])].forEach(r => { if (r.main && (on || r === raw)) delete r.main; }); if (on) raw.main = ymd(); }
   function editHabit(id) {
     const h = H().list.find(x => x.id === id); if (!h) return; const cues = h.cue && !CUES.includes(h.cue) ? [h.cue, ...CUES] : CUES;
-    sheet(`<label><span>बानी</span><input name="t" maxlength="40" required data-no-i18n value="${esc(h.name)}"></label><label><span>कहिले गर्ने</span><select name="c"><option value="">हरेक दिन</option>${cues.map(c => `<option ${c === h.cue ? "selected" : ""}>${esc(c)}</option>`).join("")}</select></label>`, b => { const t = $("[name=t]", b).value.trim(); if (!t) return false; h.name = t; const s = $("[name=c]", b); h.cue = s.selectedIndex ? cues[s.selectedIndex - 1] : ""; }, () => { ownH().list = ownH().list.filter(x => x.id !== id); hid = null; });
+    sheet(`<label><span>बानी</span><input name="t" maxlength="40" required data-no-i18n value="${esc(h.name)}"></label><label><span>कहिले गर्ने</span><select name="c"><option value="">हरेक दिन</option>${cues.map(c => `<option ${c === h.cue ? "selected" : ""}>${esc(c)}</option>`).join("")}</select></label><label data-no-i18n><span>${T2("दिनमा कति पटक", "Times a day")}</span><input name="of" type="number" inputmode="numeric" min="1" max="30" value="${goal(h)}"></label>`, b => { const t = $("[name=t]", b).value.trim(); if (!t) return false; const of = Math.round(+$("[name=of]", b).value) || 1, was = goal(h); h.name = t; if (of !== was || h.of) h.of = Math.max(1, Math.min(30, of)); const s = $("[name=c]", b); h.cue = s.selectedIndex ? cues[s.selectedIndex - 1] : ""; }, () => { ownH().list = ownH().list.filter(x => x.id !== id); hid = null; });
   }
   const askPerm = () => { try { if ("Notification" in window && Notification.permission === "default") Notification.requestPermission().then(draw).catch(() => {}); } catch {} };
 
@@ -249,7 +276,7 @@
   }
   function submit() {
     const q = $("#dnQ", root), s = q.value.trim(); if (!s) return SR ? speak() : q.focus(); const u = snap(), p = plan(s);
-    if (p.hab) { const h = { id: uid(), name: p.t.slice(0, 40), cue: cue || "" }; ownH().list.push(h); save(); hid = h.id; tab = "habit"; toast("नयाँ माला सुरु भयो", u); }
+    if (p.hab) { const h = { id: uid(), name: p.t.slice(0, 40), cue: cue || "" }; ownH().list.push(h); save(); hid = null; tab = "habit"; toast("नयाँ माला सुरु भयो", u); }
     else { addItem(p); if (p.d !== ymd() && tab !== "all") tab = "all"; if (p.h != null) askPerm(); toast(p.h != null ? "समयमा सम्झाउनेछु" : "थपियो", u, p.t); }
     q.value = ""; buzz(12); see(); draw();
   }
@@ -274,9 +301,10 @@
     else if (d.pd) { const x = find(d.pd), u = snap(); if (x.k === "t") T().items = T().items.filter(i => i.id !== x.id); else st().reminders = st().reminders.filter(r => r.id !== x.id); save(); app().renderReminders?.(); draw(); toast("हटाइयो", u, x.t); }
     else if (d.sn) { const x = find(d.sn), u = snap(), to = d.to === "10" ? 10 : Math.max(1, Math.round((Date.parse(d.to === "eve" ? at(ymd(), 18) : at(addD(ymd(), 1), 7)) - Date.now()) / 6e4)); app().reminderSnooze(x.id, to); buzz(10); draw(); toast(T2("त्यति बेला फेरि सम्झाउनेछु", "I will remind you again then"), u, x.t); }
     else if (d.us) { const h = H().list.find(x => x.id === d.us), u = snap(), t = +d.h0; addItem({ t: h.name, h: t, d: t > hourNow() && !hDone(h) ? ymd() : addD(ymd(), 1), rep: "daily" }); st().reminders.at(-1).habit = h.id; save(); askPerm(); draw(); toast(T2("हरेक दिन सम्झाउनेछु", "I will remind you every day"), u, h.name); }
-    else if (d.h) bead(d.h); else if (d.w) { const h = H().list.find(x => x.id === hid) || H().list[0]; bead(h.id, d.w); }
+    else if (d.h) bead(d.h); else if (d.w) { const h = H().list.find(x => x.id === hid); if (h) bead(h.id, d.w); }
+    else if (d.hlater) { later.add(d.hlater + ymd()); buzz(8); draw(); } else if ("hask" in d) { later.clear(); draw(); } else if ("hmonth" in d) window.MeroMind.open("month", "habit"); else if ("hback" in d) { hid = null; draw(); }
     else if (d.hb) { hid = d.hb; tab = "habit"; draw(); } else if (d.he) editHabit(d.he);
-    else if (d.new) { const h = { id: uid(), name: d.new, cue: "" }; ownH().list.push(h); save(); hid = h.id; draw(); toast("नयाँ माला सुरु भयो", () => { ownH().list = ownH().list.filter(x => x.id !== h.id); save(); draw(); }); }
+    else if (d.new) { const h = { id: uid(), name: d.new, cue: "" }; ownH().list.push(h); save(); hid = null; draw(); toast("नयाँ माला सुरु भयो", () => { ownH().list = ownH().list.filter(x => x.id !== h.id); save(); draw(); }); }
     else if (d.today) { const x = find(d.today), u = snap(); moveTo(x, ymd()); draw(); toast("आजमा राखियो", u, x.t); }
     else if ("week" in d) window.MeroWeek.open(window.MeroWeek.due());
     else if ("rest" in d) { const r = moveRest(); toast("बाँकी काम भोलि सारियो", r.undo); }
@@ -301,7 +329,7 @@
     document.body.insertAdjacentHTML("beforeend", `<div id="dnToast" role="status" hidden></div><dialog id="dnSheet" aria-label="बदल्नुहोस्"></dialog>`);
     $("#dnToast").onclick = e => { if (e.target.closest("button") && undo) { undo(); undo = null; $("#dnToast").hidden = true; } };
     $(".dn-sunb", root).onclick = () => { week = !week; draw(); };
-    $(".dn-tabs", root).onclick = e => { const b = e.target.closest("[data-t]"); if (b && b.dataset.t !== tab) { tab = b.dataset.t; draw(); } };
+    $(".dn-tabs", root).onclick = e => { const b = e.target.closest("[data-t]"); if (b && (b.dataset.t !== tab || hid)) { tab = b.dataset.t; hid = null; draw(); } };
     const main = $("#dnMain", root), q = $("#dnQ", root); main.addEventListener("click", click); swipe(main);
     main.addEventListener("change", e => { const g = T().goals.find(x => x.id === e.target.dataset?.g); if (g) { g.progress = +e.target.value; save(); e.target.parentElement.querySelector("span").textContent = np(g.progress) + "%"; } });
     main.addEventListener("submit", e => { e.preventDefault(); const v = $("input", e.target).value.trim(); if (!v) return; T().goals.push({ id: uid(), name: v, progress: 0 }); save(); goalsOpen = true; draw(); });
@@ -311,13 +339,13 @@
     $("#dnSee", root).onclick = e => { const b = e.target.closest("button"); if (!b) return; if (b.dataset.old) q.value = b.dataset.old; const a = b.dataset.q, on = b.getAttribute("aria-pressed") === "true"; if (a === "task" || a === "habit") { kind = a; } else if (a?.[0] === "c") cue = on ? null : CUES[a[1]]; else if (a?.[0] === "d") ov.d = on ? 0 : +a[1]; else if (a?.[0] === "h") ov.h = on ? null : +a.slice(1); q.focus(); see(); };
     see();
   }
-  function enter(name) { const p = $("#page-" + name); if (!p) return; if (!root) build(); if (root.parentElement !== p) p.appendChild(root); tab = PAGES[name]; week = false; $("#dnToast").hidden = true; draw(); }
+  function enter(name) { const p = $("#page-" + name); if (!p) return; if (!root) build(); if (root.parentElement !== p) p.appendChild(root); tab = PAGES[name]; week = false; hid = null; seen0 = null; $("#dnToast").hidden = true; draw(); }
   // answers from the phone notification: "सकियो" or "१० मिनेटपछि", also when it had to open the app
   function answer(id, act) { const r = (st().reminders || []).find(x => x.id === id); if (r && act === "done") { if (!remOver(r) && Date.parse(r.dueAt) <= Date.now()) setDone(find("r" + id), true); } else if (r && act === "snooze") app().reminderSnooze(id, 10); else if (!act) app().showPage("reminders"); draw(); }
   function boot() {
-    if (!app() || !window.MeroSunCurve) return setTimeout(boot, 200);
+    if (!app() || !window.MeroSunCurve || !window.MeroRing) return setTimeout(boot, 200);
     Object.keys(PAGES).forEach(n => { const p = $("#page-" + n); if (!p) return; let was = p.classList.contains("active"); new MutationObserver(() => { const on = p.classList.contains("active"); if (on && !was) enter(n); else if (!on && was) $("#dnToast").hidden = true; was = on; }).observe(p, { attributes: true, attributeFilter: ["class"] }); if (was) enter(n); });
-    setInterval(() => { if (root && !sw && !going && !$("#dnSheet").open && document.activeElement?.closest?.("#dnMain") == null) draw(); }, 60000);
+    setInterval(() => { if (root && !sw && !going && !trace && !hring?.down && !$("#dnSheet").open && document.activeElement?.closest?.("#dnMain") == null) draw(); }, 60000);
     document.addEventListener("visibilitychange", () => { if (!document.hidden && root) draw(); }); window.addEventListener("resize", () => root && draw());
     navigator.serviceWorker?.addEventListener("message", e => { if (e.data?.type === "REMINDER_ACTION") answer(e.data.id, e.data.action); });
     const u = new URL(location.href), id = u.searchParams.get("rem"); if (id) { const a = u.searchParams.get("act"); u.searchParams.delete("rem"); u.searchParams.delete("act"); history.replaceState(history.state, "", u); answer(id, a); }
