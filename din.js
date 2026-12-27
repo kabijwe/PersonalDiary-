@@ -9,7 +9,7 @@
   const esc = (s = "") => String(s).replace(/[&<>"']/g, c => "&#" + c.charCodeAt() + ";");
   const uid = () => "d" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
   const NPT = 20700000, DAY = 864e5;                       // Nepal time, like the rest of the app
-  const ymd = (t = Date.now()) => new Date(+t + NPT).toISOString().slice(0, 10), addD = (d, n) => new Date(Date.parse(d) + n * DAY).toISOString().slice(0, 10);
+  const ymd = (t = Date.now()) => { const x = new Date((typeof t === "number" ? +t : +new Date(t)) + NPT); return Number.isNaN(+x) ? "" : x.toISOString().slice(0, 10); }, addD = (d, n) => new Date(Date.parse(d) + n * DAY).toISOString().slice(0, 10);
   const diff = d => Math.round((Date.parse(d) - Date.parse(ymd())) / DAY), hourNow = () => { const t = new Date(Date.now() + NPT); return t.getUTCHours() + t.getUTCMinutes() / 60; };
   const at = (d, h) => new Date(Date.parse(d) + h * 36e5 - NPT).toISOString(), hourOf = iso => { const t = new Date(Date.parse(iso) + NPT); return t.getUTCHours() + t.getUTCMinutes() / 60; };
   const calm = () => matchMedia("(prefers-reduced-motion:reduce)").matches, buzz = n => { try { navigator.vibrate?.(n); } catch {} };

@@ -95,7 +95,7 @@
   function loanMove(l, amount, accId, kind, date, repAt) {
     if (!accId) return;
     setOpt("loanAcc", accId);
-    const L = "loan:" + l.id, out = (l.dir === "borrowed") === (kind === "repay");   // ऋण तिर्दा वा ऋण दिँदा खाताबाट पैसा जान्छ
+    const L = "loan:" + l.id, out = (l.dir === "borrowed") === (kind === "repay");   // ऋण तिर्दा वा ऋण दिँदा खाताबाट रुपैयाँ जान्छ
     list().push({ id: "x" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), type: "transfer", amount, from: out ? accId : L, to: out ? L : accId,
       date: date || ymd(), at: Date.now(), created: Date.now(), loanId: l.id, loanKind: kind, ...(repAt ? { repayAt: repAt } : {}),
       note: (kind === "repay" ? (l.dir === "borrowed" ? "ऋण तिरेको" : "ऋण फिर्ता पाएको") : (l.dir === "borrowed" ? "ऋण लिएको" : "ऋण दिएको")) + ": " + l.party });
@@ -134,7 +134,7 @@
             <label class="ex-amount"><span>रु</span><input id="finAmount" type="number" inputmode="decimal" min="0" step="any" placeholder="०" required></label>
             ${finType === "asset" ? `<div class="ex-cats">${ASSET_CATS.map(c => `<button type="button" data-fin-asset="${esc(c)}" class="${c === finAsset ? "on" : ""}">${esc(c)}</button>`).join("")}</div>` : ""}
             <div class="ex-row"><input id="finDate" class="ex-in" type="date" value="${ymd()}" max="${ymd()}"><input id="finNote" class="ex-in" maxlength="80" placeholder="विवरण (ऐच्छिक)" autocomplete="off"></div>
-            ${finType === "asset" ? "" : `<label class="fin-accrow"><span>${finType === "borrowed" ? "पैसा कुन खातामा आयो?" : "पैसा कुन खाताबाट गयो?"}</span>${accSelect('id="finAcc"')}</label>`}
+            ${finType === "asset" ? "" : `<label class="fin-accrow"><span>${finType === "borrowed" ? "रुपैयाँ कुन खातामा आयो?" : "रुपैयाँ कुन खाताबाट गयो?"}</span>${accSelect('id="finAcc"')}</label>`}
             <button class="btn primary ex-save" type="submit">${finType === "asset" ? "सम्पत्ति थप्नुहोस्" : "ऋण थप्नुहोस्"}</button>
           </form>
           <h3 class="ex-h">ऋण (${np(loans.length)})</h3>
@@ -269,7 +269,7 @@
     return `
       ${hero(m, t, bud, bs2, fc, cur)}
       ${cur ? fresh() : ""}
-      ${cur ? `<button type="button" class="ma-open" id="maOpen"><span>पैसाको कुरा सोध्नुहोस्</span><i aria-hidden="true">➤</i></button>${found()}` : ""}
+      ${cur ? `<button type="button" class="ma-open" id="maOpen"><span>रुपैयाँको कुरा सोध्नुहोस्</span><i aria-hidden="true">➤</i></button>${found()}` : ""}
       ${accs.length ? `<h4 class="mn-h">खाता र वालेट</h4><div class="mn-accs">${accs.map(a => `<button type="button" class="mn-ac k-${a.kind}" data-mn-go="acc"><span>${ACC_IC[a.kind] || "▥"} ${esc(a.name)}</span>${a.known ? `<b>${a.shown < 0 ? "−" : ""}${rs(Math.abs(a.shown))}</b><small>${a.sms ? "SMS अनुसार बाँकी" : "हिसाबअनुसार बाँकी"}</small>` : `<b class="${a.flow < 0 ? "mn-r" : "mn-g"}">${a.flow < 0 ? "−" : "+"}${rs(Math.abs(a.flow))}</b><small>यो महिना · बाँकी राख्नुहोस्</small>`}</button>`).join("")}</div>` : ""}
       <h4 class="mn-h">${cur ? "आज र हिजो" : "पछिल्ला कारोबार"}</h4>
       ${show.length ? `<div class="mn-tl">${show.map(txRow).join("")}</div>` : `<p class="mn-empty">${cur ? "आज र हिजो कुनै कारोबार छैन। तलको बटनबाट थप्नुहोस्।" : "यो महिनामा कारोबार छैन।"}</p>`}
@@ -390,38 +390,42 @@
   }
   function closeSheet(fromPop) { const b = $("#mnSheet"); if (b) b.remove(); if (!fromPop && history.state?.mnSheet) { try { history.back(); } catch {} } sh = null; }
   window.addEventListener("popstate", () => { if (sh) closeSheet(true); });
+  const amtText = () => `<small>रु</small>${sh.amt ? np(Number(sh.amt.replace(/\.$/, "")).toLocaleString("en-IN", { maximumFractionDigits: 2 })) + (sh.amt.endsWith(".") ? "." : "") : "०"}`;
   function drawSheet() {
     const box = $("#mnSheet"); if (!box || !sh) return;
-    const cats = sh.type === "income" ? INC : CATS, fc = freqCats(sh.type), top = sh.all ? cats : fc.slice(0, 7).concat(cats.find(c => c[0] === sh.cat && !fc.slice(0, 7).includes(c)) ? [cats.find(c => c[0] === sh.cat)] : []);
+    const cats = sh.type === "income" ? INC : CATS, fc = freqCats(sh.type), first = fc.slice(0, 7), mine = cats.find(c => c[0] === sh.cat), top = mine && !first.some(c => c[0] === sh.cat) ? [...first.slice(0, 6), mine] : first;
     const last = sh.type !== "transfer" && list().filter(x => x.type === sh.type && x.cat === sh.cat).sort(byDate)[0];
     const accs = accounts();
-    box.innerHTML = `<div class="mn-sheet" role="dialog" aria-modal="true" aria-label="कारोबार थप्नुहोस्">
+    const typing = box.querySelector(".mn-sheet.typing") && document.activeElement?.id === "shNote" ? " typing" : "";
+    box.innerHTML = `<div class="mn-sheet${typing}${box.firstElementChild ? "" : " in"}" role="dialog" aria-modal="true" aria-label="कारोबार थप्नुहोस्">
       <div class="mn-grab"></div>
       <div class="mn-seg">${[["expense", "खर्च"], ["income", "आम्दानी"], ["transfer", "सार्ने"]].map(([k, l]) => `<button type="button" data-sh-type="${k}" class="${sh.type === k ? "on " + k : ""}">${l}</button>`).join("")}</div>
-      <div class="mn-amtd ${sh.type}"><small>रु</small>${sh.amt ? np(Number(sh.amt.replace(/\.$/, "")).toLocaleString("en-IN", { maximumFractionDigits: 2 })) + (sh.amt.endsWith(".") ? "." : "") : "०"}</div>
-      <p class="mn-hint">${sh.type === "transfer" ? "बैंकबाट नगद झिक्दा वा वालेटमा हाल्दा — आम्दानी/खर्चमा गनिँदैन" : last ? `पछिल्लो पटक “${esc(last.memo || cleanNote(last.note) || catInfo(last.type, last.cat)[1])}” · ${rs(last.amount)} <button type="button" class="mn-link" data-sh-repeat>दोहोर्‍याउनुहोस्</button>` : "&nbsp;"}</p>
+      <div class="mn-amtd ${sh.type}">${amtText()}</div>
+      <p class="mn-hint">${sh.type === "transfer" ? "बैंकबाट नगद झिक्दा वा वालेटमा हाल्दा — आम्दानी/खर्चमा गनिँदैन" : last ? `पछिल्लो पटक “${esc(AI().told(last) || catInfo(last.type, last.cat)[1])}” · ${rs(last.amount)} <button type="button" class="mn-link" data-sh-repeat>दोहोर्‍याउनुहोस्</button>` : "&nbsp;"}</p>
       ${sh.type === "transfer" ? `<div class="mn-tr"><label>बाट<select id="shFrom">${accs.map(a => `<option value="${esc(a.id)}"${a.id === sh.acc ? " selected" : ""}>${esc(a.name)}</option>`).join("")}</select></label><span>→</span><label>मा<select id="shTo">${accs.map(a => `<option value="${esc(a.id)}"${a.id === sh.to ? " selected" : ""}>${esc(a.name)}</option>`).join("")}</select></label></div>`
-        : `<div class="mn-cg">${top.map(([k, l, ic]) => `<button type="button" data-sh-cat="${k}" class="${k === sh.cat ? "on" : ""}"><i>${ic}</i>${esc(l.split(" / ")[0])}</button>`).join("")}${sh.all ? "" : `<button type="button" data-sh-all><i>⋯</i>अरू</button>`}</div>`}
+        : `<div class="mn-cg">${top.map(([k, l, ic]) => `<button type="button" data-sh-cat="${k}" class="${k === sh.cat ? "on" : ""}"><i>${ic}</i>${esc(l.split(" / ")[0])}</button>`).join("")}<button type="button" data-sh-all aria-expanded="${!!sh.all}" class="${sh.all ? "open" : ""}"><i>${sh.all ? "×" : "⋯"}</i>${sh.all ? "बन्द" : "अरू"}</button></div>`}
       <div class="mn-meta">${sh.type === "transfer" ? "" : `<select id="shAcc" aria-label="खाता">${accs.map(a => `<option value="${esc(a.id)}"${a.id === sh.acc ? " selected" : ""}>${esc(a.name)}</option>`).join("")}</select>`}
         <input id="shDate" type="date" value="${sh.date}" max="${ymd()}" aria-label="मिति"><input id="shNote" maxlength="80" value="${esc(sh.note)}" placeholder="${sh.sms ? "✎ के मा? (जस्तै: किराना, भाडा)" : "✎ के मा?"}" autocomplete="off"></div>
       ${sh.sms ? `<p class="mn-smsorig"><b>SMS बाट</b> ${esc(sh.sms)}<br><small>यो SMS मा के का लागि भनेर लेखिएको छैन भने माथि आफ्नै नोट लेख्नुहोस्। SMS को मूल विवरण पनि साथै रहन्छ।</small></p>` : ""}
-      <div class="mn-kp">${["1", "2", "3", "4", "5", "6", "7", "8", "9", ".", "0", "⌫"].map(k => `<button type="button" data-kp="${k}">${k === "." || k === "⌫" ? k : np(k)}</button>`).join("")}</div>
+      <div class="mn-keys${sh.all ? " all" : ""}"><div class="mn-kp">${["1", "2", "3", "4", "5", "6", "7", "8", "9", ".", "0", "⌫"].map(k => `<button type="button" data-kp="${k}">${k === "." || k === "⌫" ? k : np(k)}</button>`).join("")}</div>${sh.all ? `<div class="mn-cg mn-every">${cats.map(([k, l, ic]) => `<button type="button" data-sh-cat="${k}" class="${k === sh.cat ? "on" : ""}"><i>${ic}</i>${esc(l.split(" / ")[0])}</button>`).join("")}</div>` : ""}</div>
       <div class="mn-shact">${sh.edit ? `<button type="button" class="btn secondary" data-sh-del>मेटाउनुहोस्</button>` : `<button type="button" class="btn secondary" data-sh-close>रद्द</button>`}<button type="button" class="btn primary" data-sh-save>${sh.edit ? "बदल्नुहोस्" : "थप्नुहोस्"}</button></div>
     </div>`;
     // the note says what it is; the category follows until one is chosen by hand
-    $("#shNote").oninput = e => { if (sh.edit || sh.own || sh.type === "transfer") return; const c = AI()?.guess({ type: sh.type, note: e.target.value }).cat; if (!c || c === sh.cat) return; sh.cat = c; const L = [...box.querySelectorAll("[data-sh-cat]")]; let b = L.find(x => x.dataset.shCat === c); if (!b) { b = L[L.length - 1]; const i = catInfo(sh.type, c); b.dataset.shCat = c; b.innerHTML = `<i>${i[2]}</i>${esc(i[1].split(" / ")[0])}`; } L.forEach(x => x.classList.toggle("on", x === b)); };
+    $("#shNote").oninput = e => { if (sh.edit || sh.own || sh.type === "transfer") return; const c = AI()?.guess({ type: sh.type, note: e.target.value }).cat; if (!c || c === sh.cat) return; sh.cat = c; const L = [...box.querySelectorAll(".mn-cg:not(.mn-every) [data-sh-cat]")]; let b = L.find(x => x.dataset.shCat === c); if (!b) { b = L[L.length - 1]; const i = catInfo(sh.type, c); b.dataset.shCat = c; b.innerHTML = `<i>${i[2]}</i>${esc(i[1].split(" / ")[0])}`; } L.forEach(x => x.classList.toggle("on", x === b)); };
+    // while the phone keyboard is open the number pad steps aside: what is being written and the button stay in sight
+    const note = $("#shNote"), sheetEl = box.firstElementChild; note.addEventListener("focus", () => sheetEl.classList.add("typing")); note.addEventListener("blur", () => setTimeout(() => { if (document.activeElement !== note) sheetEl.classList.remove("typing"); }, 250)); note.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); note.blur(); } });
     const keepMeta = () => { sh.note = $("#shNote")?.value || sh.note; sh.date = $("#shDate")?.value || sh.date; if ($("#shAcc")) sh.acc = $("#shAcc").value; if ($("#shFrom")) sh.acc = $("#shFrom").value; if ($("#shTo")) sh.to = $("#shTo").value; };
     box.onclick = e => { if (e.target === box) closeSheet(); };
     box.querySelectorAll("[data-sh-type]").forEach(b => b.onclick = () => { keepMeta(); sh.type = b.dataset.shType; sh.cat = (freqCats(sh.type)[0] || ["other"])[0]; sh.all = false; drawSheet(); });
-    box.querySelectorAll("[data-sh-cat]").forEach(b => b.onclick = () => { keepMeta(); sh.cat = b.dataset.shCat; sh.own = true; drawSheet(); });
-    box.querySelector("[data-sh-all]")?.addEventListener("click", () => { keepMeta(); sh.all = true; drawSheet(); });
+    box.querySelectorAll("[data-sh-cat]").forEach(b => b.onclick = () => { keepMeta(); sh.cat = b.dataset.shCat; sh.own = true; sh.all = false; drawSheet(); });
+    box.querySelector("[data-sh-all]")?.addEventListener("click", () => { keepMeta(); sh.all = !sh.all; drawSheet(); });
     box.querySelector("[data-sh-repeat]")?.addEventListener("click", () => { keepMeta(); sh.amt = String(last.amount); sh.note = last.note || ""; sh.acc = accOf(last); drawSheet(); });
     box.querySelectorAll("[data-kp]").forEach(b => b.onclick = () => {
       keepMeta(); const k = b.dataset.kp;
       if (k === "⌫") sh.amt = sh.amt.slice(0, -1);
       else if (k === ".") { if (!sh.amt.includes(".")) sh.amt = (sh.amt || "0") + "."; }
       else if (sh.amt.replace(".", "").length < 10 && !/\.\d\d$/.test(sh.amt)) sh.amt = sh.amt === "0" ? k : sh.amt + k;
-      drawSheet();
+      box.querySelector(".mn-amtd").innerHTML = amtText(); if (navigator.vibrate) navigator.vibrate(5);   // only the number changes
     });
     box.querySelector("[data-sh-close]")?.addEventListener("click", () => closeSheet());
     box.querySelector("[data-sh-del]")?.addEventListener("click", () => { if (!confirm("यो कारोबार मेटाउने?")) return; const i = list().findIndex(x => x.id === sh.edit); if (i >= 0) list().splice(i, 1); app().persist(); closeSheet(); render(); toast("मेटाइयो।"); });
@@ -541,6 +545,8 @@
     const blob = new Blob(["﻿" + ["मिति", "प्रकार", "वर्ग", "विवरण", "भुक्तानी", "रकम", "स्रोत"].map(q).join(",") + "\n" + allRows.join("\n")], { type: "text/csv" });
     const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "mero-kharcha-" + ymd() + ".csv"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
   }
+  // the festivals of the year are ready: only their own part of the page is put in
+  window.addEventListener("mero:fest", () => { const p = $("#page-expenses"); if (tab === "ana" && !sh && p?.classList.contains("active") && !p.contains(document.activeElement?.closest?.("input"))) { const y = scrollY; render(); scrollTo(0, y); } });
   document.addEventListener("mero:lang", () => { if ($("#page-expenses")?.classList.contains("active")) render(); });
   const EN_CAT = { food: "Food", market: "Shopping", fuel: "Fuel", travel: "Transport", vehicle: "Vehicle repair", rent: "Rent", home: "Household", util: "Electricity / water", net: "Mobile / internet", bill: "Other bills", insurance: "Insurance", tax: "Tax", interest: "Interest / EMI", health: "Health", edu: "Education", clothes: "Clothes / shoes", personal: "Personal care", social: "Social", fun: "Fun", work: "Work things", gift: "Gifts", salary: "Salary", business: "Business", commission: "Commission", bonus: "Bonus", side: "Side work", other: "Other" };
   window.MeroExpenses = { catName: (type, k) => AI().T(catInfo(type, k)[1], EN_CAT[catInfo(type, k)[0]]), cats: (type, plain) => (plain ? (type === "income" ? INC : CATS) : [...freqCats(type), ["other", "अन्य"]]), items: () => withAcc(all()), txRow, facts, remind, CATS, INC, PAY, render, openSheet, accounts, monthTotal: () => sum(list().filter(x => x.date.slice(0, 7) === ymd().slice(0, 7))) };

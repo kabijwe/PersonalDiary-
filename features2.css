@@ -20,7 +20,7 @@
 .f2-ph img{width:100%;height:100%;object-fit:cover;display:block}
 .f2-empty{padding:30px 12px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:16px}
 .f2-slide{position:fixed;inset:0;z-index:400;background:#000;display:grid;place-items:center}
-.f2-slide img{max-width:100vw;max-height:84vh;object-fit:contain;opacity:0;transform:scale(1.03);transition:opacity .6s,transform 3.5s}
+.f2-slide img{max-width:calc(100vw / var(--font-scale,1));max-height:calc(84vh / var(--font-scale,1));object-fit:contain;opacity:0;transform:scale(1.03);transition:opacity .6s,transform 3.5s}
 .f2-slide img.in{opacity:1;transform:scale(1)}
 .f2-slide p{position:absolute;bottom:24px;left:0;right:0;text-align:center;color:#ddd;font-size:.9rem;margin:0}
 .f2-slide button{position:absolute;top:14px;right:14px;width:42px;height:42px;border-radius:50%;border:0;background:rgba(255,255,255,.15);color:#fff;font-size:1.4rem}
@@ -41,7 +41,7 @@
 .f2-quote cite{display:block;font-size:.8rem;color:var(--t999,#999);margin-top:4px;font-style:normal}
 .f2-quote .small-btn{color:var(--tddd,#ddd);border-color:var(--l333,#333)}
 #editorDialog.f2-focus .cmp-mind,#editorDialog.f2-focus .cmp-more,#editorDialog.f2-focus .cmp-author,#editorDialog.f2-focus .cmp-context,#editorDialog.f2-focus .cmp-tools,#editorDialog.f2-focus .cmp-audience{display:none!important}
-#editorDialog.f2-focus .cmp-body{min-height:60vh!important;font-size:1.08rem!important}
+#editorDialog.f2-focus .cmp-body{min-height:calc(60vh / var(--font-scale,1))!important;font-size:1.08rem!important}
 #editorDialog .ft-chips button.on{background:var(--theme-accent,#C40014);color:#fff;border-color:var(--theme-accent,#C40014)}
 #editorDialog .f2-goal-hit{color:var(--t4caf50,#4caf50)!important;font-weight:700}
 .f2-draw{position:fixed;inset:0;z-index:400;background:#222;display:flex;flex-direction:column}

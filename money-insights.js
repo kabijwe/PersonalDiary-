@@ -121,18 +121,24 @@
   }
 
   // चाडपर्व/यात्रा: पात्रोका पर्व भएको हप्ता र यात्राका खर्च
-  let festCache = null;
+  // The calendar of one day needs the moon's place, which takes a phone 5–15 ms; a year of it froze the page for seconds.
+  // So each day is worked out once, between frames, and kept: { "2026-10-20": ["विजया दशमी"] or 0 }
+  let festCache = null, days = null, busy = null; const FEST = "mero.fest.v1";
+  const known = () => { if (!days) try { days = JSON.parse(localStorage.getItem(FEST)) || {}; } catch { days = {}; } return days; };
+  function look(d) { let info; try { info = window.MeroPatro.dayInfo(dayMs(d)); } catch { return 0; } const h = (info?.items || []).filter(x => x.holiday && x.kind !== "intl").map(x => String(x.name).replace(/\s*\(.*\)$/, "")); return h.length ? h : 0; }
+  function fill(miss) {
+    const got = known(); if (miss.length <= 3) { miss.forEach(d => { got[d] = look(d); }); keepFest(); return; }
+    if (busy) return; busy = new Promise(done => { const q = miss.slice().reverse(), step = () => { const t = performance.now(); while (q.length && performance.now() - t < 9) { const d = q.pop(); got[d] = look(d); } if (q.length) return setTimeout(step, 24); keepFest(); busy = null; festCache = null; done(); window.dispatchEvent(new Event("mero:fest")); }; setTimeout(step, 350); });
+  }
+  function keepFest() { try { localStorage.setItem(FEST, JSON.stringify(days)); } catch {} }
   function festivals(items, today) {
     const P = window.MeroPatro; if (!P?.dayInfo) return [];
     const first = items.filter(isExp).reduce((m, x) => x.date < m ? x.date : m, today), from = first > addDays(today, -400) ? first : addDays(today, -400);
     const key = from + today + items.length;
     if (festCache?.key === key) return festCache.out;
-    const hits = [];
-    for (let d = from; d <= today; d = addDays(d, 1)) {
-      let info; try { info = P.dayInfo(dayMs(d)); } catch { continue; }
-      const h = (info?.items || []).filter(x => x.holiday && x.kind !== "intl").map(x => String(x.name).replace(/\s*\(.*\)$/, ""));
-      if (h.length) hits.push({ d, names: h });
-    }
+    const got = known(), miss = []; for (let d = from; d <= today; d = addDays(d, 1)) if (!(d in got)) miss.push(d);
+    if (miss.length) { fill(miss); if (miss.length > 3) return festCache?.out || []; }
+    const hits = Object.keys(got).filter(d => d >= from && d <= today && got[d]).sort().map(d => ({ d, names: got[d] }));
     // नजिकका (६ दिनभित्र) बिदालाई एउटै चाड मान्ने: जस्तै फूलपाती–दशमी, तिहार
     const groups = []; hits.forEach(h => { const g = groups[groups.length - 1]; if (g && dayMs(h.d) - dayMs(g.end) <= 6 * 864e5) { g.end = h.d; g.names.push(...h.names); } else groups.push({ start: h.d, end: h.d, names: [...h.names] }); });
     const out = groups.map(g => { const s = addDays(g.start, -5), e = addDays(g.end, 1), names = [...new Set(g.names)];

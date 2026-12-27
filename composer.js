@@ -126,7 +126,7 @@
   function fitToKeyboard() {
     if (!vv || !dialog.open) return;
     const h = Math.round(vv.height);
-    dialog.style.setProperty("--cmp-vh", h + "px");
+    dialog.style.setProperty("--cmp-vh", h / (parseFloat(getComputedStyle(document.body).zoom) || 1) + "px");   // larger letters zoom the body
     dialog.classList.toggle("kb-open", window.innerHeight - h > 120);
   }
   if (vv) { vv.addEventListener("resize", fitToKeyboard); vv.addEventListener("scroll", fitToKeyboard); }

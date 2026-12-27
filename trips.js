@@ -13,7 +13,7 @@
   const esc = (s = "") => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const toast = m => app()?.toast?.(m);
   const DAY = 864e5, IMPORT_KEY = "mero.track.since";
-  const ymd = t => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kathmandu" }).format(new Date(t));
+  const ymd = t => { const x = new Date(t); return Number.isNaN(+x) ? "" : new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kathmandu" }).format(x); };
   const hm = t => { const p = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kathmandu", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(t)).split(":").map(Number); return (p[0] < 4 ? "राति " : p[0] < 12 ? "बिहान " : p[0] < 16 ? "दिउँसो " : p[0] < 19 ? "बेलुका " : "राति ") + np((p[0] % 12 || 12) + ":" + String(p[1]).padStart(2, "0")); };
   const bs = t => { try { const b = window.KabijwePanchang.bsEstimate(t, 12); return np(b.day) + " " + b.monthName; } catch { return np(ymd(t).slice(5)); } };
   const WX = { 0: "सफा आकाश", 1: "मुख्यतः सफा", 2: "आंशिक बादल", 3: "बादल लागेको", 45: "कुहिरो", 48: "कुहिरो", 51: "हल्का झरी", 53: "झरी", 55: "बाक्लो झरी", 61: "हल्का वर्षा", 63: "वर्षा", 65: "भारी वर्षा", 71: "हल्का हिउँ", 73: "हिउँ", 75: "भारी हिउँ", 80: "बौछार", 81: "बौछार", 82: "भारी बौछार", 95: "चट्याङसहित वर्षा" };

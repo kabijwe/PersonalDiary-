@@ -23,11 +23,17 @@
   const ORDER = ["poetry", "calendar", "expenses", "reminders", "friends", "records", "tasks", "habits", "mind", "album", "people", "sky", "letterpad", "feed"];
   /* The menu never grows: the chosen favourites (any number), everything else under "सबै सुविधा" by group.
      A new feature only needs a line in GROUPS (or none: then it lands in the last group). */
-  const GROUPS = [["लेखन", ["poetry", "letterpad", "album", "book", "story", "week", "khoj"]], ["दिनचर्या", ["tasks", "habits", "reminders", "calendar"]], ["म र मेरा मान्छे", ["mind", "friends", "people", "feed"]], ["ठाउँ, पैसा, आकाश", ["records", "expenses", "sky"]]];
+  const GROUPS = [["लेखन", ["poetry", "letterpad", "album", "book", "story", "week", "khoj"]], ["दिनचर्या", ["tasks", "habits", "reminders", "calendar"]], ["म र मेरा मान्छे", ["mind", "friends", "people", "feed"]], ["ठाउँ, रुपैयाँ, आकाश", ["records", "expenses", "sky"]]];
   const TOOL = { book: ["वर्षको किताब", "Year book", () => window.MeroBook.open()], khoj: ["सबैतिर खोज", "Search everything", () => window.MeroKhoj.open()], story: ["दिनको कथा", "Story of the day", () => window.MeroStory.open()], week: ["साताको कथा", "Story of the week", () => window.MeroWeek.open()] }, NEW = ["khoj", "story", "week", "sky"], FAV = ["poetry", "calendar", "expenses", "reminders", "friends", "records", "mind"];
   const read = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return Array.isArray(v) ? v : d; } catch { return d; } };
-  const every = () => { const c = nav().config(), show = p => TOOL[p] || !c.hidden.includes(p) || c.bottom.includes(p), known = GROUPS.flatMap(g => g[1]), rest = nav().features.map(f => f[0]).filter(p => !known.includes(p)); return [...GROUPS, ["अरू", rest]].map(([t, l]) => [t, l.filter(show)]).filter(g => g[1].length); };
-  const favs = () => { const ok = every().flatMap(g => g[1]); return read("mero.menu.fav", FAV).filter(p => ok.includes(p)); };
+  // how often each feature is opened; older use counts for less (half after three weeks)
+  const USE = "mero.menu.use", uses = () => { try { const v = JSON.parse(localStorage.getItem(USE)); return v && typeof v === "object" ? v : {}; } catch { return {}; } }, worth = u => u ? u.n * Math.pow(.5, (Date.now() - u.t) / 18e8) : 0;
+  function used(p) { if (!p || ["home", "settings", "all"].includes(p)) return; const u = uses(); u[p] = { n: Math.round((worth(u[p]) + 1) * 100) / 100, t: Date.now() }; try { localStorage.setItem(USE, JSON.stringify(u)); } catch {} }
+  const byUse = l => { const u = uses(); return l.map((p, i) => [p, i, Math.round(worth(u[p]))]).sort((a, b) => b[2] - a[2] || a[1] - b[1]).map(x => x[0]); };
+  const every = () => { const c = nav().config(), show = p => TOOL[p] || !c.hidden.includes(p) || c.bottom.includes(p), known = GROUPS.flatMap(g => g[1]), rest = nav().features.map(f => f[0]).filter(p => !known.includes(p)); return [...GROUPS, ["अरू", rest]].map(([t, l]) => [t, byUse(l.filter(show))]).filter(g => g[1].length); };
+  const favs = () => { const ok = every().flatMap(g => g[1]); const own = localStorage.getItem("mero.menu.fav"); if (own) return byUse(read("mero.menu.fav", FAV).filter(p => ok.includes(p)));
+    // nothing chosen by hand: the most used come in and push out what is never opened
+    const u = uses(), top = ok.filter(p => worth(u[p]) >= 2 && !FAV.includes(p)), base = FAV.filter(p => ok.includes(p)), idle = base.filter(p => worth(u[p]) < 1).reverse(), out = new Set(idle.slice(0, top.length)); return byUse([...base.filter(p => !out.has(p)), ...byUse(top)]).slice(0, Math.max(7, base.length)); };
   const fresh = p => NEW.includes(p) && !read("mero.menu.seen", []).includes(p);
   const label = p => { const en = document.documentElement.lang === "en"; return TOOL[p] ? TOOL[p][0] : nav().feature(p)[en && !["letterpad", "calendar", "records"].includes(p) ? 3 : 2]; };
   const badge = p => { const b = $(`#sidebar [data-page="${p}"] .fr-badge`); return b && !b.hidden ? `<i class="fr-badge">${esc(b.textContent)}</i>` : ""; };
@@ -68,8 +74,8 @@
       if ("menuBack" in d) { view = "fav"; editing = false; drawMenu(); return; }
       if ("menuEdit" in d) { editing = !editing; return again(); }
       if (editing && p) { if (toggleFav(p)) again(); return; }
-      drawer.close(); if ("menuKhoj" in d) return window.MeroKhoj.open(d.q || "");
-      if (p) { if (fresh(p)) localStorage.setItem("mero.menu.seen", JSON.stringify([...read("mero.menu.seen", []), p])); return TOOL[p] ? TOOL[p][2]() : app().showPage(p); }
+      drawer.close(); if ("menuKhoj" in d) { used("khoj"); return window.MeroKhoj.open(d.q || ""); }
+      if (p) { if (fresh(p)) localStorage.setItem("mero.menu.seen", JSON.stringify([...read("mero.menu.seen", []), p])); if (TOOL[p]) used(p); return TOOL[p] ? TOOL[p][2]() : app().showPage(p); }
       const press = { theme: "#themeToggle", lang: "#langToggle", lock: "#accLock", out: "#accOut" }[d.menuTool]; if (press) return $(press)?.click();
       app().showPage("settings");
     });
@@ -209,7 +215,7 @@
     // stayed with a tap: back onto the home step. Closed with back itself: the next back leaves.
     exitBox.addEventListener("close", () => { asking = false; if (!leaving && !byBack) walk(1); byBack = false; });
     ["pointerup", "click", "keydown"].forEach(n => document.addEventListener(n, e => { if (e.key !== "Escape") sync(); }, true));
-    document.querySelectorAll(".page").forEach(p => new MutationObserver(() => sync()).observe(p, { attributes: true, attributeFilter: ["class"] }));
+    let seen = ""; document.querySelectorAll(".page").forEach(p => new MutationObserver(() => { const n = page(); if (n && n !== seen) { seen = n; used(n); } sync(); }).observe(p, { attributes: true, attributeFilter: ["class"] }));
     new MutationObserver(() => { if (!cur && navigator.userActivation?.hasBeenActive) sync(); }).observe(document.body, { childList: true });   // unlocked: ready before the next tap
     // steps inside a window
     drawer.addEventListener("cancel", e => { if (view === "all" && (editing || first === "fav")) { e.preventDefault(); if (editing) editing = false; else view = "fav"; drawMenu(); } });
@@ -229,9 +235,14 @@
   // Android app: back with nothing left behind it. Asks once; back again leaves
   window.MeroExit = () => { const open = [...document.querySelectorAll("dialog[open]")].pop(); if (open && open !== exitBox) { if (open.dispatchEvent(new Event("cancel", { cancelable: true }))) open.close(); return; } if (locked() || asking || exitBox?.open || !exitBox) return void window.MeroNative?.call("exit"); if (page() !== "home") return app().showPage("home"); cur = null; askExit(); };
 
+  // height taken by the phone keyboard, in the page's own units: sheets at the bottom stand on top of it
+  function bootKeys() {
+    const v = window.visualViewport; let was = ""; if (!v) return; const fit = () => { const z = parseFloat(getComputedStyle(document.body).zoom) || 1, k = v.scale > 1.05 ? 0 : innerHeight - v.height - v.offsetTop; const s = (k > 90 ? Math.round(k / z) : 0) + "px"; if (s !== was) document.documentElement.style.setProperty("--kb", was = s); };
+    v.addEventListener("resize", fit); v.addEventListener("scroll", fit); fit();
+  }
   function boot() {
     if (!window.MeroApp || !window.MeroNav?.config) return setTimeout(boot, 100);
-    bootMenu(); bootQuick(); bootBack(); bootBye();
+    bootMenu(); bootQuick(); bootKeys(); bootBack(); bootBye();
     $("#homeWrite").addEventListener("click", () => $("#homeDiaryFab").click());
     $("#homeSteps").addEventListener("click", () => app().showPage("records"));
     paintSteps(); setInterval(() => { paintSteps(); fitHome(); }, 3000);

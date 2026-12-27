@@ -341,7 +341,7 @@ window.MERO_EN = {
 "समयमा सम्झाउन सूचना खोल्नुहोस्।":"Turn on notifications to be reminded on time.","सूचना खोल्नुहोस्":"Turn on","एप खुला वा पृष्ठभूमिमा हुँदा समयमा सूचना आउँछ। फोनले एप पूरै बन्द गरे ढिलो हुन सक्छ।":"Reminders come on time while the app is open or in the background. If the phone closes the app fully, they can be late.","आज सकिएको केही छैन।":"Nothing finished today yet.",
 "१० मिनेटपछि":"In 10 minutes","जोस धेरै":"High energy","जोस कम":"Low energy","भारी":"Heavy",
 "हल्का":"Light","औँला राखेर सार्नुहोस्":"Touch and move your finger","मन छान्ने ठाउँ। औँला वा तीर बटनले सार्नुहोस्।":"Mood sky. Move with a finger or the arrow keys.","केले गर्दा? (मन लागे मात्र)":"What made it so? (only if you like)",
-"घर":"Home","पैसा":"Money","पछिल्ला ३० दिनको आकाश":"The sky of the last 30 days","कुनै दिन थिचेर हेर्नुहोस्":"Tap a day to see it",
+"घर":"Home","लेख्नुहोस्":"Write","✎ के मा?":"✎ What for?","घरायसी सामान":"Household","रुपैयाँ":"Money","पैसा":"Money","पछिल्ला ३० दिनको आकाश":"The sky of the last 30 days","कुनै दिन थिचेर हेर्नुहोस्":"Tap a day to see it",
 "केही दिन मन छानेपछि यहाँ तपाईँको ढाँचा एक वाक्यमा देखिन्छ।":"After a few days, your pattern shows here in one sentence.","मनको पात्रो":"Mood calendar","निद्रा, तनाव र कृतज्ञता":"Sleep, stress and gratitude","एक लाइन…":"One line…",
 "खाली":"empty","छानेको छैन":"not chosen","सम्झाउने समय":"Reminder time","राखियो ✓":"Saved ✓",
 "यो क्षण डायरीमा राखौँ?":"Keep this moment in the diary?","लेखौँ":"Write","१ मिनेट सास फेरौँ?":"Breathe for 1 minute?","आजको बाँकी काम भोलि सारौँ?":"Move today's remaining tasks to tomorrow?",
@@ -433,7 +433,7 @@ window.MERO_EN = {
 "लेखन":"Writing",
 "दिनचर्या":"Daily routine",
 "म र मेरा मान्छे":"Me and my people",
-"ठाउँ, पैसा, आकाश":"Places, money, sky",
+"ठाउँ, रुपैयाँ, आकाश":"Places, money, sky",
 "नयाँ":"New",
 "कम्तीमा एउटा राख्नुहोस्।":"Keep at least one.",
 "सबै पाना एउटै किताबमा, पल्टाएर पढ्न मिल्ने":"All pages in one book you can leaf through",
@@ -513,6 +513,6 @@ window.MERO_EN = {
 "ध्यान दिने कुरा":"Worth a look",
 "ध्यान दिने कुरा ›":"Worth a look ›",
 "एपले सिकेका ›":"What the app learned ›",
-"पैसाको कुरा सोध्नुहोस्":"Ask about your money",
+"रुपैयाँको कुरा सोध्नुहोस्":"Ask about your money",
 "वर्ग बदल्नुहोस्":"Change category"
 };

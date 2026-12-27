@@ -21,7 +21,7 @@
   const MC = Object.fromEntries(MOODS.map(m => [m[0], m[1]])), SCORE = Object.fromEntries(MOODS.map(m => [m[0], m[2]]));
   // place of each mood on the sky: x = भारी → हल्का, y = जोस कम → धेरै
   const POS = { "खुसी": [.72, .38], "उत्साहित": [.5, .85], "कृतज्ञ": [.72, -.2], "शान्त": [.45, -.78], "सोचमग्न": [0, -.3], "थकित": [-.35, -.85], "चिन्तित": [-.5, .28], "उदास": [-.78, -.45], "रिसाएको": [-.72, .85] };
-  const WHY = ["काम", "घर", "साथी", "स्वास्थ्य", "निद्रा", "पैसा", "मौसम"];
+  const WHY = ["काम", "घर", "साथी", "स्वास्थ्य", "निद्रा", "रुपैयाँ", "मौसम"];
   const PROMPTS = ["आज कसले तपाईँलाई हँसायो?", "आज कुन सानो कुराले मन छोयो?", "आज कसलाई धन्यवाद भन्न मन लाग्यो?", "आज के कुरा सजिलो भयो?", "आजको सबैभन्दा मिठो क्षण?",
     "आज के सिक्नुभयो?", "आज शरीरले के राम्रो गर्‍यो?", "आज कुन ठाउँ मनपर्‍यो?", "कसको सम्झना आयो र किन?", "आज आफैँलाई के मा स्याबासी दिनुहुन्छ?"];
   const LVL = { energy: ["धेरै कम", "कम", "ठिकै", "राम्रो", "भरपूर"], stress: ["छैन", "थोरै", "मध्यम", "धेरै", "अत्यधिक"] };
@@ -77,7 +77,7 @@
     const opts = (k, label, vals, name) => `<div class="mi-row"><p>${label} <b data-lv="${k}">${r[k] != null ? name(r[k]) : ""}</b></p><div class="mi-opts">${vals.map(v => `<button type="button" data-mv="${k}:${v}" class="${r[k] === v ? "on" : ""}">${np(v)}${k === "sleep" && v === 10 ? "+" : ""}</button>`).join("")}</div></div>`;
     return `<div class="mn-pad" id="mnPad" tabindex="0" role="application" aria-label="मन छान्ने ठाउँ। औँला वा तीर बटनले सार्नुहोस्।"><span class="ax">जोस धेरै</span><span class="ax">जोस कम</span><span class="ax">भारी</span><span class="ax">हल्का</span><div class="mn-d" hidden></div><div class="mn-w" aria-live="polite"><span>आज मन कस्तो छ?</span><small>औँला राखेर सार्नुहोस्</small></div></div>
       <div class="mn-ws">${MOODS.map(m => `<button type="button" data-mm="${m[0]}" aria-pressed="false">${m[0]}</button>`).join("")}</div>
-      <div id="mnAfter" ${r.mood ? "" : "hidden"}><h3>केले गर्दा? (मन लागे मात्र)</h3><div class="dn-ch">${WHY.map(w => `<button type="button" data-why="${w}" aria-pressed="${!!r.why?.includes(w)}">${w}</button>`).join("")}</div><div class="mn-tip" id="mnTip"></div>
+      <div id="mnAfter" ${r.mood ? "" : "hidden"}><h3>केले गर्दा? (मन लागे मात्र)</h3><div class="dn-ch">${WHY.map(w => `<button type="button" data-why="${w}" aria-pressed="${!!(r.why?.includes(w) || w === "रुपैयाँ" && r.why?.includes("पैसा"))}">${w}</button>`).join("")}</div><div class="mn-tip" id="mnTip"></div>
         <details class="mn-more" ${more ? "open" : ""}><summary>निद्रा, तनाव र कृतज्ञता</summary>${opts("sleep", "हिजो रातको निद्रा", [4, 5, 6, 7, 8, 9, 10], v => np(v) + " घण्टा")}${opts("stress", "तनाव", [1, 2, 3, 4, 5], v => LVL.stress[v - 1])}<div class="mi-row"><p>${esc(p)}</p><div class="mi-grat">${gr.concat("").slice(0, 3).map((g, i) => `<input data-mg="${i}" value="${esc(g)}" maxlength="120" placeholder="एक लाइन…" autocomplete="off" aria-label="कृतज्ञता">`).join("")}</div></div></details></div>
       <h3>पछिल्ला ३० दिनको आकाश</h3><div class="mn-sky" id="mnSky"></div><p class="dn-m mn-sd" id="mnSd">कुनै दिन थिचेर हेर्नुहोस्</p><p class="mn-in" id="mnIn"></p>
       <div class="mn-go"><button type="button" data-mt="hist">मनको पात्रो</button><button type="button" data-mt="ana">विश्लेषण</button></div>

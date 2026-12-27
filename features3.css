@@ -1,6 +1,6 @@
 /* features3.js */
 .f3-pass{position:fixed;inset:0;z-index:500;background:rgba(0,0,0,.6);display:grid;place-items:center}
-.f3-pass form{display:grid;gap:10px;width:min(320px,90vw);padding:18px;border-radius:18px;background:var(--paper,#fff);color:var(--ink,#111)}
+.f3-pass form{display:grid;gap:10px;width:min(320px,calc(90vw / var(--font-scale,1)));padding:18px;border-radius:18px;background:var(--paper,#fff);color:var(--ink,#111)}
 .f3-pass input{min-height:44px;border-radius:12px}
 .f3-pass div{display:flex;gap:8px;justify-content:flex-end}
 .f3-pass button{border:0;border-radius:999px;padding:8px 16px;font:inherit;background:var(--soft,#eee);color:var(--ink,#111)}
@@ -124,7 +124,7 @@
 .srj-group small{flex-basis:100%}
 
 /* सिर्जना: माथिको सबै भाग एउटै अड्किने भागमा */
-#page-poetry.srj .srj-sticky{padding:6px 0 4px;margin:0 0 4px;max-height:calc(100dvh - 150px);overflow-y:auto;overscroll-behavior:contain;border-bottom:1px solid var(--line)}
+#page-poetry.srj .srj-sticky{padding:6px 0 4px;margin:0 0 4px;max-height:calc(calc(100dvh / var(--font-scale,1)) - 150px);overflow-y:auto;overscroll-behavior:contain;border-bottom:1px solid var(--line)}
 #page-poetry.srj .srj-sticky .page-heading{margin:0 0 6px!important}
 #page-poetry.srj .srj-sticky .page-heading h1{font-size:clamp(20px,5.5vw,26px)}
 #page-poetry.srj .srj-sticky .toolbar{margin-bottom:6px!important}

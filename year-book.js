@@ -79,9 +79,11 @@
     async function go(to) { if (busy || to === at || !P[to]) return; const n = to > at ? 1 : -1; busy = true; try { const c = curl({ stage, shell, live: $("#live"), other: html(to), forward: n > 0, low: true }); if (c) await c.settle(n > 0, 650); show(to); } finally { busy = false; } }
     function size() { const z = Math.min((innerWidth - 36) / 1, (innerHeight - $("#bar").offsetHeight - 40) / 1.414, 620); stage.style.width = z + "px"; stage.style.setProperty("--bh", z * 1.414 + "px"); return z; }
     async function start() {
+      // a slow phone starts this script before the frame has any layout: every width is 0 then, and pages cut by it are nonsense
+      for (let i = 0; i < 300 && !stage.getBoundingClientRect().width; i++) { size(); await new Promise(r => setTimeout(r, 20)); }
       size(); await document.fonts.ready; try { await Promise.all([...document.fonts].map(f => f.load().catch(() => {}))); } catch {}
-      stage.style.visibility = "hidden"; await bind(); bound = stage.clientWidth; $("#slide").max = P.length - 1; let was = 0; try { was = +localStorage.getItem(KEY) || 0; } catch {}
-      show(0); stage.style.visibility = ""; $("#wait").remove(); document.body.classList.add("ready"); window.BOOK = { count: () => P.length, at: () => at, go, turn, show };
+      stage.style.visibility = "hidden"; bound = stage.clientWidth; await bind(); $("#slide").max = P.length - 1; let was = 0; try { was = +localStorage.getItem(KEY) || 0; } catch {}
+      show(0); stage.style.visibility = ""; $("#wait").remove(); document.body.classList.add("ready"); setTimeout(() => rebind()); window.BOOK = { count: () => P.length, at: () => at, go, turn, show };
       if (was > 1 && was < P.length - 1) { const b = $("#cont"); b.hidden = false; b.textContent = "पहिले पढेको ठाउँ (" + where(was) + ") खोल्नुहोस्"; b.onclick = () => { b.hidden = true; go(was); }; setTimeout(() => { b.hidden = true; }, 9000); }
     }
     // another width (phone turned, window changed): the pages are cut anew and the same writing stays open

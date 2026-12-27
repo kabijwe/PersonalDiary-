@@ -5,7 +5,7 @@
   "use strict";
   const app = () => window.MeroApp, st = () => app().state, R = () => window.MeroRecords, DAY = 864e5, ZONE = 207e5;
   const en = () => localStorage.getItem("mero.lang") === "en", T = (n, e) => en() ? e : n, np = s => en() ? String(s) : String(s).replace(/\d/g, d => "०१२३४५६७८९"[d]);
-  const esc = s => String(s ?? "").replace(/[&<>"']/g, c => "&#" + c.charCodeAt() + ";"), ymd = t => new Date(t + ZONE).toISOString().slice(0, 10), num = v => np(Math.round(+v || 0).toLocaleString("en-IN"));
+  const esc = s => String(s ?? "").replace(/[&<>"']/g, c => "&#" + c.charCodeAt() + ";"), ymd = t => { const x = new Date((typeof t === "number" ? t : +new Date(t)) + ZONE); return Number.isNaN(+x) ? "" : x.toISOString().slice(0, 10); }, num = v => np(Math.round(+v || 0).toLocaleString("en-IN"));
   const clock = t => { const d = new Date(t + ZONE), h = d.getUTCHours(), m = String(d.getUTCMinutes()).padStart(2, "0"); return en() ? (h % 12 || 12) + ":" + m + (h < 12 ? " am" : " pm") : (h < 4 ? "राति" : h < 12 ? "बिहान" : h < 16 ? "दिउँसो" : h < 19 ? "साँझ" : "राति") + " " + np((h % 12 || 12) + ":" + m); };
   const long = ms => { const m = Math.round(ms / 6e4), h = Math.floor(m / 60); return m < 60 ? np(m) + T(" मिनेट", " min") : np(h) + T(" घण्टा", " h") + (m % 60 >= 5 ? " " + np(m % 60) + T(" मिनेट", " min") : ""); }, dist = k => k < 1 ? np(Math.round(k * 1000)) + T(" मि.", " m") : np(k.toFixed(1)) + T(" कि.मि.", " km");
   const name = r => { const n = R().nameOf(r); return /^GPS/.test(n) ? T("नाम नभएको ठाउँ", "Unnamed place") : String(n).split(",")[0].trim(); };

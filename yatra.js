@@ -5,7 +5,7 @@
   "use strict";
   const app = () => window.MeroApp, st = () => app().state, DAY = 864e5, ZONE = 207e5, W = 340, H = 190;
   const en = () => localStorage.getItem("mero.lang") === "en", T = (n, e) => en() ? e : n, np = s => en() ? String(s) : String(s).replace(/\d/g, d => "०१२३४५६७८९"[d]);
-  const esc = s => String(s ?? "").replace(/[&<>"']/g, c => "&#" + c.charCodeAt() + ";"), ymd = t => new Date(t + ZONE).toISOString().slice(0, 10), rs = v => T("रु ", "Rs ") + np(Math.round(+v || 0).toLocaleString("en-IN"));
+  const esc = s => String(s ?? "").replace(/[&<>"']/g, c => "&#" + c.charCodeAt() + ";"), ymd = t => { const x = new Date((typeof t === "number" ? t : +new Date(t)) + ZONE); return Number.isNaN(+x) ? "" : x.toISOString().slice(0, 10); }, rs = v => T("रु ", "Rs ") + np(Math.round(+v || 0).toLocaleString("en-IN"));
   const bs = d => { const t = Date.parse(d + "T06:15:00Z"); if (en()) return new Date(t).toLocaleDateString("en-GB", { day: "numeric", month: "short" }); const b = window.KabijwePanchang.bsEstimate(t, 12); return np(b.day) + " " + b.monthName; };
   const clock = t => { const d = new Date(t + ZONE), h = d.getUTCHours(), m = String(d.getUTCMinutes()).padStart(2, "0"); return en() ? (h % 12 || 12) + ":" + m + (h < 12 ? " am" : " pm") : (h < 4 ? "राति" : h < 12 ? "बिहान" : h < 16 ? "दिउँसो" : h < 19 ? "साँझ" : "राति") + " " + np((h % 12 || 12) + ":" + m); };
 
