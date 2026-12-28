@@ -159,19 +159,31 @@
   let installEvt = null;
   window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); installEvt = e; const b = $("#ftInstall"); if (b) b.hidden = false; });
   const THEMES = {
-    "रातो-कालो (मूल)": { theme: "dark", accent: "#c40014", darkBg: "#000000", darkCard: "#111111", diaryBg: "#000000", diaryText: "#ffffff", diaryBold: "#e53935" },
-    "रात्रि निलो": { theme: "dark", accent: "#1e88e5", darkBg: "#070b14", darkCard: "#111a2b", diaryBg: "#0b1220", diaryText: "#e8eefc", diaryBold: "#64b5f6" },
-    "हिमाल सेतो": { theme: "light", accent: "#153b66", lightBg: "#f5f5f3", lightCard: "#ffffff", diaryBg: "#fbf8f1", diaryText: "#1a1a1a", diaryBold: "#b71c1c" },
-    "वन हरियो": { theme: "light", accent: "#2e7d32", lightBg: "#f1f6f0", lightCard: "#ffffff", diaryBg: "#f6fbf4", diaryText: "#1b2a1b", diaryBold: "#2e7d32" },
-    "नेपाली कागज": { theme: "light", accent: "#9c2f22", lightBg: "#f3ead6", lightCard: "#fcf6e8", diaryBg: "#f4ead3", diaryText: "#33261a", diaryBold: "#9c2f22" },
-    "गुराँस": { theme: "light", accent: "#b8294a", lightBg: "#fbf0f0", lightCard: "#ffffff", diaryBg: "#fdf5f3", diaryText: "#3b2226", diaryBold: "#b8294a" },
-    "रारा ताल": { theme: "light", accent: "#0f6780", lightBg: "#ebf4f7", lightCard: "#ffffff", diaryBg: "#f0f7f9", diaryText: "#16313c", diaryBold: "#0f6780" },
-    "चिया": { theme: "light", accent: "#80421d", lightBg: "#efe4d4", lightCard: "#fbf5ec", diaryBg: "#f6eddf", diaryText: "#3a2618", diaryBold: "#80421d" },
-    "काठमाडौँ साँझ": { theme: "dark", accent: "#c4512c", darkBg: "#171121", darkCard: "#241c31", diaryBg: "#1c1528", diaryText: "#f5e9e0", diaryBold: "#f2a65a" },
-    "पन्ना": { theme: "dark", accent: "#1c8a5a", darkBg: "#07120d", darkCard: "#10211a", diaryBg: "#0b1912", diaryText: "#e5f2ea", diaryBold: "#5fcf9b" },
-    "सुन र कालो": { theme: "dark", accent: "#9a6f1d", darkBg: "#0c0b09", darkCard: "#1a1814", diaryBg: "#12110e", diaryText: "#f0e8d8", diaryBold: "#dcb663" },
-    "खरानी": { theme: "dark", accent: "#5b7089", darkBg: "#121416", darkCard: "#1d2023", diaryBg: "#17191c", diaryText: "#e9ecef", diaryBold: "#a9c0d8" }
-  };
+    "रातो-कालो (मूल)": { theme: "dark", accent: "#c40014", darkBg: "#000000", darkCard: "#111111", diaryBg: "#000000", diaryText: "#ffffff", diaryBold: "#e53935", two: "#15803d", three: "#d99a1c" },
+    "रात्रि निलो": { theme: "dark", accent: "#1e88e5", darkBg: "#070b14", darkCard: "#111a2b", diaryBg: "#0b1220", diaryText: "#e8eefc", diaryBold: "#64b5f6", two: "#0f8f7a", three: "#f0a03c" },
+    "हिमाल सेतो": { theme: "light", accent: "#153b66", lightBg: "#f5f5f3", lightCard: "#ffffff", diaryBg: "#fbf8f1", diaryText: "#1a1a1a", diaryBold: "#b71c1c", two: "#1c7a55", three: "#c0392b" },
+    "वन हरियो": { theme: "light", accent: "#2e7d32", lightBg: "#f1f6f0", lightCard: "#ffffff", diaryBg: "#f6fbf4", diaryText: "#1b2a1b", diaryBold: "#2e7d32", two: "#8a5a14", three: "#c2410c" },
+    "नेपाली कागज": { theme: "light", accent: "#9c2f22", lightBg: "#f3ead6", lightCard: "#fcf6e8", diaryBg: "#f4ead3", diaryText: "#33261a", diaryBold: "#9c2f22", two: "#4c6b2f", three: "#b27a1a" },
+    "गुराँस": { theme: "light", accent: "#b8294a", lightBg: "#fbf0f0", lightCard: "#ffffff", diaryBg: "#fdf5f3", diaryText: "#3b2226", diaryBold: "#b8294a", two: "#2f7a4f", three: "#c98a1b" },
+    "रारा ताल": { theme: "light", accent: "#0f6780", lightBg: "#ebf4f7", lightCard: "#ffffff", diaryBg: "#f0f7f9", diaryText: "#16313c", diaryBold: "#0f6780", two: "#2e7d4f", three: "#c4702a" },
+    "चिया": { theme: "light", accent: "#80421d", lightBg: "#efe4d4", lightCard: "#fbf5ec", diaryBg: "#f6eddf", diaryText: "#3a2618", diaryBold: "#80421d", two: "#4f7030", three: "#b8871f" },
+    "काठमाडौँ साँझ": { theme: "dark", accent: "#c4512c", darkBg: "#171121", darkCard: "#241c31", diaryBg: "#1c1528", diaryText: "#f5e9e0", diaryBold: "#f2a65a", two: "#3f8a72", three: "#f2a65a" },
+    "पन्ना": { theme: "dark", accent: "#1c8a5a", darkBg: "#07120d", darkCard: "#10211a", diaryBg: "#0b1912", diaryText: "#e5f2ea", diaryBold: "#5fcf9b", two: "#2b7fa8", three: "#e0b04a" },
+    "सुन र कालो": { theme: "dark", accent: "#9a6f1d", darkBg: "#0c0b09", darkCard: "#1a1814", diaryBg: "#12110e", diaryText: "#f0e8d8", diaryBold: "#dcb663", two: "#2f7d5a", three: "#dcb663" },
+    "खरानी": { theme: "dark", accent: "#5b7089", darkBg: "#121416", darkCard: "#1d2023", diaryBg: "#17191c", diaryText: "#e9ecef", diaryBold: "#a9c0d8", two: "#3f8468", three: "#d0a15a" },
+    "लालीगुराँस वन": { theme: "light", accent: "#b3263e", lightBg: "#f7f3ec", lightCard: "#ffffff", diaryBg: "#fbf7f0", diaryText: "#2d2220", diaryBold: "#b3263e", two: "#2f7d4f", three: "#d08f17" },
+    "मिथिला": { theme: "light", accent: "#b8420f", lightBg: "#fdf5e8", lightCard: "#fffdf8", diaryBg: "#fdf7ec", diaryText: "#33241a", diaryBold: "#b8420f", two: "#1d6f5c", three: "#c99300" },
+    "ढाका टोपी": { theme: "light", accent: "#a61e2e", lightBg: "#f8f5f0", lightCard: "#ffffff", diaryBg: "#fbf9f4", diaryText: "#241f26", diaryBold: "#a61e2e", two: "#1f3f77", three: "#c9821a" },
+    "फेवा बिहान": { theme: "light", accent: "#0e6a8a", lightBg: "#eef5f6", lightCard: "#ffffff", diaryBg: "#f3f9f9", diaryText: "#15303a", diaryBold: "#0e6a8a", two: "#2e7d5b", three: "#d97a24" },
+    "तराईको फाँट": { theme: "light", accent: "#87590c", lightBg: "#faf6e6", lightCard: "#fffef9", diaryBg: "#fbf8ea", diaryText: "#30280f", diaryBold: "#87590c", two: "#3f7d20", three: "#c2410c" },
+    "मखमली": { theme: "light", accent: "#9b1f6b", lightBg: "#fbf4f8", lightCard: "#ffffff", diaryBg: "#fdf7fb", diaryText: "#34202d", diaryBold: "#9b1f6b", two: "#4c7a2a", three: "#d39a16" },
+    "इन्द्रेणी": { theme: "light", accent: "#6540b8", lightBg: "#f6f4fb", lightCard: "#ffffff", diaryBg: "#f9f7fd", diaryText: "#262036", diaryBold: "#6540b8", two: "#0d7f66", three: "#d95f2b" },
+    "तिहार": { theme: "dark", accent: "#b9560f", darkBg: "#140d08", darkCard: "#231710", diaryBg: "#1b120b", diaryText: "#f7ead9", diaryBold: "#f2c14e", two: "#1c8a5a", three: "#f2c14e" },
+    "जुनेली रात": { theme: "dark", accent: "#5a5ad0", darkBg: "#0a0b16", darkCard: "#151729", diaryBg: "#0f1120", diaryText: "#e9eaf8", diaryBold: "#f0a03c", two: "#1a917a", three: "#f0a03c" },
+    "लालुपाते रात": { theme: "dark", accent: "#c4304a", darkBg: "#12090c", darkCard: "#211217", diaryBg: "#190d11", diaryText: "#f7e6e8", diaryBold: "#f0b64a", two: "#2b9464", three: "#f0b64a" },
+    "मुस्ताङ": { theme: "dark", accent: "#b4552d", darkBg: "#15110f", darkCard: "#241d19", diaryBg: "#1b1613", diaryText: "#f2e7dc", diaryBold: "#e0b468", two: "#2f7f94", three: "#e0b468" },
+    "जङ्गल सफारी": { theme: "dark", accent: "#4f8a2f", darkBg: "#0c110a", darkCard: "#182013", diaryBg: "#11170e", diaryText: "#eaf0e2", diaryBold: "#e3c04f", two: "#b5651d", three: "#e3c04f" }
+  }; window.MeroThemes = THEMES;
   // Copies the diary from 127.0.0.1 to localhost on the same phone (move.html is the receiving side). Nothing here is deleted.
   async function moveToLocalhost() {
     if (!await MeroAsk.yes("डायरीको प्रतिलिपि localhost मा लैजाने? यहाँको डायरी जस्ताको तस्तै रहन्छ, तर त्यसपछि localhost मा मात्र लेख्नुहोस्।")) return;
@@ -196,7 +208,7 @@
     const wrap = document.createElement("div"); wrap.id = "ftSettings"; wrap.className = "st-wrap ft-settings";
     wrap.innerHTML = `
       <h4 class="st-title">तयार थिम</h4>
-      <div class="st-group"><div class="ft-themes">${Object.keys(THEMES).map(k => `<button type="button" data-theme-preset="${k}" style="--a:${THEMES[k].accent};--b:${THEMES[k].darkBg || THEMES[k].lightBg}"><i></i>${k}</button>`).join("")}</div></div>
+      <div class="st-group">${[["light", "उज्यालो"], ["dark", "अँध्यारो"]].map(([m, n]) => `<p class="ft-th">${n}</p><div class="ft-themes">${Object.keys(THEMES).filter(k => THEMES[k].theme === m).map(k => { const t = THEMES[k]; return `<button type="button" data-theme-preset="${k}" style="--a:${t.accent};--b:${t.darkBg || t.lightBg};--c:${t.darkCard || t.lightCard};--d:${t.two};--e:${t.three}"><i aria-hidden="true"><u></u><u></u><u></u></i><span>${k}</span></button>`; }).join("")}</div>`).join("")}</div>
       <h4 class="st-title">थप सुरक्षा</h4>
       <div class="st-group">
         <label class="st-row st-toggle"><span>एप छोड्दा नलेखेको सम्झाउने</span><input type="checkbox" id="ftBye"><b class="st-switch" aria-hidden="true"></b></label>
@@ -252,7 +264,7 @@
   }
   function applyTheme(t, name) {
     const set = (id, v) => { const el = $("#" + id); if (el && v) { el.value = v; el.dispatchEvent(new Event("input", { bubbles: true })); } };
-    set("settingTheme", t.theme); set("settingAccent", t.accent); set("settingLightBg", t.lightBg); set("settingLightCard", t.lightCard); set("settingDarkBg", t.darkBg); set("settingDarkCard", t.darkCard);
+    set("settingTheme", t.theme); set("settingAccent", t.accent); set("settingLightBg", t.lightBg); set("settingLightCard", t.lightCard); set("settingDarkBg", t.darkBg); set("settingDarkCard", t.darkCard); set("settingTwo", t.two); set("settingThree", t.three); { const q = window.MeroApp.state.settings; q.two = t.two; q.three = t.three; }
     $("#applyTheme")?.click();
     set("settingDiaryBg", t.diaryBg); set("settingDiaryText", t.diaryText); set("settingDiaryBold", t.diaryBold);
     $("#applyDiaryColors")?.click();

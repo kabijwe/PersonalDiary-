@@ -47,6 +47,7 @@
       if (used + b.size > cap) { skipped++; continue; }
       used += b.size; m.data = await toDataUrl(b); delete m.store; files++;
     }
+    const more = await window.MeroDetail?.all(4e6); if (more) state.recordDetails = more;   // the whole details of the red dots, newest first
     return { text: JSON.stringify(state), entries: (state.entries || []).length, skipped, missing, files };
   }
   // lock and open with the saved key; the same text goes to the server and into the file of safe-copy.js
@@ -64,7 +65,7 @@
      Part one is the diary, each next one a file: [head length(4) · {id,type} · bytes]. One part is in memory at a time. */
   const u32 = n => { const b = new Uint8Array(4); new DataView(b.buffer).setUint32(0, n); return b; }, enc = new TextEncoder(), dec = new TextDecoder();
   async function sealAll(tell) {
-    const k = storedKey(), key = await aesKey(unb64(k.key)), out = [enc.encode("MDB2"), unb64(k.salt)], text = window.MeroStore.snapshot(), entries = (JSON.parse(text).entries || []);
+    const k = storedKey(), key = await aesKey(unb64(k.key)), out = [enc.encode("MDB2"), unb64(k.salt)], full = JSON.parse(window.MeroStore.snapshot()), entries = (full.entries || []); full.recordDetails = await window.MeroDetail?.all(6e7); const text = JSON.stringify(full);
     const part = async bytes => { const iv = crypto.getRandomValues(new Uint8Array(12)), ct = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, bytes); out.push(new Blob([u32(ct.byteLength), iv, ct])); };
     await part(enc.encode(text)); const items = [...new Map(entries.flatMap(e => (e.media || []).filter(m => m && m.id && !m.data)).map(m => [m.id, m])).values()]; const inline = entries.flatMap(e => e.media || []).filter(m => m && m.data).length; let files = inline, missing = 0;
     for (let i = 0; i < items.length; i++) {

@@ -413,6 +413,36 @@ def from_this_phone(handler):
     origin = h.get("Origin")
     return here(h.get("Host") or "") and (not origin or here(urlparse(origin).netloc))
 
+# ── what the phone measures (sensors, towers, battery) through Termux:API; only for a browser on this very phone ──
+_PHONE_LOCK = threading.Lock()
+def _termux(cmd, timeout):
+    if not shutil.which(cmd[0]): return None
+    try: return json.loads(subprocess.run(cmd, timeout=timeout, capture_output=True, text=True).stdout or "null")
+    except (subprocess.TimeoutExpired, ValueError, OSError): return None
+
+def phone_sensors(only=None):
+    l = _termux(["termux-sensor", "-l"], 6); names = [str(n) for n in (l or {}).get("sensors", [])] if isinstance(l, dict) else []
+    if only: names = [n for n in names if only.search(n)][:1]
+    if not names: return []
+    got = _termux(["termux-sensor", "-s", ",".join(names), "-n", "1"], 6)
+    subprocess.run(["termux-sensor", "-c"], timeout=6, capture_output=True) if got is not None else None
+    got = got if isinstance(got, dict) else {}
+    return [dict({"name": n}, **({"v": [round(float(x), 5) for x in got[n]["values"][:16]]} if isinstance(got.get(n), dict) and got[n].get("values") else {})) for n in names]
+
+PHONE_BARO = re.compile(r"baro|press", re.I)
+def phone_pressure():
+    with _PHONE_LOCK:
+        for s in phone_sensors(PHONE_BARO):
+            if s.get("v") and 200 < s["v"][0] < 1200: return s["v"][0]
+    return None
+
+def phone_info():
+    pick = lambda d, ks: {k: d[k] for k in ks if isinstance(d, dict) and d.get(k) not in (None, "")}
+    with _PHONE_LOCK:                                  # IMEI, number, SIM serial and Wi-Fi address are never read out
+        cells = _termux(["termux-telephony-cellinfo"], 8); info = _termux(["termux-telephony-deviceinfo"], 6); wifi = _termux(["termux-wifi-connectioninfo"], 6); bat = _termux(["termux-battery-status"], 6)
+        net = pick(info, ("network_operator_name", "network_country_iso", "network_type", "data_state", "data_activity", "sim_state", "network_roaming", "phone_type")); net.update({"wifi_" + k: v for k, v in pick(wifi, ("rssi", "link_speed_mbps", "frequency_mhz", "supplicant_state")).items()})
+        return {"sensors": phone_sensors(), "cells": [c for c in cells if isinstance(c, dict)] if isinstance(cells, list) else [], "network": net, "battery": bat if isinstance(bat, dict) and not bat.get("error") else {}}
+
 def sms_owner_ok(handler):
     if from_this_phone(handler): return True
     user = handler._user()[0]
@@ -1306,6 +1336,15 @@ class Handler(SimpleHTTPRequestHandler):
         except ApiError as e: return self._json(e.status, {"error": e.message})
         except Exception as e: return self._json(500, {"error": str(e)[:200]})
 
+    def _phone(self, url):
+        if not from_this_phone(self): return self._json(403, {"error": "फोनको विवरण यही फोनबाट मात्र।"})
+        if not shutil.which("termux-sensor"): return self._json(200, {"available": False})
+        try:
+            if url.path == "/api/phone/pressure": return self._json(200, {"available": True, "hPa": phone_pressure()})
+            if url.path == "/api/phone/all": return self._json(200, dict({"available": True}, **phone_info()))
+            return self._json(404, {"error": "API भेटिएन।"})
+        except Exception as e: return self._json(500, {"error": str(e)[:200]})
+
     def _sms(self, method, url):
         if not sms_owner_ok(self):
             return self._json(403, {"error": "SMS यो फोनको मालिकको खाताबाट मात्र हेर्न मिल्छ। WiFi बाट खोल्दा “साथीहरू” पेजमा आफ्नो खाताले लगइन गर्नुहोस्।"})
@@ -1346,6 +1385,7 @@ class Handler(SimpleHTTPRequestHandler):
 
     def _api(self, method):
         url = urlparse(self.path)
+        if url.path.startswith("/api/phone/"): return self._phone(url)
         if url.path.startswith("/api/track/"): return self._track(method, url)
         if url.path.startswith("/api/sms/"): return self._sms(method, url)
         if url.path == "/api/server/info": return self._json(200, server_info())

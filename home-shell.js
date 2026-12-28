@@ -23,15 +23,15 @@
   const ORDER = ["poetry", "calendar", "expenses", "reminders", "friends", "records", "tasks", "habits", "mind", "album", "people", "sky", "letterpad", "feed"];
   /* The menu never grows: the chosen favourites (any number), everything else under "सबै सुविधा" by group.
      A new feature only needs a line in GROUPS (or none: then it lands in the last group). */
-  const GROUPS = [["लेखन", ["poetry", "letterpad", "album", "book", "story", "week", "khoj"]], ["दिनचर्या", ["tasks", "habits", "reminders", "calendar"]], ["म र मेरा मान्छे", ["mind", "friends", "people", "feed"]], ["ठाउँ, रुपैयाँ, आकाश", ["records", "expenses", "sky"]]];
-  const TOOL = { book: ["वर्षको किताब", "Year book", () => window.MeroBook.open()], khoj: ["सबैतिर खोज", "Search everything", () => window.MeroKhoj.open()], story: ["दिनको कथा", "Story of the day", () => window.MeroStory.open()], week: ["साताको कथा", "Story of the week", () => window.MeroWeek.open()] }, NEW = ["khoj", "story", "week", "sky"], FAV = ["poetry", "calendar", "expenses", "reminders", "friends", "records", "mind"];
+  const GROUPS = [["लेखन", ["poetry", "letterpad", "album", "book", "story", "week", "khoj"]], ["दिनचर्या", ["tasks", "habits", "reminders", "calendar"]], ["म र मेरा मान्छे", ["mind", "friends", "people", "feed"]], ["ठाउँ, रुपैयाँ, आकाश", ["records", "expenses", "sky", "baro"]]];
+  const TOOL = { book: ["वर्षको किताब", "Year book", () => window.MeroBook.open()], baro: ["ब्यारोमिटर", "Barometer", () => window.MeroBaro.open()], khoj: ["सबैतिर खोज", "Search everything", () => window.MeroKhoj.open()], story: ["दिनको कथा", "Story of the day", () => window.MeroStory.open()], week: ["साताको कथा", "Story of the week", () => window.MeroWeek.open()] }, NEW = ["baro", "khoj", "story", "week", "sky"], FAV = ["poetry", "calendar", "expenses", "reminders", "friends", "records", "mind", "baro"];
   const read = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return Array.isArray(v) ? v : d; } catch { return d; } };
   // how often each feature is opened; older use counts for less (half after three weeks)
   const USE = "mero.menu.use", uses = () => { try { const v = JSON.parse(localStorage.getItem(USE)); return v && typeof v === "object" ? v : {}; } catch { return {}; } }, worth = u => u ? u.n * Math.pow(.5, (Date.now() - u.t) / 18e8) : 0;
   function used(p) { if (!p || ["home", "settings", "all"].includes(p)) return; const u = uses(); u[p] = { n: Math.round((worth(u[p]) + 1) * 100) / 100, t: Date.now() }; try { localStorage.setItem(USE, JSON.stringify(u)); } catch {} }
   const byUse = l => { const u = uses(); return l.map((p, i) => [p, i, Math.round(worth(u[p]))]).sort((a, b) => b[2] - a[2] || a[1] - b[1]).map(x => x[0]); };
   const every = () => { const c = nav().config(), show = p => TOOL[p] || !c.hidden.includes(p) || c.bottom.includes(p), known = GROUPS.flatMap(g => g[1]), rest = nav().features.map(f => f[0]).filter(p => !known.includes(p)); return [...GROUPS, ["अरू", rest]].map(([t, l]) => [t, byUse(l.filter(show))]).filter(g => g[1].length); };
-  const favs = () => { const ok = every().flatMap(g => g[1]); const own = localStorage.getItem("mero.menu.fav"); if (own) return byUse(read("mero.menu.fav", FAV).filter(p => ok.includes(p)));
+  const favs = () => { const ok = every().flatMap(g => g[1]); let own = localStorage.getItem("mero.menu.fav"); if (own && !localStorage.getItem("mero.menu.baro")) { const l = read("mero.menu.fav", FAV); if (!l.includes("baro")) localStorage.setItem("mero.menu.fav", own = JSON.stringify([...l, "baro"])); } localStorage.setItem("mero.menu.baro", "1"); if (own) return byUse(read("mero.menu.fav", FAV).filter(p => ok.includes(p)));
     // nothing chosen by hand: the most used come in and push out what is never opened
     const u = uses(), top = ok.filter(p => worth(u[p]) >= 2 && !FAV.includes(p)), base = FAV.filter(p => ok.includes(p)), idle = base.filter(p => worth(u[p]) < 1).reverse(), out = new Set(idle.slice(0, top.length)); return byUse([...base.filter(p => !out.has(p)), ...byUse(top)]).slice(0, Math.max(7, base.length)); };
   const fresh = p => NEW.includes(p) && !read("mero.menu.seen", []).includes(p);
@@ -118,7 +118,7 @@
   function paintSteps() {
     const el = $("#homeSteps"), s = app()?.state; if (!el || !s || page() !== "home") return;
     const all = (s.locationHistory || []).filter(h => h.source === "gps" && Number.isFinite(h.latitude)), trip = (s.trips || []).find(t => !t.end);
-    const key = [all.length, all[0]?.id, all[all.length - 1]?.id, trip?.id, trip?.updates?.length, trip && window.MeroTripNow?.ask(), day(Date.now())].join(); if (key === lastSteps) return; lastSteps = key;
+    const key = [all.length, all[0]?.id, all[all.length - 1]?.id, trip?.id, trip?.updates?.length, trip && [window.MeroTripNow?.ask(), Math.floor(Date.now() / 6e4), (trip.plan || []).map(p => [p.id, p.done, p.day].join()), (s.expenses || []).length], day(Date.now())].join(); if (key === lastSteps) return; lastSteps = key;
     const at = h => +new Date(h.timestamp), rows = all.slice().sort((a, b) => at(a) - at(b)), last = rows[rows.length - 1];
     let head = "अहिलेसम्म पाइला छैन", sub = "माथिको रातो बटन थिच्दा पहिलो पाइला बन्छ";
     if (last) {
@@ -127,8 +127,13 @@
       head = "पछिल्लो पाइला · " + (last.label || last.place || "स्थान");
       sub = [(ago <= 0 ? "आज " : ago === 1 ? "हिजो " : np(ago) + " दिनअघि ") + clock(at(last)), np(same.length) + " पाइला", dist >= .1 ? np(dist.toFixed(1)) + " किमी" : ""].filter(Boolean).join(" · ");
     }
-    if (trip) { head = trip.name + " · दिन " + np(window.MeroTripNow?.dayNo(trip) || 1); sub = window.MeroTripNow?.ask() || "यात्रा चलिरहेको छ"; }   // one tap: write or speak
-    el.innerHTML = `<i aria-hidden="true">⌖</i><span><b>${esc(head)}</b><small>${esc(sub)}</small></span><em aria-hidden="true">›</em>`;
+    el.classList.toggle("tw", !!trip);
+    if (trip) {   // the running trip as a small box: how far, how long, how much, and what comes next; a tap opens the whole screen of the trip
+      const E = document.documentElement.lang === "en", T = (n, e) => E ? e : n, N = v => E ? String(v) : np(v), K = window.MeroKaam, m = window.MeroTrips?.summary(trip), d = m?.all?.dist || 0, mins = Math.floor((Date.now() - trip.start) / 6e4), D = window.MeroTripNow?.dayNo(trip) || 1, next = K?.sort(trip).find(p => !p.done), q = window.MeroTripNow?.ask() || "";
+      const long = mins < 60 ? T(`${N(mins)} मिनेट`, `${mins} min`) : mins < 1440 ? T(`${N(Math.floor(mins / 60))} घण्टा`, `${Math.floor(mins / 60)} h`) : T(`${N(Math.floor(mins / 1440))} दिन`, `${Math.floor(mins / 1440)} d`);
+      el.innerHTML = `<span class="tw-h"><b>${esc(trip.name)}${T(" · दिन ", " · day ")}${N(D)}</b><em aria-hidden="true">›</em></span><span class="tw-n"><span><b>${N(d < 10 ? d.toFixed(1) : Math.round(d))}</b><small>${T("कि.मि.", "km")}</small></span><span><b>${long}</b><small>${T("बितेको", "gone")}</small></span><span><b>${N(Math.round(m?.spent || 0).toLocaleString("en-IN"))}</b><small>${T("रुपैयाँ खर्च", "Rs spent")}</small></span></span><span class="tw-l">${next ? `${K.icon(next.text)}<span>${K.now(trip, next) && !/आज|today/i.test(next.text) ? `<b>${T("आज", "Today")}</b> ` : ""}${esc(next.text)}</span>` : `<span>${esc(q)}</span>`}</span>`; el.setAttribute("data-no-i18n", ""); return;
+    }
+    el.removeAttribute("data-no-i18n"); el.innerHTML = `<i aria-hidden="true">⌖</i><span><b>${esc(head)}</b><small>${esc(sub)}</small></span><em aria-hidden="true">›</em>`;
   }
 
   /* ───── home on one screen: tighten step by step until the last row clears the bottom bar ───── */
@@ -245,7 +250,7 @@
     if (!window.MeroApp || !window.MeroNav?.config) return setTimeout(boot, 100);
     bootMenu(); bootQuick(); bootKeys(); bootBack(); bootBye();
     $("#homeWrite").addEventListener("click", () => $("#homeDiaryFab").click());
-    $("#homeSteps").addEventListener("click", () => { if (!window.MeroTripNow?.open()) app().showPage("records"); });
+    $("#homeSteps").addEventListener("click", e => { const box = $("#homeSteps"); if (box.classList.contains("tw") && !e.target.closest(".tw-l") && window.MeroTripFull?.open()) return; if (!window.MeroTripNow?.open()) app().showPage("records"); });
     paintSteps(); setInterval(() => { paintSteps(); fitHome(); }, 3000);
     new MutationObserver(paintSteps).observe($("#page-home"), { attributes: true, attributeFilter: ["class"] });
     window.addEventListener("mero:nav", paintQuick);

@@ -4866,7 +4866,7 @@ body:not(.dark) .day-sheet,body:not(.dark) .ds-trip{--ds-bg:var(--paper,#fff);--
 .st-inline[hidden]{display:none}
 /* profile card */
 .st-profile{background:var(--paper);border:1px solid var(--line);border-radius:22px;overflow:hidden}
-.st-profile-top{display:flex;align-items:center;gap:14px;padding:18px 16px;background:linear-gradient(135deg,#1b1b1b,#3a0007);color:#fff}
+.st-profile-top{display:flex;align-items:center;gap:14px;padding:18px 16px;background:linear-gradient(135deg,#1b1b1b,color-mix(in srgb,var(--theme-accent,#C40014) 30%,#0b0b0b));color:#fff}
 .st-avatar{width:64px;height:64px;font-size:1.8rem;border:3px solid rgba(255,255,255,.25)}
 .st-profile-who{display:grid;gap:3px;min-width:0}
 .st-profile-who b{font-size:1.2rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

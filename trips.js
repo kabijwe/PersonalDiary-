@@ -200,7 +200,7 @@
       <label><span>खर्च (रु, ऐच्छिक)</span><input id="trUpdAmt" type="number" inputmode="decimal" min="0" step="any" placeholder="०"></label></div>
       <label><span>आजको विवरण</span><textarea id="trUpdText" rows="4" maxlength="2000" placeholder="कहाँ पुग्नुभयो, के देख्नुभयो, कस्तो अनुभव भयो…"></textarea></label>
       <label><span>खर्चको नोट (ऐच्छिक)</span><input id="trUpdNote" maxlength="80" placeholder="जस्तै: होटल, चिया, गाडी भाडा"></label>
-      <label><span>फोटो (ऐच्छिक)</span><input id="trUpdPhoto" type="file" accept="image/*" multiple></label>
+      <div class="tr-row tr-cam"><label class="btn secondary">क्यामेरा<input type="file" accept="image/*" capture="environment" data-upd-photo hidden></label><label class="btn secondary">ग्यालरी<input id="trUpdPhoto" type="file" accept="image/*" multiple data-upd-photo hidden></label></div>
       <div class="tr-thumbs" id="trUpdThumbs">${pendingPhotos.map((p, i) => `<img src="${p}" alt="फोटो ${np(i + 1)}">`).join("")}</div>
       <p class="tr-note">भिडियो र आवाज यहाँ थपिँदैन (यन्त्रको भण्डारण भरिन्छ)। फोटो स्वतः सानो बनाइन्छ।</p>
       <div class="tr-btns"><button type="button" class="btn secondary" id="trUpdCancel">रद्द</button><button type="button" class="btn primary" id="trUpdSave">सुरक्षित</button></div>
@@ -216,12 +216,12 @@
   function bindUpdate(host, t) {
     host.querySelectorAll("[data-tr-upd-del]").forEach(b => b.onclick = () => deleteUpdate(trips().find(x => x.id === b.dataset.trTrip), b.dataset.trUpdDel));
     if (!t) return;
-    host.querySelector("#trUpdPhoto")?.addEventListener("change", async e => {
+    host.querySelectorAll("[data-upd-photo]").forEach(i => i.addEventListener("change", async e => {
       try { for (const f of [...e.target.files].slice(0, 10)) pendingPhotos.push(await shrinkPhoto(f)); } catch (err) { toast(err.message); }
       e.target.value = "";
       const th = document.getElementById("trUpdThumbs");
       if (th) th.innerHTML = pendingPhotos.map((p, i) => `<img src="${p}" alt="फोटो ${np(i + 1)}">`).join("");
-    });
+    }));
     host.querySelector("#trUpdSave")?.addEventListener("click", () => saveUpdate(t));
     host.querySelector("#trUpdCancel")?.addEventListener("click", () => { pendingPhotos = []; updOpen = null; render(); });
     host.querySelector("#trUpdOpen")?.addEventListener("click", () => { updOpen = t.id; render(); });
@@ -436,10 +436,12 @@
   const quick = () => { app().showPage("records"); captureNow(); };
   /* today's way for the phone's home screen */
   let told = "";
+  // the boxes on the phone's home screen wear the look of the diary
+  const colours = () => { const s = st().settings || {}, dark = document.body.classList.contains("dark"), themed = s.paletteOn, hex = (v, d) => /^#[0-9a-f]{6}$/i.test(v || "") ? v : d; return { back: themed ? hex(dark ? s.darkCard : s.lightCard, "#FFFFFF") : dark ? "#17181B" : "#FFFFFF", ink: dark ? "#F2F2F2" : "#111111", soft: dark ? "#BDBDBD" : "#5C5C5C", main: themed ? hex(s.accent, "#C40014") : "#C40014", good: themed ? hex(s.two, "#15803D") : "#15803D", dark }; };
   // what the wide box and the mood box on the phone's home screen say
   function tellMore(d) {
     const t = active(), T = (n, e) => en() ? e : n, m = t && summary(t), mood = window.MeroMind?.records(d).at(-1)?.mood || "", names = ["खुसी", "शान्त", "थकित", "उदास", "चिन्तित", "कृतज्ञ"], day = t && Math.floor((Date.parse(d) - Date.parse(ymd(t.start))) / 864e5) + 1, n = gps().filter(h => ymd(h.timestamp) === d).length, k = v => en() ? v.toFixed(1) + " km" : np(v.toFixed(1)) + " कि.मि.";
-    return { ...(t ? { tripline: t.name + " · " + T(`दिन ${np(day)}`, `Day ${day}`), tripkm: k(m.all?.dist || 0) } : {}), info: [T(`आज ${np(n)} रेकर्ड`, `${n} records today`), t ? T(`खर्च रु ${np(Math.round(m.spent || 0).toLocaleString("en-IN"))}`, `Spent Rs ${Math.round(m.spent || 0).toLocaleString("en-IN")}`) : ""].filter(Boolean).join(" · "), exp: T("खर्च", "Expense"), txt: T("लेख्ने", "Write"), mood, moods: names.map(x => window.MeroMind?.tr?.(x) || x), ask: T("आज मन कस्तो छ?", "How do you feel today?"), moodtop: T("आजको मन", "Mood today") };
+    return { ...(t ? { tripline: t.name + " · " + T(`दिन ${np(day)}`, `Day ${day}`), tripkm: k(m.all?.dist || 0) } : {}), info: [T(`आज ${np(n)} रेकर्ड`, `${n} records today`), t ? T(`खर्च रु ${np(Math.round(m.spent || 0).toLocaleString("en-IN"))}`, `Spent Rs ${Math.round(m.spent || 0).toLocaleString("en-IN")}`) : ""].filter(Boolean).join(" · "), ...(t ? { tripnext: (p => p ? (window.MeroKaam.now(t, p) ? T("आज: ", "Today: ") : T("अब: ", "Next: ")) + p.text : "")(window.MeroKaam?.sort(t).find(p => !p.done)), tripheight: m.all?.cur != null ? T(np(Math.round(m.all.cur)) + " मि.", Math.round(m.all.cur) + " m") : "" } : {}), look: colours(), exp: T("खर्च", "Expense"), txt: T("लेख्ने", "Write"), mood, moods: names.map(x => window.MeroMind?.tr?.(x) || x), ask: T("आज मन कस्तो छ?", "How do you feel today?"), moodtop: T("आजको मन", "Mood today") };
   }
   function tellHome() { if (!phone()) return; const d = ymd(Date.now()), k = metrics(gps().filter(h => ymd(h.timestamp) === d)).dist, v = { day: d, km: en() ? k.toFixed(1) + " km" : np(k.toFixed(1)) + " कि.मि.", trip: active()?.name || "", ...tellMore(d), rec: en() ? "Record" : "रेकर्ड", steps: en() ? "steps" : "पाइला", today: en() ? "Today" : "आज", np: !en() }, s = JSON.stringify(v); if (s !== told) { told = s; phone()("home.set", v).catch(() => { told = ""; }); } }
   /* a new trip like an old one: name, kind, plan, days and budget are filled in, nothing is started yet */
@@ -468,9 +470,9 @@
       const hrs = a.moving > 0.05 ? a.moving : (Date.now() - t.start) / 36e5, avg = hrs > 0 ? a.dist / hrs : 0;
       html += `<div class="tr-active"><div class="tr-live"><i></i><b>${esc(t.name)}<button type="button" class="th-pen" data-th-trip="${t.id}" aria-label="यात्राको नाम फेर्ने">✎</button>${ty ? ` <small class="tr-ty">· ${ty[1]}</small>` : ""}</b><span>दिन ${np(dayN)}${t.plannedDays ? " / " + np(t.plannedDays) : ""}</span>${window.MeroTripFull ? `<button type="button" class="tr-fullb" data-tr-full data-no-i18n aria-label="${en() ? "Whole screen" : "पुरै पर्दामा"}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5"/></svg></button>` : ""}<button type="button" class="rc-dot tr-dot" data-tr-pop="${t.id}" aria-label="यात्रा विवरण" title="यात्रा विवरण"></button></div>
         <div class="tr-hero"><p><b class="tr-km">${fmtKm(a.dist)}</b><small>दूरी</small></p><p class="tr-watch"><b id="trWatch">${watchText(Date.now() - t.start)}</b><small>यात्रा सुरु भएदेखि</small></p></div>
-        ${s.pts.length || s.spent ? `<p class="tr-line tr-mini">${[a.cur != null ? "उचाइ " + np(Math.round(a.cur)) + " मि." : "", np(s.pts.length) + " रेकर्ड", s.spent ? "खर्च " + rs(s.spent) : ""].filter(Boolean).join(" · ")}</p>` : ""}${s.pts.length ? `<div class="th-at" data-no-i18n><small>${en() ? "Last place" : "पछिल्लो ठाउँ"}</small>${window.MeroThau.tag(s.pts[s.pts.length - 1])}</div>` : ""}${window.MeroTripStart?.card(t) || ""}${(n => n ? `<p class="tr-next" data-no-i18n><small>${en() ? "Next" : "अब"}</small> ${esc(n.text)}</p>` : "")((t.plan || []).find(p => !p.done))}${window.MeroYatra?.budget(t, s.spent) || ""}
+        ${s.pts.length || s.spent ? `<p class="tr-line tr-mini">${[a.cur != null ? "उचाइ " + np(Math.round(a.cur)) + " मि." : "", np(s.pts.length) + " रेकर्ड", s.spent ? "खर्च " + rs(s.spent) : ""].filter(Boolean).join(" · ")}</p>` : ""}${s.pts.length ? `<div class="th-at" data-no-i18n><small>${en() ? "Last place" : "पछिल्लो ठाउँ"}</small>${window.MeroThau.tag(s.pts[s.pts.length - 1])}</div>` : ""}${window.MeroTripStart?.card(t) || ""}${window.MeroYatra?.budget(t, s.spent) || ""}
         ${window.MeroTripNow ? `<button type="button" class="tr-quick" id="trQuick" data-no-i18n><span>${esc(window.MeroTripNow.ask())}</span><b>${en() ? "Write / speak" : "लेख्नुहोस् / बोल्नुहोस्"}</b></button>` : ""}
-        ${window.MeroTools ? window.MeroTools.says(t) : ""}
+        ${window.MeroKaam?.list(t) || ""}${window.MeroTools ? window.MeroTools.says(t) : ""}
         <div class="tr-btns tr-btns4 tr-add" data-no-i18n>${["food", "stay", "ride"].map(k => ((q, l) => `<button type="button" class="btn secondary" data-tr-k="${k}">${ic(q.d)}<span>${l}</span></button>`)(window.MeroTripNow.KIND[k], window.MeroTripNow.KIND[k].n[en() ? 1 : 0])).join("")}<button type="button" class="btn secondary" id="trExp">${ic("M4 7h16v11H4zM4 11h16M15 15h2")}<span>${en() ? "Expense" : "खर्च"}</span></button><button type="button" class="btn secondary" data-tr-k="photo">${ic("M4 8h3l2-3h6l2 3h3v11H4zM12 17a3.500 3.500 0 100-7 3.500 3.500 0 000 7z")}<span>${en() ? "Photo" : "फोटो"}</span></button><button type="button" class="btn secondary" id="trNow">${ic("M12 21s-7-6.2-7-11.5a7 7 0 0114 0C19 14.800 12 21 12 21zM12 7v5M9.500 9.500h5")}<span>${en() ? "Record place" : "ठाउँ रेकर्ड"}</span></button><button type="button" class="btn secondary" id="trMap">${ic("M4 6l5-2 6 2 5-2v14l-5 2-6-2-5 2zM9 4v14M15 6v14")}<span>${en() ? "Map" : "नक्सा"}</span></button><button type="button" class="btn secondary" id="trStop">${ic("M6 21V4M6 5h11l-2.500 3.500L17 12H6")}<span>${en() ? "End trip" : "यात्रा सकियो"}</span></button></div>
         ${window.MeroTools ? window.MeroTools.row(t) : ""}
         ${(l => l.length ? `<div class="tr-news" data-no-i18n><p class="tr-sub">${en() ? "Today so far" : "आज अहिलेसम्म"}</p>${l.map(u => { const x = u.expenseId && (st().expenses || []).find(q => q.id === u.expenseId), k = window.MeroTripNow?.KIND[u.k]; return `<p><small>${hm(u.created)}</small><span>${k && u.k !== "note" ? `<em>${k.n[en() ? 1 : 0]}</em> ` : ""}${esc(u.text || "")}${u.photos?.length ? ` <small>${en() ? u.photos.length + " photo" : np(u.photos.length) + " फोटो"}</small>` : ""}</span>${x ? `<b>${rs(x.amount)}</b>` : ""}</p>`; }).join("")}</div>` : "")((t.updates || []).filter(u => u.day === ymd(Date.now())).slice(-3).reverse())}
@@ -479,7 +481,7 @@
         ${a.dist > .05 ? `<div class="tr-stats"><div><small>दूरी</small><b>${fmtKm(a.dist)}</b></div>${a.cur != null ? `<div><small>उचाइ</small><b>${np(Math.round(a.cur))} मि.</b></div>` : ""}<div><small>औसत गति</small><b>${n1(avg)} km/h</b></div>${a.up ? `<div><small>चढाइ</small><b>↑${np(Math.round(a.up))} मि.</b></div>` : ""}${a.hi != null ? `<div><small>सबैभन्दा माथि</small><b>${np(Math.round(a.hi))} मि.</b></div>` : ""}</div>` : ""}
         <p class="tr-line">${np(s.pts.length)} GPS रेकर्ड · ${np(s.es)} पाना · खर्च ${s.spent ? rs(s.spent) : "—"}${t.budget ? " / अनुमान " + rs(t.budget) : ""}</p>
         ${t.budget ? `<div class="tr-budget${s.spent > t.budget ? " over" : ""}"><i style="width:${Math.min(100, s.spent / t.budget * 100)}%"></i></div><small class="tr-budget-t">${s.spent > t.budget ? "अनुमानभन्दा " + rs(s.spent - t.budget) + " बढी" : "बाँकी " + rs(t.budget - s.spent)}</small>` : ""}
-        ${(t.plan || []).length ? `<div class="tr-plan tr-plan-live">${t.plan.map(p => `<label class="tr-check"><input type="checkbox" data-tr-pdone="${p.id}"${p.done ? " checked" : ""}><span${p.done ? ' class="done"' : ""}>${esc(p.text)}</span></label>`).join("")}</div>` : ""}
+        
         <div class="tr-plan-add"><input id="trPlanMore" maxlength="400" placeholder="योजनामा थप्नुहोस्" aria-label="योजनामा थप्नुहोस्">${window.MeroTripNow?.mic("#trPlanMore", "#trPlanMoreAdd") || ""}<button type="button" class="btn secondary sm" id="trPlanMoreAdd" aria-label="थप्नुहोस्">＋</button></div>
         ${window.MeroYatra?.packLive(t) || ""}
         <div class="tr-meta" id="trMeta"></div>
@@ -520,7 +522,7 @@
     host.querySelector("#trPlanIn")?.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); addPlan(); } });
     host.querySelectorAll("[data-tr-pdel]").forEach(b => b.onclick = () => keepForm(() => { formPlan.splice(+b.dataset.trPdel, 1); }));
     host.querySelector("#trForm")?.addEventListener("submit", e => { e.preventDefault(); const pend = ($("#trPlanIn")?.value || "").trim(); if (pend) formPlan.push(...split(pend)); start({ name: $("#trName").value.trim(), type: formType, plan: formPlan.slice(), pack: window.MeroYatra?.packTake(), budget: Math.max(0, +$("#trBudget").value || 0), days: +$("#trDays").value || 0, interval: +$("#trInt").value || 0, bg: $("#trBg").checked, wake: $("#trWake").checked, lock: $("#trLock").checked }); formPlan = []; formType = ""; });
-    host.querySelectorAll("[data-tr-pdone]").forEach(c => c.onchange = () => { const t = active(), p = t?.plan?.find(x => x.id === c.dataset.trPdone); if (p) { p.done = c.checked; app().persist(); render(); window.MeroTools?.aim(); } });
+    host.querySelectorAll("[data-tr-pdone]").forEach(c => c.onchange = () => { const t = active(), p = t?.plan?.find(x => x.id === c.dataset.trPdone); if (p) { p.done = c.checked; app().persist(); render(); window.MeroTools?.aim(); } }); host.querySelectorAll("[data-kaam-day]").forEach(b => b.onclick = () => { window.MeroKaam.today(active(), b.dataset.kaamDay); render(); });
     host.querySelector("#trNow")?.addEventListener("click", () => { if (!captureNow()) toast("GPS बटन तयार छैन, गृहपृष्ठ एक पटक खोल्नुहोस्।"); });
     host.querySelector("[data-tr-full]")?.addEventListener("click", () => window.MeroTripFull.open()); host.querySelector("#trStop")?.addEventListener("click", stop);
     host.querySelector("#trMore")?.addEventListener("click", () => { cardOpen = !cardOpen; render(); });

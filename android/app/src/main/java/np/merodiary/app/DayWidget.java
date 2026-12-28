@@ -7,7 +7,10 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.res.ColorStateList;
+import android.graphics.Color;
 import android.net.Uri;
+import android.os.Build;
 import android.view.View;
 import android.widget.RemoteViews;
 
@@ -39,17 +42,26 @@ public class DayWidget extends AppWidgetProvider {
         int[] a = ids(c, m, DayWidget.class); if (a.length > 0) {
             RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.day_widget); v.setTextViewText(R.id.top, !said.isEmpty() ? said : o.optString("trip").isEmpty() ? o.optString("today", "आज") : o.optString("trip")); v.setTextViewText(R.id.km, today ? o.optString("km") : np ? "० कि.मि." : "0 km"); v.setTextViewText(R.id.rec, o.optString("rec", "रेकर्ड"));
             boolean s = Steps.wanted(c); v.setViewVisibility(R.id.steps, s ? View.VISIBLE : View.GONE); if (s) v.setTextViewText(R.id.steps, steps(c, np) + " " + o.optString("steps", "पाइला"));
-            v.setOnClickPendingIntent(R.id.rec, record(c)); v.setOnClickPendingIntent(R.id.box, open(c, 7, "")); m.updateAppWidget(a, v); }
+            wear(v, o, R.id.top, R.id.km, R.id.steps, R.id.rec); v.setOnClickPendingIntent(R.id.rec, record(c)); v.setOnClickPendingIntent(R.id.box, open(c, 7, "")); m.updateAppWidget(a, v); }
         a = ids(c, m, TripWidget.class); if (a.length > 0) {
             RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.trip_widget); boolean trip = !o.optString("trip").isEmpty(); v.setTextViewText(R.id.top, trip ? o.optString("tripline", o.optString("trip")) : o.optString("today", "आज")); v.setTextViewText(R.id.km, trip ? o.optString("tripkm") : today ? o.optString("km") : np ? "० कि.मि." : "0 km");
+            String next = trip ? o.optString("tripnext") : "", high = trip ? o.optString("tripheight") : ""; v.setTextViewText(R.id.next, next); v.setViewVisibility(R.id.next, next.isEmpty() ? View.GONE : View.VISIBLE); if (!high.isEmpty()) v.setTextViewText(R.id.km, o.optString("tripkm") + "  ·  " + high);
             v.setTextViewText(R.id.info, !said.isEmpty() ? said : trip || today ? o.optString("info") : ""); v.setTextViewText(R.id.rec, o.optString("rec", "रेकर्ड")); v.setTextViewText(R.id.exp, o.optString("exp", "खर्च")); v.setTextViewText(R.id.txt, o.optString("txt", "लेख्ने"));
-            v.setOnClickPendingIntent(R.id.rec, record(c)); v.setOnClickPendingIntent(R.id.exp, open(c, 8, "exp")); v.setOnClickPendingIntent(R.id.txt, open(c, 9, "txt")); v.setOnClickPendingIntent(R.id.box, open(c, 10, "trip")); m.updateAppWidget(a, v); }
+            wear(v, o, R.id.top, R.id.km, R.id.info, R.id.rec, R.id.next, R.id.exp, R.id.txt); v.setOnClickPendingIntent(R.id.rec, record(c)); v.setOnClickPendingIntent(R.id.exp, open(c, 8, "exp")); v.setOnClickPendingIntent(R.id.txt, open(c, 9, "txt")); v.setOnClickPendingIntent(R.id.box, open(c, 10, "trip")); m.updateAppWidget(a, v); }
         a = ids(c, m, MoodWidget.class); if (a.length > 0) {
             RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.mood_widget); String mood = day().equals(box(c).getString("moodDay", "")) ? box(c).getString("mood", "") : today ? o.optString("mood") : ""; v.setTextViewText(R.id.top, mood.isEmpty() ? o.optString("ask", "आज मन कस्तो छ?") : o.optString("moodtop", "आजको मन"));
             JSONArray names = o.optJSONArray("moods"); for (int i = 0; i < FACE.length; i++) { boolean on = MOODS[i].equals(mood); v.setTextViewText(FACE[i], names == null ? MOODS[i] : names.optString(i, MOODS[i])); v.setInt(FACE[i], "setBackgroundResource", on ? R.drawable.widget_on : R.drawable.widget_soft); v.setTextColor(FACE[i], on ? 0xFFFFFFFF : 0xFF111111);
                 v.setOnClickPendingIntent(FACE[i], PendingIntent.getBroadcast(c, 20 + i, new Intent(c, MoodWidget.class).setAction(MOOD).putExtra("mood", MOODS[i]), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE)); }
             v.setOnClickPendingIntent(R.id.box, open(c, 11, "mind")); m.updateAppWidget(a, v); }
     }
+    /** The look chosen in the diary: small words, number, green line, main button, then the plainer ones. Before Android 12 a round box cannot be recoloured, so it stays white. */
+    private static void wear(RemoteViews v, JSONObject o, int soft, int ink, int good, int main, int... more) {
+        JSONObject l = o.optJSONObject("look"); if (l == null || Build.VERSION.SDK_INT < 31) return;
+        try { int i = Color.parseColor(l.optString("ink")), g = Color.parseColor(l.optString("good")), b = Color.parseColor(l.optString("back")); boolean dark = l.optBoolean("dark"); if (dark) g = mix(g, 0xFFFFFFFF); v.setColorStateList(R.id.box, "setBackgroundTintList", ColorStateList.valueOf(b)); v.setTextColor(soft, Color.parseColor(l.optString("soft"))); v.setTextColor(ink, i); v.setTextColor(good, g);
+            v.setColorStateList(main, "setBackgroundTintList", ColorStateList.valueOf(Color.parseColor(l.optString("main")))); for (int m : more) { v.setTextColor(m, i); if (m != R.id.next) v.setColorStateList(m, "setBackgroundTintList", ColorStateList.valueOf(dark ? 0x24FFFFFF : 0x12000000)); }
+        } catch (IllegalArgumentException ignored) { }
+    }
+    private static int mix(int a, int b) { return Color.rgb((Color.red(a) * 3 + Color.red(b) * 2) / 5, (Color.green(a) * 3 + Color.green(b) * 2) / 5, (Color.blue(a) * 3 + Color.blue(b) * 2) / 5); }
     private static String steps(Context c, boolean np) { return Track.digits(String.format(Locale.US, "%,d", Steps.today(c)), np); }
 
     /** A short word under the numbers after a touch: "finding the place", "kept 14:05", "not found". */

@@ -192,6 +192,8 @@ public class MainActivity extends ComponentActivity {
             case "track.status": ok(reply, id, TrackService.state(this)); break;
             case "track.points": work.execute(() -> { try { ok(reply, id, TrackService.points(this, q.optLong("since"))); } catch (Exception e) { no(reply, id, "track", "Error"); } }); break;
             case "track.arrive": TrackService.box(this).edit().putString("arrive", String.valueOf(q.optJSONArray("list") == null ? new JSONArray() : q.optJSONArray("list"))).apply(); ok(reply, id, true); break;
+            case "phone.pressure": Phone.pressure(this, v -> ok(reply, id, v)); break;
+            case "phone.all": Phone.all(this, v -> ok(reply, id, v)); break;
             case "steps.state": ok(reply, id, stepState()); break;
             case "steps.allow": need(r -> { if (Steps.allowed(this)) { Steps.want(this); steps.stop(); steps.listen(); } ok(reply, id, stepState()); }, Build.VERSION.SDK_INT >= 29 ? new String[]{Manifest.permission.ACTIVITY_RECOGNITION} : new String[0]); break;
             case "home.set": DayWidget.set(this, q); ok(reply, id, true); break;

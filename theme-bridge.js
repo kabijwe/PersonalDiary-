@@ -18,11 +18,13 @@
     const bar = document.querySelector('meta[name="theme-color"]'); if (bar) requestAnimationFrame(() => { bar.content = getComputedStyle(document.querySelector(".topbar") || document.body).backgroundColor; });
     document.querySelectorAll('[data-seg-for="settingTheme"] button').forEach(b => { const on = b.dataset.v === (s.theme || "dark"); b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); });
     document.body.classList.toggle("lokta-paper", !!s.paletteOn && String(s.lightBg || "").toLowerCase() === "#f3ead6");   // the Nepali paper look: real paper behind every page (letterpad.css)
-    if (!s.paletteOn) { st?.remove(); document.documentElement.style.removeProperty("--theme-accent"); return; }
+    if (!s.paletteOn) { st?.remove(); ["--theme-accent", "--good", "--good-lit", "--theme-3"].forEach(v => document.documentElement.style.removeProperty(v)); document.body.classList.remove("many", "themed"); return; }
     if (!st) { st = document.createElement("style"); st.id = "themeBridge"; document.head.appendChild(st); }
     const ok = v => /^#[0-9a-f]{6}$/i.test(v || "");
     const acc = ok(s.accent) ? s.accent : "#C40014", lb = ok(s.lightBg) ? s.lightBg : "#f5f5f3", lc = ok(s.lightCard) ? s.lightCard : "#ffffff", db = ok(s.darkBg) ? s.darkBg : "#000000", dc = ok(s.darkCard) ? s.darkCard : "#111111";
     document.documentElement.style.setProperty("--theme-accent", acc);
+    const root = document.documentElement.style, old = !s.two && Object.values(window.MeroThemes || {}).find(t => t.accent.toLowerCase() === String(s.accent).toLowerCase() && (t.lightBg || t.darkBg).toLowerCase() === String(t.lightBg ? s.lightBg : s.darkBg).toLowerCase()); if (old) { s.two = old.two; s.three = old.three; }   // chosen before the looks had more colours
+    const two = ok(s.two) ? s.two : "", three = ok(s.three) ? s.three : "", put = (k, v) => v ? root.setProperty(k, v) : root.removeProperty(k); put("--good", two); put("--good-lit", two && `color-mix(in srgb,${two} 68%,#fff)`); put("--theme-3", three); document.body.classList.toggle("many", !!two); document.body.classList.add("themed");   // the second and third colour of the look
     const darkCards = "html body.dark #page-home :is(.time-card,.sun-card,.diary-pages-card,.ins-heat-card,.ins-heat,.f2-quote,.ft-card,.f3-expcard),html body.dark .ins-stats div,html body.dark #timeLocationBtn,html body.dark .st-profile,html body.dark .st-list,html body.dark .st-group,html body.dark .ex-card,html body.dark .ex-sum>div,html body.dark .calendar-panel,html body.dark .rc-map-card,html body.dark .sidebar";
     const lightCards = darkCards.replace(/body\.dark/g, "body:not(.dark)");
     st.textContent = `html body{--accent:${acc}!important}

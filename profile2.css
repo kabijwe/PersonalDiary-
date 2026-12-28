@@ -9,7 +9,7 @@
 .st-facts{display:block;font-size:.8rem;opacity:.85;margin:2px 0 4px}
 
 .st-media-edit{display:grid;gap:10px;margin-bottom:6px}
-.st-media-prev{position:relative;height:110px;border-radius:14px;background:linear-gradient(135deg,#1b1b1b,#3a0007);background-size:cover;background-position:center;border:1px solid var(--line)}
+.st-media-prev{position:relative;height:110px;border-radius:14px;background:linear-gradient(135deg,#1b1b1b,color-mix(in srgb,var(--theme-accent,#C40014) 30%,#0b0b0b));background-size:cover;background-position:center;border:1px solid var(--line)}
 .st-media-av{position:absolute;left:14px;bottom:-22px;width:64px;height:64px;border-radius:50%;display:grid;place-items:center;background:var(--theme-accent,#C40014);color:#fff;font-weight:700;font-size:1.6rem;border:3px solid var(--paper,#fff)}
 .st-media-btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:22px}
 .st-pick{display:flex;align-items:center;justify-content:center;text-align:center;min-height:44px;font-size:.88rem;cursor:pointer}

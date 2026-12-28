@@ -295,9 +295,9 @@
     const btn = ([id, name, sub]) => `<button type="button" data-gen="${id}" data-q="${(name + " " + sub).toLowerCase()}"><b>${name}</b><small>${sub}</small></button>`;
     const rec = recent().map(genById).filter(Boolean);
     const K = $("#dayLines") && !$("#dayLines").hidden ? [["tale", "कथा"], ["points", "बुँदा"], ...(window.MeroKinds?.KINDS || []).map(k => [k[0], k[1]])] : [];
-    panel.innerHTML = `<div class="wt-top"><div class="wt-panel-head"><input type="search" class="wt-find" placeholder="के थप्ने? खर्च, गजल…" aria-label="ढाँचा खोज्नुहोस्"><button type="button" class="wt-ai-btn" data-ai title="शीर्षक वा केही शब्द लेखेर थिच्नुहोस्">✦ AI</button><button type="button" class="wt-x" aria-label="बन्द">×</button></div><small class="wt-ai-note" id="wtAiNote" role="status"></small>
+    panel.innerHTML = `<div class="wt-top"><div class="wt-panel-head"><input type="search" class="wt-find" placeholder="के थप्ने? खर्च, गजल…" aria-label="ढाँचा खोज्नुहोस्"><button type="button" class="wt-ai-btn" data-ai title="शीर्षक वा केही शब्द लेखेर थिच्नुहोस्">AI</button><button type="button" class="wt-x" aria-label="बन्द">×</button></div><small class="wt-ai-note" id="wtAiNote" role="status"></small>
       <div class="wt-tabs">${["सबै", ...GEN.map(g => g[0])].map((g, i) => `<button type="button" data-tab="${i ? g : ""}" class="${i ? "" : "on"}">${g}</button>`).join("")}</div></div><div class="wt-body">` +
-      (K.length ? `<div class="wt-group" data-group="__auto"><p>आजको रेकर्डबाट आफैँ लेखिने</p><div class="wt-grid">${K.map(([k, n]) => `<button type="button" data-gen="" data-kind="${k}" data-q="${n}"><b>✦ ${n}</b></button>`).join("")}<button type="button" data-gen="" data-kind="week" data-q="दिनको कथा हप्ता अघिल्लो दिन"><b>अघिल्ला दिनको कथा ›</b></button></div><label class="wt-auto dl-sw"><span>सुरक्षित गर्दा आजका कुरा आफैँ थप्ने</span><input type="checkbox" role="switch" data-auto${window.MeroDayLines?.auto() ? " checked" : ""}><i></i></label></div>` : "") +
+      (K.length ? `<div class="wt-group" data-group="__auto"><p>आजको रेकर्डबाट आफैँ लेखिने</p><div class="wt-grid">${K.map(([k, n]) => `<button type="button" data-gen="" data-kind="${k}" data-q="${n}"><b>${n}</b></button>`).join("")}<button type="button" data-gen="" data-kind="week" data-q="दिनको कथा हप्ता अघिल्लो दिन"><b>अघिल्ला दिनको कथा ›</b></button></div><label class="wt-auto dl-sw"><span>सुरक्षित गर्दा आजका कुरा आफैँ थप्ने</span><input type="checkbox" role="switch" data-auto${window.MeroDayLines?.auto() ? " checked" : ""}><i></i></label></div>` : "") +
       (rec.length ? `<div class="wt-group" data-group="__recent"><p>हालै प्रयोग गरेका</p><div class="wt-grid">${rec.map(btn).join("")}</div></div>` : "") +
       GEN.map(([g, items]) => `<div class="wt-group" data-group="${g}"><p>${g}</p><div class="wt-grid">${items.map(btn).join("")}</div></div>`).join("") + "</div>";
     $("#editorDialog").append(panel); $('[data-wt="gen"]')?.classList.add("on"); place(); watch(true);
@@ -337,7 +337,7 @@
     const hit = v && !dlg.classList.contains("poem-mode") && TITLE_HINTS.find(([re]) => re.test(v));
     if (!hit || chip.dataset.used === v) { chip.hidden = true; return; }
     const id = hit[1], name = id === "poem" ? "कविता मोड" : genById(id)?.[1];
-    chip.hidden = false; chip.dataset.gen = id; chip.textContent = "✦ शीर्षकअनुसार: " + name;
+    chip.hidden = false; chip.dataset.gen = id; chip.textContent = "शीर्षकअनुसार: " + name;
   }
 
   /* ---- share ---- */

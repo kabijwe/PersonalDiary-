@@ -10,6 +10,9 @@ Copyright 2023 The Playpen Sans Project Authors (https://github.com/TypeTogether
 tillana:
 Copyright (c) 2014, Indian Type Foundry (info@indiantypefoundry.com).
 
+kurale:
+Copyright 2013 The Kurale Project Authors (edu@tipo.net.ar)
+
 dekko:
 Copyright (c) 2000, Modular Infotech, Pune, INDIA. Copyright (c) 2014, Sorkin Type Co, Boston, MA, USA (www.sorkintype.com)
 

@@ -68,13 +68,13 @@
   /* ── the strip ── */
   let pics = [];
   function strip(host, lock) {
-    const t = active(); if (!t) { host.replaceChildren(); return; } const K = !lock && KIND[kind], q = K ? ["", 0, ...K.q] : question(t), keep = $(".tn-in", host)?.value || "", nx = !lock && (t.plan || []).find(p => !p.done);
+    const t = active(); if (!t) { host.replaceChildren(); return; } const K = !lock && KIND[kind], q = K ? ["", 0, ...K.q] : question(t), keep = $(".tn-in", host)?.value || "", nx = !lock && window.MeroKaam.sort(t).find(p => !p.done);
     host.innerHTML = `<section class="tn" data-no-i18n><div class="tn-h"><i></i><b>${esc(t.name)}</b><span>${T("दिन " + np(dayNo(t)), "Day " + dayNo(t))}</span></div>
       <div class="tn-q"><b>${esc(said(q))}</b>${K ? "" : `<button type="button" data-tn="next">${T("अर्को", "Next")}</button>`}</div>
       ${lock ? "" : `<div class="tn-ks" role="group">${Object.keys(KIND).map(k => `<button type="button" data-tn-k="${k}" aria-pressed="${kind === k}">${T(...KIND[k].n)}</button>`).join("")}</div>`}
-      <div class="tn-box"><button type="button" data-tn="cam" aria-label="${T("फोटो", "Photo")}">${svg("cam")}</button><textarea class="tn-in" rows="1" maxlength="2000" aria-label="${esc(said(q))}" placeholder="${K ? T(...K.h) : T("लेख्नुहोस्…", "Write…")}">${esc(keep)}</textarea>${micBtn(".tn-in")}<button type="button" class="tn-go" data-tn="save" aria-label="${T("राख्नुहोस्", "Save")}">${svg("go")}</button></div>
-      ${K && (kind === "food" || kind === "stay") ? `<div class="tn-ks tn-fe" role="group" aria-label="${T("कस्तो लाग्यो?", "How was it?")}">${FEEL.map(f => `<button type="button" data-tn-f="${f[0]}" aria-pressed="${feel === f[0]}">${T(f[1], f[2])}</button>`).join("")}</div>` : ""}<p class="tn-s" role="status"></p><input type="file" accept="image/*" multiple hidden>
-      ${lock ? "" : `${nx ? `<label class="tn-nx"><input type="checkbox" data-pl="${esc(nx.id)}"><span>${T("अब: ", "Next: ")}${esc(nx.text)}</span></label>` : ""}<div class="tn-ft"><label><input type="checkbox" data-tn-lock${t.lock === false ? "" : " checked"}><span>${T("लक स्क्रिनमा राख्ने", "Keep on the lock screen")}</span></label><button type="button" data-tn="trip">${T("पूरा यात्रा", "Whole trip")} ›</button></div>`}</section>`;
+      <div class="tn-box"><button type="button" data-tn="cam" aria-label="${T("क्यामेरा", "Camera")}">${svg("cam")}</button><textarea class="tn-in" rows="1" maxlength="2000" aria-label="${esc(said(q))}" placeholder="${K ? T(...K.h) : T("लेख्नुहोस्…", "Write…")}">${esc(keep)}</textarea>${micBtn(".tn-in")}<button type="button" class="tn-go" data-tn="save" aria-label="${T("राख्नुहोस्", "Save")}">${svg("go")}</button></div>
+      ${K && (kind === "food" || kind === "stay") ? `<div class="tn-ks tn-fe" role="group" aria-label="${T("कस्तो लाग्यो?", "How was it?")}">${FEEL.map(f => `<button type="button" data-tn-f="${f[0]}" aria-pressed="${feel === f[0]}">${T(f[1], f[2])}</button>`).join("")}</div>` : ""}<p class="tn-s" role="status"></p><input type="file" accept="image/*" capture="environment" data-cam hidden><input type="file" accept="image/*" multiple data-gal hidden>
+      ${lock ? "" : `${nx ? `<label class="tn-nx"><input type="checkbox" data-pl="${esc(nx.id)}">${window.MeroKaam.icon(nx.text)}<span>${T("अब: ", "Next: ")}${esc(nx.text)}</span></label>` : ""}<div class="tn-ft"><label><input type="checkbox" data-tn-lock${t.lock === false ? "" : " checked"}><span>${T("लक स्क्रिनमा राख्ने", "Keep on the lock screen")}</span></label><button type="button" data-tn="gal">${T("ग्यालरी", "Gallery")}</button><button type="button" data-tn="trip">${T("पूरा यात्रा", "Whole trip")} ›</button></div>`}</section>`;
     host.dataset.q = q[0]; host.dataset.lock = lock ? 1 : ""; hint(host); grow($(".tn-in", host));
   }
   const grow = x => { x.style.height = "auto"; x.style.height = Math.min(120, Math.max(44, x.scrollHeight)) + "px"; };
@@ -95,13 +95,13 @@
     });
     host.addEventListener("click", e => {
       const b = e.target.closest("button"); if (!b) return; if (b.dataset.tnF) { feel = feel === b.dataset.tnF ? "" : b.dataset.tnF; return mark(host); } if (b.dataset.tnK) { kind = kind === b.dataset.tnK ? "" : b.dataset.tnK; feel = ""; return strip(host); } if (b.dataset.tnMic) return listen(() => $(".tn-in", host), b);
-      const a = b.dataset.tn; if (a === "next") { turn++; strip(host, !!host.dataset.lock); } else if (a === "cam") $("input[type=file]", host).click(); else if (a === "save") put(host); else if (a === "trip") { dlg.close(); app().showPage("records"); window.MeroRecordsTab?.("trips"); }
+      const a = b.dataset.tn; if (a === "gal") $("[data-gal]", host).click(); else if (a === "next") { turn++; strip(host, !!host.dataset.lock); } else if (a === "cam") $("[data-cam]", host).click(); else if (a === "save") put(host); else if (a === "trip") { dlg.close(); app().showPage("records"); window.MeroRecordsTab?.("trips"); }
     });
   }
   let dlg = null;
   function open(k) {   // k: one of KIND, or "photo"; asked for by its own button, it listens at once
     if (!active() || locked()) return false; if (!dlg) { dlg = document.createElement("dialog"); dlg.id = "tripNow"; dlg.className = "sy tn-dlg"; dlg.setAttribute("aria-label", T("यात्राको टिपोट", "Trip note")); const d = document.createElement("div"); dlg.append(d); document.body.append(dlg); wire(d); dlg.addEventListener("click", e => { if (e.target === dlg) dlg.close(); }); dlg.addEventListener("close", () => { rec?.abort?.(); pics = []; }); }
-    kind = KIND[k] ? k : ""; feel = ""; strip(dlg.firstChild); if (!dlg.open) dlg.showModal(); if (k === "photo") $("input[type=file]", dlg).click(); else if (kind && (window.SpeechRecognition || window.webkitSpeechRecognition) && navigator.onLine) listen(() => $(".tn-in", dlg), $(".tn-mic", dlg)); return true;
+    kind = KIND[k] ? k : ""; feel = ""; strip(dlg.firstChild); if (!dlg.open) dlg.showModal(); if (k === "photo") $("[data-cam]", dlg).click(); else if (kind && (window.SpeechRecognition || window.webkitSpeechRecognition) && navigator.onLine) listen(() => $(".tn-in", dlg), $(".tn-mic", dlg)); return true;
   }
   // the app's own lock: the strip stands above the password and can only add
   function onLock() { const w = $(".auth-wrap"), c = w && $("#li-pass", w)?.closest(".auth-card"); if (!c || $(".tn-lock", w)) return; const t = active(); if (!t || t.lock === false) return; const d = document.createElement("div"); d.className = "tn-lock"; c.before(d); w.classList.add("has-trip"); wire(d); strip(d, true); }
