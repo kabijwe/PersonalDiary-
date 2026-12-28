@@ -62,11 +62,11 @@
   // trash
   function trash() { st().trash ||= []; return st().trash; }
   function bootTrash() {
-    document.addEventListener("click", e => {
+    document.addEventListener("click", async e => {
       if (!e.target.closest("#deleteEntry")) return;
       e.stopImmediatePropagation(); e.preventDefault();
       const id = $("#entryId").value, entry = st().entries.find(x => x.id === id); if (!entry) return;
-      if (!confirm("यो पाना रद्दी टोकरीमा सार्ने? ३० दिनभित्र सेटिङबाट फर्काउन सकिन्छ।")) return;
+      if (!await MeroAsk.yes("यो पाना रद्दी टोकरीमा सार्ने? ३० दिनभित्र सेटिङबाट फर्काउन सकिन्छ।", { cut: true })) return;
       trash().push({ entry, deletedAt: Date.now() }); st().entries = st().entries.filter(x => x.id !== id); save();
       try { window.dispatchEvent(new CustomEvent("mero:entry-deleted", { detail: id })); } catch {}
       $("#editorDialog").close(); app().renderAll(); toast("रद्दी टोकरीमा सारियो।");
@@ -84,7 +84,7 @@
     const t = trash();
     box.innerHTML = t.length ? t.slice().reverse().map(x => `<div class="f2-trash-row"><span><b>${esc(x.entry.title || "पाना")}</b><small>${esc(x.entry.date || "")} · मेटाइएको ${np(Math.floor((Date.now() - x.deletedAt) / 864e5))} दिन भयो</small></span><button type="button" class="small-btn" data-restore="${esc(x.entry.id)}">फर्काउनुहोस्</button><button type="button" class="small-btn f2-danger" data-forever="${esc(x.entry.id)}">सधैँका लागि</button></div>`).join("") : `<p class="st-note">रद्दी टोकरी खाली छ।</p>`;
     box.querySelectorAll("[data-restore]").forEach(b => b.onclick = () => { const i = trash().findIndex(x => x.entry.id === b.dataset.restore); if (i < 0) return; st().entries.push(trash()[i].entry); trash().splice(i, 1); save(); app().renderAll(); renderTrash(); toast("पाना फर्काइयो।"); });
-    box.querySelectorAll("[data-forever]").forEach(b => b.onclick = () => { if (!confirm("सधैँका लागि मेटाउने?")) return; const i = trash().findIndex(x => x.entry.id === b.dataset.forever); if (i < 0) return; const [x] = trash().splice(i, 1); save(); try { const r = indexedDB.open("mero-diary-media", 1); r.onsuccess = () => { const s = r.result.transaction("files", "readwrite").objectStore("files"); (x.entry.media || []).forEach(m => m.id && s.delete(m.id)); }; } catch {} renderTrash(); });
+    box.querySelectorAll("[data-forever]").forEach(b => b.onclick = async () => { if (!await MeroAsk.yes("सधैँका लागि मेटाउने?")) return; const i = trash().findIndex(x => x.entry.id === b.dataset.forever); if (i < 0) return; const [x] = trash().splice(i, 1); save(); try { const r = indexedDB.open("mero-diary-media", 1); r.onsuccess = () => { const s = r.result.transaction("files", "readwrite").objectStore("files"); (x.entry.media || []).forEach(m => m.id && s.delete(m.id)); }; } catch {} renderTrash(); });
   }
 
   /* ───── 42 · फोटो आफैँ सानो ───── */
@@ -172,11 +172,11 @@
     const dlg = $("#editorDialog"), bar = $("#editorDialog .ft-chips"), body = $("#entryContent"), title = $("#entryTitle");
     if (!dlg || !bar || dlg.dataset.f2) return; dlg.dataset.f2 = "1";
     bar.insertAdjacentHTML("beforeend", `<button type="button" data-f2c="week">हप्ताको समीक्षा</button><button type="button" data-f2c="letter">✉ भविष्यको पत्र</button><button type="button" data-f2c="title">शीर्षक सुझाव</button><button type="button" data-f2c="draw">✎ कोर्नुहोस्</button><button type="button" data-f2c="focus">फोकस</button>`);
-    bar.addEventListener("click", e => {
+    bar.addEventListener("click", async e => {
       const b = e.target.closest("[data-f2c]"); if (!b) return; const k = b.dataset.f2c;
       if (k === "week") { body.value += (body.value.trim() ? "\n\n" : "") + "यो हप्ता:\nके राम्रो भयो: \nके सिकेँ: \nके गाह्रो भयो: \nअर्को हप्ताको ३ काम:\n१. \n२. \n३. "; if (!title.value) title.value = "हप्ताको समीक्षा"; body.dispatchEvent(new Event("input", { bubbles: true })); }
       if (k === "letter") {
-        const d = prompt("यो पत्र कहिले खुल्ने? (जस्तै 2027-12-07)", today(Date.now() + 365 * 864e5)); if (!d || !/^\d{4}-\d{2}-\d{2}$/.test(d)) return;
+        const d = await MeroAsk.text("यो पत्र कहिले खुल्ने?", today(Date.now() + 365 * 864e5), { type: "date" }); if (!d || !/^\d{4}-\d{2}-\d{2}$/.test(d)) return;
         const o = $("#entryOpenOn"); if (o) { o.value = d; o.dispatchEvent(new Event("change", { bubbles: true })); }
         if (!title.value) title.value = "भविष्यको मलाई"; if (!body.value.trim()) body.value = "प्रिय भविष्यको म,\n\n"; toast(`यो पाना ${np(d)} सम्म ताल्चामा रहन्छ।`);
       }

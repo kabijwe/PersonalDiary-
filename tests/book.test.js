@@ -1,6 +1,6 @@
 /* Book of the year, spelling, steady page, light theme, menu, horoscope, leaving.
    Run:  python3 -m http.server 8765 --bind 127.0.0.1   and   node tests/book.test.js [book titles tall allpages find hijje page rashi bye themes]   (SHOTS=dir saves pictures) */
-const { chromium } = require("playwright"), fs = require("fs"), os = require("os"), path = require("path");
+const { chromium } = (require("./calm"), require("playwright")), fs = require("fs"), os = require("os"), path = require("path");
 const URL_ = `http://localhost:${process.env.PORT || 8765}/`, SHOTS = process.env.SHOTS; let pass = 0, fail = 0;
 const ok = (n, c, d) => { (c ? pass++ : fail++); console.log((c ? "PASS " : "FAIL ") + n + (d !== undefined ? "  — " + d : "")); };
 async function open(b, settings = {}) {

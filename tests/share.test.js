@@ -1,5 +1,5 @@
 /* Sharing a page as text or pictures. Run:  python3 -m http.server 8765 --bind 127.0.0.1   and   node tests/share.test.js   (SHOTS=dir saves pictures) */
-const { chromium } = require("playwright"), fs = require("fs");
+const { chromium } = (require("./calm"), require("playwright")), fs = require("fs");
 const URL_ = `http://localhost:${process.env.PORT || 8765}/`; let pass = 0, fail = 0;
 const ok = (n, c, d) => { (c ? pass++ : fail++); console.log((c ? "PASS " : "FAIL ") + n + (d !== undefined ? "  — " + d : "")); };
 (async () => {

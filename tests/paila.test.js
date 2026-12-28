@@ -1,6 +1,6 @@
 // मेरा पाइला (stops of a day, names, month), मेरो यात्रा (replay, story, budget, bag, book), खोज and साताको कथा.
 // Usage: python3 -m http.server 8765 --bind 127.0.0.1 &  node tests/paila.test.js [paila|yatra|quick|khoj|week|old]
-const { chromium } = require("playwright"); const BASE = process.env.BASE || "http://localhost:8765/", only = process.argv[2];
+const { chromium } = (require("./calm"), require("playwright")); const BASE = process.env.BASE || "http://localhost:8765/", only = process.argv[2];
 let pass = 0, fail = 0; const ok = (n, c, d = "") => { c ? pass++ : fail++; console.log((c ? "PASS " : "FAIL ") + n + (c ? "" : "  — " + JSON.stringify(d))); };
 const T = (d, h) => Date.parse(d + "T00:00:00Z") - 207e5 + h * 36e5, D = "2026-12-26", day = n => new Date(Date.parse(D) - n * 864e5).toISOString().slice(0, 10);   // a Saturday
 const g = (id, d, h, la, lo, place, alt = 1300) => ({ id, source: "gps", status: "updated", latitude: la, longitude: lo, altitudeM: alt, accuracyM: 10, timestamp: T(d, h), place, context: {} });

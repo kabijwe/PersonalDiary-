@@ -169,30 +169,30 @@
     });
     page.querySelectorAll("[data-fe]").forEach(b => b.onclick = () => { finEdit = b.dataset.fe; render(); $("#feAmt")?.focus(); });
     page.querySelector("[data-fe-cancel]")?.addEventListener("click", () => { finEdit = null; render(); });
-    page.querySelector("[data-fe-save]")?.addEventListener("click", e => {
+    page.querySelector("[data-fe-save]")?.addEventListener("click", async e => {
       const l = loansArr().find(x => x.id === e.currentTarget.dataset.feSave); if (!l) return;
-      const amt = +$("#feAmt").value, party = $("#feParty").value.trim(), paid = (l.repaid || []).reduce((a, r) => a + (+r.amount || 0), 0);
+      const day0 = $("#feDate").value, note0 = $("#feNote").value.trim(), amt = +$("#feAmt").value, party = $("#feParty").value.trim(), paid = (l.repaid || []).reduce((a, r) => a + (+r.amount || 0), 0);
       if (!(amt > 0)) { toast("रकम लेख्नुहोस्।"); return; }
       if (!party) { toast("नाम लेख्नुहोस्।"); return; }
-      if (amt < paid && !confirm(`फिर्ता/तिरेको ${rs(paid)} भन्दा कम रकम राख्दै हुनुहुन्छ। ठिक हो?`)) return;
-      Object.assign(l, { amount: amt, party, date: $("#feDate").value || l.date, note: $("#feNote").value.trim(), updated: Date.now() });
+      if (amt < paid && !await MeroAsk.yes(`फिर्ता/तिरेको ${rs(paid)} भन्दा कम रकम राख्दै हुनुहुन्छ। ठिक हो?`)) return;
+      Object.assign(l, { amount: amt, party, date: day0 || l.date, note: note0, updated: Date.now() });
       // ऋण लिँदा/दिँदा खातामा गएको कारोबार पनि सँगै मिलाउने
       list().filter(x => x.loanId === l.id && (x.loanKind === "open" || (!x.loanKind && /^ऋण (लिएको|दिएको):/.test(x.note || "")))).forEach(x => { x.amount = amt; x.date = l.date; x.note = (l.dir === "borrowed" ? "ऋण लिएको: " : "ऋण दिएको: ") + party; x.updated = Date.now(); });
       list().filter(x => x.loanId === l.id).forEach(x => { x.note = String(x.note || "").replace(/:.*$/, ": " + party); });
       finEdit = null; app().persist(); toast("ऋण सच्याइयो · बाँकी " + rs(loanBal(l))); render();
     });
-    page.querySelectorAll("[data-fin-rep]").forEach(b => b.onclick = () => {
+    page.querySelectorAll("[data-fin-rep]").forEach(b => b.onclick = async () => {
       const [id, at, amt] = b.dataset.finRep.split(":"), l = loansArr().find(x => x.id === id); if (!l) return;
-      if (!confirm(rs(+amt) + " को यो भुक्तानी हटाउने?")) return;
+      if (!await MeroAsk.yes(rs(+amt) + " को यो भुक्तानी हटाउने?")) return;
       const k = (l.repaid || []).findIndex(r => String(r.at || "") === at && +r.amount === +amt); if (k < 0) return;
       l.repaid.splice(k, 1); l.updated = Date.now();
       S().expenses = list().filter(x => !(x.loanId === id && at && String(x.repayAt) === at));
       app().persist(); toast("हटाइयो · बाँकी " + rs(loanBal(l))); render();
     });
-    page.querySelectorAll("[data-fin-del]").forEach(b => b.onclick = () => {
+    page.querySelectorAll("[data-fin-del]").forEach(b => b.onclick = async () => {
       const [kind, id] = b.dataset.finDel.split(":");
       const linked = kind === "loan" ? list().filter(x => x.loanId === id).length : 0;
-      if (!confirm(linked ? `यो ऋण र यसले खातामा गरेका ${np(linked)} कारोबार हटाउने हो?` : "यो हटाउने हो?")) return;
+      if (!await MeroAsk.yes(linked ? `यो ऋण र यसले खातामा गरेका ${np(linked)} कारोबार हटाउने हो?` : "यो हटाउने हो?")) return;
       if (kind === "loan") { S().loans = loansArr().filter(x => x.id !== id); S().expenses = list().filter(x => x.loanId !== id); } else S().assets = assetsArr().filter(x => x.id !== id);
       app().persist(); render();
     });
@@ -428,7 +428,7 @@
       box.querySelector(".mn-amtd").innerHTML = amtText(); if (navigator.vibrate) navigator.vibrate(5);   // only the number changes
     });
     box.querySelector("[data-sh-close]")?.addEventListener("click", () => closeSheet());
-    box.querySelector("[data-sh-del]")?.addEventListener("click", () => { if (!confirm("यो कारोबार मेटाउने?")) return; const i = list().findIndex(x => x.id === sh.edit); if (i >= 0) list().splice(i, 1); app().persist(); closeSheet(); render(); toast("मेटाइयो।"); });
+    box.querySelector("[data-sh-del]")?.addEventListener("click", async () => { if (!await MeroAsk.yes("यो कारोबार मेटाउने?")) return; const i = list().findIndex(x => x.id === sh.edit); if (i >= 0) list().splice(i, 1); app().persist(); closeSheet(); render(); toast("मेटाइयो।"); });
     box.querySelector("[data-sh-save]").onclick = () => {
       keepMeta(); const amount = +sh.amt; if (!(amount > 0)) { toast("रकम लेख्नुहोस्।"); return; }
       if (sh.type === "transfer" && sh.acc === sh.to) { toast("फरक खाता छान्नुहोस्।"); return; }
@@ -519,7 +519,7 @@
       if (v === "") { delete a.opening; delete a.openingDate; delete a.openingSet; } else { a.opening = +v; a.openingDate = d; a.openingSet = true; }
       app().persist(); toast("सुरक्षित भयो।"); render();
     });
-    page.querySelectorAll("[data-mn-delacc]").forEach(b => b.onclick = () => { if (!confirm("यो खाता हटाउने? (कारोबार हराउँदैनन्)")) return; S().moneyAccounts = accounts().filter(a => a.id !== b.dataset.mnDelacc); app().persist(); render(); });
+    page.querySelectorAll("[data-mn-delacc]").forEach(b => b.onclick = async () => { if (!await MeroAsk.yes("यो खाता हटाउने? (कारोबार हराउँदैनन्)")) return; S().moneyAccounts = accounts().filter(a => a.id !== b.dataset.mnDelacc); app().persist(); render(); });
     const na = $("#mnNewAcc", page); if (na) na.onsubmit = e => { e.preventDefault(); const n = $("#mnAccName").value.trim(); if (!n) return toast("खाताको नाम लेख्नुहोस्।"); accounts().push({ id: "a" + Date.now().toString(36), name: n, kind: $("#mnAccKind").value }); app().persist(); render(); };
     $("#maOpen", page)?.addEventListener("click", () => AI().openAsk()); $("#maFinds", page)?.addEventListener("click", () => AI().openFind()); $("#maLearned", page)?.addEventListener("click", () => AI().teach(null));
     $("#maAll", page)?.addEventListener("click", () => { allFresh = true; render(); }); $("#maKeep", page)?.addEventListener("click", () => window.MeroSms.add(freshList().filter(t => window.MeroSms.guess(t).cat).map(t => t.id)));

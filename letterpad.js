@@ -346,8 +346,8 @@
       paint();
       box.scrollTop = y; [".lpg-tabs", ".lpg-themes"].forEach((q, i) => { const e = box.querySelector(q); if (e) e.scrollLeft = keep[i]; });
     }
-    function keepTheme() {
-      const own = Object.assign({}, mine(settings)), n = prompt("थिमको नाम", "मेरो " + np(Object.keys(own).length + 1)); if (n == null) return;
+    async function keepTheme() {
+      const own = Object.assign({}, mine(settings)), n = await MeroAsk.text("थिमको नाम", "मेरो " + np(Object.keys(own).length + 1)); if (n == null) return;
       let i = 1; while (own["my" + i]) i++; own["my" + i] = { n: (n.trim() || "मेरो").slice(0, 20), v: val() }; S().own = own; src().k = "my" + i; changed(); draw(); say("मेरो थिममा राखियो।");
       const strip = box.querySelector(".lpg-themes"); if (strip) strip.scrollLeft = 0;
     }
@@ -355,8 +355,8 @@
       const b = e.target.closest("button"); if (!b) return; const d = b.dataset;
       if (onBar(d)) return; const was = snap();
       if (d.tab) { tab = +d.tab; box.scrollTop = 0; draw(); setTimeout(() => { const s = box.querySelector(".lpg-tabs"), x = s?.querySelector(`[data-tab="${tab}"]`); if (x) s.scrollLeft = x.offsetLeft - s.offsetLeft - (s.clientWidth - x.offsetWidth) / 2; }, 60); return preview?.(TABS[tab][0]); }
-      if ("keepTheme" in d) { keepTheme(); return did(was); }
-      if ("drop" in d) { const k = key(); if (!confirm("यो थिम मेटाउने?")) return; delete S().own[k]; src().k = "auto"; changed(); }
+      if ("keepTheme" in d) { await keepTheme(); return did(was); }
+      if ("drop" in d) { const k = key(); if (!await MeroAsk.yes("यो थिम मेटाउने?")) return; delete S().own[k]; src().k = "auto"; changed(); }
       else if ("sign" in d) { const g = await askSign(); if (!g) return; S().sign = g; put({ sg: "draw" }); }
       else if (d.themeKey) { src().k = d.themeKey; changed(); }
       else if (d.scope) { if (d.scope !== now()) use(d.scope); }

@@ -4,7 +4,7 @@
   const TOKEN_KEY = "mero.server.token", USER_KEY = "mero.server.user", PENDING_ADD = "mero.server.pendingAdd";
   const $ = s => document.querySelector(s);
   const esc = (s = "") => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-  const toast = msg => { const el = $("#toast"); if (!el) return alert(msg); el.textContent = msg; el.classList.add("show"); setTimeout(() => el.classList.remove("show"), 2600); };
+  const toast = msg => { const el = $("#toast"); if (!el) return void MeroAsk.say(msg); el.textContent = msg; el.classList.add("show"); setTimeout(() => el.classList.remove("show"), 2600); };
   const np = n => String(n).replace(/\d/g, d => "०१२३४५६७८९"[d]);
   const safeImg = v => /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(v || "") ? v : "";
   const avatar = (p, cls = "sm") => { const src = safeImg(p?.avatar); return `<div class="fr-avatar ${cls}${src ? " has-photo" : ""}">${src ? `<img src="${src}" alt="">` : esc((p?.name || "?").trim().charAt(0))}</div>`; };
@@ -213,7 +213,7 @@
   }
 
   function copy(text, done) {
-    (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).then(() => toast(done)).catch(() => prompt("कपी गर्नुहोस्:", text));
+    (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).then(() => toast(done)).catch(() => MeroAsk.text("कपी गर्नुहोस्:", text));
   }
 
   function personRow(p, actions) {
@@ -333,8 +333,8 @@
     el.querySelectorAll("[data-fr-add]").forEach(b => b.onclick = () => act(() => api("POST", "/api/friends/request", { user_id: +b.dataset.frAdd }), after));
     el.querySelectorAll("[data-fr-accept]").forEach(b => b.onclick = () => act(() => api("POST", "/api/friends/respond", { id: +b.dataset.frAccept, accept: true }), after, "साथी थपियो।"));
     el.querySelectorAll("[data-fr-reject]").forEach(b => b.onclick = () => act(() => api("POST", "/api/friends/respond", { id: +b.dataset.frReject, accept: false }), after));
-    el.querySelectorAll("[data-fr-remove]").forEach(b => b.onclick = () => {
-      if (!b.dataset.cancel && !confirm(`${b.dataset.name} लाई साथीबाट हटाउने?`)) return;
+    el.querySelectorAll("[data-fr-remove]").forEach(b => b.onclick = async () => {
+      if (!b.dataset.cancel && !await MeroAsk.yes(`${b.dataset.name} लाई साथीबाट हटाउने?`)) return;
       act(() => api("POST", "/api/friends/remove", { id: +b.dataset.frRemove }), after);
     });
   }
@@ -414,7 +414,7 @@
     if (!code || !token) return;
     localStorage.removeItem(PENDING_ADD);
     if (me && code.toUpperCase().replace(/[^A-Z0-9]/g, "") === me.code.replace("-", "")) return;
-    if (!confirm(`साथी कोड ${code} भएका व्यक्तिलाई साथी अनुरोध पठाउने?`)) return;
+    if (!await MeroAsk.yes(`साथी कोड ${code} भएका व्यक्तिलाई साथी अनुरोध पठाउने?`)) return;
     try { const r = await api("POST", "/api/friends/request", { code }); toast(r.message); } catch (e) { toast(e.message); }
     loadFriends();
   }

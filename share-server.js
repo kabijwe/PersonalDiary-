@@ -10,7 +10,7 @@
       ${urls.map(([u, n]) => `<div class="sv-row"><span><b>${u}</b><small>${n}</small></span><button type="button" class="btn secondary sm" data-sv-copy="${u}">Copy</button><button type="button" class="btn secondary sm" data-sv-share="${u}">साझा</button></div>`).join("")}
       ${d.https_port ? `<p class="st-note">HTTPS पहिलो पटक खोल्दा “सुरक्षित छैन” देखिन्छ → Advanced → Proceed।</p>` : `<p class="st-note">अरूको फोनमा GPS चलाउन Termux मा <b>pkg install openssl-tool</b> गरेर सर्भर फेरि चलाउनुहोस्, HTTPS ठेगाना पनि यहाँ आउँछ।</p>`}`
       : `<p class="st-note">यो फोन अहिले कुनै WiFi/hotspot मा जोडिएको छैन।</p>`;
-    box.querySelectorAll("[data-sv-copy]").forEach(b => b.onclick = async () => { try { await navigator.clipboard.writeText(b.dataset.svCopy); window.MeroApp?.toast?.("ठेगाना प्रति भयो।"); } catch { prompt("यो ठेगाना प्रति गर्नुहोस्:", b.dataset.svCopy); } });
+    box.querySelectorAll("[data-sv-copy]").forEach(b => b.onclick = async () => { try { await navigator.clipboard.writeText(b.dataset.svCopy); window.MeroApp?.toast?.("ठेगाना प्रति भयो।"); } catch { MeroAsk.text("यो ठेगाना प्रति गर्नुहोस्:", b.dataset.svCopy); } });
     box.querySelectorAll("[data-sv-share]").forEach(b => b.onclick = async () => { try { if (navigator.share) return await navigator.share({ title: "Mero Diary", text: "मेरो डायरी एप खोल्नुहोस्:", url: b.dataset.svShare }); } catch { return; } try { await navigator.clipboard.writeText(b.dataset.svShare); window.MeroApp?.toast?.("ठेगाना प्रति भयो।"); } catch {} });
   }
   function mount() {

@@ -1,5 +1,5 @@
 // The diary outgrows localStorage: it moves to IndexedDB, survives an instant close, and goes in and out of a full backup file.
-const { chromium } = require("playwright"), URL0 = process.env.URL || "http://localhost:8765/"; let pass = 0, fail = 0;
+const { chromium } = (require("./calm"), require("playwright")), URL0 = process.env.URL || "http://localhost:8765/"; let pass = 0, fail = 0;
 const ok = (n, c, x = "") => { c ? pass++ : fail++; console.log((c ? "PASS " : "FAIL ") + n + (c ? "" : "  — " + x)); };
 (async () => {
   const b = await chromium.launch({ channel: "chromium" }), c = await b.newContext({ viewport: { width: 390, height: 780 }, timezoneId: "Asia/Kathmandu", serviceWorkers: "block" }); await c.route(/^https?:\/\/(?!localhost)/, r => r.abort()); const p = await c.newPage(); p.setDefaultTimeout(9000); const errs = []; p.on("pageerror", e => errs.push(e.message)); p.on("dialog", d => d.accept());

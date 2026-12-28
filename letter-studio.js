@@ -69,13 +69,13 @@
     $("#lpWrite").onclick = () => write(!writing);
     $("#lpTitle").oninput = e => { draft.title = e.target.value; show(); }; $("#lpBody").oninput = e => { draft.content = e.target.value; show(); };
     $("#lpImage").onchange = e => { const f = e.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => { draft.media = [{ type: f.type, name: f.name, data: r.result }]; show(); }; r.readAsDataURL(f); e.target.value = ""; };
-    box.addEventListener("click", e => {
+    box.addEventListener("click", async e => {
       const k = e.target.closest("[data-kind]"), t = e.target.closest("[data-template]"), x = e.target.closest("[data-template-x]");
       if (k) { draft.type = k.dataset.kind; kinds(); show(); }
       if (t) { const s = st.templates.find(y => y.id === t.dataset.template); if (!s) return; draft = { title: s.title || "", content: s.body || "", type: s.type || "poem", media: s.image ? [{ type: "image/jpeg", name: "photo", data: s.image }] : [] };
         if (s.lp) draft.pageStyle = { lp: s.lp }; else if (/^#[0-9a-f]{6}$/i.test(s.paper || "")) draft.pageStyle = { lp: { k: "saf", t: { saf: { paper: s.paper, pi: s.color, ac: s.color } } } };
         $("#lpTitle").value = draft.title; $("#lpBody").value = draft.content; kinds(); show(); }
-      if (x && confirm("यो लेखाइ मेटाउने?")) { st.templates = st.templates.filter(y => y.id !== x.dataset.templateX); app().persist(); saved(); }
+      if (x && await MeroAsk.yes("यो लेखाइ मेटाउने?")) { st.templates = st.templates.filter(y => y.id !== x.dataset.templateX); app().persist(); saved(); }
     });
     $("#lpKeep").onclick = () => { if (has()) app().openEditor({ title: draft.title, content: draft.content, type: draft.type, media: draft.media.slice() }); };
     $("#saveTemplate").onclick = () => { if (!has()) return; (st.templates ||= []).push({ id: "t" + Date.now().toString(36), name: draft.title.trim().slice(0, 40) || "लेखाइ", title: draft.title, body: draft.content, type: draft.type, image: draft.media[0]?.data || "", lp: draft.pageStyle?.lp, created: Date.now() }); app().persist(); saved(); app().toast("राखियो।"); };

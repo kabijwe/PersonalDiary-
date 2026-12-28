@@ -40,3 +40,8 @@ body:not(.dark) .mind{--mi-bg:#f7f7f7;--mi-line:#e6e6e6;--mi-mu:#6f6f6f;--mi-ink
 .mi-bars div{display:flex;gap:3px;align-items:flex-end;justify-content:center;height:100%;border-bottom:1px solid var(--mi-line)}
 .mi-bars i{width:40%;border-radius:4px 4px 0 0;min-height:2px}.mi-bars i.e,.mi-legend i.e{background:var(--mi-ink)}.mi-bars i.s,.mi-legend i.s{background:var(--theme-accent,#C40014)}
 /* गृहपृष्ठ कार्ड */
+
+/* the ring when the diary opens */
+.mr-pop{width:min(420px,calc(100vw - 24px));max-width:none;max-height:calc(100dvh - 24px);box-sizing:border-box;margin:auto;padding:14px 16px 18px;border:0;border-radius:28px;background:var(--canvas,#fff);color:var(--ink,#111);overflow:hidden auto;font-family:inherit}body.dark .mr-pop{background:#0c0c0d}body:not(.dark) .mr-pop{background:#fff}.mr-pop::backdrop{background:#000a}.mr-pop .mr-ring{width:min(100%,38vh,320px);margin-top:4px}.mr-pop .mr-foot{min-height:196px;display:grid;align-content:start;gap:2px}.mind .mr-x{position:absolute;z-index:2;right:10px;top:10px;width:46px;height:46px;border:0;border-radius:50%;background:none;color:inherit;font-size:1.7rem;line-height:1}.mr-pop .mr-less{justify-self:center;padding:0 28px;font:inherit}
+@media(prefers-reduced-motion:no-preference){.mr-pop[open]{animation:askIn .22s ease-out}}
+.mr-pop .mr-foot:focus{outline:0;box-shadow:none}

@@ -26,7 +26,9 @@
         </activity>
         <receiver android:name=".TripNote" android:exported="false" />
         <service android:name=".TrackService" android:exported="false" android:foregroundServiceType="location" />
-        <receiver android:name=".DayWidget" android:exported="false" android:label="Mero diary"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/day_widget" /></receiver>
+        <receiver android:name=".DayWidget" android:exported="false" android:label="आज र रेकर्ड"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/day_widget" /></receiver>
+        <receiver android:name=".TripWidget" android:exported="false" android:label="यात्रा: रेकर्ड, खर्च, लेख्ने"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/trip_widget" /></receiver>
+        <receiver android:name=".MoodWidget" android:exported="false" android:label="आजको मन"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/mood_widget" /></receiver>
         <provider android:name="androidx.core.content.FileProvider" android:authorities="${applicationId}.files" android:exported="false" android:grantUriPermissions="true">
             <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/paths" />
         </provider>

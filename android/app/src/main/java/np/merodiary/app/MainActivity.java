@@ -74,7 +74,7 @@ public class MainActivity extends ComponentActivity {
     private WebView web, printer; private FrameLayout root;
     private final ExecutorService work = Executors.newSingleThreadExecutor();
     private final Map<String, File> files = new HashMap<>();
-    private ActivityResultLauncher<String[]> asker; private ActivityResultLauncher<Intent> picker, saver, hearer; private Heard spoken; private interface Heard { void run(String text); } private boolean trip, rec; private Steps steps;
+    private ActivityResultLauncher<String[]> asker; private ActivityResultLauncher<Intent> picker, saver, hearer; private Heard spoken; private interface Heard { void run(String text); } private boolean trip, rec; private String go = ""; private Steps steps;
     private final java.util.ArrayDeque<Runnable> line = new java.util.ArrayDeque<>();   // Android asks one question at a time: the next waits here
     private Then then; private ValueCallback<Uri[]> chosen; private Uri shot; private Runnable1 saved;
     private interface Runnable1 { void run(Uri to); }
@@ -86,7 +86,7 @@ public class MainActivity extends ComponentActivity {
         picker = registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), r -> picked(r.getResultCode(), r.getData()));
         saver = registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), r -> { Runnable1 s = saved; saved = null; if (s != null) s.run(r.getResultCode() == RESULT_OK && r.getData() != null ? r.getData().getData() : null); });
         hearer = registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), r -> { Heard h = spoken; spoken = null; List<String> l = r.getResultCode() == RESULT_OK && r.getData() != null ? r.getData().getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS) : null; if (h != null) h.run(l == null || l.isEmpty() ? "" : l.get(0)); });
-        trip = old == null && getIntent().getBooleanExtra("trip", false); rec = old == null && getIntent().getBooleanExtra("rec", false); steps = new Steps(this); TrackService.fresh = () -> runOnUiThread(() -> tell("track.new")); TripNote.heard = () -> runOnUiThread(() -> tell("trip.notes"));
+        trip = old == null && getIntent().getBooleanExtra("trip", false); rec = old == null && getIntent().getBooleanExtra("rec", false); go = old == null ? goOf(getIntent()) : ""; steps = new Steps(this); TrackService.fresh = () -> runOnUiThread(() -> tell("track.new")); DayWidget.touched = () -> runOnUiThread(() -> tell("home.mood")); TripNote.heard = () -> runOnUiThread(() -> tell("trip.notes"));
         root = new FrameLayout(this); root.setBackgroundColor(Color.parseColor("#080b10")); setContentView(root);
         ViewCompat.setOnApplyWindowInsetsListener(root, (v, i) -> { Insets b = i.getInsets(WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout() | WindowInsetsCompat.Type.ime()); v.setPadding(b.left, b.top, b.right, b.bottom); return WindowInsetsCompat.CONSUMED; });
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) { @Override public void handleOnBackPressed() { if (web == null) finish(); else if (web.canGoBack()) web.goBack(); else web.evaluateJavascript("window.MeroNative&&MeroNative.back?(MeroNative.back(),1):0", v -> { if (!"1".equals(v)) finish(); }); } });
@@ -112,9 +112,10 @@ public class MainActivity extends ComponentActivity {
             @Override public void onPermissionRequest(PermissionRequest q) { runOnUiThread(() -> media(q)); }
             @Override public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams p) { if (chosen != null) chosen.onReceiveValue(null); chosen = cb; choose(p); return true; }
         });
-        web.loadUrl(ORIGIN + "/index.html" + (rec ? "?rec=1" : trip ? "?trip=1" : "")); trip = false; rec = false;
+        web.loadUrl(ORIGIN + "/index.html" + (rec ? "?rec=1" : trip ? "?trip=1" : go.isEmpty() ? "" : "?go=" + go)); trip = false; rec = false; go = "";
     }
-    @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); if (i.getBooleanExtra("trip", false)) tell("trip.open"); if (i.getBooleanExtra("rec", false)) tell("track.rec"); }
+    @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); if (i.getBooleanExtra("trip", false)) tell("trip.open"); if (i.getBooleanExtra("rec", false)) tell("track.rec"); String g = goOf(i); if (!g.isEmpty()) tell("home." + g); }
+    private static String goOf(Intent i) { String g = i.getStringExtra("go"); return g != null && g.matches("exp|txt|trip|mind") ? g : ""; }
     // a trip that Android had stopped recording goes on as soon as the diary is in sight again
     @Override protected void onStart() { super.onStart(); steps.listen(); if (TrackService.box(this).getBoolean("on", false) && TrackService.allowed(this)) try { startForegroundService(new Intent(this, TrackService.class)); } catch (IllegalStateException ignored) { } }
     @Override protected void onStop() { steps.stop(); super.onStop(); }
@@ -194,6 +195,7 @@ public class MainActivity extends ComponentActivity {
             case "steps.state": ok(reply, id, stepState()); break;
             case "steps.allow": need(r -> { if (Steps.allowed(this)) { Steps.want(this); steps.stop(); steps.listen(); } ok(reply, id, stepState()); }, Build.VERSION.SDK_INT >= 29 ? new String[]{Manifest.permission.ACTIVITY_RECOGNITION} : new String[0]); break;
             case "home.set": DayWidget.set(this, q); ok(reply, id, true); break;
+            case "home.take": ok(reply, id, DayWidget.take(this)); break;
             case "voice":   // the phone's own listener; the diary gets only the words
                 if (spoken != null) { no(reply, id, "voice", "AbortError"); break; } spoken = t -> ok(reply, id, t); String lang = "en-US".equals(q.optString("lang")) ? "en-US" : "ne-NP";
                 try { hearer.launch(new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM).putExtra(RecognizerIntent.EXTRA_LANGUAGE, lang).putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, lang)); } catch (ActivityNotFoundException e) { spoken = null; no(reply, id, "voice", "NotSupportedError"); } break;
@@ -248,5 +250,5 @@ public class MainActivity extends ComponentActivity {
     private static void copy(InputStream in, OutputStream out) throws IOException { byte[] b = new byte[65536]; for (int n; (n = in.read(b)) > 0; ) out.write(b, 0, n); }
     private static byte[] all(InputStream in) throws IOException { ByteArrayOutputStream o = new ByteArrayOutputStream(); copy(in, o); return o.toByteArray(); }
     private static void wipe(File f) { File[] l = f.listFiles(); if (l != null) for (File x : l) wipe(x); f.delete(); }
-    @Override protected void onDestroy() { TripNote.heard = null; TrackService.fresh = null; work.shutdown(); if (web != null) { root.removeView(web); web.destroy(); web = null; } if (printer != null) printer.destroy(); super.onDestroy(); }
+    @Override protected void onDestroy() { TripNote.heard = null; DayWidget.touched = null; TrackService.fresh = null; work.shutdown(); if (web != null) { root.removeView(web); web.destroy(); web = null; } if (printer != null) printer.destroy(); super.onDestroy(); }
 }

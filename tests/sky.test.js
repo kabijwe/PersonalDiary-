@@ -1,7 +1,7 @@
 /* आकाश: positions, signs and births against Swiss Ephemeris (Lahiri), the 3D drawing, the planet cards, the rashi
    suggestion, and the day's own lines on the diary page.
    Run:  python3 -m http.server 8765 --bind 127.0.0.1   and   node tests/sky.test.js [part]   (SHOTS=dir saves pictures) */
-const { chromium } = require("playwright"); let pass = 0, fail = 0;
+const { chromium } = (require("./calm"), require("playwright")); let pass = 0, fail = 0;
 const ok = (n, c, d) => { (c ? pass++ : fail++); console.log((c ? "PASS " : "FAIL ") + n + (d !== undefined && !c ? "  — " + d : "")); };
 const URL0 = `http://localhost:${process.env.PORT || 8765}/`, NOW = "2026-12-24T18:30:00+05:45", D0 = "2026-12-24";
 const REF = {"in": [["शनि", "2026-12-24T12:00+05:45", 1811980694592, 0], ["शनि", "2027-06-10T12:00+05:45", 1823996533816, 11], ["बृहस्पति", "2026-12-24T12:00+05:45", 1800820903695, 3], ["मङ्गल", "2026-12-24T12:00+05:45", 1804617802494, 3], ["शुक्र", "2026-12-24T12:00+05:45", 1798825973954, 7], ["बुध", "2026-12-24T12:00+05:45", 1799521642747, 9], ["चन्द्र", "2026-12-24T12:00+05:45", 1798200186670, 3], ["शनि", "1990-01-01T12:00+05:45", 637965270167, 9], ["बृहस्पति", "1975-05-01T12:00+05:30", 174931906731, 0]], "b": [["1984-08-17", "06:20", 27.7172, 85.324, 11, 4, 4, 26, 4], ["1995-03-02", "23:10", 28.2096, 83.9856, 11, 10, 6, 24, 4], ["2001-11-30", "14:45", 29.2984, 80.5806, 1, 7, 11, 2, 4], ["1968-01-09", "03:05", 26.4525, 87.2718, 0, 8, 7, 0, 3], ["2010-07-21", "12:00", 28.05, 81.6167, 7, 3, 5, 16, 2]]};   // pyswisseph 2.10.03, Moshier, Lahiri

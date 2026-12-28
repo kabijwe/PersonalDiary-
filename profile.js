@@ -114,8 +114,8 @@
     });
   }
 
-  function logout() {
-    if (!confirm("लगआउट गर्ने? फेरि खोल्दा पासवर्ड चाहिन्छ।")) return;
+  async function logout() {
+    if (!await MeroAsk.yes("लगआउट गर्ने? फेरि खोल्दा पासवर्ड चाहिन्छ।")) return;
     const token = localStorage.getItem("mero.server.token");
     if (token) {
       try { fetch("/api/logout", { method: "POST", headers: { Authorization: "Bearer " + token }, keepalive: true }).catch(() => {}); } catch {}

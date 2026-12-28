@@ -13,7 +13,7 @@
   const STEP = 7; let groups = [], openDays = new Set(), shut = false, limit = STEP, tripAt = null, zoomDay = "";   // one day is open in the list at a time; the map keeps every record
 
   const app = () => window.MeroApp;
-  const toast = m => (app()?.toast ? app().toast(m) : alert(m));
+  const toast = m => (app()?.toast ? app().toast(m) : MeroAsk.say(m));
   const npt = ms => { const p = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kathmandu", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(new Date(ms)); const g = t => p.find(x => x.type === t).value; return { date: `${g("year")}-${g("month")}-${g("day")}`, hh: +g("hour"), mm: +g("minute") }; };
   const clock = ms => { const p = npt(ms), h = p.hh; return (h < 4 ? "राति" : h < 12 ? "बिहान" : h < 16 ? "दिउँसो" : h < 19 ? "बेलुका" : "राति") + " " + np((h % 12) || 12) + ":" + np(String(p.mm).padStart(2, "0")); };
   const bsOf = ms => { try { const b = window.KabijwePanchang.bsEstimate(ms, 12); return `${np(b.day)} ${b.monthName} ${np(b.year)}`; } catch { return ""; } };
@@ -120,14 +120,14 @@
     $("#rcDay").addEventListener("change", e => { pickDay = e.target.value; range = null; again(); });
     $("#rcRange").addEventListener("click", e => { if (e.target.closest("[data-rc-range-x]")) { range = null; again(); } });
     $("#rcSelect").addEventListener("click", () => { selecting = !selecting; selected.clear(); render(); });
-    $("#rcDeleteSel").addEventListener("click", () => {
-      if (!selected.size || !confirm(`${np(selected.size)} वटा रेकर्ड मेटाउने?`)) return;
+    $("#rcDeleteSel").addEventListener("click", async () => {
+      if (!selected.size || !await MeroAsk.yes(`${np(selected.size)} वटा रेकर्ड मेटाउने?`)) return;
       const s = app().state; s.locationHistory = s.locationHistory.filter(h => !selected.has(h.id));
       app().persist(); toast(`${np(selected.size)} रेकर्ड मेटाइयो।`); selected.clear(); selecting = false; render();
     });
-    $("#rcClearAll").addEventListener("click", () => {
+    $("#rcClearAll").addEventListener("click", async () => {
       const n = allRows().length; if (!n) return toast("मेटाउने रेकर्ड छैन।");
-      if (!confirm(`सबै ${np(n)} GPS रेकर्ड सधैँका लागि मेटाउने?`)) return;
+      if (!await MeroAsk.yes(`सबै ${np(n)} GPS रेकर्ड सधैँका लागि मेटाउने?`)) return;
       const s = app().state; s.locationHistory = s.locationHistory.filter(h => h.source !== "gps"); app().persist(); toast("सबै GPS रेकर्ड मेटाइयो।"); render();
     });
     $("#rcGpx").addEventListener("click", () => exportFile("gpx"));
@@ -417,8 +417,8 @@
       <div class="rc-edit-btns"><button type="button" class="btn secondary rc-danger" data-del>मेटाउनुहोस्</button><button type="submit" class="btn primary">सुरक्षित गर्नुहोस्</button></div>
     </form>`;
     d.querySelector("[data-x]").onclick = () => d.close();
-    d.querySelector("[data-del]").onclick = () => {
-      if (!confirm("यो रेकर्ड मेटाउने?")) return;
+    d.querySelector("[data-del]").onclick = async () => {
+      if (!await MeroAsk.yes("यो रेकर्ड मेटाउने?")) return;
       const s = app().state; s.locationHistory = s.locationHistory.filter(h => h.id !== id); app().persist(); d.close(); toast("रेकर्ड मेटाइयो।"); render();
     };
     d.querySelector("form").onsubmit = e => {

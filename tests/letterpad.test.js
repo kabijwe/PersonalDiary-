@@ -1,6 +1,6 @@
 /* Letterpad, page curl, side menu, fingerprint and reminders.
    Run:  python3 -m http.server 8765 --bind 127.0.0.1   and   node tests/letterpad.test.js   (SHOTS=dir saves pictures) */
-const { chromium } = require("playwright");
+const { chromium } = (require("./calm"), require("playwright"));
 const PORT = process.env.PORT || 8765, LOCAL = `http://localhost:${PORT}/`, IP = `http://127.0.0.1:${PORT}/`;
 let pass = 0, fail = 0;
 const ok = (n, c, d) => { (c ? pass++ : fail++); console.log((c ? "PASS " : "FAIL ") + n + (d !== undefined ? "  — " + d : "")); };

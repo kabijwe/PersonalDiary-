@@ -149,7 +149,7 @@
     return false;
   }
   async function stop() {
-    const t = active(); if (!t) return; if (!confirm(`“${t.name}” यात्रा सकाउने?`)) return;
+    const t = active(); if (!t) return; if (!await MeroAsk.yes(`“${t.name}” यात्रा सकाउने?`)) return;
     toast("अन्तिम GPS लिँदै छ…");
     let fixed = false; try { fixed = await finalFix(); } catch {}
     if (!fixed) toast("अन्तिम GPS आएन। यात्रा भने सकिन्छ।");
@@ -187,8 +187,8 @@
     (t.updates ||= []).push(u);
     pendingPhotos = []; updOpen = null; app().persist(); render(); toast("दिनको अपडेट थपियो।");
   }
-  function deleteUpdate(t, id) {
-    const u = (t.updates || []).find(x => x.id === id); if (!u || !confirm("यो दिनको अपडेट हटाउने?")) return;
+  async function deleteUpdate(t, id) {
+    const u = (t.updates || []).find(x => x.id === id); if (!u || !await MeroAsk.yes("यो दिनको अपडेट हटाउने?")) return;
     t.updates = t.updates.filter(x => x !== u);
     if (u.expenseId) st().expenses = (st().expenses || []).filter(x => x.id !== u.expenseId);
     app().persist(); render();
@@ -435,7 +435,12 @@
   const quick = () => { app().showPage("records"); captureNow(); };
   /* today's way for the phone's home screen */
   let told = "";
-  function tellHome() { if (!phone()) return; const d = ymd(Date.now()), k = metrics(gps().filter(h => ymd(h.timestamp) === d)).dist, v = { day: d, km: en() ? k.toFixed(1) + " km" : np(k.toFixed(1)) + " कि.मि.", trip: active()?.name || "", rec: en() ? "Record" : "रेकर्ड", steps: en() ? "steps" : "पाइला", today: en() ? "Today" : "आज", np: !en() }, s = JSON.stringify(v); if (s !== told) { told = s; phone()("home.set", v).catch(() => { told = ""; }); } }
+  // what the wide box and the mood box on the phone's home screen say
+  function tellMore(d) {
+    const t = active(), T = (n, e) => en() ? e : n, m = t && summary(t), mood = window.MeroMind?.records(d).at(-1)?.mood || "", names = ["खुसी", "शान्त", "थकित", "उदास", "चिन्तित", "कृतज्ञ"], day = t && Math.floor((Date.parse(d) - Date.parse(ymd(t.start))) / 864e5) + 1, n = gps().filter(h => ymd(h.timestamp) === d).length, k = v => en() ? v.toFixed(1) + " km" : np(v.toFixed(1)) + " कि.मि.";
+    return { ...(t ? { tripline: t.name + " · " + T(`दिन ${np(day)}`, `Day ${day}`), tripkm: k(m.all?.dist || 0) } : {}), info: [T(`आज ${np(n)} रेकर्ड`, `${n} records today`), t ? T(`खर्च रु ${np(Math.round(m.spent || 0).toLocaleString("en-IN"))}`, `Spent Rs ${Math.round(m.spent || 0).toLocaleString("en-IN")}`) : ""].filter(Boolean).join(" · "), exp: T("खर्च", "Expense"), txt: T("लेख्ने", "Write"), mood, moods: names.map(x => window.MeroMind?.tr?.(x) || x), ask: T("आज मन कस्तो छ?", "How do you feel today?"), moodtop: T("आजको मन", "Mood today") };
+  }
+  function tellHome() { if (!phone()) return; const d = ymd(Date.now()), k = metrics(gps().filter(h => ymd(h.timestamp) === d)).dist, v = { day: d, km: en() ? k.toFixed(1) + " km" : np(k.toFixed(1)) + " कि.मि.", trip: active()?.name || "", ...tellMore(d), rec: en() ? "Record" : "रेकर्ड", steps: en() ? "steps" : "पाइला", today: en() ? "Today" : "आज", np: !en() }, s = JSON.stringify(v); if (s !== told) { told = s; phone()("home.set", v).catch(() => { told = ""; }); } }
   /* a new trip like an old one: name, kind, plan, days and budget are filled in, nothing is started yet */
   function copy(id) {
     const o = trips().find(x => x.id === id); if (!o) return; if (active()) return toast("एउटा यात्रा चलिरहेको छ। त्यो सकिएपछि नयाँ सुरु गर्नुहोस्।");
@@ -523,7 +528,7 @@
     host.querySelectorAll("[data-tr-full]").forEach(b => b.onclick = () => { openDetail = openDetail === b.dataset.trFull ? null : b.dataset.trFull; render(); });
     host.querySelectorAll("[data-tr-gpx]").forEach(b => b.onclick = () => { const t = trips().find(x => x.id === b.dataset.trGpx); if (t) gpx(t); });
     host.querySelectorAll("[data-tr-map]").forEach(b => b.onclick = () => { const t = trips().find(x => x.id === b.dataset.trMap); window.MeroRecordsTab?.("steps"); window.MeroRecords?.setRange(t.start, t.end || Date.now(), t.name); });
-    host.querySelectorAll("[data-tr-del]").forEach(b => b.onclick = () => { const t = trips().find(x => x.id === b.dataset.trDel); if (!t || !confirm(`“${t.name}” यात्रा सूचीबाट हटाउने? (GPS रेकर्ड रहन्छन्)`)) return; st().trips = trips().filter(x => x !== t); app().persist(); render(); });
+    host.querySelectorAll("[data-tr-del]").forEach(b => b.onclick = async () => { const t = trips().find(x => x.id === b.dataset.trDel); if (!t || !await MeroAsk.yes(`“${t.name}” यात्रा सूचीबाट हटाउने? (GPS रेकर्ड रहन्छन्)`)) return; st().trips = trips().filter(x => x !== t); app().persist(); render(); });
   }
 
   /* ---------- छिटो खर्च: मिति बिना (अहिलेको समय), श्रेणी, के मा, भुक्तानी ---------- */
@@ -606,7 +611,7 @@
     box.querySelectorAll("[data-tr-rec]").forEach(b => b.onclick = () => openFullRec(b.dataset.trRec));
     box.querySelectorAll("[data-tr-ent]").forEach(b => b.onclick = () => { const e = (st().entries || []).find(x => x.id === b.dataset.trEnt); if (e) A.openPostView?.(e); });
     box.querySelector("[data-tr-gpx]")?.addEventListener("click", () => gpx(t));
-    box.querySelector("[data-tr-del]")?.addEventListener("click", () => { if (!confirm(`“${t.name}” यात्रा सूचीबाट हटाउने? (GPS रेकर्ड रहन्छन्)`)) return; st().trips = trips().filter(x => x !== t); app().persist(); box._close(); render(); });
+    box.querySelector("[data-tr-del]")?.addEventListener("click", async () => { if (!await MeroAsk.yes(`“${t.name}” यात्रा सूचीबाट हटाउने? (GPS रेकर्ड रहन्छन्)`)) return; st().trips = trips().filter(x => x !== t); app().persist(); box._close(); render(); });
     box.querySelector("#trPopExp").onclick = () => quickExpense(t, !!t.end, true);
     window.MeroYatra?.replayBind(box, a.pts, () => maps["pop-" + t.id]); window.MeroYatra?.storyBind(box, t, () => box._close());
     drawMap(t, s, "pop-" + t.id);

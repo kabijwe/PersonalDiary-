@@ -1,6 +1,6 @@
 /* The money helper (money-ai.js): learning, questions in three ways of writing, what it finds by itself, and the pages.
    Run:  python3 -m http.server 8765 --bind 127.0.0.1   and   node tests/money.test.js   (SHOTS=dir saves pictures) */
-const { chromium } = require("playwright"); let pass = 0, fail = 0;
+const { chromium } = (require("./calm"), require("playwright")); let pass = 0, fail = 0;
 const ok = (n, c, d) => { (c ? pass++ : fail++); console.log((c ? "PASS " : "FAIL ") + n + (d !== undefined && !c ? "  — " + d : "")); };
 const URL0 = `http://localhost:${process.env.PORT || 8765}/`, NOW = "2026-12-24T10:30:00+05:45";   // पुस ९, २०८३
 let n = 0; const X = (date, amount, cat, note, more = {}) => ({ id: "x" + ++n, type: "expense", amount, cat, note, date, created: n, acc: "cash", ...more });

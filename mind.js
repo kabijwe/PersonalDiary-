@@ -135,7 +135,7 @@
     const ins = insight();
     return `<div data-no-i18n><div class="mr-seg">${seg(7, T("हप्ता", "Week"))}${seg(30, T("महिना", "Month"))}</div>${mon ? histHTML(mo) : ""}${P.length ? `<p class="mr-spot" id="mrSpot" aria-live="polite"></p><svg class="mr-line" id="mrLine" viewBox="0 0 ${W} ${Hh + 24}" role="img" aria-label="${T("७ दिनको मनको रेखा", "Mood line of 7 days")}"><text x="8" y="11">${T("हल्का", "Light")}</text><text x="8" y="${Hh - 6}">${T("भारी", "Heavy")}</text><path class="z" d="M8 84H${W - 8}"/><path class="l" d="${path}"/>${q.map((b, i) => `<circle cx="${b[0].toFixed(1)}" cy="${b[1].toFixed(1)}" r="4" data-i="${i}"/>`).join("")}<circle class="s" id="mrDot" r="8"/>${lab.map(l => `<text class="a" x="${X(l[0])}" y="${Hh + 19}" style="text-anchor:middle">${l[1]}</text>`).join("")}</svg>` : ""}${L.length && !(mon && face === "habit") ? `<h3>${T(`${np(L.length)} पटक राखियो`, `${L.length} records`)}</h3><div class="mr-bars">${top.slice(0, 5).map(([m, n]) => `<p><span>${esc(tr(m))}</span><i style="width:${Math.round(n / mx * 100)}%"></i><b>${num(n)}</b></p>`).join("")}</div>${say(why.up) || say(why.dn) ? `<h3>${T("केले गर्दा", "Because of")}</h3>${say(why.up) ? `<p class="mr-why"><span>${T("मन हल्का", "Light")}</span>${say(why.up)}</p>` : ""}${say(why.dn) ? `<p class="mr-why"><span>${T("मन भारी", "Heavy")}</span>${say(why.dn)}</p>` : ""}` : ""}` : mon ? "" : `<div class="mr-none"><b>${T("अझै केही राखिएको छैन", "Nothing recorded yet")}</b><p>${T("एक पटक मन राख्नुहोस्, रेखा यहीँबाट सुरु हुन्छ।", "Record a mood once and the line starts here.")}</p><button type="button" class="mr-keep" data-mt="today">${T("मन राख्नुहोस्", "Record a mood")}</button></div>`}</div>
       ${ins ? `<p class="mn-in" id="mnIn">${ins}</p>` : ""}<div class="mn-go"><button type="button" data-mt="ana">विश्लेषण</button></div>
-      <div class="mi-rem"><label><input type="checkbox" id="miRemOn" ${M().remindOn ? "checked" : ""}> बेलुका सम्झाउनुहोस्</label><input type="time" id="miRemAt" aria-label="सम्झाउने समय" value="${esc(M().remind || "20:30")}"></div>`;
+      <div class="mi-rem"><label><input type="checkbox" id="miPop" ${M().pop !== false ? "checked" : ""}> एप खुल्दा मन सोध्नुहोस्</label></div><div class="mi-rem"><label><input type="checkbox" id="miRemOn" ${M().remindOn ? "checked" : ""}> बेलुका सम्झाउनुहोस्</label><input type="time" id="miRemAt" aria-label="सम्झाउने समय" value="${esc(M().remind || "20:30")}"></div>`;
   }
   function bindTrack(page) {
     page.querySelectorAll("[data-span]").forEach(b => { b.onclick = () => { span = +b.dataset.span; spot = null; render(); }; });
@@ -203,6 +203,7 @@
     page.querySelectorAll("[data-rx]").forEach(b => { b.onclick = () => drop(b.dataset.rd, b.dataset.rx); }); page.querySelectorAll("[data-late]").forEach(b => { b.onclick = () => { late = b.dataset.late; pick = null; tab = "today"; render(); }; });
     page.querySelectorAll("[data-mt]").forEach(b => b.onclick = () => { tab = b.dataset.mt; render(); window.scrollTo({ top: 0, behavior: "instant" }); });
     const ro = $("#miRemOn", page); if (ro) ro.onchange = () => { M().remindOn = ro.checked; app().persist(); if (ro.checked && "Notification" in window && Notification.permission === "default") Notification.requestPermission(); };
+    const po = $("#miPop", page); if (po) po.onchange = () => { M().pop = po.checked; app().persist(); };
     const ra = $("#miRemAt", page); if (ra) ra.onchange = () => { M().remind = ra.value || "20:30"; app().persist(); toast("सम्झना " + np(M().remind) + " मा"); };
     page.querySelectorAll("[data-hd]").forEach(b => b.onclick = () => { histDay = b.dataset.hd === histDay ? null : b.dataset.hd; render(); $("#page-mind .mr-day")?.scrollIntoView({ block: "nearest", behavior: "smooth" }); });
     page.querySelectorAll("[data-face]").forEach(b => { b.onclick = () => { face = b.dataset.face; only = null; render(); }; }); page.querySelectorAll("[data-only]").forEach(b => { b.onclick = () => { only = only === b.dataset.only ? null : b.dataset.only; render(); }; });
@@ -221,14 +222,34 @@
     try { if ("Notification" in window && Notification.permission === "granted") navigator.serviceWorker?.ready.then(r => r.showNotification("Mero Diary · मेरो मन", { body: msg, tag: "mero-mind", icon: "./icons/icon.svg" })); } catch {}
   }
 
+  /* ---------- the same ring, once when the diary opens ----------
+     asked after unlocking and when it is opened again after half an hour, only while the day has no record; "later" keeps it quiet for three hours */
+  let pop = null, gone = 0; const ASKED = "mero.mind.asked", quietUntil = () => +(localStorage.getItem(ASKED) || 0);
+  function askNow() {
+    if (pop || !app()?.state || M().pop === false || document.hidden || $(".auth-wrap") || document.querySelector("dialog[open]") || records(today()).length || Date.now() < quietUntil() || !$("#page-home")?.classList.contains("active")) return false; popup(); return true;
+  }
+  function popup() {
+    const d = pop = document.createElement("dialog"), why = new Set(); let mood = null, turn = null, all5 = true, rg = null, kept = false; d.className = "mr-pop"; d.setAttribute("data-no-i18n", ""); d.setAttribute("aria-label", T("आज मन कस्तो छ?", "How do you feel today?"));
+    d.innerHTML = `<div class="mind"><button type="button" class="mr-x" aria-label="${T("पछि", "Later")}">×</button><div class="mr-ring" tabindex="0" role="slider" aria-valuemin="0" aria-valuemax="8" aria-valuenow="0" aria-label="${T("मनको घेरा। घुमाउनुहोस् वा तीर बटन थिच्नुहोस्।", "Mood ring. Turn it or use the arrow keys.")}"><div class="mr-mid" aria-live="polite"><b></b><span></span></div></div><div class="mr-foot" tabindex="-1" autofocus></div></div>`; document.body.append(d); d.showModal();
+    const box = $(".mr-ring", d), w = $(".mr-mid b", d), sub = $(".mr-mid span", d), foot = $(".mr-foot", d), show = m => { w.textContent = m ? tr(m) : T("मन", "Mood"); sub.textContent = m ? "" : T("घुमाउनुहोस्", "turn the ring"); box.setAttribute("aria-valuetext", w.textContent); if (m) box.setAttribute("aria-valuenow", R().ORDER.indexOf(m)); }, chip = (a, on, t) => `<button type="button" ${a} aria-pressed="${on}">${t}</button>`;
+    const draw = () => { foot.innerHTML = mood ? `<p class="mr-ask">${T(...ASK[mood])}</p><div class="mr-ch">${WHY.map(x => chip(`data-w="${x}"`, why.has(x), esc(tr(x)))).join("")}</div><button type="button" class="mr-keep">${T("राख्नुहोस्", "Keep")}</button>` : `<p class="mr-ask">${T("आज मन कस्तो छ?", "How do you feel today?")}</p><div class="mr-ch">${(all5 ? MAIN : R().ORDER).map(m => chip(`data-m="${m}"`, false, esc(tr(m)))).join("")}${all5 ? chip("data-more", false, T("अरू", "More")) : ""}</div><button type="button" class="mr-less" data-later>${T("पछि", "Later")}</button>`; };
+    const choose = m => { mood = m; turn = null; buzz(14); show(m); draw(); rg.pluck(R().centre(R().ORDER.indexOf(m)), 620); };
+    rg = R().make(box, { mood: () => turn || mood, turn: a => { const m = R().moodAt(a); if (m !== turn) { if (turn) buzz(6); turn = m; show(m); } }, tap: a => choose(R().moodAt(a)), up: a => choose(R().moodAt(a)), cancel: () => { turn = null; show(mood); } }); show(null); draw();
+    box.onkeydown = e => { const k = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key], O = R().ORDER; if (k) { e.preventDefault(); const i = O.indexOf(turn || mood); turn = O[(i < 0 ? (k > 0 ? 0 : 8) : i + k + 9) % 9]; show(turn); rg.pluck(R().centre(O.indexOf(turn)), 300); } else if ((e.key === "Enter" || e.key === " ") && (turn || mood)) { e.preventDefault(); choose(turn || mood); } };
+    d.addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return void (e.target === d && d.close()); const q = b.dataset; if (q.m) choose(q.m); else if ("more" in q) { all5 = false; draw(); } else if (q.w) { why.has(q.w) ? why.delete(q.w) : why.add(q.w); b.setAttribute("aria-pressed", why.has(q.w)); buzz(8); rg.pluck((WHY.indexOf(q.w) + .5) / WHY.length, 380); } else if (b.classList.contains("mr-keep")) { record(mood, { why }); kept = true; buzz([14, 50, 24]); foot.innerHTML = `<p class="mr-ask">${T("राखियो ✓", "Saved ✓")}</p>`; rg.beat(420); setTimeout(() => d.isConnected && d.close(), 850); } else d.close(); });
+    d.addEventListener("close", () => { rg.stop(); d.remove(); pop = null; if (!kept) localStorage.setItem(ASKED, Date.now() + 3 * 36e5); else if ($("#page-mind").classList.contains("active")) render(); window.dispatchEvent(new Event("mero:mood")); }); return d;
+  }
+  const askSoon = ms => setTimeout(askNow, ms);
+  window.addEventListener("mero:unlocked", () => askSoon(900)); document.addEventListener("visibilitychange", () => { if (document.hidden) gone = Date.now(); else if (gone && Date.now() - gone > 30 * 6e4) askSoon(900); });
+
   let next = null;
   function boot() {
     if (!app() || !$("#page-mind") || !window.MeroRing) return setTimeout(boot, 300);
     const p = $("#page-mind");
     let was = false; new MutationObserver(() => { const on = p.classList.contains("active"); if (on && !was) { tab = next || "today"; next = null; pick = late = spot = null; render(); } else if (!on && was) { ring?.stop(); ring = null; } was = on; }).observe(p, { attributes: true, attributeFilter: ["class"] });
-    setInterval(() => { remindTick(); }, 60 * 1000); setTimeout(remindTick, 5000);
+    askSoon(1500); setInterval(() => { remindTick(); }, 60 * 1000); setTimeout(remindTick, 5000);
   }
-  window.MeroMind = { records, record, open: (t, f) => { if (t === "month") { t = "track"; span = 30; face = f || "mood"; histAnchor = histDay = only = null; } next = t; tab = t; if ($("#page-mind").classList.contains("active")) { next = null; render(); } else app().showPage("mind"); }, MOODS, COLORS: MC, SCORE, days: allDays, render,
+  window.MeroMind = { tr, records, record, ask: popup, askNow, open: (t, f) => { if (t === "month") { t = "track"; span = 30; face = f || "mood"; histAnchor = histDay = only = null; } next = t; tab = t; if ($("#page-mind").classList.contains("active")) { next = null; render(); } else app().showPage("mind"); }, MOODS, COLORS: MC, SCORE, days: allDays, render,
     moodEntries: () => Object.entries(allDays()).map(([date, r]) => ({ date, mood: r.mood })) };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot); else boot();
 })();

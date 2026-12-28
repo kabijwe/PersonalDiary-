@@ -131,7 +131,7 @@
   function bindOwn(page) {
     const on = (id, f) => $("#" + id, page)?.addEventListener("click", f);
     on("smYes", allow); on("smSet", () => window.MeroNative.call("settings")); on("smNo", () => { toast("ठिक छ। जहिले पनि यहीँबाट सुरु गर्न मिल्छ।"); app().showPage("home"); });
-    on("smWipe", () => { const n = (S().expenses || []).filter(x => x.fromSms).length; if (!confirm("SMS बाट आएका " + np(n) + " कारोबार र पढिएको सूची मेटाउने? आफैँले लेखेको खर्च रहन्छ।")) return; S().expenses = (S().expenses || []).filter(x => !x.fromSms); S().smsSeen = []; forget(); app().persist(); toast("SMS बाट आएको सबै मेटियो।"); EX()?.render?.(); });
+    on("smWipe", async () => { const n = (S().expenses || []).filter(x => x.fromSms).length; if (!await MeroAsk.yes("SMS बाट आएका " + np(n) + " कारोबार र पढिएको सूची मेटाउने? आफैँले लेखेको खर्च रहन्छ।")) return; S().expenses = (S().expenses || []).filter(x => !x.fromSms); S().smsSeen = []; forget(); app().persist(); toast("SMS बाट आएको सबै मेटियो।"); EX()?.render?.(); });
     on("smStop", () => { setOpt("on", false); setOpt("auto", false); schedule(); EX()?.render?.(); toast("एपले अब SMS हेर्दैन। फोनबाट पनि हटाउन Permissions → SMS → Don't allow।"); window.MeroNative.call("settings"); });
   }
   // the permission can be taken away in the phone's settings at any time

@@ -2,7 +2,7 @@
    Run:  python3 -m http.server 8765   (from the repo root, in another terminal)
          node tests/ui.test.js
    Needs Playwright with Chromium. Network APIs are mocked; nothing leaves the machine. */
-const { chromium } = require("playwright");
+const { chromium } = (require("./calm"), require("playwright"));
 const BASE = process.env.BASE || "http://localhost:8765/";
 let pass = 0, fail = 0;
 const ok = (n, c, d) => { (c ? pass++ : fail++); console.log((c ? "PASS " : "FAIL ") + n + (d ? "  — " + d : "")); };

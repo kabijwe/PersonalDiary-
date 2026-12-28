@@ -404,7 +404,7 @@
       saveTithiEvent({ id: "t" + Date.now().toString(36), name, kind: teForm.querySelector("select").value, amanta: k.amanta, tithi: k.tithi, from: iso });
       closePop(); render(); const nx = nextOccurrence(k, u + DAY); window.MeroApp?.toast?.(`सुरक्षित · अर्को पटक ${nx ? np(nx.bs.day) + " " + nx.bs.monthName + " " + np(nx.bs.year) : ""}`);
     };
-    el.querySelectorAll("[data-te-del]").forEach(b => b.onclick = () => { if (confirm("यो तिथि सम्झना हटाउने?")) { removeTithiEvent(b.dataset.teDel); closePop(); render(); } });
+    el.querySelectorAll("[data-te-del]").forEach(b => b.onclick = async () => { if (await MeroAsk.yes("यो तिथि सम्झना हटाउने?")) { removeTithiEvent(b.dataset.teDel); closePop(); render(); } });
     el.querySelector('[data-pp="rem"]').onclick = () => { form.hidden = !form.hidden; if (!form.hidden) form.querySelector("input").focus(); };
     form.onsubmit = e => {
       e.preventDefault();

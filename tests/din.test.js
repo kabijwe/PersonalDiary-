@@ -1,6 +1,6 @@
 // मेरो दिन (tasks, reminders, habits on one page) and the sky of मेरो मन.
 // Usage: python3 -m http.server 8765 --bind 127.0.0.1 &  node tests/din.test.js [more|day|ring|mind]
-const { chromium } = require("playwright"); const BASE = process.env.BASE || "http://localhost:8765/", only = process.argv[2];
+const { chromium } = (require("./calm"), require("playwright")); const BASE = process.env.BASE || "http://localhost:8765/", only = process.argv[2];
 let pass = 0, fail = 0; const ok = (n, c, d = "") => { c ? pass++ : fail++; console.log((c ? "PASS " : "FAIL ") + n + (c ? "" : "  — " + JSON.stringify(d))); };
 async function open(b, time = "2026-12-23T10:30:00+05:45", over = {}) {
   const c = await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, timezoneId: "Asia/Kathmandu" }), p = await c.newPage(); p.errors = []; p.setDefaultTimeout(8000); p.on("pageerror", e => p.errors.push(e.message)); p.on("dialog", d => d.accept());

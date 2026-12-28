@@ -1,6 +1,6 @@
 // Look and colours: every page, tab and sheet follows light mode; the chosen palette survives a reload.
 // Usage: python3 -m http.server 8765 --bind 127.0.0.1 &  node tests/theme.test.js
-const { chromium } = require("playwright"); const BASE = process.env.BASE || "http://localhost:8765/", SHOTS = process.env.SHOTS;
+const { chromium } = (require("./calm"), require("playwright")); const BASE = process.env.BASE || "http://localhost:8765/", SHOTS = process.env.SHOTS;
 let pass = 0, fail = 0; const ok = (n, c, d = "") => { c ? pass++ : fail++; console.log((c ? "PASS " : "FAIL ") + n + (c ? "" : "  — " + d)); };
 async function open(b, theme, scheme) {
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, timezoneId: "Asia/Kathmandu", colorScheme: scheme || "light" }), p = await ctx.newPage(); p.errors = []; p.on("pageerror", e => p.errors.push(e.message)); p.on("dialog", d => d.accept());

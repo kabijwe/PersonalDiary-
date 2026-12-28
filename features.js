@@ -173,8 +173,8 @@
     "खरानी": { theme: "dark", accent: "#5b7089", darkBg: "#121416", darkCard: "#1d2023", diaryBg: "#17191c", diaryText: "#e9ecef", diaryBold: "#a9c0d8" }
   };
   // Copies the diary from 127.0.0.1 to localhost on the same phone (move.html is the receiving side). Nothing here is deleted.
-  function moveToLocalhost() {
-    if (!confirm("डायरीको प्रतिलिपि localhost मा लैजाने? यहाँको डायरी जस्ताको तस्तै रहन्छ, तर त्यसपछि localhost मा मात्र लेख्नुहोस्।")) return;
+  async function moveToLocalhost() {
+    if (!await MeroAsk.yes("डायरीको प्रतिलिपि localhost मा लैजाने? यहाँको डायरी जस्ताको तस्तै रहन्छ, तर त्यसपछि localhost मा मात्र लेख्नुहोस्।")) return;
     const to = location.origin.replace("127.0.0.1", "localhost"), win = window.open(to + "/move.html"); if (!win) return toast("नयाँ ट्याब खुलेन। पपअप अनुमति दिनुहोस्।");
     let ids = null;
     const store = () => new Promise((res, rej) => { const r = indexedDB.open("mero-diary-media", 1); r.onupgradeneeded = () => r.result.createObjectStore("files"); r.onsuccess = () => res(r.result.transaction("files").objectStore("files")); r.onerror = () => rej(r.error); });
@@ -272,16 +272,16 @@
     const big = items.filter(i => used.has(i.id)).sort((a, b) => b.size - a.size).slice(0, 4);
     $("#ftBig").innerHTML = (orphans.length ? `<button class="st-row" type="button" id="ftOrphans"><span>कुनै पानामा नजोडिएका ${np(orphans.length)} फाइल (${mb(orphans.reduce((a, b) => a + b.size, 0))}) हटाउनुहोस्</span><i>✕</i></button>` : "") +
       (big.length ? `<p class="st-note">सबैभन्दा ठुला: ${big.map(b => { const e = entries().find(x => (x.media || []).some(m => m.id === b.id)); return `${esc(e?.title || "पाना")} (${mb(b.size)})`; }).join(" · ")}</p>` : "");
-    const o = $("#ftOrphans"); if (o) o.onclick = () => {
-      if (!confirm("यी फाइलहरू कुनै पानामा छैनन्। हटाउने?")) return;
+    const o = $("#ftOrphans"); if (o) o.onclick = async () => {
+      if (!await MeroAsk.yes("यी फाइलहरू कुनै पानामा छैनन्। हटाउने?")) return;
       const r = indexedDB.open("mero-diary-media", 1); r.onsuccess = () => { const st = r.result.transaction("files", "readwrite").objectStore("files"); orphans.forEach(x => st.delete(x.id)); st.transaction.oncomplete = () => { toast("हटाइयो।"); renderStorage(); }; };
     };
   }
-  function findDupes() {
+  async function findDupes() {
     const seen = new Map(), dup = [];
     entries().forEach(e => { const k = [e.date, (e.title || "").trim(), (e.content || "").trim()].join("|"); if (seen.has(k)) dup.push(e); else seen.set(k, e); });
     if (!dup.length) return toast("दोहोरिएका पाना भेटिएनन्।");
-    if (!confirm(`${np(dup.length)} वटा ठ्याक्कै दोहोरिएका पाना भेटिए। पछिल्ला प्रति हटाउने?`)) return;
+    if (!await MeroAsk.yes(`${np(dup.length)} वटा ठ्याक्कै दोहोरिएका पाना भेटिए। पछिल्ला प्रति हटाउने?`)) return;
     const ids = new Set(dup.map(e => e.id)); const s = app().state; s.entries = s.entries.filter(e => !ids.has(e.id)); app().persist(); app().renderAll(); toast(`${np(dup.length)} पाना हटाइयो।`);
   }
   async function renderServerStats() {

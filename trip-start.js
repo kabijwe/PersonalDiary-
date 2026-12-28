@@ -7,7 +7,7 @@
   const active = () => (st().trips || []).find(t => !t.end), rs = v => T("रु ", "Rs ") + np(v.toLocaleString("en-IN")), LATER = 30 * 6e4, OOPS = 2 * 6e4;
   /* key, question, answers [value, label], what may be typed */
   const ASK = [
-    ["to", () => T("कता जाँदै हुनुहुन्छ?", "Where are you going?"), () => (st().settings?.wish || []).slice(-3).reverse().map(w => [w, T(w, window.MeroNepal?.PLACES.find(p => p.n === w)?.e || w)]), () => T("ठाउँको नाम", "Name of the place")],
+    ["to", () => T("कता जाँदै हुनुहुन्छ?", "Where are you going?"), () => (st().settings?.wish || []).slice(-3).reverse().map(w => [w, T(w, window.MeroNepal?.places().find(p => p.n === w)?.e || w)]), () => T("ठाउँको नाम", "Name of the place")],
     ["by", () => T("केमा?", "How do you travel?"), () => [["hike", T("हिँडेर", "On foot")], ["road", T("गाडी / बस", "Car / bus")], ["moto", T("मोटरसाइकल", "Motorbike")], ["cycle", T("साइकल", "Bicycle")]]],
     ["who", () => T("कोसँग?", "With whom?"), () => [["एक्लै", T("एक्लै", "Alone")], ["परिवार", T("परिवार", "Family")], ["साथी", T("साथी", "Friends")]], () => T("साथीको नाम", "Their name")],
     ["days", () => T("कति दिनको?", "How many days?"), () => [1, 2, 3, 5, 7].map(d => [d, T(np(d) + " दिन", d + (d > 1 ? " days" : " day"))])],

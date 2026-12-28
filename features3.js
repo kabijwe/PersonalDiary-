@@ -88,8 +88,8 @@
       if (!content.querySelector(".f3-addlater") && !e.locked) {
         const host = content.querySelector(".book-actions") || content;
         const b = document.createElement("button"); b.type = "button"; b.className = "f3-addlater"; b.textContent = "＋ पछि थप्नुहोस्";
-        b.onclick = () => {
-          const t = prompt("यो पानामा थप्ने कुरा:"); if (!t || !t.trim()) return;
+        b.onclick = async () => {
+          const t = await MeroAsk.text("यो पानामा थप्ने कुरा:", ""); if (!t || !t.trim()) return;
           const real = st().entries.find(x => x.id === e.id); if (!real) return;
           const p = P().nptDateParts(Date.now());
           real.content = (real.content || "") + `\n\n— ${np(today())} ${np(String(p.hh).padStart(2, "0"))}:${np(String(p.mm).padStart(2, "0"))} मा थपिएको —\n` + t.trim();
@@ -192,7 +192,7 @@
     box.innerHTML = `<div class="f3-trip-head"><b>यात्राहरू</b>${a ? `<button type="button" class="btn primary" id="f3TripEnd">यात्रा सकियो</button>` : `<button type="button" class="btn secondary" id="f3TripStart">＋ यात्रा सुरु</button>`}</div>
       ${a ? (() => { const s = sum(a); return `<div class="f3-trip on"><b>● ${esc(a.name)}</b><small>सुरु ${np(today(a.start))} · ${np(s.pts)} ठाउँ · ${np(s.d.toFixed(1))} कि.मि. · ${np(s.es)} पाना</small></div>`; })() : ""}
       ${trips().filter(t => t.end).slice(-5).reverse().map(t => { const s = sum(t); return `<button type="button" class="f3-trip" data-trip="${esc(t.id)}"><b>${esc(t.name)}</b><small>${np(today(t.start))} – ${np(today(t.end))} · ${np(s.d.toFixed(1))} कि.मि. · ${np(s.pts)} ठाउँ · ${np(s.es)} पाना · ${np(s.photos)} तस्बिर</small></button>`; }).join("")}`;
-    const s = $("#f3TripStart"); if (s) s.onclick = () => { const n = prompt("यात्राको नाम:", "डडेल्धुरा यात्रा"); if (!n) return; trips().push({ id: uid(), name: n.trim(), start: Date.now() }); save(); renderTrips(); toast("यात्रा सुरु भयो। GPS रेकर्ड र पानाहरू यसमा जोडिन्छन्।"); };
+    const s = $("#f3TripStart"); if (s) s.onclick = async () => { const n = await MeroAsk.text("यात्राको नाम:", "डडेल्धुरा यात्रा"); if (!n) return; trips().push({ id: uid(), name: n.trim(), start: Date.now() }); save(); renderTrips(); toast("यात्रा सुरु भयो। GPS रेकर्ड र पानाहरू यसमा जोडिन्छन्।"); };
     const e = $("#f3TripEnd"); if (e) e.onclick = () => { active().end = Date.now(); save(); renderTrips(); toast("यात्रा सकियो।"); };
     box.querySelectorAll("[data-trip]").forEach(b => b.onclick = () => { const t = trips().find(x => x.id === b.dataset.trip); const d = $("#rcDay"); if (d) { d.value = today(t.start); d.dispatchEvent(new Event("change")); } });
   }
@@ -293,8 +293,8 @@
     $("#f3Txt").onchange = async e => {
       const f = e.target.files?.[0]; if (!f) return; const text = await f.text(); e.target.value = "";
       const blocks = text.replace(/\r/g, "").split(/\n\s*\n/).map(b => b.trim()).filter(Boolean); if (!blocks.length) return toast("पाठ खाली छ।");
-      let n = 0; blocks.forEach(bk => { const lines = bk.split("\n"); let date = today(); const m = lines[0].match(/(\d{4})-(\d{2})-(\d{2})/); if (m) { date = m[0]; lines.shift(); } const title = (lines[0] || "").slice(0, 80); st().entries.push({ id: uid(), title, date, content: lines.slice(1).join("\n") || title, mood: "शान्त", type: "diary", visibility: "private", tags: "आयात", media: [], created: Date.parse(date + "T12:00:00+05:45") || Date.now(), updated: Date.now(), context: {} }); n++; });
-      if (!confirm(`${np(n)} पाना आयात गर्ने?`)) { st().entries.splice(-n, n); return; }
+      const add = blocks.map(bk => { const lines = bk.split("\n"); let date = today(); const m = lines[0].match(/(\d{4})-(\d{2})-(\d{2})/); if (m) { date = m[0]; lines.shift(); } const title = (lines[0] || "").slice(0, 80); return { id: uid(), title, date, content: lines.slice(1).join("\n") || title, mood: "शान्त", type: "diary", visibility: "private", tags: "आयात", media: [], created: Date.parse(date + "T12:00:00+05:45") || Date.now(), updated: Date.now(), context: {} }; }), n = add.length;
+      if (!await MeroAsk.yes(`${np(n)} पाना आयात गर्ने?`)) return; st().entries.push(...add);
       save(); app().renderAll(); toast(`${np(n)} पाना आयात भयो (ट्याग: आयात)।`);
     };
   }

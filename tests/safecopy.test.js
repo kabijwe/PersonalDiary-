@@ -1,6 +1,6 @@
 /* A copy of the diary outside the phone: password, locked file, sharing, download, restore on another phone, weekly note.
    Run:  python3 -m http.server 8765 --bind 127.0.0.1   and   node tests/safecopy.test.js   (SHOTS=dir saves pictures) */
-const { chromium } = require("playwright"), fs = require("fs");
+const { chromium } = (require("./calm"), require("playwright")), fs = require("fs");
 const URL0 = `http://localhost:${process.env.PORT || 8765}/`, DAY = 864e5, SECRET = "यो मेरो गोप्य कुरा हो";
 let pass = 0, fail = 0; const ok = (n, c, d) => { (c ? pass++ : fail++); console.log((c ? "PASS " : "FAIL ") + n + (d !== undefined ? "  — " + d : "")); };
 const ENTRIES = Array.from({ length: 5 }, (_, i) => ({ id: "e" + i, title: "पाना " + i, content: SECRET, date: new Date(Date.now() - i * DAY).toISOString().slice(0, 10), created: Date.now() - i * DAY, updated: 1, type: "diary", media: [], context: {} }));

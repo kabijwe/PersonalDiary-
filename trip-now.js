@@ -110,12 +110,22 @@
   // three hours without a word, by day: one gentle call
   function remind() { const t = active(), h = hour(); if (!t || t.lock === false || h < 7 || h > 20) return; const last = Math.max(t.start, t.rung || 0, ...(t.updates || []).map(u => u.created || 0)); if (Date.now() - last < H3) return; t.rung = Date.now(); app().persist(); notify(true); }
 
+  /* ── the boxes on the phone's home screen ── */
+  async function moods() {   // moods touched there; each keeps its own time
+    if (!native() || !window.MeroMind) return; let l; try { l = await native()("home.take"); } catch { return; } let n = 0;
+    for (const x of Array.isArray(l) ? l : []) { const r = /^\d{4}-\d\d-\d\d$/.test(x.day) && window.MeroMind.record(x.mood, { d: x.day }); if (r) { r.t = +x.t || Date.now(); n++; } } if (n) { app().persist(); toast(T("होम स्क्रिनको मन राखियो", "Mood from the home screen kept")); }
+  }
+  function goHome(what) {
+    const w = setInterval(() => { if (locked() || !window.MeroMind || !window.MeroExpenses) return; clearInterval(w); if (document.querySelector("dialog[open]") && what !== "trip") return; if (what === "mind") app().showPage("mind"); else if (what === "exp") window.MeroExpenses.openSheet("expense"); else if (what === "txt") { if (!open()) app().openEditor(); } else if (!open()) { app().showPage("records"); } }, 200);
+  }
+
   function boot() {
     if (!app()?.state) return setTimeout(boot, 200); onLock(); new MutationObserver(onLock).observe(document.body, { childList: true });
     const want = () => { const go = setInterval(() => { if (!active()) return clearInterval(go); if (!locked()) { clearInterval(go); open(); } }, 400); }; if (/[?&]rec=1/.test(location.search)) { history.replaceState(history.state, "", location.pathname); const w = setInterval(() => { if (!locked()) { clearInterval(w); window.MeroTrips?.quick(); } }, 500); } if (/[?&]trip=1/.test(location.search)) { history.replaceState(history.state, "", location.pathname); want(); }
-    navigator.serviceWorker?.addEventListener("message", e => { if (e.data?.type === "TRIP_NOTES") drain(); if (e.data?.type === "TRIP_OPEN") want(); }); window.MeroNativeEvent = n => { if (n === "trip.open") want(); if (n === "trip.notes") drain(); if (n === "track.new") window.MeroTrips?.importPoints(); if (n === "track.rec") window.MeroTrips?.quick(); };
+    navigator.serviceWorker?.addEventListener("message", e => { if (e.data?.type === "TRIP_NOTES") drain(); if (e.data?.type === "TRIP_OPEN") want(); }); window.MeroNativeEvent = n => { if (n === "trip.open") want(); if (n === "trip.notes") drain(); if (n === "track.new") window.MeroTrips?.importPoints(); if (n === "track.rec") window.MeroTrips?.quick(); if (n === "home.mood") moods(); else if (/^home\./.test(n)) goHome(n.slice(5)); };
+    const g = /[?&]go=(exp|txt|trip|mind)/.exec(location.search); if (g) { history.replaceState(history.state, "", location.pathname); goHome(g[1]); }
     document.addEventListener("click", e => { const b = e.target.closest("[data-tn-for]"); if (b) listen(() => $(b.dataset.tnFor), b, () => { if (b.dataset.tnAfter) $(b.dataset.tnAfter)?.click(); }); });
-    document.addEventListener("visibilitychange", () => { if (document.hidden) notify(); else drain(); }); setInterval(() => { remind(); if (!document.hidden) drain(); }, 6e4); setTimeout(() => { drain(); notify(); }, 1500);
+    document.addEventListener("visibilitychange", () => { if (document.hidden) notify(); else { drain(); moods(); } }); setInterval(() => { remind(); if (!document.hidden) drain(); }, 6e4); setTimeout(() => { drain(); moods(); notify(); }, 1500);
   }
   window.MeroTripNow = { open, save, plans, amount, listen, notify, permit, drain, remind, ask: () => { const t = active(); return t ? said(question(t)) : ""; }, dayNo, mic: (sel, after) => `<button type="button" class="tn-mic" data-tn-for="${sel}"${after ? ` data-tn-after="${after}"` : ""} aria-label="${T("बोलेर लेख्नुहोस्", "Speak")}">${svg("mic")}</button>` };
   boot();
