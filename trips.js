@@ -141,6 +141,7 @@
   async function finalFix() {
     const before = new Set(gps().map(h => h.id)), t0 = Date.now();
     if (!captureNow(true)) return false;
+    if (!window.MeroNative) try { if ((await navigator.permissions.query({ name: "geolocation" })).state === "denied") return false; } catch {}   // no leave, nothing to wait for
     const until = t0 + 25000;
     while (Date.now() < until) {
       await new Promise(r => setTimeout(r, 800));
@@ -465,7 +466,7 @@
     if (t) {
       const s = summary(t), a = s.all, dayN = Math.floor((Date.now() - t.start) / DAY) + 1, over = t.plannedDays && Date.now() > t.start + t.plannedDays * DAY, ty = typeOf(t.type);
       const hrs = a.moving > 0.05 ? a.moving : (Date.now() - t.start) / 36e5, avg = hrs > 0 ? a.dist / hrs : 0;
-      html += `<div class="tr-active"><div class="tr-live"><i></i><b>${esc(t.name)}<button type="button" class="th-pen" data-th-trip="${t.id}" aria-label="यात्राको नाम फेर्ने">✎</button>${ty ? ` <small class="tr-ty">· ${ty[1]}</small>` : ""}</b><span>दिन ${np(dayN)}${t.plannedDays ? " / " + np(t.plannedDays) : ""}</span><button type="button" class="rc-dot tr-dot" data-tr-pop="${t.id}" aria-label="यात्रा विवरण" title="यात्रा विवरण"></button></div>
+      html += `<div class="tr-active"><div class="tr-live"><i></i><b>${esc(t.name)}<button type="button" class="th-pen" data-th-trip="${t.id}" aria-label="यात्राको नाम फेर्ने">✎</button>${ty ? ` <small class="tr-ty">· ${ty[1]}</small>` : ""}</b><span>दिन ${np(dayN)}${t.plannedDays ? " / " + np(t.plannedDays) : ""}</span>${window.MeroTripFull ? `<button type="button" class="tr-fullb" data-tr-full data-no-i18n aria-label="${en() ? "Whole screen" : "पुरै पर्दामा"}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5"/></svg></button>` : ""}<button type="button" class="rc-dot tr-dot" data-tr-pop="${t.id}" aria-label="यात्रा विवरण" title="यात्रा विवरण"></button></div>
         <div class="tr-hero"><p><b class="tr-km">${fmtKm(a.dist)}</b><small>दूरी</small></p><p class="tr-watch"><b id="trWatch">${watchText(Date.now() - t.start)}</b><small>यात्रा सुरु भएदेखि</small></p></div>
         ${s.pts.length || s.spent ? `<p class="tr-line tr-mini">${[a.cur != null ? "उचाइ " + np(Math.round(a.cur)) + " मि." : "", np(s.pts.length) + " रेकर्ड", s.spent ? "खर्च " + rs(s.spent) : ""].filter(Boolean).join(" · ")}</p>` : ""}${s.pts.length ? `<div class="th-at" data-no-i18n><small>${en() ? "Last place" : "पछिल्लो ठाउँ"}</small>${window.MeroThau.tag(s.pts[s.pts.length - 1])}</div>` : ""}${window.MeroTripStart?.card(t) || ""}${(n => n ? `<p class="tr-next" data-no-i18n><small>${en() ? "Next" : "अब"}</small> ${esc(n.text)}</p>` : "")((t.plan || []).find(p => !p.done))}${window.MeroYatra?.budget(t, s.spent) || ""}
         ${window.MeroTripNow ? `<button type="button" class="tr-quick" id="trQuick" data-no-i18n><span>${esc(window.MeroTripNow.ask())}</span><b>${en() ? "Write / speak" : "लेख्नुहोस् / बोल्नुहोस्"}</b></button>` : ""}
@@ -521,7 +522,7 @@
     host.querySelector("#trForm")?.addEventListener("submit", e => { e.preventDefault(); const pend = ($("#trPlanIn")?.value || "").trim(); if (pend) formPlan.push(...split(pend)); start({ name: $("#trName").value.trim(), type: formType, plan: formPlan.slice(), pack: window.MeroYatra?.packTake(), budget: Math.max(0, +$("#trBudget").value || 0), days: +$("#trDays").value || 0, interval: +$("#trInt").value || 0, bg: $("#trBg").checked, wake: $("#trWake").checked, lock: $("#trLock").checked }); formPlan = []; formType = ""; });
     host.querySelectorAll("[data-tr-pdone]").forEach(c => c.onchange = () => { const t = active(), p = t?.plan?.find(x => x.id === c.dataset.trPdone); if (p) { p.done = c.checked; app().persist(); render(); window.MeroTools?.aim(); } });
     host.querySelector("#trNow")?.addEventListener("click", () => { if (!captureNow()) toast("GPS बटन तयार छैन, गृहपृष्ठ एक पटक खोल्नुहोस्।"); });
-    host.querySelector("#trStop")?.addEventListener("click", stop);
+    host.querySelector("[data-tr-full]")?.addEventListener("click", () => window.MeroTripFull.open()); host.querySelector("#trStop")?.addEventListener("click", stop);
     host.querySelector("#trMore")?.addEventListener("click", () => { cardOpen = !cardOpen; render(); });
     host.querySelector("#trWrite")?.addEventListener("click", () => { const t = active(); if (t) writeNote(t); });
     host.querySelector("#trExp")?.addEventListener("click", () => { const t = active(); if (t) quickExpense(t, false); });
@@ -646,7 +647,7 @@
   }
   window.MeroTripsOpenRec = openFullRec;
 
-  window.MeroTrips = { shrink: shrinkPhoto, render, captureNow, importPoints, metrics, summary, copy, quick, begin, cancel, pace, open: openTripPop };
+  window.MeroTrips = { shrink: shrinkPhoto, render, captureNow, importPoints, metrics, summary, copy, quick, begin, cancel, pace, open: openTripPop, stop };
   function boot() {
     const page = document.getElementById("page-records"); if (!page) return;
     new MutationObserver(() => { if (page.classList.contains("active")) { render(); importPoints(); bgStatus(); } }).observe(page, { attributes: true, attributeFilter: ["class"] });

@@ -59,27 +59,12 @@
     const top = $("#profileCard .st-profile-top"); if (top) { top.style.background = bg; top.classList.toggle("has-cover", !!m.cover); }
     const prev = $("#profCoverPrev"); if (prev) prev.style.background = m.cover ? `url("${m.cover}") center/cover` : "";
     const side = $("#sideProfile"); if (side) { side.style.backgroundImage = m.cover ? `linear-gradient(90deg,rgba(0,0,0,.78),rgba(40,0,6,.55)),url("${m.cover}")` : ""; side.classList.toggle("has-cover", !!m.cover); }
+    ["Avatar", "Cover"].forEach(k => { const b = $(`#prof${k}Fix`); if (b) b.hidden = !m[k.toLowerCase()]; });
     if ($("#profAvatarRm")) $("#profAvatarRm").hidden = !m.avatar;
     if ($("#profCoverRm")) $("#profCoverRm").hidden = !m.cover;
   }
-  // crop to the target ratio from the centre, then shrink until it fits the size limit the server also enforces
-  function shrink(file, w, h, limit) {
-    return new Promise((resolve, reject) => {
-      const url = URL.createObjectURL(file), img = new Image();
-      img.onload = () => {
-        URL.revokeObjectURL(url);
-        const r = w / h, sr = img.width / img.height;
-        const sw = sr > r ? img.height * r : img.width, sh = sr > r ? img.height : img.width / r;
-        const c = document.createElement("canvas"); c.width = Math.min(w, Math.round(sw)); c.height = Math.round(c.width / r);
-        const g = c.getContext("2d"); g.fillStyle = "#000"; g.fillRect(0, 0, c.width, c.height);
-        g.drawImage(img, (img.width - sw) / 2, (img.height - sh) / 2, sw, sh, 0, 0, c.width, c.height);
-        for (let q = 0.85; q >= 0.4; q -= 0.08) { const d = c.toDataURL("image/jpeg", q); if (d.length <= limit) return resolve(d); }
-        reject(new Error("फोटो धेरै ठुलो भयो।"));
-      };
-      img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("यो फोटो खोल्न सकिएन।")); };
-      img.src = url;
-    });
-  }
+  // the photo as it was chosen stays on this phone, so that it can be moved again later
+  const keepWhole = async (kind, file) => { try { const c = await caches.open("mero-photo-whole"); await c.put("/whole/" + kind, new Response(file)); } catch {} }, whole = async kind => { try { const r = await (await caches.open("mero-photo-whole")).match("/whole/" + kind); return r ? await r.blob() : null; } catch { return null; } }, dropWhole = async kind => { try { await (await caches.open("mero-photo-whole")).delete("/whole/" + kind); } catch {} };
   async function syncOnline(fields) {
     const token = localStorage.getItem("mero.server.token"); if (!token) return;
     const o = online(), m = media(), a = account();
@@ -90,14 +75,16 @@
       const d = await r.json().catch(() => ({})); if (r.ok && d.user) localStorage.setItem("mero.server.user", JSON.stringify(d.user));
     } catch {}
   }
-  async function pick(input, kind) {
-    const f = input.files?.[0]; input.value = ""; if (!f) return;
+  const SHAPE = { avatar: { w: 320, h: 320, limit: 88000, round: true, title: ["प्रोफाइल फोटो मिलाउनुहोस्", "Adjust your photo"] }, cover: { w: 1000, h: 400, limit: 185000, title: ["कभर फोटो मिलाउनुहोस्", "Adjust the cover"] } }, inEn = () => localStorage.getItem("mero.lang") === "en";
+  async function place(from, kind) {
     try {
-      const data = kind === "avatar" ? await shrink(f, 320, 320, 88000) : await shrink(f, 1000, 400, 185000);
-      if (!setMedia({ [kind]: data })) return;
-      paintMedia(account()?.name || online()?.name); toast(kind === "avatar" ? "प्रोफाइल फोटो राखियो।" : "कभर फोटो राखियो।");
-      syncOnline({ [kind]: data });
-    } catch (e) { toast(e.message); }
+      const o = SHAPE[kind], data = await window.MeroCrop.open(from, { ...o, title: o.title[inEn() ? 1 : 0] }); if (!data || !setMedia({ [kind]: data })) return false;
+      paintMedia(account()?.name || online()?.name); toast(kind === "avatar" ? "प्रोफाइल फोटो राखियो।" : "कभर फोटो राखियो।"); syncOnline({ [kind]: data }); return true;
+    } catch (e) { toast(e.message); return false; }
+  }
+  const again = async kind => { const m = media()[kind]; if (m) await place(await whole(kind) || m, kind); };
+  async function pick(input, kind) {
+    const f = input.files?.[0]; input.value = ""; if (f && await place(f, kind)) keepWhole(kind, f);
   }
   function fillForm(a) {
     const box = $("#profDetails"); if (!box) return;
@@ -153,8 +140,9 @@
 
     $("#profAvatarFile")?.addEventListener("change", e => pick(e.target, "avatar"));
     $("#profCoverFile")?.addEventListener("change", e => pick(e.target, "cover"));
-    $("#profAvatarRm")?.addEventListener("click", () => { setMedia({ avatar: "" }); paintMedia(account()?.name); syncOnline({ avatar: "" }); toast("प्रोफाइल फोटो हटाइयो।"); });
-    $("#profCoverRm")?.addEventListener("click", () => { setMedia({ cover: "" }); paintMedia(account()?.name); syncOnline({ cover: "" }); toast("कभर फोटो हटाइयो।"); });
+    $("#profAvatarFix")?.addEventListener("click", () => again("avatar")); $("#profCoverFix")?.addEventListener("click", () => again("cover"));
+    $("#profAvatarRm")?.addEventListener("click", () => { dropWhole("avatar"); setMedia({ avatar: "" }); paintMedia(account()?.name); syncOnline({ avatar: "" }); toast("प्रोफाइल फोटो हटाइयो।"); });
+    $("#profCoverRm")?.addEventListener("click", () => { dropWhole("cover"); setMedia({ cover: "" }); paintMedia(account()?.name); syncOnline({ cover: "" }); toast("कभर फोटो हटाइयो।"); });
     window.MeroProfile = { media, syncOnline, render: renderProfile };
 
     document.querySelectorAll("[data-seg-for]").forEach(seg => seg.addEventListener("click", e => {

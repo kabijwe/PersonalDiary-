@@ -162,7 +162,7 @@ window.MERO_EN = {
 "समय, पञ्चाङ्ग र मौसमको पूरा विवरण":"Full time, panchang and weather details","अज्ञात स्थान":"Unknown place","शुद्धता उपलब्ध भएन":"Accuracy not available","उचाइ उपलब्ध भएन":"Altitude not available",
 "स्थान नक्सामा खोल्नुहोस् ↗":"Open in map ↗",
 /* ---- red-dot detail sheet ---- */
-"दिनपत्र":"Day sheet","फर्कनुहोस्":"Back","बन्द गर्नुहोस्":"Close","मिति तथा समय":"Date & time","समय तथा पञ्चाङ्ग":"Time & panchang","सूर्य तथा मुहूर्त":"Sun & muhurta",
+"दिनपत्र":"Day sheet","झलक":"Glance","फर्कनुहोस्":"Back","बन्द गर्नुहोस्":"Close","मिति तथा समय":"Date & time","समय तथा पञ्चाङ्ग":"Time & panchang","सूर्य तथा मुहूर्त":"Sun & muhurta",
 "चन्द्रमा र आकाश":"Moon & sky","नवग्रह":"Navagraha","स्थान तथा GPS":"Location & GPS","मौसम तथा वातावरण":"Weather & environment","पञ्चाङ्ग":"Panchang","मुहूर्त":"Muhurta","सूची":"List",
 "यस पानासँग दिनको विवरण सुरक्षित छैन।":"No day details saved with this page.","◷ समय":"◷ Time","☾ पञ्चाङ्ग":"☾ Panchang","✧ नवग्रह":"✧ Navagraha","☼ मौसम तथा वातावरण":"☼ Weather & environment",
 "⌖ स्थान तथा GPS":"⌖ Location & GPS","समय उपलब्ध छैन":"Time not available","विवरण उपलब्ध छैन":"Details not available","ग्रहस्थिति उपलब्ध छैन":"Planet positions not available",

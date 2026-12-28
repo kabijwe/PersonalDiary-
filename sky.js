@@ -91,15 +91,16 @@
     play: '<svg viewBox="0 0 24 24"><path d="M7 5l12 7-12 7z"/></svg>', pause: '<svg viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>'
   };
   // the parts of the page, one at a time ("all" shows everything under one another)
-  const MENU = [["rashi", "राशि", '<circle cx="12" cy="12" r="8.500"/><circle cx="12" cy="12" r="4"/><path d="M12 3.500V8M12 16v4.500M3.500 12H8M16 12h4.500"/>'], ["sky", "आकाश", '<circle cx="12" cy="12" r="3.500"/><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(-24 12 12)"/>'], ["graha", "ग्रह", '<circle cx="12" cy="12" r="5"/><path d="M4 16c4 1.500 14-3.500 16-8"/>'], ["night", "आजको रात", '<path d="M19.500 14.500A8 8 0 1 1 10 4.200a6.500 6.500 0 0 0 9.500 10.300Z"/>']];
-  let part = localStorage.getItem("mero.sky.menu") === "all" ? "all" : "rashi";
-  document.addEventListener("mero:enter", e => { if (e.detail === "sky") { menu("rashi"); $('[data-skytab="solar"]')?.click(); } });
-  function menu(k) { const page = $("#page-sky"); if (!page) return; if (k && part !== "all") { part = k; } page.dataset.part = part; page.querySelectorAll("[data-sm]").forEach(b => b.setAttribute("aria-current", b.dataset.sm === part)); if (part === "sky") requestAnimationFrame(() => layout()); if (part === "night") try { events(); } catch (e) { console.warn("sky", e); } }
+  const MENU = [["now", "अहिले", '<circle cx="12" cy="12" r="9"/><path d="M12 6.500l2.300 5.500L12 17.500 9.700 12z"/>'], ["rashi", "राशि", '<circle cx="12" cy="12" r="8.500"/><circle cx="12" cy="12" r="4"/><path d="M12 3.500V8M12 16v4.500M3.500 12H8M16 12h4.500"/>'], ["sky", "आकाश", '<circle cx="12" cy="12" r="3.500"/><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(-24 12 12)"/>'], ["graha", "ग्रह", '<circle cx="12" cy="12" r="5"/><path d="M4 16c4 1.500 14-3.500 16-8"/>'], ["night", "आजको रात", '<path d="M19.500 14.500A8 8 0 1 1 10 4.200a6.500 6.500 0 0 0 9.500 10.300Z"/>']];
+  let part = localStorage.getItem("mero.sky.menu") === "all" ? "all" : "now";
+  document.addEventListener("mero:enter", e => { if (e.detail === "sky") { menu("now"); $('[data-skytab="solar"]')?.click(); } });
+  function menu(k) { const page = $("#page-sky"); if (!page) return; if (k && part !== "all") { part = k; } page.dataset.part = part; page.querySelectorAll("[data-sm]").forEach(b => b.setAttribute("aria-current", b.dataset.sm === part)); if (part === "sky") requestAnimationFrame(() => layout()); if ($("#skyNowBox") && page.classList.contains("active") && part === "now") window.MeroSkyNow?.show($("#skyNowBox")); else window.MeroSkyNow?.hide(); if (part === "night") try { events(); } catch (e) { console.warn("sky", e); } }
   function shell() {
     const page = $("#page-sky"); if (!page || page.dataset.ready) return page;
     page.dataset.ready = "1";
     page.innerHTML = `<div class="page-heading"><div><h1>आकाश</h1></div></div>
       <nav class="sky-menu" aria-label="आकाशका भाग">${MENU.map(m => `<button type="button" data-sm="${m[0]}"><svg viewBox="0 0 24 24" aria-hidden="true">${m[2]}</svg>${m[1]}</button>`).join("")}</nav>
+      <div class="sky-card sn" data-part="now" id="skyNowBox" data-no-i18n></div>
       <div class="sky-card" data-part="rashi" id="rashiCard"></div>
       <div class="sky-card" data-part="sky" id="skyMain">
         <button type="button" class="sky-ar-open" id="skyAROpen"><span class="orb"></span><span><b>3D आकाश दृश्य</b><small>फोन आकाशतिर फर्काउनुहोस् — GPS र गाइरोले ग्रह खोज्छ</small></span><span class="go">खोल्नुहोस्</span></button>
@@ -309,8 +310,8 @@
   function boot() {
     const page = $("#page-sky"); if (!page) return;
     new MutationObserver(() => {
-      if (page.classList.contains("active")) { lastEvents = 0; layout(); window.MeroRashi?.draw(); }
-      else { clk.stop(); d3?.stop(); closeBig(); }
+      if (page.classList.contains("active")) { lastEvents = 0; if (part === "now") menu(); layout(); window.MeroRashi?.draw(); }
+      else { window.MeroSkyNow?.hide(); clk.stop(); d3?.stop(); closeBig(); }
     }).observe(page, { attributes: true, attributeFilter: ["class"] });
   }
   window.MeroSky2 = {

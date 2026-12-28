@@ -311,7 +311,7 @@
     v.lines.forEach(l => { if (l.length < 2) return; const c = l.map(r => [r.latitude, r.longitude]); L.polyline(c, { color: "#fff", weight: 7, opacity: .9 }).addTo(layer); L.polyline(c, { color: "#111", weight: v.steps ? 2.2 : 3.4, opacity: v.steps ? .75 : 1 }).addTo(layer); });
     (v.bold || []).forEach(l => l.length > 1 && L.polyline(l.map(r => [r.latitude, r.longitude]), { color: "#111", weight: 5, opacity: 1 }).addTo(layer));   // the day open in the list
     v.dots.forEach(r => {   // black way, red where it ended
-      const color = r === last ? "var(--theme-accent,#C40014)" : "#111", rad = r === last ? 9 : last ? 6.5 : 6;
+      const color = r === last ? "var(--theme-accent,#C40014)" : "#111", rad = r === last ? 6.5 : v.dots.length > 60 ? 4 : 5;
       const m = L.circleMarker([r.latitude, r.longitude], { radius: rad, color: "#fff", weight: 2, fillColor: color, fillOpacity: 1 }).addTo(layer);
       m._rcId = r.id; m._rcColor = color; m._rcR = rad; markers.set(r.id, m);
       m.on("click", () => pickRow(r.id));
@@ -333,7 +333,7 @@
     if (!r) { picked = null; box.hidden = true; box.innerHTML = ""; if (view) drawNav(view); return; }
     picked = id;
     const card = document.querySelector("#page-records .rc-map-card"); if (card && card.nextElementSibling !== box) card.after(box);
-    if (view) drawNav(view); const m = markers.get(id); if (m && !quiet && map && !map.getBounds().pad(-.12).contains(m.getLatLng())) map.panTo(m.getLatLng()); if (m) { m.setStyle({ radius: 12, weight: 4, color: "var(--theme-accent,#C40014)", fillColor: "#fff" }); m.bringToFront(); }
+    if (view) drawNav(view); const m = markers.get(id); if (m && !quiet && map && !map.getBounds().pad(-.12).contains(m.getLatLng())) map.panTo(m.getLatLng()); if (m) { m.setStyle({ radius: 8, weight: 3, color: "var(--theme-accent,#C40014)", fillColor: "#fff" }); m.bringToFront(); }
     const c = r.context || {};
     box.innerHTML = `<div class="rc-picked-head"><span><b>${esc(c.bsDate || bsOf(r.timestamp))}</b> · ${clock(r.timestamp)}</span><button type="button" class="rc-picked-x" data-rc-close aria-label="बन्द">×</button></div>
       ${itemHTML(r)}
@@ -368,8 +368,7 @@
   }
   function openFull(id) {
     const r = app().state.locationHistory.find(h => h.id === id); if (!r) return;
-    if (!r.context) return toast("यो पुरानो रेकर्डमा विस्तृत विवरण छैन।");
-    const ctx = Object.assign({}, r.context, { place: nameOf(r), latitude: r.latitude, longitude: r.longitude, altitudeM: r.altitudeM ?? r.context.altitudeM, accuracyM: r.accuracyM ?? r.context.accuracyM });
+    const ctx = Object.assign({}, r.context || {}, { place: nameOf(r), latitude: r.latitude, longitude: r.longitude, altitudeM: r.altitudeM ?? r.context?.altitudeM, accuracyM: r.accuracyM ?? r.context?.accuracyM });
     app().openDaySheet({ id: r.id, title: nameOf(r), date: npt(r.timestamp).date, created: r.timestamp, context: ctx });
   }
   function openEdit(id) {
@@ -430,5 +429,5 @@
     new MutationObserver(() => { if (page.classList.contains("active")) { render(); setTimeout(() => map && map.invalidateSize(), 120); } }).observe(page, { attributes: true, attributeFilter: ["class"] });
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot); else boot();
-  window.MeroRecords = { nameOf, km, render: () => render(), tripMoved: () => { tripAt = null; if (map) render(); }, setRange: (start, end, label) => { range = { start, end, label }; pickDay = ""; again(); document.getElementById("locationMap")?.scrollIntoView({ behavior: "smooth", block: "start" }); } };
+  window.MeroRecords = { full: id => openFull(id), nameOf, km, render: () => render(), tripMoved: () => { tripAt = null; if (map) render(); }, setRange: (start, end, label) => { range = { start, end, label }; pickDay = ""; again(); document.getElementById("locationMap")?.scrollIntoView({ behavior: "smooth", block: "start" }); } };
 })();

@@ -1,0 +1,33 @@
+/* Mero Diary · फोटो मिलाउने: move with one finger, enlarge with two (or the slider), turn, and see exactly what will be kept.
+   MeroCrop.open(File | data URL, { w, h, limit, round, title }) → data URL, or null when it was closed. */
+(() => {
+  "use strict";
+  const en = () => localStorage.getItem("mero.lang") === "en", T = (n, e) => en() ? e : n, load = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error(T("यो फोटो खोल्न सकिएन।", "This photo could not be opened."))); i.src = src; });
+  async function open(from, { w, h, limit, round, title }) {
+    const url = typeof from === "string" ? from : URL.createObjectURL(from); let img; try { img = await load(url); } finally { if (url !== from) setTimeout(() => URL.revokeObjectURL(url), 0); }
+    // a very large photo is made smaller once, so that moving it stays light
+    const base = document.createElement("canvas"), k0 = Math.min(1, 2200 / Math.max(img.width, img.height)); base.width = Math.max(1, Math.round(img.width * k0)); base.height = Math.max(1, Math.round(img.height * k0)); base.getContext("2d").drawImage(img, 0, 0, base.width, base.height); let pic = base;
+    return new Promise(done => {
+      const d = document.createElement("dialog"); d.className = "crop"; d.setAttribute("data-no-i18n", ""); d.setAttribute("aria-label", title);
+      d.innerHTML = `<div class="crop-h"><button type="button" data-x>${T("रद्द", "Cancel")}</button><b>${title}</b><button type="button" class="go" data-ok>${T("राख्ने", "Use")}</button></div><div class="crop-b"><canvas tabindex="0" aria-label="${T("फोटो सार्नुहोस्, तीर बटनले पनि सर्छ", "Move the photo; the arrow keys work too")}"></canvas></div><div class="crop-f"><input type="range" min="0" max="100" value="0" aria-label="${T("ठुलो सानो", "Size")}"><div><button type="button" data-turn>${T("घुमाउने", "Turn")}</button><button type="button" data-mid>${T("बीचमा", "Centre")}</button></div></div>`;
+      document.body.append(d); d.showModal(); const cv = d.querySelector("canvas"), g = cv.getContext("2d"), R = d.querySelector("input"); let W = 0, H = 0, fw = 0, fh = 0, z = 1, x = 0, y = 0, out = null; const MAX = 5;   // x, y: middle of the frame on the photo; z 1 = just fills the frame
+      const fit = () => Math.max(fw / pic.width, fh / pic.height), hold = () => { z = Math.min(MAX, Math.max(1, z)); const s = fit() * z, a = fw / 2 / s, b = fh / 2 / s; x = Math.min(pic.width - a, Math.max(a, x)); y = Math.min(pic.height - b, Math.max(b, y)); };
+      const frame = () => { const l = (W - fw) / 2, t = (H - fh) / 2; g.beginPath(); round ? g.arc(W / 2, H / 2, fw / 2, 0, 7) : g.roundRect ? g.roundRect(l, t, fw, fh, 10) : g.rect(l, t, fw, fh); };
+      function draw() { if (!W) return; hold(); const p = devicePixelRatio || 1, s = fit() * z; g.setTransform(p, 0, 0, p, 0, 0); g.fillStyle = "#0c0d10"; g.fillRect(0, 0, W, H); const put = () => g.drawImage(pic, W / 2 - x * s, H / 2 - y * s, pic.width * s, pic.height * s); g.globalAlpha = .32; put(); g.globalAlpha = 1; g.save(); frame(); g.clip(); put(); if (move) { g.strokeStyle = "#ffffff70"; g.lineWidth = 1; g.beginPath(); for (const i of [1, 2]) { g.moveTo((W - fw) / 2 + fw * i / 3, 0); g.lineTo((W - fw) / 2 + fw * i / 3, H); g.moveTo(0, (H - fh) / 2 + fh * i / 3); g.lineTo(W, (H - fh) / 2 + fh * i / 3); } g.stroke(); } g.restore(); frame(); g.strokeStyle = "#fff"; g.lineWidth = 2; g.stroke(); R.value = Math.round(Math.log(z) / Math.log(MAX) * 100); }
+      function size() { W = cv.clientWidth; H = cv.clientHeight; const p = devicePixelRatio || 1; cv.width = W * p; cv.height = H * p; fw = Math.min(W - 32, (H - 32) * w / h); fh = fw * h / w; draw(); }
+      const mid = () => { x = pic.width / 2; y = pic.height / 2; z = 1; }, on = new Map(); let move = false, gap = 0;
+      const zoom = (n, cx = W / 2, cy = H / 2) => { const s = fit() * z, px = x + (cx - W / 2) / s, py = y + (cy - H / 2) / s; z = Math.min(MAX, Math.max(1, n)); const q = fit() * z; x = px - (cx - W / 2) / q; y = py - (cy - H / 2) / q; draw(); };
+      const at = e => { const r = cv.getBoundingClientRect(), k = r.width / W || 1; return [(e.clientX - r.left) / k, (e.clientY - r.top) / k]; };
+      cv.onpointerdown = e => { try { cv.setPointerCapture(e.pointerId); } catch {} on.set(e.pointerId, at(e)); gap = 0; move = true; draw(); };
+      cv.onpointermove = e => { const o = on.get(e.pointerId); if (!o) return; const n = at(e); on.set(e.pointerId, n); if (on.size === 1) { const s = fit() * z; x -= (n[0] - o[0]) / s; y -= (n[1] - o[1]) / s; draw(); } else { const [a, b] = [...on.values()], q = Math.hypot(a[0] - b[0], a[1] - b[1]); if (gap) zoom(z * q / gap, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2); gap = q; } };
+      cv.onpointerup = cv.onpointercancel = e => { on.delete(e.pointerId); gap = 0; move = on.size > 0; draw(); }; cv.onwheel = e => { e.preventDefault(); zoom(z * Math.exp(-e.deltaY / 400), ...at(e)); };
+      cv.onkeydown = e => { const m = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]; if (m) { e.preventDefault(); const s = fit() * z; x += m[0] * 12 / s; y += m[1] * 12 / s; draw(); } else if (e.key === "+" || e.key === "-") zoom(z * (e.key === "+" ? 1.1 : 1 / 1.1)); };
+      R.oninput = () => zoom(Math.pow(MAX, R.value / 100));
+      d.querySelector("[data-turn]").onclick = () => { const c = document.createElement("canvas"), q = c.getContext("2d"); c.width = pic.height; c.height = pic.width; q.translate(c.width, 0); q.rotate(Math.PI / 2); q.drawImage(pic, 0, 0); [x, y] = [pic.height - y, x]; pic = c; draw(); };
+      d.querySelector("[data-mid]").onclick = () => { mid(); draw(); }; d.querySelector("[data-x]").onclick = () => d.close();
+      d.querySelector("[data-ok]").onclick = () => { hold(); const s = fit() * z, sw = fw / s, sh = fh / s, c = document.createElement("canvas"); c.width = Math.max(Math.min(w, Math.round(w / 2)), Math.min(w, Math.round(sw))); c.height = Math.round(c.width * h / w); const q = c.getContext("2d"); q.fillStyle = "#fff"; q.fillRect(0, 0, c.width, c.height); q.drawImage(pic, x - sw / 2, y - sh / 2, sw, sh, 0, 0, c.width, c.height); for (let v = .88; v >= .3; v -= .08) { const t = c.toDataURL("image/jpeg", v); if (t.length <= limit) { out = t; break; } } if (!out) return window.MeroApp.toast(T("फोटो धेरै ठुलो भयो।", "The photo is too large.")); d.close(); };
+      d.addEventListener("close", () => { ro.disconnect(); d.remove(); done(out); }); mid(); const ro = new ResizeObserver(size); ro.observe(cv.parentNode); size();
+    });
+  }
+  window.MeroCrop = { open };
+})();

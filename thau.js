@@ -42,7 +42,7 @@
     if (r.label) rows().forEach(x => { if (x.label === r.label && km(x, r) < .2) delete x.label; }); app().persist(); redraw(); app().toast(T(`“${name}” नाम राखियो। फेरि यहाँ आउँदा यही नाम आउँछ।`, `Named “${name}”. It will show whenever you are here.`));
   }
   function drop(r) { const o = ownPlace(r); if (r.label) delete r.label; else if (o) st().settings.savedPlaces = saved().filter(p => p !== o); app().persist(); redraw(); app().toast(T("आफ्नो नाम हटाइयो।", "Your name was removed.")); }
-  function redraw() { R().render(); window.MeroTrips?.render(); document.querySelectorAll("dialog [data-thn],.tr-pop [data-thn]").forEach(e => { const r = rows().find(x => x.id === e.dataset.thn); if (r) { e.innerHTML = inner(r); const i = e.nextElementSibling; if (i?.tagName === "I") i.textContent = own(r) ? "✎" : T("+ नाम", "+ Name"); } }); }
+  function redraw() { R().render(); window.MeroTrips?.render(); document.querySelectorAll("dialog [data-thn],.tr-pop [data-thn],.day-sheet [data-thn]").forEach(e => { const r = rows().find(x => x.id === e.dataset.thn); if (r) { e.innerHTML = inner(r); const i = e.nextElementSibling; if (i?.tagName === "I") i.textContent = own(r) ? "✎" : T("+ नाम", "+ Name"); } }); }
 
   const OSM = { cafe: "tea", tea: "tea", coffee: "tea", restaurant: "food", fast_food: "food", hotel: "hotel", guest_house: "hotel", hostel: "hotel", school: "school", college: "school", university: "school", hospital: "health", clinic: "health", pharmacy: "health", bus_station: "ride", place_of_worship: "temple" };
   async function around(r) {   // asked only by a touch; the place goes out rounded to about a hundred metres
