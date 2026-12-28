@@ -233,6 +233,7 @@
   const tm = t => new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kathmandu", hour: "2-digit", minute: "2-digit", hour12: false }).format(new Date(t)).replace(/\d/g, d => "०१२३४५६७८९"[d]);
 
   let tab = "home", anchor = null, calDay = null, listMode = "cal", flt = "all", q = "", anaOpen = {};
+  document.addEventListener("mero:enter", e => { if (e.detail === "expenses") { tab = "home"; anchor = calDay = null; listMode = "cal"; flt = "all"; q = ""; anaOpen = {}; } });
   const mon = () => M().monthOf(anchor || ymd());
 
   const cleanNote = n => String(n || "").replace(/^SMS · [^·]+(?: · |$)/, "").trim();

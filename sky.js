@@ -92,8 +92,9 @@
   };
   // the parts of the page, one at a time ("all" shows everything under one another)
   const MENU = [["rashi", "राशि", '<circle cx="12" cy="12" r="8.500"/><circle cx="12" cy="12" r="4"/><path d="M12 3.500V8M12 16v4.500M3.500 12H8M16 12h4.500"/>'], ["sky", "आकाश", '<circle cx="12" cy="12" r="3.500"/><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(-24 12 12)"/>'], ["graha", "ग्रह", '<circle cx="12" cy="12" r="5"/><path d="M4 16c4 1.500 14-3.500 16-8"/>'], ["night", "आजको रात", '<path d="M19.500 14.500A8 8 0 1 1 10 4.200a6.500 6.500 0 0 0 9.500 10.300Z"/>']];
-  let part = localStorage.getItem("mero.sky.menu") || "rashi";
-  function menu(k) { const page = $("#page-sky"); if (!page) return; if (k && part !== "all") { part = k; try { localStorage.setItem("mero.sky.menu", k); } catch {} } page.dataset.part = part; page.querySelectorAll("[data-sm]").forEach(b => b.setAttribute("aria-current", b.dataset.sm === part)); if (part === "sky") requestAnimationFrame(() => layout()); if (part === "night") try { events(); } catch (e) { console.warn("sky", e); } }
+  let part = localStorage.getItem("mero.sky.menu") === "all" ? "all" : "rashi";
+  document.addEventListener("mero:enter", e => { if (e.detail === "sky") { menu("rashi"); $('[data-skytab="solar"]')?.click(); } });
+  function menu(k) { const page = $("#page-sky"); if (!page) return; if (k && part !== "all") { part = k; } page.dataset.part = part; page.querySelectorAll("[data-sm]").forEach(b => b.setAttribute("aria-current", b.dataset.sm === part)); if (part === "sky") requestAnimationFrame(() => layout()); if (part === "night") try { events(); } catch (e) { console.warn("sky", e); } }
   function shell() {
     const page = $("#page-sky"); if (!page || page.dataset.ready) return page;
     page.dataset.ready = "1";

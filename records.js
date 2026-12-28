@@ -97,9 +97,9 @@
         <div id="rcList" class="rc-list"></div>
         </div>
       </div>`;
-    // ट्याब: यात्रा चलिरहेको भए यात्रा, नत्र पछिल्लो पटक खोलेको
+    // ट्याब: यात्रा चलिरहेको भए यात्रा, नत्र पाइला
     const setTab = t => {
-      page.dataset.tab = t; try { localStorage.setItem("mero.rc.tab", t); } catch {}
+      page.dataset.tab = t;
       page.querySelectorAll("[data-rctab]").forEach(b => { const on = b.dataset.rctab === t; b.classList.toggle("on", on); b.setAttribute("aria-selected", on ? "true" : "false"); b.tabIndex = on ? 0 : -1; });
       $("#rcTripsPane").hidden = t !== "trips"; $("#rcStepsPane").hidden = t !== "steps"; $("#rcNepalPane").hidden = t !== "nepal"; $("#rcOv").hidden = t === "nepal"; window.MeroTripStart?.fab(); if (t === "nepal") return window.MeroNepal?.render();
       $("#rcOv").dataset.tab = t; if (map) renderMap(); fitOverview();
@@ -107,8 +107,8 @@
     let lastW = innerWidth; addEventListener("resize", () => { if (innerWidth !== lastW) { lastW = innerWidth; fitOverview(); } });   // किबोर्ड खुल्दा होइन, घुमाउँदा मात्र
     page.querySelectorAll("[data-rctab]").forEach(b => b.addEventListener("click", () => setTab(b.dataset.rctab)));
     const activeTrip = (window.MeroApp?.state?.trips || []).some(t => !t.end);
-    let saved = ""; try { saved = localStorage.getItem("mero.rc.tab") || ""; } catch {}
-    setTab(activeTrip ? "trips" : (saved === "trips" || saved === "nepal" ? saved : "steps"));
+    setTab(activeTrip ? "trips" : "steps");
+    document.addEventListener("mero:enter", e => { if (e.detail !== "records") return; filter = "all"; query = pickDay = ""; range = null; $("#rcSearch").value = $("#rcDay").value = ""; openDays.clear(); shut = false; zoomDay = ""; limit = STEP; tripAt = null; if (selecting) { selecting = false; selected.clear(); } setTab((window.MeroApp?.state?.trips || []).some(t => !t.end) ? "trips" : "steps"); });
     // the map starts small; ⤢ or a tap on the empty map makes it fill the screen, ⤢ again shrinks it
     $("#rcMapSize").addEventListener("click", () => bigMap(!$("#rcOv").classList.contains("map-big")));
     window.MeroRecordsTab = setTab;

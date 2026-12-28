@@ -6,7 +6,7 @@
   const app = () => window.MeroApp, st = () => app()?.state || {};
   const np = v => String(v).replace(/\d/g, d => "०१२३४५६७८९"[d]);
   const esc = (s = "") => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-  const DAY = 864e5, KEY = "mero.srj.period";
+  const DAY = 864e5;
   const ymd = t => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kathmandu" }).format(new Date(t));
   const MONTHS = ["वैशाख", "जेठ", "असार", "साउन", "भदौ", "असोज", "कात्तिक", "मङ्सिर", "पुस", "माघ", "फागुन", "चैत"];
   function bsOf(d) {                                   // d = "YYYY-MM-DD"
@@ -16,7 +16,7 @@
   }
   const dayOf = e => e.date || ymd(e.created || Date.now());
   const PERIODS = [["day", "दिन"], ["week", "हप्ता"], ["month", "महिना"], ["year", "वर्ष"]];
-  let period = (() => { try { return localStorage.getItem(KEY) || "day"; } catch { return "day"; } })();
+  let period = "day";
 
   // समूहको key र नाम
   function groupOf(d) {
@@ -67,7 +67,7 @@
     head.before(sticky); sticky.append(head, tb, panel, per, cats, ft); list.before(sum);
     const measure = () => { const top = parseFloat(getComputedStyle(sticky).top) || 0; page.style.setProperty("--srj-top", Math.round(top + sticky.offsetHeight) + "px"); };
     measure(); window.addEventListener("resize", measure); new ResizeObserver(measure).observe(sticky);
-    per.addEventListener("click", e => { const b = e.target.closest("[data-srjp]"); if (!b) return; period = b.dataset.srjp; try { localStorage.setItem(KEY, period); } catch {} arrange(); });
+    per.addEventListener("click", e => { const b = e.target.closest("[data-srjp]"); if (!b) return; period = b.dataset.srjp; arrange(); });
     new MutationObserver(() => schedule()).observe(list, { childList: true, attributes: true, subtree: true, attributeFilter: ["hidden"] });
     return true;
   }
@@ -80,6 +80,7 @@
 
   /* ---------- हरेक render पछि: मिति क्रममा समूह र सारांश ---------- */
   let busy = false, tmr = 0, lastSig = "";
+  document.addEventListener("mero:enter", e => { if (e.detail === "poetry") { period = "day"; $("#wtCats [data-cat=all]:not(.on)")?.click(); if ($("#diaryFilter") && $("#diaryFilter").value !== "all") { $("#diaryFilter").value = "all"; $("#diaryFilter").dispatchEvent(new Event("change", { bubbles: true })); } $("#ftTags .on")?.click(); $("#ftReset")?.click(); if ($("#srjFilters")) $("#srjFilters").hidden = true; $("#srjFilterBtn")?.setAttribute("aria-expanded", "false"); setTimeout(badge, 0); arrange(); } });
   const schedule = () => { if (busy) return; clearTimeout(tmr); tmr = setTimeout(arrange, 30); };
   function arrange() {
     const list = $("#diaryList"); if (!list || !$("#page-poetry")?.dataset.srj) return;

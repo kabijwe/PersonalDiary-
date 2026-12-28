@@ -3,7 +3,7 @@
    Every feature button is the original element, moved. */
 (function () {
   "use strict";
-  const MAIN_KEY = "mero.side.main", OPEN_KEY = "mero.side.more";
+  const MAIN_KEY = "mero.side.main";
   const DEFAULT_MAIN = ["home", "poetry", "calendar", "expenses", "reminders", "friends", "records", "tasks"];
   const np = n => String(n).replace(/\d/g, d => "०१२३४५६७८९"[d]);
   const load = () => { try { const v = JSON.parse(localStorage.getItem(MAIN_KEY) || "null"); return Array.isArray(v) && v.length === 8 && !v.includes("memories") ? v : DEFAULT_MAIN.slice(); } catch { return DEFAULT_MAIN.slice(); } };
@@ -54,10 +54,9 @@
     const label = document.createElement("div"); label.className = "side-label side-main-label"; label.textContent = "मुख्य · कार्ड थिचिराखेर बदल्न सकिन्छ";
     grid = document.createElement("div"); grid.className = "side-grid side-main";
     // more (folded)
-    more = document.createElement("details"); more.className = "side-more"; more.open = localStorage.getItem(OPEN_KEY) === "1";
+    more = document.createElement("details"); more.className = "side-more"; more.open = false;
     more.innerHTML = `<summary><span class="side-more-ic" aria-hidden="true">▦</span>अरू सुविधा <span class="side-more-n"></span><span class="side-more-ch" aria-hidden="true">›</span></summary><div class="side-more-list"></div>`;
     moreList = more.querySelector(".side-more-list");
-    more.addEventListener("toggle", () => localStorage.setItem(OPEN_KEY, more.open ? "1" : "0"));
     // bottom rows
     const rows = document.createElement("div"); rows.className = "side-rows";
     if (settings) { settings.classList.add("side-row"); rows.appendChild(settings); }

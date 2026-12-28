@@ -1,0 +1,10 @@
+img/sat/*.webp: satellite picture of Nepal, about 50 m to a dot
+
+Main picture: ESA WorldCover 10 m 2021 v200, Sentinel-2 yearly composite
+  (c) ESA WorldCover project / Contains modified Copernicus Sentinel data (2021)
+  processed by ESA WorldCover consortium. Licence: CC BY 4.0
+  https://registry.opendata.aws/esa-worldcover-vito-composites/
+Snow and ice, which the composite leaves empty: Sentinel-2 L2A scenes of October to December 2020-2022
+  Contains modified Copernicus Sentinel data (2020-2022)
+  https://registry.opendata.aws/sentinel-2-l2a-cogs/
+Changed here: made smaller, cut to the outline of Nepal, colours made lighter, empty parts filled in.

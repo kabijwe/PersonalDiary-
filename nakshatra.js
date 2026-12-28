@@ -66,7 +66,7 @@
   if (typeof module !== "undefined") module.exports = api; root.MeroNakshatra = api; if (typeof document === "undefined") return;
 
   /* ── the card on the आकाश page ── */
-  const app = () => window.MeroApp, S = () => app().state.settings, esc = s => String(s ?? "").replace(/[&<>"']/g, c => "&#" + c.charCodeAt() + ";"); let choosing = false, off = 0;
+  const app = () => window.MeroApp, S = () => app().state.settings, esc = s => String(s ?? "").replace(/[&<>"']/g, c => "&#" + c.charCodeAt() + ";"); let choosing = false, off = 0; document.addEventListener("mero:enter", e => { if (e.detail === "sky") { choosing = false; off = 0; } });
   const date = (t, y) => { const b = P.bsEstimate(t, 12); return np(b.day) + " " + b.monthName + (y ? " " + np(b.year) : ""); }, WD = ["आइत", "सोम", "मङ्गल", "बुध", "बिही", "शुक्र", "शनि"], wd = t => WD[new Date(t + 207e5).getUTCDay()];
   const clock = t => { const p = P.nptDateParts(t), h = p.hh; return (h < 4 ? "राति" : h < 12 ? "बिहान" : h < 16 ? "दिउँसो" : h < 19 ? "साँझ" : "राति") + " " + np(h % 12 || 12) + ":" + np(String(p.mm).padStart(2, "0")); };
   // the user's own star: chosen by hand, or known from the birth moment; only when it belongs to the chosen rashi

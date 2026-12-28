@@ -227,7 +227,7 @@
       const open = [...document.querySelectorAll("dialog[open]")].pop();
       if (open) { if (open.dispatchEvent(new Event("cancel", { cancelable: true }))) open.close(); return walk(1); }
       if (page() === "settings" && window.MeroSettings?.list()) return walk(1);
-      if (s) { cur = s; if (page() !== s.page) app().showPage(s.page); return; }
+      if (s) { cur = s; if (page() !== s.page) app().showPage(s.page, true); return; }
       if (page() !== "home") { app().showPage("home"); return walk(1); }
       cur = null; askExit();
     });

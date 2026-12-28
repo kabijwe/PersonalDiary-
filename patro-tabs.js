@@ -2,7 +2,6 @@
 (function () {
   "use strict";
   const $ = (s, r = document) => r.querySelector(s);
-  const KEY = "mero.patro.tab";
   const TABS = [["month", "यो महिना"], ["next", "आउँदा"], ["mine", "मेरा दिन"], ["panchang", "पञ्चाङ्ग"], ["convert", "रूपान्तरण"]];
 
   function build() {
@@ -31,7 +30,7 @@
     const conv = $(".patro-conv", panel);
     if (conv) { conv.open = true; conv.querySelector("summary").hidden = true; P("convert").append(conv); }
     wrap.querySelector(".pt-tabs").addEventListener("click", e => { const b = e.target.closest("[data-pt-tab]"); if (b) show(b.dataset.ptTab, true); });
-    let start = "month"; try { start = localStorage.getItem(KEY) || "month"; } catch {}
+    let start = "month";
     show(TABS.some(t => t[0] === start) ? start : "month");
     return true;
   }
@@ -46,8 +45,9 @@
     wrap.querySelectorAll("[data-pt-tab]").forEach(b => { const on = b.dataset.ptTab === k; b.classList.toggle("on", on); b.setAttribute("aria-selected", on); });
     wrap.querySelectorAll("[data-pt-panel]").forEach(p => p.hidden = p.dataset.ptPanel !== k);
     if (k === "panchang") seasonLine();
-    if (user) { try { localStorage.setItem(KEY, k); } catch {} wrap.querySelector(".pt-tabs").scrollIntoView({ behavior: "smooth", block: "nearest" }); }
+    if (user) { wrap.querySelector(".pt-tabs").scrollIntoView({ behavior: "smooth", block: "nearest" }); }
   }
+  document.addEventListener("mero:enter", e => { if (e.detail === "calendar") { show("month"); } });
   window.MeroPatroTabs = { show };
   function boot() {
     const page = $("#page-calendar"); if (!page) return;

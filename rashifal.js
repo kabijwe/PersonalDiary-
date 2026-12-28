@@ -65,7 +65,7 @@
 
   /* ── the card on the आकाश page ── */
   const app = () => window.MeroApp, S = () => app().state.settings, KIND = [["day", "दैनिक"], ["week", "साप्ताहिक"], ["month", "मासिक"], ["year", "वार्षिक"]], LEVEL = ["संयम राख्ने समय", "मिश्रित", "राम्रो"];
-  let kind = "day", off = 0, choosing = false;
+  let kind = "day", off = 0, choosing = false; document.addEventListener("mero:enter", e => { if (e.detail === "sky") { kind = "day"; off = 0; choosing = false; } });
   const mine = () => Number.isInteger(S().rashi) && S().rashi >= 0 && S().rashi < 12 ? S().rashi : null;
   const date = (t, y) => { const b = P.bsEstimate(t, 12); return np(b.day) + " " + b.monthName + (y ? " " + np(b.year) : ""); };
   const clock = t => { const p = P.nptDateParts(t), h = p.hh; return (h < 4 ? "राति" : h < 12 ? "बिहान" : h < 16 ? "दिउँसो" : h < 19 ? "साँझ" : "राति") + " " + np(h % 12 || 12) + ":" + np(String(p.mm).padStart(2, "0")); };

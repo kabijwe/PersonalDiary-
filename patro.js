@@ -239,7 +239,7 @@
     { const cy = $("#cvBy"), cur = adToBs(todayUtc())?.year || 2083; let o = ""; for (let y = EST_MIN; y <= EST_MAX; y++) o += `<option value="${y}"${y === cur ? " selected" : ""}>${np(y)}${BS[y] ? "" : " ≈"}</option>`; cy.innerHTML = o; }
     { const ad = $("#cvAd"); if (ad) { ad.min = "1743-04-01"; ad.max = "2166-04-12"; } }
     $("#ptPrev").onclick = () => { closePop(); shift(-1); }; $("#ptNext").onclick = () => { closePop(); shift(1); };
-    $("#ptToday").onclick = () => { view = null; render(); };
+    $("#ptToday").onclick = () => { view = null; render(); }; document.addEventListener("mero:enter", e => { if (e.detail === "calendar") { view = null; } });
     $("#ptTitle").onclick = () => { const j = $("#ptJump"); j.hidden = !j.hidden; $("#ptYear").value = view.y; $("#ptMon").value = view.m; };
     $("#ptGo").onclick = () => { view = { y: +$("#ptYear").value, m: +$("#ptMon").value }; $("#ptJump").hidden = true; render(); };
     $("#cvToAd").onclick = () => {
