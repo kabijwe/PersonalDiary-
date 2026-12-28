@@ -139,6 +139,7 @@
   function goal(t) {
     if (!t) return null; for (const p of (t.plan || []).filter(p => !p.done)) { const s = inLine(p.text); if (s) return { ...s, sure: true }; }
     if (t.to) return { ...(spotOf(t.to) || inLine(t.to) || {}), name: t.to, sure: true };
+    if (t.auto) return null;   // named after where it has been, not where it goes
     const s = inLine(t.name); if (s) return { ...s, sure: true }; const n = String(t.name || "").replace(/\s*(पदयात्रा|यात्रा|trip|trek)\s*$/i, "").trim(); return !n || n === "मेरो" || /[\d०-९]/.test(n) ? null : { name: n, sure: false };
   }
   /* keeps t.next = { name, latitude, longitude, wx, goal } on the next place by itself; a place typed by hand stays until the goal changes */
@@ -280,5 +281,5 @@
   const detail = t => { const l = (st().rates || []).filter(r => r.tripId === t.id), au = st().entries.filter(e => e.tripId === t.id && (e.media || []).some(m => String(m.type).startsWith("audio/"))); return `${au.length ? `<h3 class="tr-h" data-no-i18n>${T("आवाज", "Sounds")}</h3><div data-no-i18n>${au.map(e => `<div class="tt-aud"><b>${esc(e.title || "")}</b><small>${bs(e.created)}, ${hm(e.created)}</small>${e.media.filter(m => String(m.type).startsWith("audio/")).map(m => `<audio controls ${app().mediaSrcAttr(m)}></audio>`).join("")}</div>`).join("")}</div>` : ""}${l.length ? `<h3 class="tr-h" data-no-i18n>${T("खाना र बास", "Food and stay")}</h3><div data-no-i18n class="tt-ro">${l.map(r => rateRow(r)).join("")}</div>` : ""}`; };
 
   document.addEventListener("click", e => { const b = e.target.closest?.("[data-tt]"); if (!b) return; const t = b.dataset.id ? st().trips.find(x => x.id === b.dataset.id) : active(), k = b.dataset.tt; ({ ok: () => send(false), back: () => back(t), sos, tools, card: () => card(t), split: () => split(t, true), cmp: () => compare(t), copy: () => { document.querySelector(".tr-modal")?._close?.(); window.MeroTrips.copy(t.id); } })[k]?.(); });
-  setInterval(() => { if (!document.hidden) check(); }, 60000); setTimeout(() => { if (app()?.state) aim(); }, 2500); window.MeroTools = { sheet, last, here, row, says, hints, detailRow, detail, tools, owes, wayBack, bearing, mileage, check, goal, aim, locate, tellPhone, card };
+  setInterval(() => { if (!document.hidden) check(); }, 60000); setTimeout(() => { if (app()?.state) aim(); }, 2500); window.MeroTools = { TOWNS, sheet, last, here, row, says, hints, detailRow, detail, tools, owes, wayBack, bearing, mileage, check, goal, aim, locate, tellPhone, card };
 })();

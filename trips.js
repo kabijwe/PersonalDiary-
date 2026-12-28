@@ -114,7 +114,7 @@
       n++;
     });
     localStorage.setItem(IMPORT_KEY, String(since));
-    window.MeroTools?.check(); if (n) { app().persist(); window.MeroRecords?.render?.(); toast(np(n) + " वटा पृष्ठभूमि GPS रेकर्ड थपियो।"); }
+    window.MeroTools?.check(); if (n) { app().persist(); window.MeroRecords?.render?.(); window.MeroThau?.soon(500); toast(np(n) + " वटा पृष्ठभूमि GPS रेकर्ड थपियो।"); }
     return n;
   }
 
@@ -465,9 +465,9 @@
     if (t) {
       const s = summary(t), a = s.all, dayN = Math.floor((Date.now() - t.start) / DAY) + 1, over = t.plannedDays && Date.now() > t.start + t.plannedDays * DAY, ty = typeOf(t.type);
       const hrs = a.moving > 0.05 ? a.moving : (Date.now() - t.start) / 36e5, avg = hrs > 0 ? a.dist / hrs : 0;
-      html += `<div class="tr-active"><div class="tr-live"><i></i><b>${esc(t.name)}${ty ? ` <small class="tr-ty">· ${ty[1]}</small>` : ""}</b><span>दिन ${np(dayN)}${t.plannedDays ? " / " + np(t.plannedDays) : ""}</span><button type="button" class="rc-dot tr-dot" data-tr-pop="${t.id}" aria-label="यात्रा विवरण" title="यात्रा विवरण"></button></div>
+      html += `<div class="tr-active"><div class="tr-live"><i></i><b>${esc(t.name)}<button type="button" class="th-pen" data-th-trip="${t.id}" aria-label="यात्राको नाम फेर्ने">✎</button>${ty ? ` <small class="tr-ty">· ${ty[1]}</small>` : ""}</b><span>दिन ${np(dayN)}${t.plannedDays ? " / " + np(t.plannedDays) : ""}</span><button type="button" class="rc-dot tr-dot" data-tr-pop="${t.id}" aria-label="यात्रा विवरण" title="यात्रा विवरण"></button></div>
         <div class="tr-hero"><p><b class="tr-km">${fmtKm(a.dist)}</b><small>दूरी</small></p><p class="tr-watch"><b id="trWatch">${watchText(Date.now() - t.start)}</b><small>यात्रा सुरु भएदेखि</small></p></div>
-        ${s.pts.length || s.spent ? `<p class="tr-line tr-mini">${[a.cur != null ? "उचाइ " + np(Math.round(a.cur)) + " मि." : "", np(s.pts.length) + " रेकर्ड", s.spent ? "खर्च " + rs(s.spent) : ""].filter(Boolean).join(" · ")}</p>` : ""}${window.MeroTripStart?.card(t) || ""}${(n => n ? `<p class="tr-next" data-no-i18n><small>${en() ? "Next" : "अब"}</small> ${esc(n.text)}</p>` : "")((t.plan || []).find(p => !p.done))}${window.MeroYatra?.budget(t, s.spent) || ""}
+        ${s.pts.length || s.spent ? `<p class="tr-line tr-mini">${[a.cur != null ? "उचाइ " + np(Math.round(a.cur)) + " मि." : "", np(s.pts.length) + " रेकर्ड", s.spent ? "खर्च " + rs(s.spent) : ""].filter(Boolean).join(" · ")}</p>` : ""}${s.pts.length ? `<div class="th-at" data-no-i18n><small>${en() ? "Last place" : "पछिल्लो ठाउँ"}</small>${window.MeroThau.tag(s.pts[s.pts.length - 1])}</div>` : ""}${window.MeroTripStart?.card(t) || ""}${(n => n ? `<p class="tr-next" data-no-i18n><small>${en() ? "Next" : "अब"}</small> ${esc(n.text)}</p>` : "")((t.plan || []).find(p => !p.done))}${window.MeroYatra?.budget(t, s.spent) || ""}
         ${window.MeroTripNow ? `<button type="button" class="tr-quick" id="trQuick" data-no-i18n><span>${esc(window.MeroTripNow.ask())}</span><b>${en() ? "Write / speak" : "लेख्नुहोस् / बोल्नुहोस्"}</b></button>` : ""}
         ${window.MeroTools ? window.MeroTools.says(t) : ""}
         <div class="tr-btns tr-btns4 tr-add" data-no-i18n>${["food", "stay", "ride"].map(k => ((q, l) => `<button type="button" class="btn secondary" data-tr-k="${k}">${ic(q.d)}<span>${l}</span></button>`)(window.MeroTripNow.KIND[k], window.MeroTripNow.KIND[k].n[en() ? 1 : 0])).join("")}<button type="button" class="btn secondary" id="trExp">${ic("M4 7h16v11H4zM4 11h16M15 15h2")}<span>${en() ? "Expense" : "खर्च"}</span></button><button type="button" class="btn secondary" data-tr-k="photo">${ic("M4 8h3l2-3h6l2 3h3v11H4zM12 17a3.500 3.500 0 100-7 3.500 3.500 0 000 7z")}<span>${en() ? "Photo" : "फोटो"}</span></button><button type="button" class="btn secondary" id="trNow">${ic("M12 21s-7-6.2-7-11.5a7 7 0 0114 0C19 14.800 12 21 12 21zM12 7v5M9.500 9.500h5")}<span>${en() ? "Record place" : "ठाउँ रेकर्ड"}</span></button><button type="button" class="btn secondary" id="trMap">${ic("M4 6l5-2 6 2 5-2v14l-5 2-6-2-5 2zM9 4v14M15 6v14")}<span>${en() ? "Map" : "नक्सा"}</span></button><button type="button" class="btn secondary" id="trStop">${ic("M6 21V4M6 5h11l-2.500 3.500L17 12H6")}<span>${en() ? "End trip" : "यात्रा सकियो"}</span></button></div>
@@ -583,7 +583,7 @@
   /* ---------- यात्रा विवरण (रातो थोप्ला/कार्ड थिच्दा खुल्ने पप-अप) ---------- */
   function openFullRec(id) {
     const r = (st().locationHistory || []).find(h => h.id === id); if (!r) return;
-    const ctx = Object.assign({}, r.context || {}, { place: r.place || r.label || r.context?.place || "GPS स्थान", latitude: r.latitude, longitude: r.longitude, altitudeM: r.altitudeM ?? r.context?.altitudeM, accuracyM: r.accuracyM ?? r.context?.accuracyM });
+    const ctx = Object.assign({}, r.context || {}, { place: window.MeroThau.nameOf(r), latitude: r.latitude, longitude: r.longitude, altitudeM: r.altitudeM ?? r.context?.altitudeM, accuracyM: r.accuracyM ?? r.context?.accuracyM });
     app().openDaySheet?.({ id: r.id, title: ctx.place, date: ymd(r.timestamp), created: r.timestamp, context: ctx });
   }
   function openTripPop(id) {
@@ -607,7 +607,7 @@
         <h3 class="tr-h">दिनअनुसार (${np(s.dayRows.length)} दिन)</h3><dl class="tr-kvs">${tripDaysKV(t, s)}</dl>
         <h3 class="tr-h">पानाहरू (${np(s.ents.length)})</h3>${s.ents.length ? s.ents.slice().sort((x, y) => x.created - y.created).map(e => `<button type="button" class="tr-pt tr-entbtn" data-tr-ent="${e.id}"><b>${hm(e.created)} · ${esc(e.title || "शीर्षकविहीन")}${e.tripNote ? ' <i class="tr-tag">यात्राको पाना</i>' : ""}</b>${(e.content || "").trim() ? `<small class="tr-txt">${esc(e.content.trim().slice(0, 200))}</small>` : ""}</button>`).join("") : `<p class="tr-empty">पाना छैन।</p>`}
         <details class="tr-recs" open><summary>GPS रेकर्ड (${np(recs.length)})</summary>
-        ${recs.length ? recs.map(p => { const c = p.context || {}, w = [c.weatherTemp, c.weatherCondition].filter(Boolean).join(" "); return `<div class="tr-rec"><button type="button" class="rc-dot tr-recdot" data-tr-rec="${p.id}" aria-label="यस क्षणको सम्पूर्ण विवरण"></button><div><b>${bs(p.timestamp)} · ${hm(p.timestamp)}</b><small>${esc(p.place || p.label || "GPS स्थान")}${Number.isFinite(p.altitudeM) ? " · उचाइ " + np(Math.round(p.altitudeM)) + " मि." : ""}${Number.isFinite(p.accuracyM) ? " · ±" + np(Math.round(p.accuracyM)) + " मि." : ""}${w ? " · " + esc(w) : ""}${p.background ? " · पृष्ठभूमि" : ""}</small></div></div>`; }).join("") : `<p class="tr-empty">GPS रेकर्ड छैन।</p>`}</details>
+        ${recs.length ? recs.map(p => { const c = p.context || {}, w = [c.weatherTemp, c.weatherCondition].filter(Boolean).join(" "); return `<div class="tr-rec"><button type="button" class="rc-dot tr-recdot" data-tr-rec="${p.id}" aria-label="यस क्षणको सम्पूर्ण विवरण"></button><div><b>${bs(p.timestamp)} · ${hm(p.timestamp)}</b>${window.MeroThau.tag(p)}<small>${[Number.isFinite(p.altitudeM) ? "उचाइ " + np(Math.round(p.altitudeM)) + " मि." : "", Number.isFinite(p.accuracyM) ? "±" + np(Math.round(p.accuracyM)) + " मि." : "", esc(w), p.background ? "पृष्ठभूमि" : ""].filter(Boolean).join(" · ")}</small></div></div>`; }).join("") : `<p class="tr-empty">GPS रेकर्ड छैन।</p>`}</details>
         <div class="tr-actrow"><button type="button" class="btn secondary sm" data-tr-gpx="${t.id}">GPX फाइल</button><button type="button" class="btn secondary sm" data-tr-pass="${t.id}">पासपोर्ट</button>${t.end ? `<button type="button" class="tr-x" data-tr-del="${t.id}" title="यात्रा हटाउनुहोस्" aria-label="यात्रा हटाउनुहोस्">×</button>` : ""}</div>
       </div>`, "tr-pop");
     A.hydrateMedia?.(box);
@@ -624,7 +624,7 @@
   const KV = (k, v) => v == null || v === "" ? "" : `<div class="tr-kv"><dt>${esc(k)}</dt><dd>${v}</dd></div>`;
   function tripInfoKV(t, s) {
     const a = s.all, ty = typeOf(t.type);
-    return KV("नाम", esc(t.name)) + KV("प्रकार", ty ? ty[1] : "") + KV("साथमा", t.with ? esc(t.with) : "") + KV("अवस्था", t.end ? "सकिएको" : "चलिरहेको")
+    return KV("नाम", `<span data-th-tn="${esc(t.id)}">${esc(t.name)}</span> <button type="button" class="th-pen" data-th-trip="${esc(t.id)}" aria-label="यात्राको नाम फेर्ने">✎</button>`) + KV("प्रकार", ty ? ty[1] : "") + KV("साथमा", t.with ? esc(t.with) : "") + KV("अवस्था", t.end ? "सकिएको" : "चलिरहेको")
       + KV("सुरु", bs(t.start) + " · " + hm(t.start)) + KV("अन्त्य", t.end ? bs(t.end) + " · " + hm(t.end) : "")
       + KV("दिन", np(s.nDays) + (t.plannedDays ? " (योजना " + np(t.plannedDays) + " दिन)" : ""))
       + KV("GPS अन्तराल", t.interval ? "हरेक " + np(t.interval) + " मिनेट" : "")

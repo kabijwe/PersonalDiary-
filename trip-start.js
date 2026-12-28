@@ -19,7 +19,7 @@
     else if (k === "days") t.plannedDays = +v;
     else if (k === "by") { t.type = v; window.MeroTrips.pace(t); }
     else if (k === "who") t.with = v;
-    else { t.to = v; t.name = T(v + " यात्रा", v + " trip"); window.MeroTripNow?.notify(); }
+    else { t.to = v; if (!t.named) t.name = T(v + " यात्रा", v + " trip"); window.MeroTripNow?.notify(); }
     done(t, k);
   }
   function done(t, k) { if (!t.told.includes(k)) t.told.push(k); app().persist(); window.MeroTrips.render(); if (k === "to") window.MeroTools?.aim(); if (!left(t).length) app().toast(T("यात्राको विवरण पुरा भयो।", "The trip details are complete.")); }

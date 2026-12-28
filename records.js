@@ -26,8 +26,8 @@
   const fmtKm = d => d < 1 ? np(Math.round(d * 1000)) + " मि." : np(d.toFixed(d < 10 ? 2 : 1)) + " कि.मि.";
 
   function savedPlaces() { const s = app().state; s.settings ||= {}; s.settings.savedPlaces ||= []; return s.settings.savedPlaces; }
-  function placeFor(r) { return savedPlaces().find(p => km(p, r) * 1000 <= (p.radius || 150)); }
-  function nameOf(r) { return r.label || placeFor(r)?.name || r.place || "GPS स्थान"; }
+  function placeFor(r) { return window.MeroThau.ownPlace(r); }
+  function nameOf(r) { return window.MeroThau.nameOf(r); }   // own name, else what the GPS found (thau.js)
   function allRows() {
     return (app().state.locationHistory || []).filter(h => h.source === "gps" && Number.isFinite(h.latitude) && Number.isFinite(h.longitude)).sort((a, b) => b.timestamp - a.timestamp);
   }
@@ -197,40 +197,10 @@
     drawList();
     renderSaved();
     renderMap();
-    periodCard(); window.MeroPaila?.card(); fitOverview();
+    periodCard(); window.MeroPaila?.card(); fitOverview(); window.MeroThau.soon(1500);
     // जिल्लाको अनुमान गलत आउने भएकाले देखाइँदैन र खोजिँदैन
   }
 
-  /* ---------- जिल्ला: ठेगाना नभएका रेकर्डको जिल्ला BigDataCloud बाट खोजेर रेकर्डमै राख्ने ---------- */
-  const normDistrict = d => String(d || "").replace(/\s*(District|जिल्ला)\s*$/i, "").trim();
-  function districtOf(r) { return normDistrict(r.context?.address?.district || r.district); }
-  let filling = false; const cellCache = new Map();
-  async function backfill() {
-    if (filling || !navigator.onLine) return; filling = true;
-    try {
-      const todo = allRows().filter(r => !districtOf(r)); let calls = 0, changed = 0;
-      for (const r of todo) {
-        const key = r.latitude.toFixed(2) + "," + r.longitude.toFixed(2);
-        let info = cellCache.get(key);
-        if (info === undefined) {
-          if (calls >= 25) break; calls++;
-          try {
-            const res = await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${r.latitude}&longitude=${r.longitude}&localityLanguage=ne`);
-            const g = await res.json(), admin = g.localityInfo?.administrative || [];
-            const dist = admin.find(x => x.adminLevel === 6) || admin.find(x => /district|जिल्ला/i.test((x.description || "") + " " + (x.name || "")));
-            const muni = admin.find(x => x.adminLevel === 7) || admin.find(x => /municipal|पालिका/i.test((x.description || "") + " " + (x.name || "")));
-            info = { district: dist?.name || "", municipality: muni?.name || g.city || "", province: g.principalSubdivision || "", locality: g.locality || "" };
-          } catch { info = null; }
-          cellCache.set(key, info); await new Promise(ok => setTimeout(ok, 350));
-        }
-        if (!info?.district) continue;
-        r.context ||= {}; r.context.address = { ...(r.context.address || {}), district: info.district, municipality: r.context.address?.municipality || info.municipality, province: r.context.address?.province || info.province };
-        if (!r.place) r.place = [info.locality || info.municipality, normDistrict(info.district)].filter(Boolean).join(", ");
-        changed++;
-      }
-      if (changed) { app().persist(); render(); }
-    } finally { filling = false; }
-  }
   function dayHTML(g) {
     const first = g.list[0], wd = WEEK[new Date(Date.parse(g.date + "T12:00:00+05:45")).getUTCDay()], on = openDays.has(g.date), today = npt(Date.now()).date, ago = Math.round((Date.parse(today) - Date.parse(g.date)) / DAY);
     const names = [...new Set(g.asc.map(nameOf).filter(n => n && n !== "GPS स्थान").map(n => n.split(",")[0].trim()))], k = kmOf(g), trip = (app().state.trips || []).find(t => first.timestamp >= t.start && first.timestamp <= (t.end || Date.now()));
@@ -272,13 +242,12 @@
       <circle cx="${top[0].toFixed(1)}" cy="${top[1].toFixed(1)}" r="4.6" class="rc-cv-top"/></svg></div>`;
   }
   function itemHTML(r) {
-    const c = r.context || {}, saved = placeFor(r);
+    const c = r.context || {};
     const meta = [Number.isFinite(r.altitudeM) ? "उचाइ " + np(Math.round(r.altitudeM)) + " मि." : "", Number.isFinite(r.accuracyM) ? "±" + np(Math.round(r.accuracyM)) + " मि." : "", c.weatherTemp && c.weatherCondition ? c.weatherTemp + " · " + c.weatherCondition : c.weatherTemp || ""].filter(Boolean).join(" · ");
     return `<article class="rc-item${selected.has(r.id) ? " is-sel" : ""}" data-rc="${esc(r.id)}">
       ${selecting ? `<button type="button" class="rc-pick" data-rc-pick="${esc(r.id)}" aria-label="छान्नुहोस्">${selected.has(r.id) ? "✓" : ""}</button>` : `<span class="rc-time">${clock(r.timestamp)}</span>`}
       <div class="rc-body">
-        <b>${esc(nameOf(r))}${saved && !r.label ? ` <i class="rc-tag">सुरक्षित</i>` : ""}</b>
-        ${(r.label || saved) && r.place ? `<small class="rc-place">${esc(r.place)}</small>` : ""}
+        ${selecting ? `<b>${esc(nameOf(r))}</b>` : window.MeroThau.tag(r)}
         ${meta ? `<small>${esc(meta)}</small>` : ""}
         ${r.note ? `<p class="rc-note">${esc(r.note)}</p>` : ""}
         <small class="rc-coord">${r.latitude.toFixed(5)}, ${r.longitude.toFixed(5)}</small>
@@ -293,7 +262,7 @@
   function renderSaved() {
     const list = savedPlaces();
     $("#rcSavedCount").textContent = list.length ? np(list.length) : "";
-    $("#rcSavedList").innerHTML = list.length ? list.map(p => `<div class="rc-saved-row"><span><b>${esc(p.name)}</b><small>${p.lat.toFixed(4)}, ${p.lon.toFixed(4)} · ${np(allRows().filter(r => km(p, r) * 1000 <= (p.radius || 150)).length)} रेकर्ड</small></span><button type="button" class="small-btn rc-danger" data-rc-unsave="${esc(p.id)}">हटाउनुहोस्</button></div>`).join("") : `<p class="rc-hint">अझै कुनै ठाउँ सुरक्षित छैन।</p>`;
+    $("#rcSavedList").innerHTML = list.length ? list.map(p => `<div class="rc-saved-row"><span><b>${window.MeroThau.icon(p.k || window.MeroThau.kindOf(p.name))}${esc(p.name)}</b><small>${p.lat.toFixed(4)}, ${p.lon.toFixed(4)} · ${np(allRows().filter(r => km(p, r) * 1000 <= (p.radius || 150)).length)} रेकर्ड</small></span><button type="button" class="small-btn rc-danger" data-rc-unsave="${esc(p.id)}">हटाउनुहोस्</button></div>`).join("") : `<p class="rc-hint">अझै कुनै ठाउँ सुरक्षित छैन।</p>`;
     $("#rcSavedList").querySelectorAll("[data-rc-unsave]").forEach(b => b.onclick = () => {
       const s = app().state; s.settings.savedPlaces = savedPlaces().filter(p => p.id !== b.dataset.rcUnsave); app().persist(); render();
     });
@@ -427,7 +396,7 @@
       const box = d.querySelector("#rcESave");
       if (box.checked && !box.disabled) {
         if (!r.label) { toast("ठाउँ सुरक्षित गर्न नाम लेख्नुहोस्।"); return; }
-        savedPlaces().push({ id: "p" + Date.now().toString(36), name: r.label, lat: r.latitude, lon: r.longitude, radius: 150 });
+        savedPlaces().push({ id: "p" + Date.now().toString(36), name: r.label, k: window.MeroThau.kindOf(r.label), lat: r.latitude, lon: r.longitude, radius: 150 });
       }
       app().persist(); d.close(); toast("सुरक्षित भयो।"); render();
     };
