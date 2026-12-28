@@ -1,5 +1,5 @@
 /* One tap starts a trip; name, way, friends, days and money are asked later, one at a time, on the running trip.
-   Answers go into the trip itself (name, type, with, plannedDays, budget); t.told = questions answered or passed over, t.askAgain = when to ask again. */
+   Answers go into the trip itself (name, to, type, with, plannedDays, budget); t.told = questions answered or passed over, t.askAgain = when to ask again. */
 (() => {
   "use strict";
   const $ = (s, r = document) => r.querySelector(s), app = () => window.MeroApp, st = () => app().state, T = (n, e) => localStorage.getItem("mero.lang") === "en" ? e : n;
@@ -19,10 +19,10 @@
     else if (k === "days") t.plannedDays = +v;
     else if (k === "by") { t.type = v; window.MeroTrips.pace(t); }
     else if (k === "who") t.with = v;
-    else { t.name = T(v + " यात्रा", v + " trip"); window.MeroTripNow?.notify(); }
+    else { t.to = v; t.name = T(v + " यात्रा", v + " trip"); window.MeroTripNow?.notify(); }
     done(t, k);
   }
-  function done(t, k) { if (!t.told.includes(k)) t.told.push(k); app().persist(); window.MeroTrips.render(); if (!left(t).length) app().toast(T("यात्राको विवरण पुरा भयो।", "The trip details are complete.")); }
+  function done(t, k) { if (!t.told.includes(k)) t.told.push(k); app().persist(); window.MeroTrips.render(); if (k === "to") window.MeroTools?.aim(); if (!left(t).length) app().toast(T("यात्राको विवरण पुरा भयो।", "The trip details are complete.")); }
 
   /* the card on the running trip; nothing for a trip begun with the full form */
   function card(t) {

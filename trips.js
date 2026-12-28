@@ -511,7 +511,7 @@
     host.querySelector("#trPlanIn")?.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); addPlan(); } });
     host.querySelectorAll("[data-tr-pdel]").forEach(b => b.onclick = () => keepForm(() => { formPlan.splice(+b.dataset.trPdel, 1); }));
     host.querySelector("#trForm")?.addEventListener("submit", e => { e.preventDefault(); const pend = ($("#trPlanIn")?.value || "").trim(); if (pend) formPlan.push(...split(pend)); start({ name: $("#trName").value.trim(), type: formType, plan: formPlan.slice(), pack: window.MeroYatra?.packTake(), budget: Math.max(0, +$("#trBudget").value || 0), days: +$("#trDays").value || 0, interval: +$("#trInt").value || 0, bg: $("#trBg").checked, wake: $("#trWake").checked, lock: $("#trLock").checked }); formPlan = []; formType = ""; });
-    host.querySelectorAll("[data-tr-pdone]").forEach(c => c.onchange = () => { const t = active(), p = t?.plan?.find(x => x.id === c.dataset.trPdone); if (p) { p.done = c.checked; app().persist(); render(); } });
+    host.querySelectorAll("[data-tr-pdone]").forEach(c => c.onchange = () => { const t = active(), p = t?.plan?.find(x => x.id === c.dataset.trPdone); if (p) { p.done = c.checked; app().persist(); render(); window.MeroTools?.aim(); } });
     host.querySelector("#trNow")?.addEventListener("click", () => { if (!captureNow()) toast("GPS बटन तयार छैन, गृहपृष्ठ एक पटक खोल्नुहोस्।"); });
     host.querySelector("#trStop")?.addEventListener("click", stop);
     host.querySelector("#trMore")?.addEventListener("click", () => { cardOpen = !cardOpen; render(); });

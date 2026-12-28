@@ -85,6 +85,7 @@
     // sleeping height: above 3000 m not more than about 500 m higher than the night before
     const p = gps().filter(x => x.timestamp >= t.start && Number.isFinite(x.altitudeM)).sort((a, b) => a.timestamp - b.timestamp), d0 = Date.parse(ymd() + "T00:00:00+05:45"), cur = p[p.length - 1], bed = p.filter(x => x.timestamp < d0 + 5 * 36e5).pop();
     if (cur && bed && cur.timestamp > d0 && cur.altitudeM > 3000 && cur.altitudeM - bed.altitudeM > 500) out.push(T(`हिजो सुतेको ठाउँभन्दा ${num(cur.altitudeM - bed.altitudeM)} मि. माथि। टाउको दुखे वा वाकवाकी लागे तल झर्नुहोस्, आज अझ माथि नसुत्नुहोस्। (डाक्टरको सल्लाह होइन)`, `${num(cur.altitudeM - bed.altitudeM)} m above last night's bed. Go down if your head aches or you feel sick, and do not sleep higher today. (Not medical advice)`));
+    const me = last(); if (t.next && me && me.timestamp >= t.start && Number.isFinite(t.next.latitude)) out.push(wayTo(me, t.next));
     const w = t.next?.wx; if (w && Date.now() - w.at < 12 * 36e5) { const d = w.days.find(x => x.d >= ymd(Date.now() + (now.getUTCHours() >= 15 ? DAY : 0))); if (d) out.push(`${t.next.name}, ${d.d === ymd() ? T("आज", "today") : T("भोलि", "tomorrow")}: ${WX(d.c)[0]}, ${np(Math.round(d.lo))}–${np(Math.round(d.hi))}°, ${T("पानी", "rain")} ${np(d.r ?? 0)}%`); }
     return out;
   }
@@ -102,12 +103,73 @@
   async function forecast(p) { const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${p.latitude.toFixed(3)}&longitude=${p.longitude.toFixed(3)}&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,wind_speed_10m_max&forecast_days=4&timezone=Asia%2FKathmandu`), d = (await r.json()).daily; return { at: Date.now(), days: d.time.map((x, i) => ({ d: x, c: d.weather_code[i], hi: d.temperature_2m_max[i], lo: d.temperature_2m_min[i], r: d.precipitation_probability_max?.[i], w: d.wind_speed_10m_max?.[i] })) }; }
   const spots = () => { const s = new Map(); (st().settings?.savedPlaces || []).forEach(p => s.set(p.name, { name: p.name, latitude: p.lat, longitude: p.lon })); (window.MeroNepal?.PLACES || []).forEach(p => s.set(T(p.n, p.e), { name: T(p.n, p.e), latitude: p.latitude, longitude: p.longitude })); return s; };
   const list = (id, k) => `<datalist id="${id}">${[...k].map(n => `<option value="${esc(n)}">`).join("")}</datalist>`;
-  async function locate(q) { const s = spots(); if (s.has(q)) return s.get(q); const r = await fetch("https://geocoding-api.open-meteo.com/v1/search?count=8&language=en&format=json&name=" + encodeURIComponent(q)), l = ((await r.json()).results || []), h = l.find(x => x.country_code === "NP") || l[0]; return h ? { name: q, latitude: h.latitude, longitude: h.longitude } : null; }
-  function ahead() {
-    const t = active(), S = spots(), box = t || ((st().settings ||= {}).ahead ||= {}), B = sheet(T("अगाडिको मौसम", "Weather ahead"), `<form class="tt-line"><input name="q" list="ttSpots" maxlength="50" value="${esc(box.next?.name || "")}" placeholder="${T("जाने ठाउँ, जस्तै: नाम्चे", "Next place, e.g. Namche")}" aria-label="${T("जाने ठाउँ", "Next place")}"><button class="mt-b mt-main">${T("हेर्नुहोस्", "Show")}</button></form>${list("ttSpots", S.keys())}<div data-r></div>`, tools), R = $("[data-r]", B);
-    const draw = x => { R.innerHTML = `<p class="mt-name">${esc(x.name)}</p><div class="tt-wx">${x.wx.days.map(d => `<div><small>${d.d === ymd() ? T("आज", "Today") : bs(Date.parse(d.d + "T12:00:00+05:45"))}</small><i aria-hidden="true">${WX(d.c)[1]}</i><b>${np(Math.round(d.hi))}°</b><span>${np(Math.round(d.lo))}°</span><small>${WX(d.c)[0]}<br>${T("पानी", "rain")} ${np(d.r ?? 0)}%</small></div>`).join("")}</div><p class="mt-mu">${T(`${bs(x.wx.at)}, ${hm(x.wx.at)} मा ल्याएको। इन्टरनेट नहुँदा पनि यही देखिन्छ।`, `Fetched ${bs(x.wx.at)}, ${hm(x.wx.at)}. Stays here without internet.`)}</p>`; };
-    if (box.next?.wx) draw(box.next); const get = async q => { R.innerHTML = `<p class="mt-mu">${T("ल्याउँदै…", "Fetching…")}</p>`; try { const p = box.next?.name === q && box.next.latitude ? box.next : await locate(q); if (!p) { R.innerHTML = `<p>${T("यो ठाउँ भेटिएन। अङ्ग्रेजीमा लेखेर हेर्नुहोस्।", "Place not found. Try another spelling.")}</p>`; return; } const wx = await forecast(p); box.next = { name: p.name, latitude: p.latitude, longitude: p.longitude, wx }; keep(); if (R.isConnected) draw(box.next); } catch { if (box.next?.wx && box.next.name === q) draw(box.next); else R.innerHTML = `<p>${T("मौसम आएन। इन्टरनेट हेर्नुहोस्।", "No weather came. Check the internet.")}</p>`; } };
-    $("form", B).onsubmit = e => { e.preventDefault(); const q = e.target.q.value.trim(); if (q) get(q); }; if (box.next && navigator.onLine !== false && Date.now() - box.next.wx.at > 3 * 36e5) get(box.next.name);
+  /* towns found without internet: nepali|english|lat|lon */
+  const TOWNS = `काठमाडौँ|Kathmandu|27.7172|85.3240
+पोखरा|Pokhara|28.2096|83.9856
+ललितपुर|Lalitpur|27.6766|85.3188
+भक्तपुर|Bhaktapur|27.6710|85.4298
+धुलिखेल|Dhulikhel|27.6221|85.5428
+भरतपुर|Bharatpur|27.6766|84.4322
+बुटवल|Butwal|27.7006|83.4483
+नेपालगञ्ज|Nepalgunj|28.0500|81.6167
+धनगढी|Dhangadhi|28.6852|80.6216
+महेन्द्रनगर|Mahendranagar|28.9634|80.1848
+डडेल्धुरा|Dadeldhura|29.2985|80.5806
+सुर्खेत|Surkhet|28.6019|81.6339
+जुम्ला|Jumla|29.2747|82.1838
+वीरगञ्ज|Birgunj|27.0170|84.8808
+जनकपुर|Janakpur|26.7288|85.9263
+विराटनगर|Biratnagar|26.4525|87.2718
+धरान|Dharan|26.8125|87.2833
+इलाम|Ilam|26.9094|87.9282
+लुक्ला|Lukla|27.6869|86.7317
+जोमसोम|Jomsom|28.7804|83.7234
+मनाङ|Manang|28.6667|84.0167
+बेसीसहर|Besisahar|28.2333|84.3833
+स्याफ्रुबेसी|Syabrubesi|28.1610|85.3430`.split("\n").map(l => { const [n, e, a, o] = l.split("|"); return { n, e, latitude: +a, longitude: +o }; });
+  // every place known by itself, by both its names: own saved places first
+  const known = () => [...(st().settings?.savedPlaces || []).map(p => ({ n: p.name, e: p.name, latitude: p.lat, longitude: p.lon })), ...(window.MeroNepal?.PLACES || []), ...TOWNS].filter(p => p.n && Number.isFinite(p.latitude));
+  const plain = s => String(s || "").toLowerCase().replace(/ँ/g, "ं").trim(), asSpot = p => ({ name: T(p.n, p.e), latitude: p.latitude, longitude: p.longitude }), spotOf = q => { const k = known().find(p => plain(p.n) === plain(q) || plain(p.e) === plain(q)); return k ? asSpot(k) : null; };
+  // a known place named inside a line of the plan ("सारङकोट हेर्ने"), the longest name wins, the last one of a way ("डडेल्धुरा–धनगढी")
+  function inLine(s) { s = plain(s); let best = null; for (const p of known()) for (const n of [plain(p.n), plain(p.e)]) { if (n.length < 2) continue; const i = s.lastIndexOf(n), before = s[i - 1], after = s.slice(i + n.length); if (i < 0 || (before && /[\p{L}\p{M}]/u.test(before)) || (after && !/^(मा|को|बाट|सम्म|तिर)?([^\p{L}\p{M}]|$)/u.test(after))) continue; if (!best || i + n.length > best.at || (i + n.length === best.at && n.length > best.len)) best = { p, at: i + n.length, len: n.length }; } return best ? asSpot(best.p) : null; }
+  async function locate(q) { const k = spotOf(q); if (k) return { ...k, name: q }; const r = await fetch("https://geocoding-api.open-meteo.com/v1/search?count=8&language=en&format=json&name=" + encodeURIComponent(q)), l = ((await r.json()).results || []), h = l.find(x => x.country_code === "NP") || l[0]; return h ? { name: q, latitude: h.latitude, longitude: h.longitude } : null; }
+
+  /* ── where the trip goes next: the first open line of the plan that names a place, else what was answered, else the trip's name ──
+     sure = said as a place, so it may be looked up on the internet; a bare trip name is only offered, never sent out by itself */
+  function goal(t) {
+    if (!t) return null; for (const p of (t.plan || []).filter(p => !p.done)) { const s = inLine(p.text); if (s) return { ...s, sure: true }; }
+    if (t.to) return { ...(spotOf(t.to) || inLine(t.to) || {}), name: t.to, sure: true };
+    const s = inLine(t.name); if (s) return { ...s, sure: true }; const n = String(t.name || "").replace(/\s*(पदयात्रा|यात्रा|trip|trek)\s*$/i, "").trim(); return !n || n === "मेरो" || /[\d०-९]/.test(n) ? null : { name: n, sure: false };
+  }
+  /* keeps t.next = { name, latitude, longitude, wx, goal } on the next place by itself; a place typed by hand stays until the goal changes */
+  const tried = new Map(); let aiming = false;
+  async function aim(force) {
+    const t = active(), g = goal(t); if (!t || aiming) return; if (t.next && t.next.goal == null) t.next.goal = g?.name || "";   // chosen by hand before
+    const due = k => { if (navigator.onLine === false || (!force && Date.now() - (tried.get(k) || 0) < 6e5)) return false; tried.set(k, Date.now()); return true; }; aiming = true;
+    try {
+      if (g?.sure && t.next?.goal !== g.name) { const p = Number.isFinite(g.latitude) ? g : due("at " + g.name) ? await locate(g.name) : null; if (p && active() === t && goal(t)?.name === g.name) { t.next = { name: g.name, latitude: p.latitude, longitude: p.longitude, goal: g.name }; keep(); } }
+      const n = t.next; if (n && Number.isFinite(n.latitude) && !(n.wx && Date.now() - n.wx.at < 3 * 36e5) && due("wx " + n.name)) { const wx = await forecast(n); if (t.next === n) { n.wx = wx; keep(); } }
+    } catch {} finally { aiming = false; }
+  }
+  const DIR = [["उत्तर", "north"], ["उत्तर-पूर्व", "north-east"], ["पूर्व", "east"], ["दक्षिण-पूर्व", "south-east"], ["दक्षिण", "south"], ["दक्षिण-पश्चिम", "south-west"], ["पश्चिम", "west"], ["उत्तर-पश्चिम", "north-west"]], dir = (a, b) => T(...DIR[Math.round(bearing(a, b) / 45) % 8]), arrived = (me, n) => km(me, n) < 1.5;
+  const wayTo = (me, n) => arrived(me, n) ? T(`${n.name} पुग्नुभयो`, `You are in ${n.name}`) : T(`${n.name}: सिधा ${dist(km(me, n))}, ${dir(me, n)}तिर`, `${n.name}: ${dist(km(me, n))} in a straight line, ${dir(me, n)}`);
+
+  async function ahead() {
+    const t = active(), S = spots(), box = t || ((st().settings ||= {}).ahead ||= {}); TOWNS.forEach(p => S.set(T(p.n, p.e), p)); if (t && box.next && box.next.goal == null) box.next.goal = goal(t)?.name || "";
+    const g = goal(t), same = box.next && (!g || box.next.goal === g.name), first = same ? box.next.name : g?.name || box.next?.name || "";
+    const B = sheet(T("अगाडिको मौसम", "Weather ahead"), `<div class="tt-way2" aria-live="polite" data-w></div><form class="tt-line"><input name="q" list="ttSpots" maxlength="50" value="${esc(first)}" placeholder="${T("जाने ठाउँ, जस्तै: नाम्चे", "Next place, e.g. Namche")}" aria-label="${T("जाने ठाउँ", "Next place")}"><button class="mt-b mt-main">${T("हेर्नुहोस्", "Show")}</button></form>${list("ttSpots", S.keys())}<div data-r></div>`, tools), R = $("[data-r]", B), W = $("[data-w]", B);
+    let me = last(), hereWx = "", fresh = false, turn = 0;
+    const way = () => { const n = box.next && Number.isFinite(box.next.latitude) ? box.next : null, at = me && (near(me) || T("अहिलेको ठाउँ", "Your place now")); W.innerHTML = `<div><i class="me"></i><span><b>${me ? esc(at) : T("ठाउँ हेर्दै…", "Finding your place…")}</b><small>${me ? (fresh ? T("अहिले यहाँ", "You are here now") : T(`पछिल्लो पटक ${ymd(me.timestamp) === ymd() ? "" : bs(me.timestamp) + ", "}${hm(me.timestamp)}`, `Last seen ${ymd(me.timestamp) === ymd() ? "" : bs(me.timestamp) + ", "}${hm(me.timestamp)}`)) + (Number.isFinite(me.altitudeM) ? T(` · ${num(me.altitudeM)} मि.`, ` · ${num(me.altitudeM)} m`) : "") : ""}</small>${hereWx ? `<small>${esc(hereWx)}</small>` : ""}</span></div>${n ? `<div><i></i><span><b>${esc(n.name)}</b><small>${me ? (arrived(me, n) ? T("पुग्नुभयो", "You are there") : T(`सिधा ${dist(km(me, n))}, ${dir(me, n)}तिर`, `${dist(km(me, n))} in a straight line, ${dir(me, n)}`)) : ""}</small></span><a href="https://www.google.com/maps/dir/?api=1&destination=${n.latitude},${n.longitude}" target="_blank" rel="noopener">${T("बाटो", "Route")}</a></div>` : ""}`; };
+    const draw = x => { way(); R.innerHTML = `<p class="mt-name">${esc(x.name)}</p><div class="tt-wx">${x.wx.days.map(d => `<div><small>${d.d === ymd() ? T("आज", "Today") : bs(Date.parse(d.d + "T12:00:00+05:45"))}</small><i aria-hidden="true">${WX(d.c)[1]}</i><b>${np(Math.round(d.hi))}°</b><span>${np(Math.round(d.lo))}°</span><small>${WX(d.c)[0]}<br>${T("पानी", "rain")} ${np(d.r ?? 0)}%</small></div>`).join("")}</div><p class="mt-mu">${T(`${bs(x.wx.at)}, ${hm(x.wx.at)} मा ल्याएको। इन्टरनेट नहुँदा पनि यही देखिन्छ।`, `Fetched ${bs(x.wx.at)}, ${hm(x.wx.at)}. Stays here without internet.`)}</p>`; };
+    const get = async q => { const no = ++turn, ok = () => no === turn; R.innerHTML = `<p class="mt-mu">${T("ल्याउँदै…", "Fetching…")}</p>`; try { const p = box.next?.name === q && Number.isFinite(box.next.latitude) ? box.next : await locate(q); if (!ok()) return; if (!p) { R.innerHTML = `<p>${T("यो ठाउँ भेटिएन। अङ्ग्रेजीमा लेखेर हेर्नुहोस्।", "Place not found. Try another spelling.")}</p>`; return; } const had = box.next?.name === q ? box.next.wx : null; box.next = { name: p.name, latitude: p.latitude, longitude: p.longitude, goal: goal(t)?.name || "", ...(had ? { wx: had } : {}) }; keep(); if (B.isConnected) way(); const n = box.next, wx = await forecast(n); n.wx = wx; keep(); if (ok() && R.isConnected) draw(n); } catch { if (!ok()) return; if (box.next?.wx && box.next.name === q) draw(box.next); else R.innerHTML = `<p>${T("मौसम आएन। इन्टरनेट हेर्नुहोस्।", "No weather came. Check the internet.")}</p>`; } };
+    $("form", B).onsubmit = e => { e.preventDefault(); const q = e.target.q.value.trim(); if (q) get(q); }; way();
+    if (same && box.next.wx && (navigator.onLine === false || Date.now() - box.next.wx.at < 3 * 36e5)) draw(box.next); else if (same || g?.sure) get(first);
+    // where I am now, followed as long as this is open; the first fix also gives today's weather here
+    let asked = false; const at = p => { if (!B.isConnected) return; me = p; fresh = true; way(); if (asked) return; asked = true;
+      const l = last(); if (t && !(l && Date.now() - l.timestamp < 5 * 6e4)) window.MeroTrips?.captureNow(true); forecast(me).then(w => { const d = w.days.find(x => x.d === ymd()) || w.days[0]; hereWx = T(`आज ${WX(d.c)[0]}, ${np(Math.round(d.lo))}–${np(Math.round(d.hi))}°, पानी ${np(d.r ?? 0)}%`, `Today ${WX(d.c)[0]}, ${Math.round(d.lo)}–${Math.round(d.hi)}°, rain ${d.r ?? 0}%`); if (B.isConnected) way(); }).catch(() => {}); };
+    const id = navigator.geolocation && window.isSecureContext ? navigator.geolocation.watchPosition(p => at({ latitude: p.coords.latitude, longitude: p.coords.longitude, altitudeM: p.coords.altitude, accuracyM: p.coords.accuracy, timestamp: Date.now() }), () => {}, { enableHighAccuracy: true, maximumAge: 5000 }) : null;
+    if (id != null) live = () => navigator.geolocation.clearWatch(id);
+    here().then(p => { if (p && !p.old) { if (!fresh) at(p); } else if (!me && B.isConnected) W.innerHTML = `<p class="mt-mu">${T("ठाउँ थाहा भएन। लोकेसन खोल्नुहोस्।", "Place not known. Turn location on.")}</p>`; });
   }
 
   /* ── help nearby, kept on the phone after one fetch ── */
@@ -171,11 +233,12 @@
   /* ── reminders that ring on arrival ── */
   const waiting = () => (st().arrive || []).filter(r => !r.done);
   async function arrive() {
-    const S = spots(), B = sheet(T("पुगेपछि सम्झाउने", "Remind on arrival"), `<form class="tt-form"><label>${T("के सम्झाउने?", "Remind me to")}<input name="x" maxlength="100" placeholder="${T("जस्तै: दाइलाई फोन गर्ने", "e.g. call my brother")}"></label><label>${T("कहाँ पुगेपछि?", "On reaching")}<input name="q" list="ttSpots2" maxlength="50" placeholder="${T("जस्तै: पोखरा", "e.g. Pokhara")}"></label>${list("ttSpots2", S.keys())}<button class="mt-b mt-main">${T("राख्नुहोस्", "Keep")}</button></form><div data-l>${waiting().map(r => `<div class="tt-place"><span><b>${esc(r.x)}</b><small>${esc(r.name)}</small></span><button type="button" data-ad="${r.id}" aria-label="${T("हटाउनुहोस्", "Remove")}">×</button></div>`).join("")}</div><p class="mt-mu">${native() ? T("यात्रा चल्दा एप बन्द भए पनि सम्झाउँछ। अरू बेला एप खोल्दा।", "Rings with the app closed while a trip runs, otherwise when the app is open.") : T("एप खुला हुँदा र ठाउँ रेकर्ड हुँदा सम्झाउँछ।", "Rings when the app is open and records a place.")}</p>`, tools);
+    const S = spots(), B = sheet(T("पुगेपछि सम्झाउने", "Remind on arrival"), `<form class="tt-form"><label>${T("के सम्झाउने?", "Remind me to")}<input name="x" maxlength="100" placeholder="${T("जस्तै: दाइलाई फोन गर्ने", "e.g. call my brother")}"></label><label>${T("कहाँ पुगेपछि?", "On reaching")}<input name="q" list="ttSpots2" maxlength="50" value="${esc(goal(active())?.name || "")}" placeholder="${T("जस्तै: पोखरा", "e.g. Pokhara")}"></label>${list("ttSpots2", S.keys())}<button class="mt-b mt-main">${T("राख्नुहोस्", "Keep")}</button></form><div data-l>${waiting().map(r => `<div class="tt-place"><span><b>${esc(r.x)}</b><small>${esc(r.name)}</small></span><button type="button" data-ad="${r.id}" aria-label="${T("हटाउनुहोस्", "Remove")}">×</button></div>`).join("")}</div><p class="mt-mu">${native() ? T("यात्रा चल्दा एप बन्द भए पनि सम्झाउँछ। अरू बेला एप खोल्दा।", "Rings with the app closed while a trip runs, otherwise when the app is open.") : T("एप खुला हुँदा र ठाउँ रेकर्ड हुँदा सम्झाउँछ।", "Rings when the app is open and records a place.")}</p>`, tools);
     $("[data-l]", B).onclick = e => { const b = e.target.closest("[data-ad]"); if (b) { st().arrive = st().arrive.filter(r => r.id !== b.dataset.ad); app().persist(); tellPhone(); arrive(); } };
     $("form", B).onsubmit = async e => { e.preventDefault(); const f = e.target, x = f.x.value.trim(), q = f.q.value.trim(); if (!x || !q) return toast(T("के र कहाँ, दुवै लेख्नुहोस्।", "Write both what and where.")); let p = null; try { p = await locate(q); } catch { return toast(T("यो ठाउँ खोज्न इन्टरनेट चाहिन्छ।", "Finding this place needs the internet.")); } if (!p) return toast(T("यो ठाउँ भेटिएन।", "Place not found.")); const now = last(); (st().arrive ||= []).push({ id: uid("a"), x, name: p.name, latitude: p.latitude, longitude: p.longitude, r: 1, away: !(now && km(now, p) < 1.5), at: Date.now() }); app().persist(); tellPhone(); toast(T("राखियो।", "Kept.")); if (B.isConnected) arrive(); };
   }
   function check() {   // called whenever there may be new places
+    if (app()?.state) aim();
     if (!app()?.state || !waiting().length) return; let ch = false; const l = gps(); for (const r of waiting()) { for (const p of l) { if (p.timestamp <= Math.max(r.at, r.seen || 0) || p.accuracyM > 500) continue; const d = km(p, r); if (!r.away && d > r.r + .5) { r.away = true; ch = true; } else if (r.away && d <= r.r) { r.done = Date.now(); ch = true; ring(r); break; } } const m = Math.max(r.seen || 0, ...l.map(p => p.timestamp), 0); if (m !== r.seen) { r.seen = m; ch = true; } } if (ch) { app().persist(); tellPhone(); }
   }
   function ring(r) { sheet(T(`${r.name} पुग्नुभयो`, `You reached ${r.name}`), `<p class="mt-name">${esc(r.x)}</p><button type="button" class="mt-b mt-main" onclick="this.closest('dialog').close()">${T("हुन्छ", "Okay")}</button>`); navigator.vibrate?.([80, 60, 80]); }
@@ -217,5 +280,5 @@
   const detail = t => { const l = (st().rates || []).filter(r => r.tripId === t.id), au = st().entries.filter(e => e.tripId === t.id && (e.media || []).some(m => String(m.type).startsWith("audio/"))); return `${au.length ? `<h3 class="tr-h" data-no-i18n>${T("आवाज", "Sounds")}</h3><div data-no-i18n>${au.map(e => `<div class="tt-aud"><b>${esc(e.title || "")}</b><small>${bs(e.created)}, ${hm(e.created)}</small>${e.media.filter(m => String(m.type).startsWith("audio/")).map(m => `<audio controls ${app().mediaSrcAttr(m)}></audio>`).join("")}</div>`).join("")}</div>` : ""}${l.length ? `<h3 class="tr-h" data-no-i18n>${T("खाना र बास", "Food and stay")}</h3><div data-no-i18n class="tt-ro">${l.map(r => rateRow(r)).join("")}</div>` : ""}`; };
 
   document.addEventListener("click", e => { const b = e.target.closest?.("[data-tt]"); if (!b) return; const t = b.dataset.id ? st().trips.find(x => x.id === b.dataset.id) : active(), k = b.dataset.tt; ({ ok: () => send(false), back: () => back(t), sos, tools, card: () => card(t), split: () => split(t, true), cmp: () => compare(t), copy: () => { document.querySelector(".tr-modal")?._close?.(); window.MeroTrips.copy(t.id); } })[k]?.(); });
-  setInterval(() => { if (!document.hidden) check(); }, 60000); window.MeroTools = { sheet, last, here, row, says, hints, detailRow, detail, tools, owes, wayBack, bearing, mileage, check, tellPhone, card };
+  setInterval(() => { if (!document.hidden) check(); }, 60000); setTimeout(() => { if (app()?.state) aim(); }, 2500); window.MeroTools = { sheet, last, here, row, says, hints, detailRow, detail, tools, owes, wayBack, bearing, mileage, check, goal, aim, tellPhone, card };
 })();
