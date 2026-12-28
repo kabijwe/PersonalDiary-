@@ -79,6 +79,7 @@
     return false;
   }
   function tick() {
+    tellHome();
     if (!document.hidden && Date.now() - (tick.lastImport || 0) > 5 * 60000) { tick.lastImport = Date.now(); importPoints(); }
     const t = active(); if (!t || document.hidden) return;
     const due = (t.interval || 60) * 60000;
@@ -90,11 +91,14 @@
   async function wakeOn() { try { if (active()?.wake && navigator.wakeLock && !document.hidden) { wake = await navigator.wakeLock.request("screen"); wake.addEventListener("release", () => { wake = null; renderActiveMeta(); }); } } catch { wake = null; } renderActiveMeta(); }
   function wakeOff() { try { wake?.release(); } catch {} wake = null; }
 
+  // inside the Android app the phone itself records while the diary is closed, only as long as a trip runs
+  const phone = () => window.MeroNative?.call;
   async function api(path, body) {
+    if (phone()) return path === "start" ? phone()("track.start", body) : path === "stop" ? phone()("track.stop") : path === "status" ? phone()("track.status") : phone()("track.points", { since: +path.split("=")[1] || 0 });
     const r = await fetch("/api/track/" + path, body ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : {});
     const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || "सर्भर उत्तर दिएन"); return d;
   }
-  async function bgStatus() { try { bg = await api("status"); } catch { bg = { available: false, on: false, offline: true }; } renderActiveMeta(); return bg; }
+  async function bgStatus() { try { bg = await api("status"); if (phone() && bg.on && !active()) bg = await api("stop", {}); } catch { bg = { available: false, on: false, offline: true }; } renderActiveMeta(); return bg; }
   async function importPoints() {
     let since = +localStorage.getItem(IMPORT_KEY) || 0, d;
     try { d = await api("points?since=" + since); } catch { return 0; }
@@ -106,11 +110,11 @@
       s.locationHistory.push({ id, source: "gps", background: true, tripId: p.trip, latitude: p.lat, longitude: p.lon, altitudeM: p.alt ?? null, accuracyM: p.acc ?? null, timestamp: p.t, place: "",
         context: { capturedAt: p.t, bsDate: bs(p.t), latitude: p.lat, longitude: p.lon, altitudeM: p.alt, accuracyM: p.acc, speedKmh: Number.isFinite(p.speed) ? p.speed * 3.6 : undefined,
           weatherTemp: Number.isFinite(w.temperature_2m) ? np(Math.round(w.temperature_2m)) + "°C" : "", weatherCondition: WX[w.weather_code] || "", apparentTemperature: w.apparent_temperature, humidity: w.relative_humidity_2m,
-          windKmh: w.wind_speed_10m, windDirection: w.wind_direction_10m, pressureHpa: w.surface_pressure, precipitation: w.precipitation, cloudCover: w.cloud_cover, locationMode: "पृष्ठभूमि (Termux GPS)" } });
+          windKmh: w.wind_speed_10m, windDirection: w.wind_direction_10m, pressureHpa: w.surface_pressure, precipitation: w.precipitation, cloudCover: w.cloud_cover, locationMode: phone() ? "पृष्ठभूमि (फोनको GPS)" : "पृष्ठभूमि (Termux GPS)" } });
       n++;
     });
     localStorage.setItem(IMPORT_KEY, String(since));
-    if (n) { app().persist(); window.MeroRecords?.render?.(); toast(np(n) + " वटा पृष्ठभूमि GPS रेकर्ड थपियो।"); }
+    window.MeroTools?.check(); if (n) { app().persist(); window.MeroRecords?.render?.(); toast(np(n) + " वटा पृष्ठभूमि GPS रेकर्ड थपियो।"); }
     return n;
   }
 
@@ -120,7 +124,7 @@
     trips().push(t); app().persist(); formOpen = false;
     captureNow(true);
     if (t.wake) wakeOn();
-    if (f.bg) { try { bg = await api("start", { trip: t.id, name: t.name, interval: t.interval }); toast("यात्रा सुरु भयो। एप बन्द भए पनि Termux ले हरेक " + label(t.interval) + " GPS रेकर्ड गर्छ।"); } catch (e) { bg.on = false; toast("एप खुला हुँदा रेकर्ड हुन्छ। पृष्ठभूमि रेकर्ड: " + e.message); } }
+    if (f.bg) { try { bg = await api("start", { trip: t.id, name: t.name, interval: t.interval }); toast("यात्रा सुरु भयो। एप बन्द भए पनि " + (phone() ? "फोनले" : "Termux ले") + " हरेक " + label(t.interval) + " GPS रेकर्ड गर्छ।"); } catch (e) { bg.on = false; toast("एप खुला हुँदा रेकर्ड हुन्छ। पृष्ठभूमि रेकर्ड: " + e.message); } }
     else toast("यात्रा सुरु भयो। एप खुला हुँदा हरेक " + label(t.interval) + " रेकर्ड हुन्छ।");
     render(); setTimeout(() => { importPoints(); bgStatus(); }, 8000);
   }
@@ -217,7 +221,7 @@
   function renderActiveMeta() {
     const el = document.getElementById("trMeta"), t = active(); if (!el || !t) return;
     const last = lastCapture(), next = last ? last + (t.interval || 60) * 60000 - Date.now() : 0;
-    const bgTxt = !t.bgWanted && !bg.on ? "पृष्ठभूमि: छानिएको छैन" : bg.on ? `पृष्ठभूमि: चालु (Termux${bg.last ? " · पछिल्लो " + hm(bg.last) : ""})` : bg.available === false ? (bg.offline ? "पृष्ठभूमि: सर्भर भेटिएन" : "पृष्ठभूमि: Termux:API छैन") : t.bgWanted ? "पृष्ठभूमि: बन्द" : "पृष्ठभूमि: छानिएको छैन";
+    const bgTxt = !t.bgWanted && !bg.on ? "पृष्ठभूमि: छानिएको छैन" : bg.on ? `पृष्ठभूमि: चालु (${phone() ? "फोन" : "Termux"}${bg.last ? " · पछिल्लो " + hm(bg.last) : ""})` : bg.available === false ? (bg.offline ? "पृष्ठभूमि: सर्भर भेटिएन" : "पृष्ठभूमि: Termux:API छैन") : t.bgWanted ? "पृष्ठभूमि: बन्द" : "पृष्ठभूमि: छानिएको छैन";
     el.innerHTML = `<span>पछिल्लो रेकर्ड ${last ? hm(last) : "—"}</span><span>${next > 0 ? "अर्को करिब " + np(Math.ceil(next / 60000)) + " मिनेटमा" : "अर्को: अहिले"}</span><span>${esc(bgTxt)}</span>${t.wake ? `<span>स्क्रिन: ${wake ? "खुला राखिएको" : "सामान्य"}</span>` : ""}`;
   }
   /* ---------- एक दिनको विवरण: GPS बिन्दु, पाना, खर्च ---------- */
@@ -411,11 +415,23 @@
         <div class="tr-row"><label><span>कति दिनको</span><select id="trDays">${[1, 2, 3, 4, 5, 6, 7, 10, 14].map(d => `<option value="${d}"${d === 1 ? " selected" : ""}>${np(d)} दिन</option>`).join("")}<option value="0">थाहा छैन</option></select></label>
         <label><span>कति बेरमा रेकर्ड</span><select id="trInt"><option value="0" selected>स्वतः (प्रकारअनुसार)</option><option value="5">५ मिनेट</option><option value="10">१० मिनेट</option><option value="15">१५ मिनेट</option><option value="30">३० मिनेट</option><option value="60">१ घण्टा</option></select></label></div>
         <label><span>अनुमानित खर्च (रु, ऐच्छिक)</span><input id="trBudget" type="number" inputmode="numeric" min="0" step="100" placeholder="जस्तै: ५०००"></label>
-        <label class="tr-check"><input type="checkbox" id="trBg" checked><span>एप बन्द हुँदा पनि रेकर्ड (Termux:API चाहिन्छ)</span></label>
+        <label class="tr-check"><input type="checkbox" id="trBg" checked><span>एप बन्द हुँदा पनि रेकर्ड (${phone() ? "यात्रा चलुन्जेल मात्र, ब्याट्री अलि बढी लाग्छ" : "Termux:API चाहिन्छ"})</span></label>
         <label class="tr-check"><input type="checkbox" id="trLock" checked><span>लक स्क्रिनमा राख्ने, त्यहीँबाट लेख्न मिल्ने</span></label>
         <label class="tr-check"><input type="checkbox" id="trWake"><span>एप खुला हुँदा स्क्रिन बन्द नहुने</span></label>
         <p class="tr-note">सुरु गर्नेबित्तिकै GPS, ठाउँ र मौसम रेकर्ड हुन्छ। ट्रेकिङ/हाइकिङमा हरेक ५ मिनेट, सडक यात्रामा १० मिनेटमा रेकर्ड हुँदा बाटो र दूरी शुद्ध आउँछ।</p>
         <button class="btn primary" type="submit">यात्रा सुरु गर्नुहोस्</button></form>`;
+  }
+
+  // the button on the phone's home screen
+  const quick = () => { app().showPage("records"); captureNow(); };
+  /* today's way for the phone's home screen */
+  let told = "";
+  function tellHome() { if (!phone()) return; const d = ymd(Date.now()), k = metrics(gps().filter(h => ymd(h.timestamp) === d)).dist, v = { day: d, km: en() ? k.toFixed(1) + " km" : np(k.toFixed(1)) + " कि.मि.", trip: active()?.name || "", rec: en() ? "Record" : "रेकर्ड", steps: en() ? "steps" : "पाइला", today: en() ? "Today" : "आज", np: !en() }, s = JSON.stringify(v); if (s !== told) { told = s; phone()("home.set", v).catch(() => { told = ""; }); } }
+  /* a new trip like an old one: name, kind, plan, days and budget are filled in, nothing is started yet */
+  function copy(id) {
+    const o = trips().find(x => x.id === id); if (!o) return; if (active()) return toast("एउटा यात्रा चलिरहेको छ। त्यो सकिएपछि नयाँ सुरु गर्नुहोस्।");
+    window.MeroRecordsTab?.("trips"); formOpen = true; formType = o.type || ""; formPlan = (o.plan || []).map(p => p.text); render();
+    $("#trName").value = o.name; if (o.budget) $("#trBudget").value = o.budget; const n = o.plannedDays || summary(o).nDays; $("#trDays").value = [1, 2, 3, 4, 5, 6, 7, 10, 14].includes(n) ? n : 0; $("#trForm").scrollIntoView({ block: "start" }); scrollBy(0, -80);
   }
 
   let cardOpen = false, started = false;
@@ -440,6 +456,7 @@
         ${s.pts.length || s.spent ? `<p class="tr-line tr-mini">${[a.cur != null ? "उचाइ " + np(Math.round(a.cur)) + " मि." : "", np(s.pts.length) + " रेकर्ड", s.spent ? "खर्च " + rs(s.spent) : ""].filter(Boolean).join(" · ")}</p>` : ""}${(n => n ? `<p class="tr-next" data-no-i18n><small>${en() ? "Next" : "अब"}</small> ${esc(n.text)}</p>` : "")((t.plan || []).find(p => !p.done))}${window.MeroYatra?.budget(t, s.spent) || ""}
         ${window.MeroTripNow ? `<button type="button" class="tr-quick" id="trQuick" data-no-i18n><span>${esc(window.MeroTripNow.ask())}</span><b>${en() ? "Write / speak" : "लेख्नुहोस् / बोल्नुहोस्"}</b></button>` : ""}
         <div class="tr-btns tr-btns4"><button type="button" class="btn secondary" id="trNow">${ic("M12 21s-7-6.2-7-11.5a7 7 0 0114 0C19 14.8 12 21 12 21zM12 7v5M9.5 9.5h5")}<span>अहिले रेकर्ड</span></button><button type="button" class="btn secondary" id="trExp">${ic("M4 7h16v11H4zM4 11h16M15 15h2")}<span>खर्च</span></button><button type="button" class="btn secondary" id="trMap">${ic("M4 6l5-2 6 2 5-2v14l-5 2-6-2-5 2zM9 4v14M15 6v14")}<span>नक्सामा</span></button><button type="button" class="btn secondary" id="trStop">${ic("M6 21V4M6 5h11l-2.5 3.5L17 12H6")}<span>यात्रा सकियो</span></button></div>
+        ${window.MeroTools ? window.MeroTools.says(t) + window.MeroTools.row(t) : ""}
         <button type="button" class="tr-more" id="trMore" aria-expanded="${cardOpen ? "true" : "false"}">${cardOpen ? "कम देखाउनुहोस् ▴" : "थप देखाउनुहोस् ▾"}</button>
         <div class="tr-extra"${cardOpen ? "" : " hidden"}>
         ${a.dist > .05 ? `<div class="tr-stats"><div><small>दूरी</small><b>${fmtKm(a.dist)}</b></div>${a.cur != null ? `<div><small>उचाइ</small><b>${np(Math.round(a.cur))} मि.</b></div>` : ""}<div><small>औसत गति</small><b>${n1(avg)} km/h</b></div>${a.up ? `<div><small>चढाइ</small><b>↑${np(Math.round(a.up))} मि.</b></div>` : ""}${a.hi != null ? `<div><small>सबैभन्दा माथि</small><b>${np(Math.round(a.hi))} मि.</b></div>` : ""}</div>` : ""}
@@ -561,6 +578,7 @@
     const box = sheet(`<div class="tr-mhead"><button type="button" class="tr-back" data-tr-close aria-label="फर्कनुहोस्">‹ फर्कनुहोस्</button><b>यात्रा विवरण</b><small>${esc(t.name)}${ty ? " · " + ty[1] : ""} · ${bs(t.start)}${s.nDays > 1 ? " – " + bs(t.end || Date.now()) : ""}${t.end ? "" : " · चलिरहेको"}</small><button type="button" class="tr-x" data-tr-close aria-label="बन्द गर्नुहोस्">×</button></div>
       <div class="tr-mbody">
         <h3 class="tr-h">नक्सा: बाटो, GPS बिन्दु र तस्बिर</h3><div class="tr-mapbox" id="trMapBox-${t.id}" role="region" aria-label="यात्राको बाटो नक्सामा"></div><p class="tr-mapnote" id="trMapNote-${t.id}"></p>${window.MeroYatra?.replayHTML(a.pts) || ""}${elevSvg(a)}
+        ${window.MeroTools?.detailRow(t) || ""}
         ${(q => q && `<h3 class="tr-h">दिन दिनको कथा</h3>${q}`)(window.MeroYatra?.storyHTML(t) || "")}
         <h3 class="tr-h">सारांश</h3>${summaryBlock(t, s)}
         <h3 class="tr-h">यात्राको जानकारी</h3><dl class="tr-kvs">${tripInfoKV(t, s)}</dl>
@@ -568,6 +586,7 @@
         ${plan.length ? `<h3 class="tr-h">योजना (${np(plan.filter(p => p.done).length)}/${np(plan.length)})</h3><div class="tr-plan">${plan.map(p => `<div>${p.done ? "☑" : "☐"} ${esc(p.text)}</div>`).join("")}</div>` : ""}
         <h3 class="tr-h">खर्च (${s.ex.length ? rs(s.spent) : "—"})</h3>${s.ex.length || t.budget ? `<dl class="tr-kvs">${tripCatKV(t, s)}</dl>` : ""}${s.ex.length ? s.ex.slice().sort((x, y) => (x.date > y.date ? 1 : -1)).map(x => `<div class="tr-pt"><b>${rs(x.amount)} · ${esc(CATN[x.cat] || x.cat || "अन्य")}</b><small>${bs(Date.parse(x.date + "T12:00:00+05:45"))}${x.note ? " · " + esc(x.note) : ""}${x.pay ? " · " + esc(x.pay) : ""}</small></div>`).join("") : `<p class="tr-empty">खर्च छैन।</p>`}
         <button type="button" class="btn secondary sm" id="trPopExp">＋ खर्च थप्नुहोस्${t.end ? " (मितिसहित)" : ""}</button>
+        ${window.MeroTools?.detail(t) || ""}
         <h3 class="tr-h">दिनअनुसार (${np(s.dayRows.length)} दिन)</h3><dl class="tr-kvs">${tripDaysKV(t, s)}</dl>
         <h3 class="tr-h">पानाहरू (${np(s.ents.length)})</h3>${s.ents.length ? s.ents.slice().sort((x, y) => x.created - y.created).map(e => `<button type="button" class="tr-pt tr-entbtn" data-tr-ent="${e.id}"><b>${hm(e.created)} · ${esc(e.title || "शीर्षकविहीन")}${e.tripNote ? ' <i class="tr-tag">यात्राको पाना</i>' : ""}</b>${(e.content || "").trim() ? `<small class="tr-txt">${esc(e.content.trim().slice(0, 200))}</small>` : ""}</button>`).join("") : `<p class="tr-empty">पाना छैन।</p>`}
         <details class="tr-recs" open><summary>GPS रेकर्ड (${np(recs.length)})</summary>
@@ -610,7 +629,7 @@
   }
   window.MeroTripsOpenRec = openFullRec;
 
-  window.MeroTrips = { shrink: shrinkPhoto, render, captureNow, importPoints, metrics, open: openTripPop };
+  window.MeroTrips = { shrink: shrinkPhoto, render, captureNow, importPoints, metrics, summary, copy, quick, open: openTripPop };
   function boot() {
     const page = document.getElementById("page-records"); if (!page) return;
     new MutationObserver(() => { if (page.classList.contains("active")) { render(); importPoints(); bgStatus(); } }).observe(page, { attributes: true, attributeFilter: ["class"] });

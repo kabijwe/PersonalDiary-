@@ -274,7 +274,7 @@ window.MERO_EN = {
 "प्रोफाइल फोटो / लोगो":"Profile photo / logo","कभर फोटो":"Cover photo","फोटो हटाउनुहोस्":"Remove photo","कभर हटाउनुहोस्":"Remove cover","प्रोफाइल सुरक्षित गर्नुहोस्":"Save profile","अनलाइन खाता जोडिएको छैन":"No online account connected",
 "खाता बनेको":"Account created","खाता छैन":"No account","पासवर्ड बदलियो।":"Password changed.","अहिले ब्याकअप":"Back up now","लेखेका दिन":"Days written","दिन लगातार":"day streak","सबैभन्दा लामो":"Longest","जम्मा पाना":"Total pages",
 "पछिल्लो एक वर्ष":"Last year","दिन लेखियो":"days written","धेरै":"More","यही दिन, अघिल्ला वर्षहरूमा":"On this day in past years","भर्खरै खुलेका पत्र":"Recently opened letters",
-"पाइलाहरू":"Footsteps","सुविधा खोज्नुहोस्...":"Search features...","सुविधा खोज्नुहोस्…":"Search features…","अहिलेसम्म GPS रेकर्ड छैन।":"No GPS records yet.",
+"पाइलाहरू":"Footsteps","मेरो नेपाल":"My Nepal","सुविधा खोज्नुहोस्...":"Search features...","सुविधा खोज्नुहोस्…":"Search features…","अहिलेसम्म GPS रेकर्ड छैन।":"No GPS records yet.",
 "यो छनोटमा कुनै रेकर्ड छैन।":"No records in this selection.","अर्को मिति वा “सबै” छान्नुहोस्।":"Pick another date or “All”.",
 "गृहपृष्ठको “यो क्षण सुरक्षित गर्नुहोस्” थिच्दा यहाँ सुरक्षित हुन्छ।":"Tap “Save this moment” on Home to save one here.",
 "सदस्य":"Member","लेखियो":"written","आजको भनाइ":"Today's quote","＋ थप्नुहोस्":"＋ Add","आफूलाई मनपर्ने भनाइ थप्नुहोस्; हरेक दिन एउटा यहाँ देखिन्छ।":"Add quotes you like; one shows here each day.",

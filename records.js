@@ -68,6 +68,7 @@
         <div class="rc-tabs" role="tablist" aria-label="यात्रा वा पाइलाहरू">
           <button type="button" role="tab" id="rcTabTrips" data-rctab="trips" aria-controls="rcTripsPane">यात्रा</button>
           <button type="button" role="tab" id="rcTabSteps" data-rctab="steps" aria-controls="rcStepsPane">पाइलाहरू</button>
+          <button type="button" role="tab" id="rcTabNepal" data-rctab="nepal" aria-controls="rcNepalPane">मेरो नेपाल</button>
         </div>
         <div class="rc-ov" id="rcOv">
           <div class="rc-chips" id="rcChips">
@@ -78,6 +79,7 @@
           <div id="rcPeriod"></div>
         </div>
         <div id="rcTripsPane" role="tabpanel" aria-labelledby="rcTabTrips"><div id="rcTrips"></div><div id="trPeriod"></div></div>
+        <div id="rcNepalPane" role="tabpanel" aria-labelledby="rcTabNepal" hidden></div>
         <div id="rcStepsPane" class="rc-pane" role="tabpanel" aria-labelledby="rcTabSteps">
         <div class="rc-picked" id="rcPicked" hidden aria-live="polite"></div>
         <div class="rc-tools">
@@ -99,14 +101,14 @@
     const setTab = t => {
       page.dataset.tab = t; try { localStorage.setItem("mero.rc.tab", t); } catch {}
       page.querySelectorAll("[data-rctab]").forEach(b => { const on = b.dataset.rctab === t; b.classList.toggle("on", on); b.setAttribute("aria-selected", on ? "true" : "false"); b.tabIndex = on ? 0 : -1; });
-      $("#rcTripsPane").hidden = t !== "trips"; $("#rcStepsPane").hidden = t !== "steps";
+      $("#rcTripsPane").hidden = t !== "trips"; $("#rcStepsPane").hidden = t !== "steps"; $("#rcNepalPane").hidden = t !== "nepal"; $("#rcOv").hidden = t === "nepal"; if (t === "nepal") return window.MeroNepal?.render();
       $("#rcOv").dataset.tab = t; if (map) renderMap(); fitOverview();
     };
     let lastW = innerWidth; addEventListener("resize", () => { if (innerWidth !== lastW) { lastW = innerWidth; fitOverview(); } });   // किबोर्ड खुल्दा होइन, घुमाउँदा मात्र
     page.querySelectorAll("[data-rctab]").forEach(b => b.addEventListener("click", () => setTab(b.dataset.rctab)));
     const activeTrip = (window.MeroApp?.state?.trips || []).some(t => !t.end);
     let saved = ""; try { saved = localStorage.getItem("mero.rc.tab") || ""; } catch {}
-    setTab(activeTrip ? "trips" : (saved === "trips" ? "trips" : "steps"));
+    setTab(activeTrip ? "trips" : (saved === "trips" || saved === "nepal" ? saved : "steps"));
     // the map starts small; ⤢ or a tap on the empty map makes it fill the screen, ⤢ again shrinks it
     $("#rcMapSize").addEventListener("click", () => bigMap(!$("#rcOv").classList.contains("map-big")));
     window.MeroRecordsTab = setTab;
@@ -323,6 +325,7 @@
   }
   function renderMap() {
     const v = view = mapView(), trips = $("#page-records").dataset.tab === "trips";
+    if ($("#page-records").dataset.tab === "nepal") { $("#rcOv").hidden = true; return void window.MeroNepal?.render(); }
     $("#rcOv").hidden = !v.dots.length && trips;   // no way walked yet: no empty map
     drawNav(v);
     const el = $("#locationMap"), note = $("#rcMapNote");

@@ -74,18 +74,19 @@ public class MainActivity extends ComponentActivity {
     private WebView web, printer; private FrameLayout root;
     private final ExecutorService work = Executors.newSingleThreadExecutor();
     private final Map<String, File> files = new HashMap<>();
-    private ActivityResultLauncher<String[]> asker; private ActivityResultLauncher<Intent> picker, saver, hearer; private Heard spoken; private interface Heard { void run(String text); } private boolean trip;
+    private ActivityResultLauncher<String[]> asker; private ActivityResultLauncher<Intent> picker, saver, hearer; private Heard spoken; private interface Heard { void run(String text); } private boolean trip, rec; private Steps steps;
+    private final java.util.ArrayDeque<Runnable> line = new java.util.ArrayDeque<>();   // Android asks one question at a time: the next waits here
     private Then then; private ValueCallback<Uri[]> chosen; private Uri shot; private Runnable1 saved;
     private interface Runnable1 { void run(Uri to); }
 
     @SuppressLint("SetJavaScriptEnabled")
     @Override protected void onCreate(Bundle old) {
         super.onCreate(null);
-        asker = registerForActivityResult(new ActivityResultContracts.RequestMultiplePermissions(), r -> { Then t = then; then = null; if (t != null) t.run(r); });
+        asker = registerForActivityResult(new ActivityResultContracts.RequestMultiplePermissions(), r -> { Then t = then; then = null; if (t != null) t.run(r); Runnable n = line.poll(); if (n != null) n.run(); });
         picker = registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), r -> picked(r.getResultCode(), r.getData()));
         saver = registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), r -> { Runnable1 s = saved; saved = null; if (s != null) s.run(r.getResultCode() == RESULT_OK && r.getData() != null ? r.getData().getData() : null); });
         hearer = registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), r -> { Heard h = spoken; spoken = null; List<String> l = r.getResultCode() == RESULT_OK && r.getData() != null ? r.getData().getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS) : null; if (h != null) h.run(l == null || l.isEmpty() ? "" : l.get(0)); });
-        trip = old == null && getIntent().getBooleanExtra("trip", false); TripNote.heard = () -> runOnUiThread(() -> tell("trip.notes"));
+        trip = old == null && getIntent().getBooleanExtra("trip", false); rec = old == null && getIntent().getBooleanExtra("rec", false); steps = new Steps(this); TrackService.fresh = () -> runOnUiThread(() -> tell("track.new")); TripNote.heard = () -> runOnUiThread(() -> tell("trip.notes"));
         root = new FrameLayout(this); root.setBackgroundColor(Color.parseColor("#080b10")); setContentView(root);
         ViewCompat.setOnApplyWindowInsetsListener(root, (v, i) -> { Insets b = i.getInsets(WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout() | WindowInsetsCompat.Type.ime()); v.setPadding(b.left, b.top, b.right, b.bottom); return WindowInsetsCompat.CONSUMED; });
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) { @Override public void handleOnBackPressed() { if (web == null) finish(); else if (web.canGoBack()) web.goBack(); else web.evaluateJavascript("window.MeroNative&&MeroNative.back?(MeroNative.back(),1):0", v -> { if (!"1".equals(v)) finish(); }); } });
@@ -111,9 +112,12 @@ public class MainActivity extends ComponentActivity {
             @Override public void onPermissionRequest(PermissionRequest q) { runOnUiThread(() -> media(q)); }
             @Override public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams p) { if (chosen != null) chosen.onReceiveValue(null); chosen = cb; choose(p); return true; }
         });
-        web.loadUrl(ORIGIN + "/index.html" + (trip ? "?trip=1" : "")); trip = false;
+        web.loadUrl(ORIGIN + "/index.html" + (rec ? "?rec=1" : trip ? "?trip=1" : "")); trip = false; rec = false;
     }
-    @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); if (i.getBooleanExtra("trip", false)) tell("trip.open"); }
+    @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); if (i.getBooleanExtra("trip", false)) tell("trip.open"); if (i.getBooleanExtra("rec", false)) tell("track.rec"); }
+    // a trip that Android had stopped recording goes on as soon as the diary is in sight again
+    @Override protected void onStart() { super.onStart(); steps.listen(); if (TrackService.box(this).getBoolean("on", false) && TrackService.allowed(this)) try { startForegroundService(new Intent(this, TrackService.class)); } catch (IllegalStateException ignored) { } }
+    @Override protected void onStop() { steps.stop(); super.onStop(); }
     private void tell(String what) { if (web != null) web.evaluateJavascript("window.MeroNativeEvent&&MeroNativeEvent('" + what + "')", null); }
 
     // ── the pages ──
@@ -132,7 +136,7 @@ public class MainActivity extends ComponentActivity {
 
     // ── permissions: asked only when a feature is used ──
     private boolean has(String p) { return checkSelfPermission(p) == PackageManager.PERMISSION_GRANTED; }
-    private void need(Then t, String... ps) { List<String> no = new ArrayList<>(); for (String p : ps) if (!has(p)) no.add(p); if (no.isEmpty() || then != null) { t.run(Collections.emptyMap()); return; } then = t; asker.launch(no.toArray(new String[0])); }
+    private void need(Then t, String... ps) { List<String> no = new ArrayList<>(); for (String p : ps) if (!has(p)) no.add(p); if (no.isEmpty()) { t.run(Collections.emptyMap()); return; } if (then != null) { line.add(() -> need(t, ps)); return; } then = t; asker.launch(no.toArray(new String[0])); }
     private void media(PermissionRequest q) {
         if (!HOST.equals(q.getOrigin().getHost())) { q.deny(); return; }
         Map<String, String> m = new HashMap<>(); for (String r : q.getResources()) { if (PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(r)) m.put(r, Manifest.permission.RECORD_AUDIO); if (PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(r)) m.put(r, Manifest.permission.CAMERA); }
@@ -182,6 +186,14 @@ public class MainActivity extends ComponentActivity {
             case "trip.hide": TripNote.hide(this); ok(reply, id, true); break;
             case "trip.take": ok(reply, id, TripNote.take(this)); break;
             case "trip.allow": if (Build.VERSION.SDK_INT < 33) { ok(reply, id, TripNote.allowed(this)); break; } need(r -> ok(reply, id, TripNote.allowed(this)), Manifest.permission.POST_NOTIFICATIONS); break;
+            case "track.start": need(r -> { if (!TrackService.allowed(this)) { no(reply, id, "लोकेसन अनुमति छैन।", "NotAllowedError"); return; } try { TrackService.start(this, q); ok(reply, id, TrackService.state(this)); } catch (IllegalStateException e) { no(reply, id, "track", "Error"); } }, TrackService.allowed(this) ? new String[0] : new String[]{Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION}); break;
+            case "track.stop": TrackService.stop(this); ok(reply, id, TrackService.state(this)); break;
+            case "track.status": ok(reply, id, TrackService.state(this)); break;
+            case "track.points": work.execute(() -> { try { ok(reply, id, TrackService.points(this, q.optLong("since"))); } catch (Exception e) { no(reply, id, "track", "Error"); } }); break;
+            case "track.arrive": TrackService.box(this).edit().putString("arrive", String.valueOf(q.optJSONArray("list") == null ? new JSONArray() : q.optJSONArray("list"))).apply(); ok(reply, id, true); break;
+            case "steps.state": ok(reply, id, stepState()); break;
+            case "steps.allow": need(r -> { if (Steps.allowed(this)) { Steps.want(this); steps.stop(); steps.listen(); } ok(reply, id, stepState()); }, Build.VERSION.SDK_INT >= 29 ? new String[]{Manifest.permission.ACTIVITY_RECOGNITION} : new String[0]); break;
+            case "home.set": DayWidget.set(this, q); ok(reply, id, true); break;
             case "voice":   // the phone's own listener; the diary gets only the words
                 if (spoken != null) { no(reply, id, "voice", "AbortError"); break; } spoken = t -> ok(reply, id, t); String lang = "en-US".equals(q.optString("lang")) ? "en-US" : "ne-NP";
                 try { hearer.launch(new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM).putExtra(RecognizerIntent.EXTRA_LANGUAGE, lang).putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, lang)); } catch (ActivityNotFoundException e) { spoken = null; no(reply, id, "voice", "NotSupportedError"); } break;
@@ -195,6 +207,7 @@ public class MainActivity extends ComponentActivity {
             default: no(reply, id, "?", "NotSupportedError");
         }
     }
+    private JSONObject stepState() { try { return new JSONObject().put("has", Steps.has(this)).put("allowed", Steps.wanted(this)).put("today", Steps.today(this)); } catch (JSONException e) { throw new IllegalStateException(e); } }
     private JSONObject smsState() { try { return new JSONObject().put("built", SmsInbox.built(this)).put("allowed", SmsInbox.allowed(this)); } catch (JSONException e) { throw new IllegalStateException(e); } }
     @SuppressLint("RequiresFeature") private void send(JavaScriptReplyProxy r, JSONObject o) { runOnUiThread(() -> { if (web != null) r.postMessage(o.toString()); }); }
     private void ok(JavaScriptReplyProxy r, int id, Object v) { try { send(r, new JSONObject().put("id", id).put("ok", true).put("value", v)); } catch (JSONException ignored) { } }
@@ -235,5 +248,5 @@ public class MainActivity extends ComponentActivity {
     private static void copy(InputStream in, OutputStream out) throws IOException { byte[] b = new byte[65536]; for (int n; (n = in.read(b)) > 0; ) out.write(b, 0, n); }
     private static byte[] all(InputStream in) throws IOException { ByteArrayOutputStream o = new ByteArrayOutputStream(); copy(in, o); return o.toByteArray(); }
     private static void wipe(File f) { File[] l = f.listFiles(); if (l != null) for (File x : l) wipe(x); f.delete(); }
-    @Override protected void onDestroy() { TripNote.heard = null; work.shutdown(); if (web != null) { root.removeView(web); web.destroy(); web = null; } if (printer != null) printer.destroy(); super.onDestroy(); }
+    @Override protected void onDestroy() { TripNote.heard = null; TrackService.fresh = null; work.shutdown(); if (web != null) { root.removeView(web); web.destroy(); web = null; } if (printer != null) printer.destroy(); super.onDestroy(); }
 }
