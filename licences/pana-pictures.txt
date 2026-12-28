@@ -1,0 +1,16 @@
+img/pana/*.webp are line drawings made for Mero Diary from these photographs, all under Creative Commons Attribution 2.0
+(CC BY 2.0, https://creativecommons.org/licenses/by/2.0/). Changes: cropped, turned to one colour and redrawn with engraved lines.
+
+annapurna.webp: a Himalayan peak. Photo by Ronnie Macdonald, https://www.flickr.com/photos/ronmacphotos/467545870/
+bauddha.webp: Boudhanath. Photo by wonker, https://www.flickr.com/photos/wonker/2385065966
+gaida.webp: rhinoceros, Chitwan. Photo by OXLAEY.com, https://www.flickr.com/photos/oxlaey/17698739639
+patan.webp: Patan Durbar Square. Photo by neiljs, https://www.flickr.com/photos/neiljs/3931016298
+gurans.webp: rhododendron. Photo by Art Poskanzer, https://www.flickr.com/photos/posk/8591646508
+fewa.webp: Phewa Lake. Photo by Jude Lee, https://www.flickr.com/photos/ichstyle/18729085315
+basantapur.webp: Kathmandu Durbar Square. Photo by Ronnie Macdonald, https://www.flickr.com/photos/ronmacphotos/467433865
+khet.webp: terraces, Nagarkot. Photo by Esmar Abdul Hamid, https://www.flickr.com/photos/esmarabdulhamid/12467500315
+sagarmatha.webp: Mount Everest. Photo by watchsmart, https://www.flickr.com/photos/watchsmart/1194794001
+fasidega.webp: Fasidega, Bhaktapur. Photo by Jean-Pierre Dalbéra, https://www.flickr.com/photos/dalbera/8566416948
+dunga.webp: boat, Chitwan. Photo by Bo Jørgensen, https://www.flickr.com/photos/bojoergensen/16023139155
+singha.webp: stone lion, Patan. Photo by neiljs, https://www.flickr.com/photos/neiljs/3920816038
+pashupati.webp: Pashupatinath. Photo by Cheryl Marland, https://www.flickr.com/photos/lavenderstreak/3016191261

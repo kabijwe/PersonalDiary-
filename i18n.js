@@ -103,11 +103,29 @@
 
   const skipped = el => !!(el && el.closest && el.closest(SKIP));
 
+  /* on the sky's pages शुक्र is Venus, not Friday */
+  const SKY = { "सूर्य": "Sun", "चन्द्र": "Moon", "चन्द्रमा": "Moon", "मङ्गल": "Mars", "बुध": "Mercury", "बृहस्पति": "Jupiter", "गुरु": "Jupiter", "शुक्र": "Venus", "शनि": "Saturn", "राहु": "Rahu", "केतु": "Ketu", "पृथ्वी": "Earth", "अरुण": "Uranus", "वरुण": "Neptune", "प्लुटो": "Pluto", "लग्न": "Ascendant", "सू": "Su", "चं": "Mo", "मं": "Ma", "बु": "Me", "बृ": "Ju", "गु": "Ju", "शु": "Ve", "श": "Sa", "रा": "Ra", "के": "Ke", "ल": "As", "पृ": "Ea", "राशि": "Rashi", "ग्रह": "Planets", "आजको रात": "Tonight",
+    "3D आकाश दृश्य": "3D sky view", "फोन आकाशतिर फर्काउनुहोस् — GPS र गाइरोले ग्रह खोज्छ": "Point the phone at the sky to find the planets", "खोल्नुहोस्": "Open", "सौर्यमण्डल": "Solar system", "राशि चक्र": "Zodiac", "जन्म कुण्डली": "Birth chart", "लाइभ": "Live", "सूर्य केन्द्र": "Sun centre", "पृथ्वी केन्द्र": "Earth centre", "पृथ्वी नजिकबाट": "Earth up close", "चलाउनुहोस्": "Play", "रोक्नुहोस्": "Pause", "घण्टा/से": "hour/s", "दिन/से": "day/s", "हप्ता/से": "week/s", "महिना/से": "month/s", "वर्ष/से": "year/s", "ग्रह स्थिति (निरयन, लाहिरी)": "Planet positions (sidereal, Lahiri)", "अंश": "Degree", "पृथ्वीबाट": "From Earth", "कुम्भ सङ्क्रान्ति": "Kumbha Sankranti", "जन्म मिति": "Birth date", "नक्षत्र र पाद": "Nakshatra", "मेरो राशि": "My rashi", "राशि फेर्नुहोस्": "Change", "चन्द्रमाका कला (आउँदा ३० दिन)": "Moon phases (next 30 days)",
+    "ग्रहणको सही समय यहाँ हिसाब गरिँदैन; पूर्णिमा/औँसीमा ग्रहण पर्न सक्छ, आधिकारिक पात्रो हेर्नुहोस्।": "Eclipse times are not worked out here; please see the official calendar.", "जन्म मिति राखेपछि कुण्डली यहीँ देखिन्छ।": "Your chart shows here once the birth date is kept.", "जन्म मिति राख्नुहोस्": "Add birth date",
+    "सूर्य केन्द्र: ग्रहहरू साँचो दिशा र साँचो गतिमा सूर्य वरिपरि घुम्छन्। घेराको राशि यहाँ सूर्यबाट देखिने दिशा हो; पात्रोको राशि “पृथ्वी केन्द्र”मा। औँलाले तानेर घुमाउनुहोस्, दुई औँलाले नजिक ल्याउनुहोस्। दूरी र आकार देखिने गरी मिलाइएको छ।": "Sun centre: the planets move in their true direction and speed. Drag to turn, pinch to come near. Distances and sizes are adjusted so that all can be seen." };
+  const DIRS = { "उत्तर-पूर्व": "north-east", "दक्षिण-पूर्व": "south-east", "दक्षिण-पश्चिम": "south-west", "उत्तर-पश्चिम": "north-west", "उत्तर": "north", "दक्षिण": "south", "पूर्व": "east", "पश्चिम": "west" }, TIMES = { "राति": "night", "बिहान": "morning", "दिउँसो": "afternoon", "साँझ": "evening" };
+  const clock = t => t.replace(/(राति|बिहान|दिउँसो|साँझ)\s*([०-९]+):([०-९]+)/g, (_, w, h, m) => { h = +digits(h); return `${h}:${digits(m)} ${w === "बिहान" || w === "राति" && (h === 12 || h < 5) ? "am" : "pm"}`; });
+  function skyTr(s) {
+    const c = s.trim(); if (SKY[c]) return s.replace(c, SKY[c]); let m;
+    if (m = c.match(/^बिहान सूर्योदयअघि (\S+) तिर$/)) return s.replace(c, `before sunrise, in the ${DIRS[m[1]] || m[1]}`);
+    if (m = c.match(/^साँझ (\S+) आकाशमा(?:, (.+) सम्म)?$/)) return s.replace(c, `in the evening, in the ${DIRS[m[1]] || m[1]}${m[2] ? ", until " + clock(m[2]) : ""}`);
+    if (m = c.match(/^(\S+) राशि$/)) { const t = tr(m[1]); if (t) return s.replace(c, t); }
+    if (/^(उदाउने|· अस्ताउने|अस्ताउने)/.test(c)) return s.replace(c, clock(c).replace("उदाउने", "rises").replace("अस्ताउने", "sets"));
+    if (m = c.match(/^~?([०-९.]+) लाख कि\.मि\.$/)) return s.replace(c, `~${+(+digits(m[1]) / 10).toFixed(2)} million km`);
+    if (m = c.match(/^· (सूर्य|पृथ्वी)बाट ([०-९.]+) AU \(([०-९]+) लाख कि\.मि\.\)$/)) return s.replace(c, `· ${digits(m[2])} AU from the ${SKY[m[1]]} (${+(+digits(m[3]) / 10).toFixed(1)} million km)`);
+    return null;
+  }
+  const inSky = el => el?.closest?.("#page-sky,#skyBig,#skyAR"), trIn = (el, s) => (inSky(el) && skyTr(s)) ?? tr(s);
   function doText(n) {
     const cur = n.nodeValue, rec = textOrig.get(n);
     const orig = rec && cur === rec.out ? rec.orig : cur;   // app changed the text → new original
     if (rec && cur === rec.out) return;
-    const out = tr(orig);
+    const out = trIn(n.parentElement, orig) || null;
     if (out != null && out !== orig) { textOrig.set(n, { orig, out }); n.nodeValue = out; }
     else if (rec) textOrig.delete(n);
   }
@@ -116,7 +134,7 @@
       if (!el.hasAttribute(a)) continue;
       const cur = el.getAttribute(a); let map = attrOrig.get(el); const rec = map && map[a];
       if (rec && cur === rec.out) continue;
-      const out = tr(cur);
+      const out = trIn(el, cur) || null;
       if (out != null && out !== cur) { if (!map) { map = {}; attrOrig.set(el, map); } map[a] = { orig: cur, out }; el.setAttribute(a, out); }
     }
   }
@@ -187,6 +205,6 @@
     }
     apply();
   }
-  window.MeroLang = { get: () => lang, set, refresh: () => lang === "en" && walk(document.body), t: s => (lang === "en" ? tr(s) || s : s) };
+  window.MeroLang = { get: () => lang, set, refresh: () => lang === "en" && walk(document.body), sky: s => (lang === "en" ? skyTr(s) || tr(s) || s : s), t: s => (lang === "en" ? tr(s) || s : s) };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
 })();

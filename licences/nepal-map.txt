@@ -1,0 +1,14 @@
+nepal-map.js holds the outlines of the districts and local units of Nepal.
+
+Boundary data: © Open Knowledge Foundation Nepal (OKNP), LocalBoundaries,
+https://localboundries.oknp.org/download/
+licensed under Creative Commons Attribution 4.0 International (CC BY 4.0),
+https://creativecommons.org/licenses/by/4.0/
+
+Taken from nepal_administrative_map by Abhishek Sharma (data CC BY 4.0, code MIT),
+who simplified the outlines, rebuilt districts and provinces from the local units and
+separated ten parks and reserves that lie outside every local unit.
+Changes made for Mero Diary: projected to a flat sheet, rounded to about 60 m, packed;
+names of municipalities renamed since are brought up to date.
+
+Nepali names of the local units: nepali-geo-pro-max (from sagautam5/local-states-nepal), MIT License.

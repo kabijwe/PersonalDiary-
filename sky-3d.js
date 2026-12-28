@@ -181,7 +181,7 @@
     function labels() {
       const c = o2; c.setTransform(D, 0, 0, D, 0, 0); c.clearRect(0, 0, W, H); c.textAlign = "center"; c.textBaseline = "middle"; c.lineJoin = "round"; const used = [], full = W > 500 || H > 520;
       const put = (t, x, y, font, col, w) => { c.font = font; c.lineWidth = 3.5; c.strokeStyle = "rgba(3,5,12,.85)"; c.strokeText(t, x, y); c.fillStyle = col; c.fillText(t, x, y); used.push([x, y, w]); };
-      const here = pos[pick] && pick !== (view === "sun" ? "सूर्य" : "पृथ्वी") ? Math.floor(pos[pick].lon / 30) : -1, nam = window.MeroLang?.t || (x => x);
+      const here = pos[pick] && pick !== (view === "sun" ? "सूर्य" : "पृथ्वी") ? Math.floor(pos[pick].lon / 30) : -1, nam = window.MeroLang?.sky || (x => x);
       if (!focus || C.dist > 1.4) for (let i = 0; i < 12; i++) { const p = project(mul(dir(i * 30 + 15), (IN + OUT) / 2)); if (!p) continue; const z = Math.max(9.5, Math.min(17, p.s * .062)); put(nam(RASHI[i]), p.x, p.y, `${i === here || i === mine ? 800 : 600} ${z}px Mukta,'Noto Sans Devanagari',sans-serif`, i === mine ? "#ff9aa2" : i === here ? "#fff" : "#ffdcae", z * 2); }
       const l = shown().map(n => ({ n, p: project(pos[n].p) })).filter(x => x.p && !(x.n === "चन्द्र" && view === "sun" && !focus)).sort((a, b) => (b.n === pick) - (a.n === pick) || size(b.n) - size(a.n));
       for (const { n, p } of l) {

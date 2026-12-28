@@ -221,24 +221,27 @@
   }
 
   /* ---------- the same ring, once when the diary opens ----------
-     asked after unlocking and when it is opened again after half an hour, only while the day has no record; "later" keeps it quiet for three hours */
-  let pop = null, gone = 0; const ASKED = "mero.mind.asked", quietUntil = () => +(localStorage.getItem(ASKED) || 0);
+     the first opening of every day brings the day's window (मन, निद्रा, तनाव, बानी, काम) by itself, whichever page is open and whatever was answered "later" the day before,
+     and it waits until no other window is in the way. Later that day: after unlocking and after half an hour away, only while the day has no record; "later" keeps it quiet for three hours */
+  let pop = null, gone = 0; const ASKED = "mero.mind.asked", FIRST = "mero.day.first", firstToday = () => (localStorage.getItem(FIRST) || "") < today(), quietUntil = () => +(localStorage.getItem(ASKED) || 0);
   function askNow() {
-    if (pop || !app()?.state || M().pop === false || S().moodAsk === false || !window.MeroDay || document.hidden || $(".auth-wrap") || document.querySelector("dialog[open]") || records(today()).length || Date.now() < quietUntil() || !$("#page-home")?.classList.contains("active")) return false; popup(); return true;
+    if (pop || window.MeroDay?.on || !app()?.state || M().pop === false || S().settings?.moodAsk === false || !window.MeroDay || !window.MeroDin || document.hidden || $(".auth-wrap") || document.querySelector("dialog[open]")) return false;
+    if (firstToday()) { if (document.activeElement?.matches?.("input,textarea,[contenteditable]") || $(".tn-live,.tr-pop")) return false; localStorage.setItem(FIRST, today()); if (window.MeroDay.rows().every(x => x.ok)) return false; pop = window.MeroDay.open(records(today()).length ? undefined : "mood", true); return true; }
+    if (records(today()).length || Date.now() < quietUntil() || !$("#page-home")?.classList.contains("active")) return false; popup(); return true;
   }
   function popup() {   // the window itself is in day-ring.js
     pop = window.MeroDay.open("mood"); return pop;
   }
   window.addEventListener("mero:day", e => { if (pop && !e.detail.kept) localStorage.setItem(ASKED, Date.now() + 3 * 36e5); pop = null; if ($("#page-mind").classList.contains("active")) render(); if (e.detail.kept) window.dispatchEvent(new Event("mero:mood")); });
   const askSoon = ms => setTimeout(askNow, ms);
-  window.addEventListener("mero:unlocked", () => askSoon(900)); document.addEventListener("visibilitychange", () => { if (document.hidden) gone = Date.now(); else if (gone && Date.now() - gone > 30 * 6e4) askSoon(900); });
+  window.addEventListener("mero:unlocked", () => askSoon(900)); document.addEventListener("visibilitychange", () => { if (document.hidden) gone = Date.now(); else if (firstToday()) askSoon(900); else if (gone && Date.now() - gone > 30 * 6e4) askSoon(900); });
 
   let next = null;
   function boot() {
     if (!app() || !$("#page-mind") || !window.MeroRing) return setTimeout(boot, 300);
     const p = $("#page-mind");
     let was = false; new MutationObserver(() => { const on = p.classList.contains("active"); if (on && !was) { tab = next || "today"; next = null; pick = late = spot = null; render(); } else if (!on && was) { ring?.stop(); ring = null; } was = on; }).observe(p, { attributes: true, attributeFilter: ["class"] });
-    askSoon(1500); setInterval(() => { remindTick(); }, 60 * 1000); setTimeout(remindTick, 5000);
+    askSoon(1500); setInterval(() => { if (firstToday()) askNow(); }, 5000); setInterval(() => { remindTick(); }, 60 * 1000); setTimeout(remindTick, 5000);
   }
   window.MeroMind = { _: { tr, save, ASK, WHY, MAIN }, tr, records, record, ask: popup, askNow, open: (t, f) => { if (t === "month") { t = "track"; span = 30; face = f || "mood"; histAnchor = histDay = only = null; } next = t; tab = t; if ($("#page-mind").classList.contains("active")) { next = null; render(); } else app().showPage("mind"); }, MOODS, COLORS: MC, SCORE, days: allDays, render,
     moodEntries: () => Object.entries(allDays()).map(([date, r]) => ({ date, mood: r.mood })) };

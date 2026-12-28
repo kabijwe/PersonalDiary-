@@ -13,15 +13,18 @@
     sleep: { n: ["निद्रा", "Sleep"], has: () => rec().sleep != null, say: () => rec().sleep != null ? T(hrs(rec().sleep) + " घण्टा", hrs(rec().sleep) + " hours") : "" },
     stress: { n: ["तनाव", "Stress"], has: () => rec().stress != null, say: () => rec().stress ? T(...STRESS[rec().stress - 1]) : "" },
     grat: { n: ["कृतज्ञता", "Thanks"], has: () => (rec().grat || []).length > 0, say: () => (rec().grat || []).join(", ") },
-    habit: { n: ["बानी", "Habits"], on: () => habits().length > 0, has: () => habits().every(h => R().count(h, day()) >= R().goal(h)), say: () => T(`${np(habits().length)} मध्ये ${np(habits().filter(h => R().count(h, day()) >= R().goal(h)).length)}`, `${habits().filter(h => R().count(h, day()) >= R().goal(h)).length} of ${habits().length}`) },
+    habit: { n: ["बानी", "Habits"], has: () => habits().length > 0 && habits().every(h => R().count(h, day()) >= R().goal(h)), say: () => !habits().length ? "" : T(`${np(habits().length)} मध्ये ${np(habits().filter(h => R().count(h, day()) >= R().goal(h)).length)}`, `${habits().filter(h => R().count(h, day()) >= R().goal(h)).length} of ${habits().length}`) },
     work: { n: ["काम र रिमाइन्डर", "Work and reminders"], has: () => due().length > 0 && due().every(x => x.on), say: () => { const l = due(); return l.length ? T(`${np(l.length)} मध्ये ${np(l.filter(x => x.on).length)} सकियो`, `${l.filter(x => x.on).length} of ${l.length} done`) : T("आज छैन", "None today"); } }
   };
   const steps = () => Object.keys(STEP).filter(k => STEP[k].on?.() !== false);
+  const hello = () => { const h = new Date(Date.now() + 207e5).getUTCHours(), n = esc((window.MeroAuth?.account?.()?.name || "").split(" ")[0]); return (h < 12 ? T("शुभ प्रभात", "Good morning") : h < 17 ? T("नमस्ते", "Hello") : T("शुभ सन्ध्या", "Good evening")) + (n ? ", " + n : ""); };
+  const dateSay = () => { const d = new Date(Date.now() + 207e5).getUTCDay(), b = window.MeroNepal?.bsOf?.(Date.now()); return [T(["आइतबार", "सोमबार", "मङ्गलबार", "बुधबार", "बिहीबार", "शुक्रबार", "शनिबार"][d], ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][d]), b?.text].filter(Boolean).join(", "); };
+  const READY = [["पानी पिउने", "Drink water"], ["हिँड्ने", "Walk"], ["योग", "Yoga"], ["पढ्ने", "Read"], ["ध्यान", "Meditate"], ["चाँडै सुत्ने", "Sleep early"]];
   let win = null;
-  function open(from) {
+  function open(from, first) {
     if (win) return win; const L = steps(), d = win = document.createElement("dialog"); let i = Math.max(0, from ? L.indexOf(from) : L.findIndex(k => !STEP[k].has())), rg = null, timer = 0, kept = false;
     d.className = "mr-pop dr"; d.setAttribute("data-no-i18n", ""); d.setAttribute("aria-label", T("आजको टिपोट", "Today's record"));
-    d.innerHTML = `<div class="mind"><button type="button" class="mr-x" data-x aria-label="${T("बन्द", "Close")}">×</button><div class="dr-bar"></div><div class="dr-in" tabindex="-1" autofocus></div></div>`; document.body.append(d); d.showModal();
+    d.innerHTML = `<div class="mind"><button type="button" class="mr-x" data-x aria-label="${T("बन्द", "Close")}">×</button><div class="dr-bar"></div>${first ? `<p class="dr-hi"><b>${hello()}</b><span>${dateSay()}</span></p>` : ""}<div class="dr-in" tabindex="-1" autofocus></div></div>`; document.body.append(d); d.showModal();
     const box = d.querySelector(".dr-in"), bar = d.querySelector(".dr-bar"), $ = s => box.querySelector(s), chip = (a, on, t) => `<button type="button" ${a} aria-pressed="${on}">${t}</button>`;
     const paint = () => { bar.innerHTML = L.map((k, n) => `<button type="button" data-to="${n}" class="${STEP[k].has() ? "ok" : ""}" aria-current="${n === i}" aria-label="${T(...STEP[k].n)}"><i></i></button>`).join(""); };
     const next = () => { clearTimeout(timer); i++; go(); }, soon = ms => { clearTimeout(timer); timer = setTimeout(() => d.isConnected && next(), ms); };
@@ -60,6 +63,11 @@
         return q => { if ("ok" in q) { const l = $("#drGrat").value.split("\n").map(x => x.trim()).filter(Boolean).slice(0, 5); if (!l.length) return next(); X().save({ grat: l }); kept = true; rg.beat(300); soon(350); } };
       },
       habit() {
+        if (!habits().length) {   // no habit yet: choose the first ones here, they are asked every day from now on
+          const pick = new Set(), show = () => box.querySelectorAll("[data-rh]").forEach(b => b.setAttribute("aria-pressed", pick.has(+b.dataset.rh)));
+          face({ mood: () => "शान्त", mark: () => null }, "", "", T("हरेक दिन कुन बानी राख्ने?", "Which habits do you want every day?"), `<div class="mr-ch">${READY.map((h, n) => chip(`data-rh="${n}"`, false, T(...h))).join("")}</div>${foot(T("राख्नुहोस्", "Keep"))}`, 1); tell(T("बानी", "Habits"), "");
+          return q => { if (q.rh) { pick.has(+q.rh) ? pick.delete(+q.rh) : pick.add(+q.rh); buzz(8); show(); } else if ("ok" in q) { if (!pick.size) return next(); const H = st().habits ||= {}; H.log ||= {}; (H.list ||= []).push(...[...pick].map((n, i) => ({ id: "h" + Date.now().toString(36) + i, name: T(...READY[n]), cue: "" }))); app().persist(); kept = true; go(); } };
+        }
         const val = () => habits().map(h => R().count(h, day()) / R().goal(h)), which = a => Math.min(habits().length - 1, Math.floor(a * habits().length)), hit = n => { const h = habits()[n]; if (!h) return; const g = R().goal(h), c = R().count(h, day()); D().setHabit(h, c >= g ? 0 : c + 1); kept = true; rg.pluck((n + .5) / habits().length, 480); show(); paint(); if (habits().every(x => R().count(x, day()) >= R().goal(x))) { rg.sweep?.(); soon(1300); } };
         const show = () => { const l = habits(), n = l.filter(h => R().count(h, day()) >= R().goal(h)).length; tell(`${np(n)}/${np(l.length)}`, T("बानी", "habits")); $(".mr-ch").innerHTML = l.map((h, k) => { const g = R().goal(h), c = R().count(h, day()); return chip(`data-hb="${k}"`, c >= g, `${esc(h.name)}${g > 1 ? ` <small>${np(c)}/${np(g)}</small>` : ""}`); }).join(""); };
         face({ parts: val, active: () => -1, tap: a => hit(which(a)), up: a => hit(which(a)), turn() {} }, "", "", T("आज कुन कुन बानी भयो?", "Which habits did you do?"), `<div class="mr-ch"></div>${foot(T("अर्को", "Next"), false)}`, 1); rg.prime(val()); show();

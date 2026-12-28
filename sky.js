@@ -289,12 +289,16 @@
   function layout() {
     const page = shell(); if (!page) return;
     const birth = tab === "birth", on3 = tab === "solar" && d3 && !flat;
-    $("#sky3d").hidden = !on3; $("#skyFlat").hidden = !!on3; $("#skyChips").hidden = !on3; $("#s3Back").hidden = !(d3 && tab === "solar"); if (on3) { d3.start(); d3.setView(view); d3.select(pick); near(); } else d3?.stop();
+    $("#sky3d").hidden = !on3; $("#skyFlat").hidden = !!on3; $("#skyChips").hidden = !on3; page.querySelector(".sky-need")?.remove(); $("#s3Back").hidden = !(d3 && tab === "solar"); if (on3) { d3.start(); d3.setView(view); d3.select(pick); near(); } else d3?.stop();
     $("#skyView").hidden = tab !== "solar"; $("#skyInfo").hidden = tab !== "solar"; $("#skyLive").hidden = birth; $("#skyBadge").hidden = birth; $("#skyClock").hidden = birth;
     if (!birth) { clk.start(); clk.refresh(); return; }
     clk.stop();
     const G = window.MeroGraha, acc = G?.birth(), w = G?.where(acc);
-    if (!acc?.dob) { $("#skySvg").innerHTML = ""; $("#skyTime").textContent = ""; $("#skyNote").textContent = "माथि राशिफलमा “राशि फेर्नुहोस्” थिचेर वा प्रोफाइलमा जन्म मिति र समय राख्नुहोस्; अनि यहाँ जन्म कुण्डली देखिन्छ।"; return; }
+    if (!acc?.dob) {
+      $("#skySvg").innerHTML = $("#skyTime").textContent = $("#skyNote").textContent = ""; $("#skyFlat").hidden = true;
+      $("#skyFlat").insertAdjacentHTML("afterend", `<div class="sky-need"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M4 4h92v92H4zM4 4l92 92M96 4L4 96M50 4L4 50l46 46 46-46z"/></svg><p>जन्म मिति राखेपछि कुण्डली यहीँ देखिन्छ।</p><button type="button">जन्म मिति राख्नुहोस्</button></div>`);
+      page.querySelector(".sky-need button").onclick = () => { menu("rashi"); const c = $("#rashiCard"), go = n => { const w = c.querySelector('[data-way="birth"]'); if (w) w.click(); else if (n) { c.querySelector("[data-change]")?.click(); setTimeout(go, 60, n - 1); } }; go(3); window.scrollTo(0, 0); }; return;
+    }
     const bms = G.momentOf(acc.dob, acc.tob);
     $("#skyTime").textContent = "जन्म · " + fmtTime(bms);
     try { drawChakra(bms, w); table(bms, w); $("#skyNote").textContent += acc.tob ? ` (जन्मस्थान: ${w.name})` : " जन्म समय नभएकाले दिउँसो १२ बजे मानियो; लग्न ठ्याक्कै नहुन सक्छ।"; } catch (e) { $("#skyNote").textContent = e.message; }
