@@ -19,6 +19,7 @@
     const u = days.size >= 7 ? s / days.size : 0; return !u ? 0 : total > u * 1.5 ? 1 : total < u * .5 ? -1 : 0;
   }
   function money(type) {
+    if (window.MeroExpenses?.elsewhere() === false) return "";
     const d = ymd(), all = (st().expenses || []).filter(x => x.type === type && !x.fromDiary), l = all.filter(x => x.date === d); if (!l.length) return ""; const sum = a => a.reduce((s, x) => s + (+x.amount || 0), 0), total = sum(l), by = {};
     l.forEach(x => { const n = cut(window.MeroMoneyAI?.told(x) || window.MeroExpenses?.catName(type, x.cat) || T("अन्य", "Other"), 26); by[n] = (by[n] || 0) + +x.amount; }); const parts = Object.entries(by).sort((a, b) => b[1] - a[1]).map(([n, v]) => n + " " + num(v));
     // "जम्मा / total" and entry.auto both keep the expense reader from counting this line again

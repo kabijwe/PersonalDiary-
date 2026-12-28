@@ -46,13 +46,27 @@
   }
   // keep saved diary records in step with the pages; returns true if anything changed
   function syncDiary() {
-    const want = opt("diary", true) ? parseDiary() : [], keep = list().filter(x => !x.fromDiary), old = new Map(list().filter(x => x.fromDiary).map(x => [x.id, x]));
+    const want = opt("diary", true) ? parseDiary().filter(x => !(S().moneySkip || []).includes(x.id)) : [], keep = list().filter(x => !x.fromDiary), old = new Map(list().filter(x => x.fromDiary).map(x => [x.id, x]));
     const sig = x => [x.amount, x.type, x.note, x.date, x.cat].join("|");
     const changed = want.length !== old.size || want.some(w => !old.has(w.id) || sig(old.get(w.id)) !== sig(w));
     if (!changed) return false;
     S().expenses = [...keep, ...want.map(w => old.has(w.id) ? Object.assign(old.get(w.id), w) : w)];
     return true;
   }
+  // the same money written twice (a page, a bank message, a trip note, by hand): same day, kind and amount from different places
+  const src = x => x.fromDiary ? "डायरी" : x.fromSms ? "SMS" : x.tripId ? "यात्रा" : "आफैँ लेखेको";
+  function twins() {
+    const by = {}, out = [], ok = new Set(S().moneyApart || []); list().forEach(x => { if (x.type !== "transfer" && !x.loanId && +x.amount > 0) (by[[x.date, x.type, +x.amount]] ||= []).push(x); });
+    Object.values(by).forEach(l => { for (let i = 0; i < l.length; i++) for (let j = i + 1; j < l.length; j++) if (src(l[i]) !== src(l[j]) && !ok.has([l[i].id, l[j].id].sort().join("~"))) { out.push([l[i], l[j]]); return; } }); return out.sort((a, b) => a[0].date < b[0].date ? 1 : -1);
+  }
+  // the bank message stays before the others, a page goes first; what the other one said is kept as the note
+  function join(a, b) {
+    const rank = x => x.fromSms ? 3 : x.fromDiary ? 0 : x.tripId ? 2 : 1, [k, d] = rank(a) >= rank(b) ? [a, b] : [b, a];
+    if (d.tripId && !k.tripId) k.tripId = d.tripId; if (d.note) { if (k.fromSms) { if (!k.memo) k.memo = d.note; } else if (!k.note) k.note = d.note; } if (k.fromSms && !k.mine && d.cat && d.cat !== "other") k.cat = d.cat;
+    if (d.fromDiary) (S().moneySkip ||= []).push(d.id); (S().trips || []).forEach(t => (t.updates || []).forEach(u => { if (u.expenseId === d.id) u.expenseId = k.id; })); (S().fuel || []).forEach(f => { if (f.expenseId === d.id) f.expenseId = k.id; });
+    const i = list().indexOf(d); if (i >= 0) list().splice(i, 1); app().persist(); render(); window.dispatchEvent(new CustomEvent("mero:expenses-changed"));
+  }
+  const twinHTML = () => { const l = twins(); if (!l.length) return ""; const [a, b] = l[0], one = x => `<p><small>${src(x)}</small><span>${esc(x.memo || x.note || catInfo(x.type, x.cat)[1])}</span></p>`; return `<section class="mn-twin"><b>${AI().T("एउटै खर्च दुई ठाउँबाट आयो?", "The same expense twice?")}</b><p class="mn-tw-a">${rs(a.amount)} <small>${bs(a.date)}${l.length > 1 ? AI().T(" · अरू ", " · more ") + np(l.length - 1) : ""}</small></p>${one(a)}${one(b)}<div><button type="button" class="btn primary" data-tw="1">${AI().T("एउटै हो", "It is the same")}</button><button type="button" class="btn secondary" data-tw="0">${AI().T("फरक हुन्", "They differ")}</button></div></section>`; };
   const fromDiary = () => [];
   const all = () => [...list(), ...fromDiary()];
 
@@ -490,12 +504,13 @@
         ${["home", "cal", "ana"].includes(tab) ? `<div class="mn-mon"><button type="button" data-mn-mon="-1" aria-label="अघिल्लो महिना">‹</button><b>${esc(m.name)} ${np(m.year)}</b><button type="button" data-mn-mon="1" aria-label="अर्को महिना" ${cur ? "disabled" : ""}>›</button></div>` : ""}</div>
       <nav class="mn-tabs" role="tablist">${TABS.map(([k, l]) => `<button type="button" role="tab" aria-selected="${tab === k}" data-mn-tab="${k}" class="${tab === k ? "on" : ""}">${l}</button>`).join("")}</nav>
       ${tab === "cal" ? `<div class="mn-sub"><button type="button" data-mn-lm="cal" class="${listMode === "cal" ? "on" : ""}">पात्रो</button><button type="button" data-mn-lm="list" class="${listMode === "list" ? "on" : ""}">सूची</button></div>` : ""}
-      <div class="mn-body ex-wrap">${body}</div>
+      <div class="mn-body ex-wrap">${tab === "home" || tab === "cal" ? twinHTML() : ""}${body}</div>
       ${["home", "cal", "ana"].includes(tab) ? `<div class="mn-dock"><button type="button" class="d-exp" data-mn-add="expense">− खर्च</button><button type="button" class="d-tr" data-mn-add="transfer" aria-label="खाताबीच सार्ने">⇄</button><button type="button" class="d-inc" data-mn-add="income">+ आम्दानी</button></div>` : ""}`;
     const tb = page.querySelector(".mn-tabs"); if (tb) tb.scrollLeft = sy;
     bindAll(page, items, m);
   }
   function bindAll(page, items, m) {
+    page.querySelectorAll("[data-tw]").forEach(b => b.onclick = () => { const p = twins()[0]; if (!p) return render(); if (b.dataset.tw === "1") { join(p[0], p[1]); toast("एउटै बनाइयो।"); } else { (S().moneyApart ||= []).push(p.map(x => x.id).sort().join("~")); app().persist(); render(); } });
     page.querySelectorAll("[data-mn-tab]").forEach(b => b.onclick = () => { tab = b.dataset.mnTab; render(); page.scrollIntoView({ block: "start" }); });
     page.querySelectorAll("[data-mn-mon]").forEach(b => b.onclick = () => { const k = +b.dataset.mnMon, cm = mon(); anchor = k < 0 ? M().addDays(cm.start, -1) : M().addDays(cm.end, 1); if (anchor > ymd()) anchor = null; calDay = null; render(); });
     page.querySelectorAll("[data-mn-go]").forEach(b => b.onclick = () => { const [t, s] = b.dataset.mnGo.split(":"); tab = t; if (t === "cal" && s) listMode = s; if (s === "budget") anaOpen.budget = true; render(); if (s === "budget") $("#mnBudT")?.focus(); });
@@ -549,7 +564,7 @@
   window.addEventListener("mero:fest", () => { const p = $("#page-expenses"); if (tab === "ana" && !sh && p?.classList.contains("active") && !p.contains(document.activeElement?.closest?.("input"))) { const y = scrollY; render(); scrollTo(0, y); } });
   document.addEventListener("mero:lang", () => { if ($("#page-expenses")?.classList.contains("active")) render(); });
   const EN_CAT = { food: "Food", market: "Shopping", fuel: "Fuel", travel: "Transport", vehicle: "Vehicle repair", rent: "Rent", home: "Household", util: "Electricity / water", net: "Mobile / internet", bill: "Other bills", insurance: "Insurance", tax: "Tax", interest: "Interest / EMI", health: "Health", edu: "Education", clothes: "Clothes / shoes", personal: "Personal care", social: "Social", fun: "Fun", work: "Work things", gift: "Gifts", salary: "Salary", business: "Business", commission: "Commission", bonus: "Bonus", side: "Side work", other: "Other" };
-  window.MeroExpenses = { catName: (type, k) => AI().T(catInfo(type, k)[1], EN_CAT[catInfo(type, k)[0]]), cats: (type, plain) => (plain ? (type === "income" ? INC : CATS) : [...freqCats(type), ["other", "अन्य"]]), items: () => withAcc(all()), txRow, facts, remind, CATS, INC, PAY, render, openSheet, accounts, monthTotal: () => sum(list().filter(x => x.date.slice(0, 7) === ymd().slice(0, 7))) };
+  window.MeroExpenses = { twins, join, elsewhere: () => S().settings?.moneyElse !== false, catName: (type, k) => AI().T(catInfo(type, k)[1], EN_CAT[catInfo(type, k)[0]]), cats: (type, plain) => (plain ? (type === "income" ? INC : CATS) : [...freqCats(type), ["other", "अन्य"]]), items: () => withAcc(all()), txRow, facts, remind, CATS, INC, PAY, render, openSheet, accounts, monthTotal: () => sum(list().filter(x => x.date.slice(0, 7) === ymd().slice(0, 7))) };
   function boot() {
     const page = $("#page-expenses"); if (!page) return;
     new MutationObserver(() => { if (page.classList.contains("active")) render(); }).observe(page, { attributes: true, attributeFilter: ["class"] });

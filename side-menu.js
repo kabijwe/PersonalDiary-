@@ -70,7 +70,7 @@
 
     side.addEventListener("click", e => {
       const go = e.target.closest("[data-go]"); if (go) { window.MeroApp?.showPage(go.dataset.go); return; }
-      if (e.target.closest("#sideBackup")) { window.MeroApp?.showPage("settings"); setTimeout(() => { const d = document.querySelector('.st-sec[data-sec="data"]'); if (d) { d.open = true; d.scrollIntoView({ behavior: "smooth", block: "start" }); } }, 250); return; }
+      if (e.target.closest("#sideBackup")) { window.MeroApp?.showPage("settings"); setTimeout(() => { const d = document.querySelector('.st-sec[data-sec="data"]'); if (d) { d.open = true; } }, 250); return; }
       if (e.target.closest("#sideTheme")) { document.getElementById("themeToggle")?.click(); return; }
     });
     // long-press a main card to swap it

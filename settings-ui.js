@@ -3,11 +3,27 @@
 (function () {
   "use strict";
   const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+  const I = {
+    look: '<circle cx="12" cy="12" r="8.500"/><path d="M12 3.500a8.500 8.500 0 0 1 0 17Z" fill="currentColor"/>', text: '<path d="M4 19 9.500 5h1L16 19M6 14.500h8M17 11.500c4-1.500 4 0 4 2V19M21 15c-5 0-5 4-2.500 4 1.500 0 2.500-1.500 2.500-2.500"/>',
+    home: '<path d="M4 11 12 4l8 7v9h-5.500v-5h-5v5H4Z"/>', page: '<path d="M6 3.500h9l4 4v13H6ZM15 3.500v4h4M9 12h7M9 16h5"/>', rec: '<path d="M4 6h10M4 12h16M4 18h7M17 4v4M13 16v4"/>', safe: '<rect x="5" y="10.500" width="14" height="10" rx="2.500"/><path d="M8 10.500V8a4 4 0 0 1 8 0v2.500M12 14.500v2"/>',
+    notify: '<path d="M6 16.500V11a6 6 0 0 1 12 0v5.500l1.500 2h-15ZM10 21h4"/>', data: '<path d="M12 15.500V4M8 7.500 12 3.500l4 4M5 14v6h14v-6"/>', move: '<path d="M4 8h14l-3.500-3.500M20 16H6l3.500 3.500"/>', clean: '<path d="M5 7h14M9.500 7V4.500h5V7M7 7l1 13h8l1-13M10.500 11v5M13.500 11v5"/>', more: '<circle cx="6" cy="12" r="1.200"/><circle cx="12" cy="12" r="1.200"/><circle cx="18" cy="12" r="1.200"/>'
+  }, ic = k => `<svg viewBox="0 0 24 24" aria-hidden="true">${I[k]}</svg>`;
+  const S = () => window.MeroApp?.state?.settings || {}, T = (ne, en) => window.MeroLang?.current?.() === "en" || document.documentElement.lang === "en" ? en : ne;
+  // [key, name, what it holds, headings moved into it, what is chosen now], in groups as they stand on the page
   const SECTIONS = [
-    { key: "look", icon: "◐", title: "रूप र अनुकूलन", sub: "थिम, रङ, डायरी पाना, अक्षर, गृहपृष्ठ, मेनु", titles: ["तयार थिम", "रूप रङ", "डायरी पाना", "अक्षरको आकार", "पढ्न र प्रयोग गर्न सजिलो", "गृहपृष्ठमा के देखाउने", "मेनु मिलाउनुहोस्", "पहिचान"] },
-    { key: "safe", icon: "⚿", title: "खाता र सुरक्षा", sub: "पासवर्ड, लक, औँठाछाप, गोपनीयता", titles: ["खाता र सुरक्षा", "थप सुरक्षा", "गोपनीयता"] },
-    { key: "notify", icon: "⏰", title: "सूचना र एप", sub: "रिमाइन्डर, सूचना, आफैँ GPS, इन्स्टल, अरूसँग साझा", titles: ["दैनिक रिमाइन्डर", "एप र सूचना"] },
-    { key: "data", icon: "⛁", title: "ब्याकअप र डाटा", sub: "फोनबाहिरको प्रति, सर्भर ब्याकअप, निर्यात/आयात, किताब, क्यालेन्डर, रद्दी टोकरी, सफाइ", titles: ["फोनबाहिरको प्रति", "सर्भर ब्याकअप (गोप्य)", "डाटा", "किताब र फोन बदल्दा", "क्यालेन्डर निर्यात", "काम र आयात", "रद्दी टोकरी", "भण्डारण र सफाइ", "सर्भर (मालिक मात्र)"] }
+    ["देखावट", [
+      { key: "look", title: "थिम र रङ", titles: ["तयार थिम", "रूप रङ"], now: () => ({ light: T("उज्यालो", "Light"), system: T("फोन जस्तै", "Like the phone") })[S().theme] || T("गाढा", "Dark") },
+      { key: "text", title: "अक्षर", titles: ["अक्षरको आकार", "पढ्न र प्रयोग गर्न सजिलो"], now: () => ({ small: T("सानो", "Small"), large: T("ठुलो", "Large") })[S().fontScale] || T("सामान्य", "Normal") },
+      { key: "home", title: "गृहपृष्ठ र मेनु", titles: ["गृहपृष्ठमा के देखाउने", "मेनु मिलाउनुहोस्", "पहिचान"] },
+      { key: "page", title: "डायरीको कागज र डिजाइन", go: "letterpad" }]],
+    ["सुरक्षा र सूचना", [
+      { key: "safe", title: "खाता र सुरक्षा", titles: ["खाता र सुरक्षा", "थप सुरक्षा", "गोपनीयता"] },
+      { key: "notify", title: "सूचना र एप", titles: ["दैनिक रिमाइन्डर", "एप र सूचना", "अरूसँग एप साझा"], now: () => document.querySelector("#remOn")?.checked ? T("रिमाइन्डर चालू", "Reminder on") : "" },
+      { key: "rec", title: "खर्च र मनको टिपोट" }]],
+    ["डाटा", [
+      { key: "data", title: "ब्याकअप", titles: ["फोनबाहिरको प्रति", "सर्भर ब्याकअप (गोप्य)", "केन्द्रीय डाटाबेस सिंक"] },
+      { key: "move", title: "निर्यात, आयात, किताब", titles: ["डाटा", "किताब र फोन बदल्दा", "क्यालेन्डर निर्यात", "काम र आयात"] },
+      { key: "clean", title: "रद्दी टोकरी र सफाइ", titles: ["रद्दी टोकरी", "भण्डारण र सफाइ", "सर्भर (मालिक मात्र)"] }]]
   ];
 
   function blockFor(h4) {
@@ -24,27 +40,42 @@
     const heads = $$("#page-settings h4.st-title");
     const host = document.createElement("div"); host.className = "st-sections";
     const profile = $("#profileCard"); profile.after(host);
-    const open = JSON.parse(localStorage.getItem("mero.settings.open") || "[]");
-    SECTIONS.forEach(sec => {
-      const d = document.createElement("details"); d.className = "st-sec"; d.dataset.sec = sec.key; if (open.includes(sec.key)) d.open = true;
-      d.innerHTML = `<summary><span class="st-sec-ic" aria-hidden="true">${sec.icon}</span><span class="st-sec-t"><b>${sec.title}</b><small>${sec.sub}</small></span><span class="st-sec-ch" aria-hidden="true">›</span></summary><div class="st-sec-body"></div>`;
-      const body = d.querySelector(".st-sec-body");
-      sec.titles.forEach(t => { const h = heads.find(x => x.textContent.trim() === t); if (h) blockFor(h).forEach(n => body.appendChild(n)); });
-      if (sec.key === "look") body.insertAdjacentHTML("beforeend", `<h4 class="st-title">डायरी पानाको डिजाइन</h4><div class="st-group"><button class="st-row" type="button" data-page-go="letterpad"><span>लेटरप्याड Studio: कागज, अक्षर, डिजाइन</span><i>›</i></button></div>`);
-      d.addEventListener("toggle", () => { const o = new Set(JSON.parse(localStorage.getItem("mero.settings.open") || "[]")); d.open ? o.add(sec.key) : o.delete(sec.key); localStorage.setItem("mero.settings.open", JSON.stringify([...o])); });
-      host.appendChild(d);
+    const row = sec => `<span class="st-sec-ic">${ic(sec.key)}</span><span class="st-sec-t"><b>${sec.title}</b></span><span class="st-sec-now" data-now="${sec.key}" data-no-i18n></span><span class="st-sec-ch" aria-hidden="true">›</span>`;
+    SECTIONS.forEach(([name, list], n) => {
+      const g = document.createElement("div"); g.className = "st-gr"; g.innerHTML = `<h3>${name}</h3>`; host.appendChild(g);
+      if (!n) { g.insertAdjacentHTML("beforeend", `<div class="st-seg st-quick" data-seg-for="settingTheme"><button type="button" data-v="light">उज्यालो</button><button type="button" data-v="dark">गाढा</button><button type="button" data-v="system">फोन जस्तै</button></div>`);
+        g.lastChild.onclick = e => { const v = e.target.closest("button")?.dataset.v; if (v) { $(`.st-sec-body [data-seg-for="settingTheme"] [data-v="${v}"]`)?.click(); setTimeout(now, 80); } }; }
+      const box = document.createElement("div"); box.className = "st-list"; g.appendChild(box);
+      list.forEach(sec => {
+        if (sec.go) { const b = document.createElement("button"); b.type = "button"; b.className = "st-go"; b.dataset.pageGo = sec.go; b.innerHTML = row(sec); return box.appendChild(b); }
+        const d = document.createElement("details"); d.className = "st-sec"; d.dataset.sec = sec.key; d.innerHTML = `<summary>${row(sec)}</summary><div class="st-sec-body"></div>`;
+        const body = d.querySelector(".st-sec-body"); (sec.titles || []).forEach(t => { const h = heads.find(x => x.textContent.trim() === t); if (h) blockFor(h).forEach(n => body.appendChild(n)); });
+        if (sec.key === "rec") record(body); watch(d); box.appendChild(d);
+      });
     });
     // anything not matched (future additions) goes to a last "अरू" group so nothing disappears
     const left = $$("#page-settings .st-wrap > h4.st-title, #ftSettings > h4.st-title, #f2Settings > h4.st-title, #f3Settings > h4.st-title").filter(h => !h.closest(".st-sections"));
     if (left.length) {
-      const d = document.createElement("details"); d.className = "st-sec"; d.innerHTML = `<summary><span class="st-sec-ic">⋯</span><span class="st-sec-t"><b>अरू</b><small>थप सेटिङ</small></span><span class="st-sec-ch">›</span></summary><div class="st-sec-body"></div>`;
-      left.forEach(h => blockFor(h).forEach(n => d.querySelector(".st-sec-body").appendChild(n))); host.appendChild(d);
+      const d = document.createElement("details"); d.className = "st-sec"; d.dataset.sec = "more"; d.innerHTML = `<summary>${row({ key: "more", title: "अरू" })}</summary><div class="st-sec-body"></div>`; watch(d);
+      left.forEach(h => blockFor(h).forEach(n => d.querySelector(".st-sec-body").appendChild(n))); host.lastChild.querySelector(".st-list").appendChild(d);
     }
     ["#ftSettings", "#f2Settings", "#f3Settings"].forEach(s => { const el = $(s); if (el && !el.querySelector(".st-group, h4")) el.remove(); });
     host.querySelectorAll("[data-page-go]").forEach(b => b.onclick = () => window.MeroApp?.showPage(b.dataset.pageGo));
     const about = wrap.querySelector(".st-about"); if (about) wrap.appendChild(about);
     profileCard();
     searchBox(host);
+  }
+
+  // one group at a time, as its own page: the rest steps aside, and the arrow (or the phone's back) returns to the list
+  function watch(d) {
+    d.addEventListener("toggle", () => { if (d.open) { $$(".st-sec[open]").forEach(x => { if (x !== d) x.open = false; }); window.scrollTo(0, 0); } $("#page-settings").classList.toggle("st-in", !!$(".st-sec[open]")); now(); });
+  }
+  const list = () => { const o = $$(".st-sec[open]"); o.forEach(x => { x.open = false; }); $("#page-settings").classList.remove("st-in"); now(); return o.length > 0; };
+  function now() { SECTIONS.forEach(g => g[1].forEach(x => { const e = $(`[data-now="${x.key}"]`); if (e) e.textContent = x.now?.() || ""; })); }
+  function record(body) {
+    const Q = [["moneyElse", "खर्च डायरी र पाइलामा पनि देखाउने", "बन्द गरे खर्च “मेरो खर्च” र यात्राको हिसाबमा मात्र देखिन्छ।"], ["moodAsk", "एप खोल्दा दिनको टिपोट सोध्ने", "मन, निद्रा, तनाव, बानी र काम एकै ठाउँमा।"]];
+    body.innerHTML = `<div class="st-group">${Q.map(q => `<label class="st-row st-toggle"><span>${q[1]}<small>${q[2]}</small></span><input type="checkbox" data-sw="${q[0]}"${S()[q[0]] === false ? "" : " checked"}><b class="st-switch" aria-hidden="true"></b></label>`).join("")}</div>`;
+    body.onchange = e => { const k = e.target.dataset.sw; if (!k) return; S()[k] = e.target.checked; window.MeroApp.persist(); window.MeroApp.renderAll?.(); };
   }
 
   /* ───── सेटिङ खोज: "पासवर्ड", "theme", "thim" जस्तो लेख्दा त्यो सेटिङ भएको ठाउँ खोलेर देखाउने ───── */
@@ -107,7 +138,7 @@
     const closeMenu = () => { menu.hidden = true; mbtn.setAttribute("aria-expanded", "false"); };
     mbtn.onclick = e => { e.stopPropagation(); menu.hidden = !menu.hidden; mbtn.setAttribute("aria-expanded", String(!menu.hidden)); };
     document.addEventListener("click", e => { if (!menu.hidden && !menu.contains(e.target)) closeMenu(); });
-    const openSec = key => { const d = $(`.st-sec[data-sec="${key}"]`); if (d) { d.open = true; setTimeout(() => d.scrollIntoView({ behavior: "smooth", block: "start" }), 60); } return d; };
+    const openSec = key => { const d = $(`.st-sec[data-sec="${key}"]`); if (d) d.open = true; return d; };
     menu.addEventListener("click", e => {
       const b = e.target.closest("[data-pm]"); if (!b) return; closeMenu();
       ({
@@ -120,8 +151,9 @@
         out: () => $("#accOut")?.click()
       })[b.dataset.pm]?.();
     });
-    renderStats();
+    renderStats(); shut = () => { setEdit(false); closeMenu(); const q = $("#stSearch"); if (q?.value) { q.value = ""; q.dispatchEvent(new Event("input")); } list(); };
   }
+  let shut = () => {};
   function renderStats() {
     const el = $("#stPStats"), s = window.MeroApp?.state; if (!el || !s) return;
     const np = n => String(n).replace(/\d/g, d => "०१२३४५६७८९"[d]);
@@ -135,7 +167,8 @@
     if (!$("#f3Settings") || !$("#profileCard")) return setTimeout(boot, 300);
     organize();
     const page = $("#page-settings"), num = document.querySelector('meta[name="mero-version"]')?.content; if (page && num) page.insertAdjacentHTML("beforeend", `<p class="st-ver" style="text-align:center;opacity:.7;font-size:.82rem;margin:18px 0 6px">संस्करण ${num.replace(/\d/g, d => "०१२३४५६७८९"[d])}</p>`);
-    if (page) new MutationObserver(() => { if (page.classList.contains("active")) renderStats(); }).observe(page, { attributes: true, attributeFilter: ["class"] });
+    let on = page?.classList.contains("active"); now(); window.MeroSettings = { list, shut: () => shut() };   // back() of the phone: first from a group to the list
+    if (page) new MutationObserver(() => { const a = page.classList.contains("active"); if (a) { renderStats(); window.MeroTheme?.apply(); now(); } else if (on) shut(); on = a; }).observe(page, { attributes: true, attributeFilter: ["class"] });
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot); else boot();
 })();

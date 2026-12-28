@@ -350,6 +350,8 @@
     navigator.serviceWorker?.addEventListener("message", e => { if (e.data?.type === "REMINDER_ACTION") answer(e.data.id, e.data.action); });
     const u = new URL(location.href), id = u.searchParams.get("rem"); if (id) { const a = u.searchParams.get("act"); u.searchParams.delete("rem"); u.searchParams.delete("act"); history.replaceState(history.state, "", u); answer(id, a); }
   }
-  window.MeroDin = { parse, draw, toast, addItem, habits: () => H(), left: () => items().filter(x => !x.on && x.d && x.d <= ymd()).length, moveRest, at, ymd, addD, hourNow };
+  // for day-ring.js: what is due today (late ones too, and what was finished today), a tick, a habit
+  const dueNow = () => items().filter(x => x.on ? ymd(x.at || 0) === ymd() && x.d : x.d && x.d <= ymd()).sort((a, b) => a.on - b.on || (a.h ?? 24) - (b.h ?? 24));
+  window.MeroDin = { due: dueNow, tick: k => { const x = find(k); if (x) { setDone(x, !x.on); if (root) draw(); } }, setHabit: (h, k) => { if (!root) build(); setCount(h, k); }, clock, parse, draw, toast, addItem, habits: () => H(), left: () => items().filter(x => !x.on && x.d && x.d <= ymd()).length, moveRest, at, ymd, addD, hourNow };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot); else boot();
 })();

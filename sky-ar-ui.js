@@ -91,7 +91,7 @@
   function build() {
     root = document.createElement("div"); root.id = "skyAR"; root.hidden = true; root.setAttribute("role", "dialog"); root.setAttribute("aria-label", "आकाश दृश्य");
     root.innerHTML = BODY; document.body.appendChild(root);
-    root.addEventListener("click", e => { if (e.target.closest("[data-graha]")) { const n = e.target.closest("[data-graha]").dataset.graha; $("#back").click(); window.MeroSky2?.pick(n); setTimeout(() => document.getElementById("grahaCard")?.scrollIntoView({ behavior: "smooth", block: "start" }), 250); } });
+    root.addEventListener("click", e => { if (e.target.closest("[data-graha]")) { const n = e.target.closest("[data-graha]").dataset.graha; $("#back").click(); window.MeroSky2?.pick(n); window.MeroSky2?.menu("graha"); setTimeout(() => document.getElementById("grahaCard")?.scrollIntoView({ behavior: "smooth", block: "start" }), 250); } });
     view = A.createView($("#sky"), { accent: getComputedStyle(document.documentElement).getPropertyValue("--theme-accent").trim() || "#C40014", still: matchMedia("(prefers-reduced-motion: reduce)").matches, hour: m => { const h = P.nptDateParts(simMs() + m * 6e4).hh; return np(h % 12 || 12) + (h < 4 ? " राति" : h < 12 ? " बिहान" : h < 16 ? " दिउँसो" : h < 19 ? " साँझ" : " राति"); } });
     // touch: drag to look (when gyro off), pinch to zoom, tap to pick
     const pts = new Map(); let pinch0 = 0, fov0 = 70, moved = false, down = null;

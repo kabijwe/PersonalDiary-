@@ -51,7 +51,7 @@
   }
   function build() {
     const box = $("#page-letterpad");
-    box.innerHTML = `<div class="lp-head"><h1>Letterpad</h1><span id="lpTitleNow"></span><div class="lpg-acts" id="lpActs"></div></div>
+    box.innerHTML = `<div class="lp-head"><button type="button" class="lp-x" id="lpClose" aria-label="बन्द, गृहपृष्ठमा जाने"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button><h1>Letterpad</h1><span id="lpTitleNow"></span><div class="lpg-acts" id="lpActs"></div></div>
       <div class="lp-view"><div class="lpg-stage" id="lpStage"></div></div>
       <section class="lpg-panel" id="lpPanel" aria-label="लेटरप्याड डिजाइन"></section>
       <section class="lp-desk"><input id="lpTitle" placeholder="शीर्षक" aria-label="शीर्षक" maxlength="120"><textarea id="lpBody" rows="5" placeholder="यहाँ आफ्ना पङ्क्तिहरू लेख्नुहोस्..." aria-label="लेख"></textarea>
@@ -67,6 +67,8 @@
     });
     const kinds = () => box.querySelectorAll("[data-kind]").forEach(b => b.setAttribute("aria-pressed", b.dataset.kind === draft.type)); kinds();
     $("#lpWrite").onclick = () => write(!writing);
+    // what was written but not kept is asked about once; the design itself is saved as it changes
+    $("#lpClose").onclick = async () => { if (writing && (draft.title.trim() || draft.content.trim()) && !(st.templates || []).some(x => x.body === draft.content && x.title === draft.title) && !await MeroAsk.yes("लेखेको कुरा राखिएको छैन। बन्द गर्ने?")) return; app().persist(); app().showPage("home"); };
     $("#lpTitle").oninput = e => { draft.title = e.target.value; show(); }; $("#lpBody").oninput = e => { draft.content = e.target.value; show(); };
     $("#lpImage").onchange = e => { const f = e.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => { draft.media = [{ type: f.type, name: f.name, data: r.result }]; show(); }; r.readAsDataURL(f); e.target.value = ""; };
     box.addEventListener("click", async e => {

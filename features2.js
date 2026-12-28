@@ -259,7 +259,9 @@
     window.addEventListener("error", e => send(e.message, `${e.filename}:${e.lineno}`, e.error?.stack || ""));
     window.addEventListener("unhandledrejection", e => send(String(e.reason?.message || e.reason), "promise", e.reason?.stack || ""));
   }
+  let polled = 0;
   async function pollFriends() {
+    if (window.MeroTripMode?.data && Date.now() - polled < 15 * 6e4) return; polled = Date.now();
     const tok = localStorage.getItem("mero.server.token"); if (!tok || document.hidden) return;
     try {
       const h = { Authorization: "Bearer " + tok };

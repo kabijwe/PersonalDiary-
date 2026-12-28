@@ -430,10 +430,12 @@
       const s = l.split(/(?<=[।!?])\s*|(?<=[^\s.]{3}\.)\s+/), k = s.filter(x => !MONEY.test(x)); return k.length === s.length ? l : k.join(" ").replace(/^\s*[-•☐☑]\s*$/, "").trim() || null;
     }).filter(l => l !== null).join("\n").replace(/\n{3,}/g, "\n\n").trim();
   }
+  // public only when it was chosen in this editor: old "public" labels were never sent anywhere and stay at home
+  const seenBy = e => e.locked ? "private" : e.visibility === "friends" ? "friends" : e.visibility === "public" && e.pub ? "public" : "private";
   function postPayload(entry) {
-    const place = entry.context?.place || entry.context?.address?.short || "";
+    const place = seenBy(entry) === "public" ? "" : entry.context?.place || entry.context?.address?.short || "";
     return {
-      local_id: entry.id, title: noMoney(entry.title), content: noMoney(entry.content), mood: entry.mood || "", visibility: (entry.visibility === "friends" && !entry.locked) ? "friends" : "private",
+      local_id: entry.id, title: noMoney(entry.title), content: noMoney(entry.content), mood: entry.mood || "", visibility: seenBy(entry),
       date: entry.date || "", time: entry.created > 1e12 ? new Date(entry.created + 20700000).toISOString().slice(11, 16) : "", place: typeof place === "string" ? place : "",
       audience: (entry.sharedWith || []).map(f => f.id).filter(Boolean),
       media_keys: (entry.media || []).map(mediaKey).filter(Boolean).slice(0, 12)
@@ -485,7 +487,7 @@
     if (!token) return;
     let entries = [];
     try { entries = window.MeroApp.state.entries || []; } catch {}
-    const shared = entries.filter(e => e.visibility === "friends" && !e.locked);
+    const shared = entries.filter(e => seenBy(e) !== "private");
     let all = true; for (const e of shared) if (!await syncEntry(e, true)) all = false;
     if (!quiet) toast(shared.length ? `${np(shared.length)} साझा पाना सिंक भयो।` : "साझा गर्न मिल्ने पाना छैन।");
     return all;

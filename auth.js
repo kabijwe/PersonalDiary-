@@ -36,48 +36,58 @@ window.meroInitial=function(name){
   }
 
   const css = `
-  .auth-wrap{position:fixed;inset:0;z-index:9999;background:#000;color:#f2f2f2;display:flex;align-items:center;justify-content:center;padding:20px;font-family:"Mukta","Noto Sans Devanagari",sans-serif;overflow-y:auto}
+  .auth-wrap{--ab:#000;--ai:#f2f2f2;--am:#9a9a9a;--af:#0d0d0d;--al:#2a2a2a;--aa:#C40014;--at:#ff6a60;position:fixed;inset:0;z-index:9999;background-color:var(--ab);color:var(--ai);display:flex;align-items:center;justify-content:center;padding:20px;font-family:"Mukta","Noto Sans Devanagari",sans-serif;overflow-y:auto}
   .auth-card{width:min(420px,100%);display:flex;flex-direction:column;gap:14px}
-  .auth-logo{width:64px;height:64px;border-radius:18px;background:#C40014;color:#fff;display:flex;align-items:center;justify-content:center;font-family:"Noto Serif Devanagari",serif;font-size:32px;margin:0 auto 4px}
+  .auth-logo{width:64px;height:64px;border-radius:18px;background:var(--aa);color:var(--ao,#fff);display:flex;align-items:center;justify-content:center;font-family:"Noto Serif Devanagari",serif;font-size:32px;margin:0 auto 4px}
   .auth-card h1{margin:0;text-align:center;font-family:"Noto Serif Devanagari",serif;font-size:26px;font-weight:600}
-  .auth-card p.sub{margin:0 0 6px;text-align:center;color:#9a9a9a;font-size:14px;line-height:1.6}
-  .auth-card label{display:flex;flex-direction:column;gap:6px;font-size:13px;color:#bdbdbd;font-weight:500}
-  .auth-card input{height:50px;border-radius:14px;border:1px solid #2a2a2a;background:#0d0d0d;color:#fff;padding:0 14px;font-size:16px;font-family:inherit;outline:none}
-  .auth-card input:focus{border-color:#C40014}
+  .auth-card p.sub{margin:0 0 6px;text-align:center;color:var(--am);font-size:14px;line-height:1.6}
+  .auth-card label{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--am);font-weight:500}
+  .auth-card input{height:50px;border-radius:14px;border:1px solid var(--al);background:var(--af);color:var(--ai);padding:0 14px;font-size:16px;font-family:inherit;outline:none}
+  .auth-card input:focus{border-color:var(--aa)}
   .auth-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-  .auth-btn{height:52px;border-radius:26px;border:0;background:#C40014;color:#fff;font-size:17px;font-weight:700;font-family:inherit;cursor:pointer}
+  .auth-btn{height:52px;border-radius:26px;border:0;background:var(--aa);color:var(--ao,#fff);font-size:17px;font-weight:700;font-family:inherit;cursor:pointer}
   .auth-btn:disabled{opacity:.6}
-  .auth-link{background:none;border:0;color:#ff6a60;font-size:14px;font-family:inherit;cursor:pointer;padding:10px;min-height:44px}
-  .auth-err{min-height:20px;color:#ff6a60;font-size:13.5px;text-align:center;margin:0}
-  .auth-note{font-size:12.5px;color:#8a8a8a;line-height:1.6;margin:0;text-align:center}
-  .auth-code{font-family:ui-monospace,monospace;font-size:22px;letter-spacing:.08em;text-align:center;padding:16px;border-radius:14px;background:#160608;border:1px dashed #C40014;color:#fff;user-select:all}
+  .auth-link{background:none;border:0;color:var(--at);font-size:14px;font-family:inherit;cursor:pointer;padding:10px;min-height:44px}
+  .auth-err{min-height:20px;color:var(--at);font-size:13.5px;text-align:center;margin:0}
+  .auth-note{font-size:12.5px;color:var(--am);line-height:1.6;margin:0;text-align:center}
+  .auth-code{font-family:ui-monospace,monospace;font-size:22px;letter-spacing:.08em;text-align:center;padding:16px;border-radius:14px;background:var(--af);border:1px dashed var(--aa);color:var(--ai);user-select:all}
   .auth-eye{position:relative}.auth-eye input{width:100%;padding-right:56px;box-sizing:border-box}
-  .auth-eye button{position:absolute;right:4px;bottom:3px;width:44px;height:44px;border:0;background:none;color:#9a9a9a;font-size:13px;font-family:inherit;cursor:pointer}
-  .auth-strength{height:4px;border-radius:2px;background:#222;overflow:hidden}.auth-strength i{display:block;height:100%;width:0;background:#C40014;transition:width .2s}
-  .auth-req{color:#ff4d4d;font-style:normal;font-weight:700}
-  .auth-opt{font-size:11px;color:#777;font-weight:500;margin-left:4px}
-  .auth-card select{height:50px;border-radius:14px;border:1px solid #2a2a2a;background:#0d0d0d;color:#fff;padding:0 10px;font-size:15px;font-family:inherit}
-  .auth-more{border:1px solid #2a2a2a;border-radius:16px;background:#0a0a0a}
+  .auth-eye button{position:absolute;right:4px;bottom:3px;width:44px;height:44px;border:0;background:none;color:var(--am);font-size:13px;font-family:inherit;cursor:pointer}
+  .auth-strength{height:4px;border-radius:2px;background:var(--al);overflow:hidden}.auth-strength i{display:block;height:100%;width:0;background:var(--aa);transition:width .2s}
+  .auth-req{color:var(--at);font-style:normal;font-weight:700}
+  .auth-opt{font-size:11px;color:var(--am);font-weight:500;margin-left:4px}
+  .auth-card select{height:50px;border-radius:14px;border:1px solid var(--al);background:var(--af);color:var(--ai);padding:0 10px;font-size:15px;font-family:inherit}
+  .auth-more{border:1px solid var(--al);border-radius:16px;background:var(--af)}
   .auth-more summary{list-style:none;cursor:pointer;padding:14px 44px 14px 16px;display:flex;flex-direction:column;gap:2px;position:relative}
   .auth-more summary::-webkit-details-marker{display:none}
-  .auth-more summary::after{content:"›";position:absolute;right:18px;top:50%;transform:translateY(-50%) rotate(90deg);color:#C40014;font-size:22px;transition:transform .2s}
+  .auth-more summary::after{content:"›";position:absolute;right:18px;top:50%;transform:translateY(-50%) rotate(90deg);color:var(--aa);font-size:22px;transition:transform .2s}
   .auth-more[open] summary::after{transform:translateY(-50%) rotate(-90deg)}
-  .auth-more summary b{font-size:15px;color:#fff}.auth-more summary small{font-size:12px;color:#8a8a8a}
+  .auth-more summary b{font-size:15px;color:var(--ai)}.auth-more summary small{font-size:12px;color:var(--am)}
   .auth-more-body{display:flex;flex-direction:column;gap:12px;padding:4px 14px 14px}
-  .auth-sub{font-size:13px;color:#ff6a60;font-weight:700;margin-top:4px;border-top:1px solid #1d1d1d;padding-top:12px}.auth-sub small{color:#777;font-weight:400;margin-left:6px}
+  .auth-sub{font-size:13px;color:var(--at);font-weight:700;margin-top:4px;border-top:1px solid var(--al);padding-top:12px}.auth-sub small{color:var(--am);font-weight:400;margin-left:6px}
   .auth-row3{grid-template-columns:1fr 1fr 1fr}.auth-row label,.auth-row3 label{min-width:0}.auth-row input,.auth-row select{width:100%;box-sizing:border-box;min-width:0}
-  .auth-bs{color:#ff8a80;font-size:12px;min-height:14px}
-  .auth-photo{object-fit:cover;border-radius:50%;border:3px solid #C40014;padding:0;width:72px;height:72px}
+  .auth-bs{color:var(--at);font-size:12px;min-height:14px}
+  .auth-photo{object-fit:cover;border-radius:50%;border:3px solid var(--aa);padding:0;width:72px;height:72px}
   body.auth-locked{overflow:hidden}`;
 
   function el(html) { const d = document.createElement("div"); d.innerHTML = html.trim(); return d.firstChild; }
   function pw(id, label, ac) { return `<label class="auth-eye">${label}<input id="${id}" type="password" autocomplete="${ac}" required><button type="button" data-eye="${id}" aria-label="पासवर्ड देखाउनुहोस्">देखाउ</button></label>`; }
   let box = null;
+  // the look of the diary, kept aside by theme-bridge.js, so the lock has the same colours before the diary itself is read
+  function look() {
+    let v = null; try { v = JSON.parse(localStorage.getItem("mero.look")); } catch {} if (!box || !v) return;
+    const hex = x => /^#[0-9a-f]{6}$/i.test(x || ""), dark = v.t === "system" ? matchMedia("(prefers-color-scheme: dark)").matches : v.t !== "light", L = h => { const [r, g, b] = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255); return .299 * r + .587 * g + .114 * b; };
+    const bg = hex(dark ? v.db : v.lb) ? (dark ? v.db : v.lb) : dark ? "#000000" : "#f5f5f3", card = hex(dark ? v.dc : v.lc) ? (dark ? v.dc : v.lc) : dark ? "#0d0d0d" : "#ffffff", a = hex(v.a) ? v.a : "#C40014";
+    const set = { "--ab": bg, "--af": card, "--ai": dark ? "#f2f2f2" : "#1a1a1a", "--am": dark ? "#a8a8a8" : "#5a5a5a", "--al": dark ? "#ffffff26" : "#0000002e", "--aa": a, "--ao": L(a) > .62 ? "#111" : "#fff", "--at": dark ? "#ff7a70" : L(a) > .5 ? "#9c1410" : a };
+    for (const k in set) box.style.setProperty(k, set[k]); box.classList.toggle("light", !dark); box.classList.toggle("lokta-paper", !dark && bg.toLowerCase() === "#f3ead6");
+    const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = bg;
+  }
   function mount(html) {
     if (!document.getElementById("auth-style")) { const s = document.createElement("style"); s.id = "auth-style"; s.textContent = css; document.head.appendChild(s); }
     if (box) box.remove();
     box = el(`<div class="auth-wrap" role="dialog" aria-modal="true">${html}</div>`);
     document.body.appendChild(box); document.body.classList.add("auth-locked");
+    look();
     box.querySelectorAll("[data-eye]").forEach(b => b.onclick = () => { const i = box.querySelector("#" + b.dataset.eye); const show = i.type === "password"; i.type = show ? "text" : "password"; b.textContent = show ? "लुकाउ" : "देखाउ"; });
     const first = box.querySelector("input"); if (first) setTimeout(() => first.focus(), 50);
     return box;
@@ -323,6 +333,7 @@ window.meroInitial=function(name){
   }
 
   window.MeroAuth = {
+    look,
     bio: { onIp, supported: bioSupported, enabled: () => !!bioId(), register: bioRegister, disable: () => localStorage.removeItem(BIO) },
     account: () => { const a = load(); return a ? { name: a.name, user: a.user, dob: a.dob, tob: a.tob, pob: a.pob || "", phone: a.phone || "", email: a.email || "", height: a.height || "", weight: a.weight || "", blood: a.blood || "", created: a.created } : null; },
     detailFields, bindDetails, readDetails,

@@ -77,7 +77,7 @@
       drawer.close(); if ("menuKhoj" in d) { used("khoj"); return window.MeroKhoj.open(d.q || ""); }
       if (p) { if (fresh(p)) localStorage.setItem("mero.menu.seen", JSON.stringify([...read("mero.menu.seen", []), p])); if (TOOL[p]) used(p); return TOOL[p] ? TOOL[p][2]() : app().showPage(p); }
       const press = { theme: "#themeToggle", lang: "#langToggle", lock: "#accLock", out: "#accOut" }[d.menuTool]; if (press) return $(press)?.click();
-      app().showPage("settings");
+      app().showPage("settings"); window.MeroSettings?.shut();
     });
     let x0 = null;   // swipe right closes it
     drawer.addEventListener("touchstart", e => { x0 = e.touches[0].clientX; }, { passive: true });
@@ -138,7 +138,7 @@
     fitting = requestAnimationFrame(() => {
       const home = $("#page-home"), bar = $(".mobile-nav"); if (!home.classList.contains("active")) return;
       if (!bar || getComputedStyle(bar).display === "none") return home.removeAttribute("data-fit");
-      const zoom = parseFloat(getComputedStyle(document.body).zoom) || 1, want = Math.floor((innerHeight - bar.getBoundingClientRect().height - $(".topbar").getBoundingClientRect().height) / zoom - 16);
+      const zoom = parseFloat(getComputedStyle(document.body).zoom) || 1, want = Math.floor((innerHeight - bar.getBoundingClientRect().height - $(".topbar").getBoundingClientRect().height - ($("#tripBar")?.getBoundingClientRect().height || 0)) / zoom - 16);
       home.style.setProperty("--home-h", want + "px"); home.style.removeProperty("--sun-h");
       // the height of the page itself, so where the page is scrolled to does not matter
       const tall = () => ($("#homeFeatures").getBoundingClientRect().bottom - home.getBoundingClientRect().top) / zoom;
@@ -226,6 +226,7 @@
       if (leaving || locked() || (e.state && !s) || (s && cur && s.d === cur.d)) return;   // a sheet with its own step has just closed
       const open = [...document.querySelectorAll("dialog[open]")].pop();
       if (open) { if (open.dispatchEvent(new Event("cancel", { cancelable: true }))) open.close(); return walk(1); }
+      if (page() === "settings" && window.MeroSettings?.list()) return walk(1);
       if (s) { cur = s; if (page() !== s.page) app().showPage(s.page); return; }
       if (page() !== "home") { app().showPage("home"); return walk(1); }
       cur = null; askExit();
@@ -233,7 +234,7 @@
   }
 
   // Android app: back with nothing left behind it. Asks once; back again leaves
-  window.MeroExit = () => { const open = [...document.querySelectorAll("dialog[open]")].pop(); if (open && open !== exitBox) { if (open.dispatchEvent(new Event("cancel", { cancelable: true }))) open.close(); return; } if (locked() || asking || exitBox?.open || !exitBox) return void window.MeroNative?.call("exit"); if (page() !== "home") return app().showPage("home"); cur = null; askExit(); };
+  window.MeroExit = () => { const open = [...document.querySelectorAll("dialog[open]")].pop(); if (open && open !== exitBox) { if (open.dispatchEvent(new Event("cancel", { cancelable: true }))) open.close(); return; } if (locked() || asking || exitBox?.open || !exitBox) return void window.MeroNative?.call("exit"); if (page() === "settings" && window.MeroSettings?.list()) return; if (page() !== "home") return app().showPage("home"); cur = null; askExit(); };
 
   // height taken by the phone keyboard, in the page's own units: sheets at the bottom stand on top of it
   function bootKeys() {

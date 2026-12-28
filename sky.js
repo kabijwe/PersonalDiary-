@@ -90,12 +90,17 @@
     full: '<svg viewBox="0 0 24 24"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5"/></svg>', tilt: '<svg viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="9" ry="3.6"/><path d="M12 3v6M12 15v6"/></svg>',
     play: '<svg viewBox="0 0 24 24"><path d="M7 5l12 7-12 7z"/></svg>', pause: '<svg viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>'
   };
+  // the parts of the page, one at a time ("all" shows everything under one another)
+  const MENU = [["rashi", "राशि", '<circle cx="12" cy="12" r="8.500"/><circle cx="12" cy="12" r="4"/><path d="M12 3.500V8M12 16v4.500M3.500 12H8M16 12h4.500"/>'], ["sky", "आकाश", '<circle cx="12" cy="12" r="3.500"/><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(-24 12 12)"/>'], ["graha", "ग्रह", '<circle cx="12" cy="12" r="5"/><path d="M4 16c4 1.500 14-3.500 16-8"/>'], ["night", "आजको रात", '<path d="M19.500 14.500A8 8 0 1 1 10 4.200a6.500 6.500 0 0 0 9.500 10.300Z"/>']];
+  let part = localStorage.getItem("mero.sky.menu") || "rashi";
+  function menu(k) { const page = $("#page-sky"); if (!page) return; if (k && part !== "all") { part = k; try { localStorage.setItem("mero.sky.menu", k); } catch {} } page.dataset.part = part; page.querySelectorAll("[data-sm]").forEach(b => b.setAttribute("aria-current", b.dataset.sm === part)); if (part === "sky") requestAnimationFrame(() => layout()); if (part === "night") try { events(); } catch (e) { console.warn("sky", e); } }
   function shell() {
     const page = $("#page-sky"); if (!page || page.dataset.ready) return page;
     page.dataset.ready = "1";
-    page.innerHTML = `<div class="page-heading"><div><p class="eyebrow">प्रत्यक्ष</p><h1>आकाश</h1><p class="muted">अहिले ग्रहहरू कहाँ छन्: सौर्यमण्डल र नेपाली राशि–नक्षत्र चक्र।</p></div></div>
-      <div class="sky-card" id="rashiCard"></div>
-      <div class="sky-card" id="skyMain">
+    page.innerHTML = `<div class="page-heading"><div><h1>आकाश</h1></div></div>
+      <nav class="sky-menu" aria-label="आकाशका भाग">${MENU.map(m => `<button type="button" data-sm="${m[0]}"><svg viewBox="0 0 24 24" aria-hidden="true">${m[2]}</svg>${m[1]}</button>`).join("")}</nav>
+      <div class="sky-card" data-part="rashi" id="rashiCard"></div>
+      <div class="sky-card" data-part="sky" id="skyMain">
         <button type="button" class="sky-ar-open" id="skyAROpen"><span class="orb"></span><span><b>3D आकाश दृश्य</b><small>फोन आकाशतिर फर्काउनुहोस् — GPS र गाइरोले ग्रह खोज्छ</small></span><span class="go">खोल्नुहोस्</span></button>
         <div class="sky-tabs sky-tabs3"><button type="button" data-skytab="solar" class="on">सौर्यमण्डल</button><button type="button" data-skytab="chakra">राशि चक्र</button><button type="button" data-skytab="birth">जन्म कुण्डली</button></div>
         <div id="skyBox"><div class="s2-clock"><div><div class="t" id="skyClock"></div><div class="d" id="skyTime"></div></div><span class="s2-badge" id="skyBadge"><i></i><span></span></span></div>
@@ -121,12 +126,13 @@
         </div></div>
         <p class="sky-note" id="skyNote"></p>
       </div>
-      <div class="sky-card" id="grahaCard" data-no-i18n></div>
-      <div class="sky-card" id="grahaDay" data-no-i18n></div>
-      <div class="sky-card"><h3>चन्द्रमाका कला (आउँदा ३० दिन)</h3><div id="skyMoon" class="sky-moon"></div></div>
-      <div class="sky-card"><h3>आजको रात</h3><div id="skyTonight" class="sky-events"></div></div>
-      <div class="sky-card"><h3>आउँदा घटना</h3><div id="skyUpcoming" class="sky-events"></div><p class="sky-note">ग्रहणको सही समय यहाँ हिसाब गरिँदैन; पूर्णिमा/औँसीमा ग्रहण पर्न सक्छ, आधिकारिक पात्रो हेर्नुहोस्।</p></div>
-      <div class="sky-card"><h3>ग्रह स्थिति (निरयन, लाहिरी)</h3><div class="sky-table-wrap"><table class="sky-table" id="skyTable"></table></div></div>`;
+      <div class="sky-card" data-part="graha" id="grahaCard" data-no-i18n></div>
+      <div class="sky-card" data-part="graha" id="grahaDay" data-no-i18n></div>
+      <div class="sky-card" data-part="night"><h3>चन्द्रमाका कला (आउँदा ३० दिन)</h3><div id="skyMoon" class="sky-moon"></div></div>
+      <div class="sky-card" data-part="night"><h3>आजको रात</h3><div id="skyTonight" class="sky-events"></div></div>
+      <div class="sky-card" data-part="night"><h3>आउँदा घटना</h3><div id="skyUpcoming" class="sky-events"></div><p class="sky-note">ग्रहणको सही समय यहाँ हिसाब गरिँदैन; पूर्णिमा/औँसीमा ग्रहण पर्न सक्छ, आधिकारिक पात्रो हेर्नुहोस्।</p></div>
+      <div class="sky-card" data-part="graha"><h3>ग्रह स्थिति (निरयन, लाहिरी)</h3><div class="sky-table-wrap"><table class="sky-table" id="skyTable"></table></div></div>`;
+    page.querySelector(".sky-menu").onclick = e => { const b = e.target.closest("[data-sm]"); if (b) { menu(b.dataset.sm); window.scrollTo(0, 0); } };
     page.querySelectorAll("[data-skytab]").forEach(b => b.onclick = () => { tab = b.dataset.skytab; page.querySelectorAll("[data-skytab]").forEach(x => x.classList.toggle("on", x === b)); solarView = null; layout(); });
     page.querySelectorAll("[data-skyview]").forEach(b => b.onclick = () => { view = b.dataset.skyview; page.querySelectorAll("[data-skyview]").forEach(x => x.classList.toggle("on", x === b)); solarView = null; d3?.setView(view); chips(); near(); clk.refresh(); });
     page.querySelectorAll("[data-skyjump]").forEach(b => b.onclick = () => clk.jump(+b.dataset.skyjump));
@@ -141,7 +147,7 @@
     $("#s3In").onclick = () => d3.zoom(.75); $("#s3Out").onclick = () => d3.zoom(1.34); $("#s3Tilt").onclick = () => d3.tilt();
     $("#s3Near").onclick = () => { d3.go(d3.focus ? null : pick); near(); }; $("#s3Full").onclick = () => big?.open ? closeBig() : openBig();
     $("#skyDate").onchange = e => { const t = Date.parse(e.target.value + ":00+05:45"); if (Number.isFinite(t)) clk.goto(t); };
-    return page;
+    menu(); return page;
   }
 
   /* ── the 3D drawing: chips, near / whole, full screen ── */
@@ -303,8 +309,9 @@
     }).observe(page, { attributes: true, attributeFilter: ["class"] });
   }
   window.MeroSky2 = {
+    menu,
     draw, pick: n => { if (view === "sun" && ["चन्द्र", "राहु", "केतु"].includes(n) && tab === "solar") setView("earth"); choose(n); },
-    fly(ms, n) { if (tab !== "solar") $('[data-skytab="solar"]').click(); setView("earth"); choose(n); clk.goto(ms); $("#skyMain").scrollIntoView({ behavior: "smooth", block: "start" }); },
+    fly(ms, n) { menu("sky"); if (tab !== "solar") $('[data-skytab="solar"]').click(); setView("earth"); choose(n); clk.goto(ms); $("#skyMain").scrollIntoView({ behavior: "smooth", block: "start" }); },
     mine: r => { if (d3) d3.mine = r; }, get _3d() { return d3; }, get clock() { return clk; }
   };
   function setView(v) { if (view !== v) $(`[data-skyview="${v}"]`).click(); }

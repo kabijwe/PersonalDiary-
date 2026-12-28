@@ -16,7 +16,7 @@
     const l = list.slice().sort((a, b) => a.timestamp - b.timestamp), o = [];
     for (const r of l) { const s = o[o.length - 1]; if (s && (s.name === name(r) && R().km(s.at, r) < .6 || R().km(s.at, r) < .2)) { s.to = r.timestamp; s.n++; } else o.push({ name: name(r), at: r, from: r.timestamp, to: r.timestamp, n: 1, gap: s ? R().km(s.at, r) : 0, items: [] }); }
     const put = (t, text, cls) => { if (!Number.isFinite(t) || ymd(t) !== date) return; let k = -1; o.forEach((s, i) => { if (s.from - 15 * 6e4 <= t) k = i; }); const s = o[k], nx = o[k + 1]; if (!s || t > s.to + (nx ? (nx.from - s.to) / 2 : 3 * 36e5)) return; s.items.push({ t, text, cls }); };
-    (st().expenses || []).forEach(x => { if (x.type === "expense" && x.date === date && !x.fromDiary) put(+(x.at || x.created), `${window.MeroMoneyAI?.textOf(x) || window.MeroExpenses?.catName(x.type, x.cat) || T("खर्च", "Spent")} ${T("रु ", "Rs ")}${num(x.amount)}`, "m"); });
+    (window.MeroExpenses?.elsewhere() === false ? [] : st().expenses || []).forEach(x => { if (x.type === "expense" && x.date === date && !x.fromDiary) put(+(x.at || x.created), `${window.MeroMoneyAI?.textOf(x) || window.MeroExpenses?.catName(x.type, x.cat) || T("खर्च", "Spent")} ${T("रु ", "Rs ")}${num(x.amount)}`, "m"); });
     (st().tasks?.items || []).forEach(x => x.done && put(typeof x.doneAt === "number" ? x.doneAt : Date.parse(x.doneAt), "✓ " + x.title, "w")); (st().entries || []).forEach(e => e.date === date && !e.locked && put(e.created, "✎ " + (e.title || T("डायरी", "Diary")), "e"));
     o.forEach(s => s.items.sort((a, b) => a.t - b.t)); return o;
   }

@@ -57,8 +57,8 @@ const go = (page, n) => page.evaluate(n => document.querySelector(`.nav-item[dat
   // मेरो मन
   await go(page, "mind"); await page.waitForTimeout(400);
   ok("mind: 5 usual moods, all 9 one tap away", await page.locator("#page-mind [data-mm]").count() === 5 && await page.click("#page-mind [data-all]").then(() => page.locator("#page-mind [data-mm]").count()) === 9);
-  await page.click('#page-mind [data-mm="खुसी"]'); await page.click("#mrKeep"); await page.click("#page-mind .mn-more summary"); await page.click('#page-mind [data-mv="sleep:7"]');
-  await page.fill('#page-mind [data-mg="0"]', "घाम"); await page.locator('#page-mind [data-mg="0"]').blur(); await page.waitForTimeout(300);
+  await page.click('#page-mind [data-mm="खुसी"]'); await page.click("#mrKeep"); await page.click('#page-mind [data-dr="sleep"]'); await page.click('.dr [data-h="7"]'); await page.click('.dr [data-to="3"]');
+  await page.fill("#drGrat", "घाम"); await page.click(".dr [data-ok]"); await page.waitForTimeout(500); await page.click(".dr [data-x]");
   const md = await page.evaluate(() => { const s = JSON.parse(localStorage.getItem("kabijwe.v1")); const d = Object.values(s.mind?.days || {})[0]; return d; });
   ok("mind saved mood/energy/sleep/gratitude", md && md.mood === "खुसी" && md.energy > 0 && md.sleep === 7 && md.grat[0] === "घाम", JSON.stringify(md));
 
@@ -98,7 +98,7 @@ const go = (page, n) => page.evaluate(n => document.querySelector(`.nav-item[dat
   // settings
   await go(page, "settings"); await page.waitForTimeout(500);
   ok("profile card shows local name", (await page.locator("#profName").innerText()) === "परीक्षक");
-  await page.evaluate(() => { const d = document.querySelector(".st-sec[data-sec=look]"); if (d) d.open = true; });
+  await page.evaluate(() => { const d = document.querySelector(".st-sec[data-sec=text]"); if (d) d.open = true; });
   await page.click('[data-seg-for="settingFontScale"] [data-v="large"]');
   ok("font size segment applies", await page.evaluate(() => document.querySelector("#settingFontScale").value) === "large");
   await page.click('[data-seg-for="settingFontScale"] [data-v="normal"]');

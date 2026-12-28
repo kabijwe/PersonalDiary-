@@ -52,6 +52,7 @@
   // photos and first frames of videos become part of the page itself; a recording becomes a small note
   async function bake(page, max, q) {
     await app().hydrateMedia(page);
+    const pic = page.querySelector(".lpg-pic"); if (pic) { const u = pic.style.borderImageSource.match(/url\(["']?(.*?)["']?\)/)?.[1]; if (u && !u.startsWith("data:")) try { pic.style.borderImageSource = `url(${await dataUrl(await (await fetch(u)).blob())})`; } catch { pic.remove(); } }
     for (const v of page.querySelectorAll(".book-video-wrap")) { const src = await still(v.querySelector("video")); if (src) { const i = new Image(); i.src = src; i.style.width = "100%"; v.replaceWith(i); } else v.outerHTML = "<p>▶ भिडियो</p>"; }
     page.querySelectorAll(".book-audio").forEach(a => { a.outerHTML = "<p>♫ आवाज</p>"; });
     for (const i of page.querySelectorAll("img")) { if (i.src.startsWith("data:image/jpeg")) continue; i.removeAttribute("loading"); const src = i.src ? await still(i, max, q) : ""; if (src) i.src = src; else i.remove(); }
@@ -63,7 +64,7 @@
     const box = document.createElement("div"); box.innerHTML = typeof what === "string" ? what : app().bookPageHTML(what); const page = box.firstElementChild; if (!page) throw new Error("page");
     page.style.removeProperty("--zm"); await bake(page);
     const square = page.dataset.shape === "sq", faces = facesOf(page);
-    const css = (await Promise.all(["Mukta", ...faces].map(font))).join("") + pageCss() + `*{box-sizing:border-box}.sheet{container-type:inline-size;width:${WIDTH}px}.lpg{min-height:${WIDTH * ({ sq: 1, a5: 1.41 }[page.dataset.shape] || .75)}px!important;border-radius:0!important;box-shadow:none!important}.lpg::after{display:none}.lpg:not(.lpg-ph-tape) .book-photos{overflow:hidden}`;
+    const css = (await Promise.all(["Mukta", ...faces].map(font))).join("") + pageCss() + `*{box-sizing:border-box}.sheet{container-type:inline-size;width:${WIDTH}px}.lpg{min-height:${WIDTH * ({ sq: 1, a5: 1.41 }[page.dataset.shape] || (page.matches(".lpg-has-pic") ? 1.41 : .75))}px!important;border-radius:0!important;box-shadow:none!important}.lpg::after{display:none}.lpg:not(.lpg-ph-tape) .book-photos{overflow:hidden}`;
     // measured in a clean frame, so the picture is laid out exactly like it will be drawn
     const frame = document.createElement("iframe"); frame.setAttribute("aria-hidden", "true"); frame.tabIndex = -1; frame.style.cssText = `position:fixed;left:-9999px;top:0;width:${WIDTH}px;height:600px;border:0;visibility:hidden`; document.body.appendChild(frame);
     try {
@@ -72,7 +73,7 @@
       await Promise.all([...sheet.querySelectorAll("img")].map(i => i.decode().catch(() => {})));
       await Promise.all([...faces.map(f => `17px "${f}"`), "13px Mukta"].map(f => doc.fonts.load(f, "अa").catch(() => {})));
       const lp = sheet.querySelector(".lpg"); window.MeroLetter.fit(lp);
-      let h = Math.ceil(sheet.getBoundingClientRect().height); const k = 2.5, parts = cuts(sheet, h, square), blobs = [], drawn = !!lp.querySelector(".lpg-fr,.lpg-edge,.lpg-bg") || lp.matches(".lpg-grad,.lpg-lokta");
+      let h = Math.ceil(sheet.getBoundingClientRect().height); const k = 2.5, parts = cuts(sheet, h, square), blobs = [], drawn = !!lp.querySelector(".lpg-fr,.lpg-edge,.lpg-bg") || lp.matches(".lpg-grad,.lpg-lokta,.lpg-has-pic");
       // the last square is filled by the page itself, so its footer and frame end at the bottom
       if (square && parts.length > 2) { const more = WIDTH - 22 - (h - parts[parts.length - 2]); if (more > 0) { h += more; parts[parts.length - 1] = h; lp.style.setProperty("min-height", h + "px", "important"); } }
       const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${WIDTH * k}" height="${h * k}" viewBox="0 0 ${WIDTH} ${h}"><foreignObject width="${WIDTH}" height="${h}">${new XMLSerializer().serializeToString(sheet)}</foreignObject></svg>`;
@@ -82,7 +83,7 @@
         const pad0 = i ? 22 : 0, pad1 = i < parts.length - 2 ? 22 : 0, ph = parts[i + 1] - parts[i];
         const c = document.createElement("canvas"); c.width = WIDTH * k; c.height = Math.round((ph + pad0 + pad1) * k); const g = c.getContext("2d");
         if (square && parts.length > 2) c.height = WIDTH * k;
-        g.fillStyle = page.style.getPropertyValue("--paper"); g.fillRect(0, 0, c.width, c.height);
+        g.fillStyle = lp.matches(".lpg-burnt") ? "#fff" : page.style.getPropertyValue("--paper"); g.fillRect(0, 0, c.width, c.height);
         // frames, edges and paper colours go on through a cut: the empty line at the cut is stretched into the margin
         const y1 = (pad0 + ph) * k; if (drawn && pad0) g.drawImage(img, 0, parts[i] * k, WIDTH * k, 1, 0, 0, WIDTH * k, pad0 * k + 1); if (drawn && c.height > y1) g.drawImage(img, 0, Math.min(h * k - 1, parts[i + 1] * k - 1), WIDTH * k, 1, 0, y1 - 1, WIDTH * k, c.height - y1 + 1);
         if (!drawn) [pad0 && 0, pad1 && (pad0 + ph) * k].forEach((y, j) => { if (j ? pad1 : pad0) g.drawImage(img, 0, 3 * k, WIDTH * k, 22 * k, 0, y, WIDTH * k, 22 * k); });   // empty paper from the top margin

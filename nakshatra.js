@@ -98,7 +98,7 @@
   function click(e) {
     const b = e.target.closest("button"); if (!b) return; const d = b.dataset;
     if (d.nak) { S().nak = { i: +d.nak }; const f = GR.birth(); if (f?.dob && f.tob) { const m = moon(GR.momentOf(f.dob, f.tob)); if (Math.floor(m / PART) % 27 === +d.nak) delete S().nak; } choosing = false; app().persist(); } else if ("change" in d) choosing = true; else if ("back" in d) choosing = false; else if (d.off) off += +d.off;
-    else if ("birth" in d) { choosing = false; draw(); return window.MeroRashi.choose(); }
+    else if ("birth" in d) { choosing = false; draw(); return window.MeroRashi.choose("birth"); }
     else if ("write" in d) { const a = analyse(Date.now(), mine().i, GR.myRashi()), c = (app().openEditor(), document.getElementById("entryContent")); c.value = (c.value.trim() ? c.value.trimEnd() + "\n\n" : "") + `नक्षत्र: आज चन्द्रमा ${N[a.now.i][0]}मा, मेरो ${N[mine().i][0]}बाट ${a.now.t[0]} तारा। ${a.now.t[2]}\n\n`; c.dispatchEvent(new Event("input", { bubbles: true })); return c.focus(); } else return; draw();
   }
   Object.assign(api, { draw, mine });

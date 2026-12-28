@@ -13,7 +13,7 @@
   const MOVE = /व्यायाम|ब्यायाम|कसरत|योग|जिम|दौड|हिँड|हिंड|साइकल|पुस ?अप|byayam|exerci[sc]e|yoga|gym|walk|run|workout|cycl|push.?up/i;
 
   /* ── what the diary knows about a day ── */
-  const money = (d, type) => (st().expenses || []).filter(x => x.date === d && x.type === type && !x.fromDiary).sort((a, b) => b.amount - a.amount), about = x => cut(window.MeroMoneyAI?.told(x) || window.MeroExpenses?.catName(x.type, x.cat) || T("अन्य", "other"), 26);
+  const money = (d, type) => (window.MeroExpenses?.elsewhere() === false ? [] : st().expenses || []).filter(x => x.date === d && x.type === type && !x.fromDiary).sort((a, b) => b.amount - a.amount), about = x => cut(window.MeroMoneyAI?.told(x) || window.MeroExpenses?.catName(x.type, x.cat) || T("अन्य", "other"), 26);
   function work(d) { const t = st().tasks, it = Array.isArray(t) ? t : t?.items || []; return [...it.filter(x => x.done && when(x.doneAt) === d).map(x => x.title || x.text), ...(st().reminders || []).filter(r => (r.done && when(r.doneAt) === d) || when(r.lastDoneAt) === d).map(r => r.title)].filter(Boolean).map(x => cut(x, 40)); }
   const habits = d => { const H = window.MeroDin?.habits?.() || { list: [], log: {} }, l = H.log[d] || []; return { done: H.list.filter(h => l.includes(h.id)), not: H.list.filter(h => !l.includes(h.id)) }; };
   const gps = d => (st().locationHistory || []).filter(p => p.source === "gps" && Number.isFinite(p.latitude) && p.timestamp && ymd(+p.timestamp) === d).sort((a, b) => a.timestamp - b.timestamp);

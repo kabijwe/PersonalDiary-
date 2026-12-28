@@ -13,7 +13,7 @@
   /* ── one question at a time, by the hour ── */
   const ASK = [["go", 0, "आज कहाँ-कहाँ जाने?", "Where to today?"], ["way", 0, "बाटो र मौसम कस्तो छ?", "How are the road and the weather?"], ["at", 10, "अहिले कहाँ पुग्नुभयो?", "Where are you now?"], ["food", 10, "के खानुभयो, कति लाग्यो?", "What did you eat, and what did it cost?"],
     ["see", 15, "आज देखेको राम्रो कुरा?", "Something good you saw today?"], ["met", 15, "बाटोमा को भेटिनुभयो?", "Who did you meet on the way?"], ["stay", 18, "आज कहाँ बस्ने?", "Where are you staying tonight?"], ["best", 18, "आजको सम्झिने क्षण?", "The moment to remember today?"]], MORE = ["", 0, "अहिले के हुँदै छ?", "What is happening now?"];
-  let turn = 0;
+  let turn = 0, kind = "", feel = "";
   function question(t) {
     const d = ymd(), done = new Set([...(t.updates || []).filter(u => u.day === d).map(u => u.q), ...(t.asked?.d === d ? t.asked.q : [])]), h = hour(), left = ASK.filter(a => a[1] <= h && !done.has(a[0])).sort((a, b) => b[1] - a[1]), l = [...left, MORE]; return l[turn % l.length];
   }
@@ -24,15 +24,32 @@
   const KEEP = "ठाउँ|कुरा|बेला|समय|काम|योजना|बाटो|मान्छे|छ|हो|भनेर|भए|र|वा|पनि|मन|होटल";
   const plans = s => String(s || "").replace(/(^|\s)(?:त्यसपछि|त्यस पछि|त्यसपछी|अनि|and then|then)(?=\s|$)/gi, "$1,").replace(new RegExp(`([\\u0900-\\u097F]+ने)\\s+(?!(?:${KEEP})(?=\\s|$))`, "g"), "$1,").split(/[,;।\n]+/).map(x => x.replace(/^\s*(?:र|and)\s+/, "").replace(/\s+/g, " ").trim()).filter(x => x.length > 1).map(x => [...x].slice(0, 80).join("")).slice(0, 15);
   const val = s => +String(s).replace(/[०-९]/g, d => "०१२३४५६७८९".indexOf(d)).replace(/,/g, "") || 0, N = "([\\d०-९][\\d०-९,]*(?:\\.[\\d०-९]+)?)", AMT = new RegExp(`(?:रु\\.?|रुपैयाँ|rs\\.?|npr)\\s*${N}|${N}\\s*(?:रुपैयाँ|रूपैयाँ|रुपैँया|रुपिया|रुपियाँ|रु(?![\\u0900-\\u097F])|rupees|rs\\b)`, "gi");
-  const amount = s => { let n = 0; for (const m of String(s || "").matchAll(AMT)) n += val(m[1] || m[2]); return n; };
+  // "दुई हजार पाँच सय", "५ सय" → 2500, 500
+  const ONE = { एक: 1, दुई: 2, तीन: 3, चार: 4, पाँच: 5, छ: 6, सात: 7, आठ: 8, नौ: 9, दश: 10, दस: 10, एघार: 11, बाह्र: 12, पन्ध्र: 15, बीस: 20, पच्चीस: 25, तीस: 30, पचास: 50, डेढ: 1.5, अढाई: 2.5 }, WORD = "(" + Object.keys(ONE).join("|") + "|[\\d०-९]+)", BIG = new RegExp(`(^|\\s)(?:${WORD}\\s*हजार)?(?:\\s*${WORD}\\s*सय)?(?:\\s+(${Object.keys(ONE).join("|")}|[\\d०-९]{1,2})(?=\\s*(?:रु|$)))?(?=\\s|$)`, "g");
+  const plain = s => String(s || "").replace(BIG, (m, a, h, c, u) => h || c ? a + Math.round((ONE[h] || val(h || 0)) * 1000 + (ONE[c] || val(c || 0)) * 100 + (ONE[u] || val(u || 0))) : m);
+  const amount = s => { let n = 0; s = plain(s); for (const m of String(s || "").matchAll(AMT)) n += val(m[1] || m[2]); return n; };
+
+  // on the food, stay, ride and money lines a bare number is the money: "दालभात ४५०", never "३ जना" or "५ बजे"
+  const BARE = new RegExp(`(^|\\s)${N}(?!\\s*(?:जना|बजे|दिन(?![ुे])|रात|घण्टा|मिनेट|कि\\.?\\s*मि|मि\\.|वटा|ओटा|प्लेट|कप|people|km|am|pm|days?|nights?|[\\d०-९:]))(?=\\s|$)`, "g");
+  const cost = (s, k) => amount(s) || (KIND[k]?.cat ? [...plain(s).matchAll(BARE)].map(m => val(m[2])).filter(v => v >= 10).pop() || 0 : 0);
+  const what = s => plain(s).replace(AMT, " ").replace(BARE, " ").replace(/\s+/g, " ").trim();
+  const KIND = {
+    food: { cat: "food", n: ["खाना", "Food"], q: ["के खानुभयो, कति लाग्यो?", "What did you eat, and what did it cost?"], h: ["दालभात ४५०", "Dal bhat 450"], d: "M7 3v7a2 2 0 004 0V3M9 12v9M17 3c-2 1-3 4-3 7 0 2 1 3 3 3zM17 13v8" },
+    stay: { cat: "travel", n: ["बास", "Stay"], q: ["कहाँ बस्नुभयो, कति लाग्यो?", "Where are you staying, and what does it cost?"], h: ["हिमाल लज १२००", "Himal Lodge 1200"], d: "M3 19V6M3 15h18v4M21 15v-2a4 4 0 00-4-4h-6v6M7 12a2 2 0 100-4 2 2 0 000 4z" },
+    ride: { cat: "travel", n: ["गाडी", "Ride"], q: ["कहाँबाट कहाँ, कति लाग्यो?", "From where to where, and what did it cost?"], h: ["बेनीसम्म बस ८००", "Bus to Beni 800"], d: "M5 4h14v12H5zM5 11h14M8 16v3M16 16v3M8 13.500v.01M16 13.500v.01" },
+    spent: { cat: "other", n: ["खर्च", "Spent"], q: ["केमा, कति खर्च भयो?", "What did you pay for?"], h: ["टिकट ३०००", "Ticket 3000"], d: "" },
+    note: { n: ["टिपोट", "Note"], q: ["अहिले के हुँदै छ?", "What is happening now?"], h: ["लेख्नुहोस्…", "Write…"], d: "" }
+  };
+  const GOOD = /मिठो|मीठो|राम्रो|स्वादिलो|सफा|न्यानो|good|nice|tasty|clean/i, BAD = /नराम्रो|फोहोर|नमिठो|महँगो|bad|dirty/i, FEEL = [["good", "राम्रो", "Good"], ["ok", "ठिकै", "Okay"], ["no", "फेरि नजाने", "Not again"]];
 
   function save(o) {   // o = { text, q, photos, id, at, plan }
     const t = active(), text = String(o.text || "").trim().slice(0, 2000), photos = o.photos || []; if (!t || (!text && !photos.length)) return null; if (o.id && (t.updates || []).some(u => u.id === o.id)) return null;
     const at = o.at || Date.now(); if (o.q) { const d = ymd(at); if (t.asked?.d !== d) t.asked = { d, q: [] }; t.asked.q.push(o.q); }
     if (o.q === "go" && text && !photos.length) { const l = plans(text); l.forEach(x => (t.plan ||= []).push({ id: uid("p"), text: x, done: false })); done(); return T(`योजनामा ${np(l.length)} कुरा थपियो`, `${l.length} added to the plan`); }
-    const u = { id: o.id || uid("u"), created: at, day: ymd(at), text, photos, q: o.q || undefined }, a = amount(text), here = (st().locationHistory || []).filter(p => p.source === "gps" && Math.abs(at - p.timestamp) < 36e5).pop(); if (here) u.place = String(window.MeroRecords?.nameOf?.(here) || here.place || "").split(",")[0].trim() || undefined;
-    if (a > 0) { const x = { id: uid("x"), created: at, date: u.day, type: "expense", amount: a, note: text.replace(AMT, " ").replace(/\s+/g, " ").trim().slice(0, 40) || T("यात्रा खर्च", "Trip expense"), tripId: t.id }, g = window.MeroMoneyAI?.guess?.(x); x.cat = g?.cat || "travel"; (st().expenses ||= []).push(x); u.expenseId = x.id; }
-    (t.updates ||= []).push(u); done(); return a > 0 ? T(`थपियो, रु ${np(a.toLocaleString("en-IN"))} खर्चमा पनि`, `Added, with Rs ${a.toLocaleString("en-IN")} spent`) : T("थपियो", "Added");
+    const u = { id: o.id || uid("u"), created: at, day: ymd(at), text, photos, q: o.q || undefined, k: KIND[o.k] ? o.k : undefined }, a = cost(text, o.k), here = (st().locationHistory || []).filter(p => p.source === "gps" && Math.abs(at - p.timestamp) < 36e5).pop(); if (here) u.place = String(window.MeroRecords?.nameOf?.(here) || here.place || "").split(",")[0].trim() || undefined;
+    if (a > 0) { const x = { id: uid("x"), created: at, date: u.day, type: "expense", amount: a, note: what(text).slice(0, 60) || T("यात्रा खर्च", "Trip expense"), tripId: t.id }, g = window.MeroMoneyAI?.guess?.(x); x.cat = ["food", "stay", "ride"].includes(o.k) ? KIND[o.k].cat : g?.cat || KIND[o.k]?.cat || "travel"; (st().expenses ||= []).push(x); u.expenseId = x.id; }
+    if (o.feel && text) (st().rates ||= []).push({ id: uid("r"), k: o.k === "stay" ? "stay" : "food", n: what(text).slice(0, 60) || T(...KIND[o.k].n), v: o.feel, x: u.place || "", at, tripId: t.id, latitude: here?.latitude, longitude: here?.longitude });
+    (t.updates ||= []).push(u); done(); if (a > 0 && window.MeroExpenses?.twins().some(p => p.some(x => x.id === u.expenseId))) return T(`थपियो। रु ${np(a.toLocaleString("en-IN"))} पहिले पनि राखिएको छ, “मेरो खर्च” मा एउटै बनाउन मिल्छ।`, `Added. Rs ${a.toLocaleString("en-IN")} is already there; join the two on the expenses page.`); return a > 0 ? T(`थपियो, रु ${np(a.toLocaleString("en-IN"))} खर्चमा पनि`, `Added, with Rs ${a.toLocaleString("en-IN")} spent`) : T("थपियो", "Added");
   }
   function done() { turn = 0; app().persist(); window.MeroTrips?.render?.(); notify(); }
 
@@ -51,38 +68,40 @@
   /* ── the strip ── */
   let pics = [];
   function strip(host, lock) {
-    const t = active(); if (!t) { host.replaceChildren(); return; } const q = question(t), keep = $(".tn-in", host)?.value || "", nx = !lock && (t.plan || []).find(p => !p.done);
+    const t = active(); if (!t) { host.replaceChildren(); return; } const K = !lock && KIND[kind], q = K ? ["", 0, ...K.q] : question(t), keep = $(".tn-in", host)?.value || "", nx = !lock && (t.plan || []).find(p => !p.done);
     host.innerHTML = `<section class="tn" data-no-i18n><div class="tn-h"><i></i><b>${esc(t.name)}</b><span>${T("दिन " + np(dayNo(t)), "Day " + dayNo(t))}</span></div>
-      <div class="tn-q"><b>${esc(said(q))}</b><button type="button" data-tn="next">${T("अर्को", "Next")}</button></div>
-      <div class="tn-box"><button type="button" data-tn="cam" aria-label="${T("फोटो", "Photo")}">${svg("cam")}</button><textarea class="tn-in" rows="1" maxlength="2000" aria-label="${esc(said(q))}" placeholder="${T("लेख्नुहोस्…", "Write…")}">${esc(keep)}</textarea>${micBtn(".tn-in")}<button type="button" class="tn-go" data-tn="save" aria-label="${T("राख्नुहोस्", "Save")}">${svg("go")}</button></div>
-      <p class="tn-s" role="status"></p><input type="file" accept="image/*" multiple hidden>
+      <div class="tn-q"><b>${esc(said(q))}</b>${K ? "" : `<button type="button" data-tn="next">${T("अर्को", "Next")}</button>`}</div>
+      ${lock ? "" : `<div class="tn-ks" role="group">${Object.keys(KIND).map(k => `<button type="button" data-tn-k="${k}" aria-pressed="${kind === k}">${T(...KIND[k].n)}</button>`).join("")}</div>`}
+      <div class="tn-box"><button type="button" data-tn="cam" aria-label="${T("फोटो", "Photo")}">${svg("cam")}</button><textarea class="tn-in" rows="1" maxlength="2000" aria-label="${esc(said(q))}" placeholder="${K ? T(...K.h) : T("लेख्नुहोस्…", "Write…")}">${esc(keep)}</textarea>${micBtn(".tn-in")}<button type="button" class="tn-go" data-tn="save" aria-label="${T("राख्नुहोस्", "Save")}">${svg("go")}</button></div>
+      ${K && (kind === "food" || kind === "stay") ? `<div class="tn-ks tn-fe" role="group" aria-label="${T("कस्तो लाग्यो?", "How was it?")}">${FEEL.map(f => `<button type="button" data-tn-f="${f[0]}" aria-pressed="${feel === f[0]}">${T(f[1], f[2])}</button>`).join("")}</div>` : ""}<p class="tn-s" role="status"></p><input type="file" accept="image/*" multiple hidden>
       ${lock ? "" : `${nx ? `<label class="tn-nx"><input type="checkbox" data-pl="${esc(nx.id)}"><span>${T("अब: ", "Next: ")}${esc(nx.text)}</span></label>` : ""}<div class="tn-ft"><label><input type="checkbox" data-tn-lock${t.lock === false ? "" : " checked"}><span>${T("लक स्क्रिनमा राख्ने", "Keep on the lock screen")}</span></label><button type="button" data-tn="trip">${T("पूरा यात्रा", "Whole trip")} ›</button></div>`}</section>`;
     host.dataset.q = q[0]; host.dataset.lock = lock ? 1 : ""; hint(host); grow($(".tn-in", host));
   }
   const grow = x => { x.style.height = "auto"; x.style.height = Math.min(120, Math.max(44, x.scrollHeight)) + "px"; };
   function hint(host, msg) {
-    const s = $(".tn-s", host), v = $(".tn-in", host)?.value || "", a = host.dataset.q === "go" ? 0 : amount(v), l = host.dataset.q === "go" && v.trim() ? plans(v) : []; if (!s) return;
+    const s = $(".tn-s", host), v = $(".tn-in", host)?.value || "", a = host.dataset.q === "go" ? 0 : cost(v, host.dataset.lock ? "" : kind), l = host.dataset.q === "go" && v.trim() ? plans(v) : []; if (!s) return;
     s.textContent = msg || (pics.length ? T(`${np(pics.length)} फोटो तयार`, `${pics.length} photo(s) ready`) : a ? T(`रु ${np(a.toLocaleString("en-IN"))} खर्चमा पनि राखिन्छ`, `Rs ${a.toLocaleString("en-IN")} goes to expenses too`) : l.length > 1 ? T("योजना: ", "Plan: ") + l.join(" → ") : "");
   }
   function put(host) {
-    const i = $(".tn-in", host), text = i.value, m = save({ text, q: host.dataset.q, photos: pics }); if (!m) { i.focus(); return; } pics = []; i.value = ""; strip(host, !!host.dataset.lock); hint(host, "✓ " + m); navigator.vibrate?.(12);
+    const i = $(".tn-in", host), text = i.value, m = save({ text, q: host.dataset.q, photos: pics, ...(host.dataset.lock ? {} : { k: kind, feel }) }); if (!m) { i.focus(); return; } pics = []; feel = ""; i.value = ""; strip(host, !!host.dataset.lock); hint(host, "✓ " + m); navigator.vibrate?.(12);
   }
+  const mark = host => host.querySelectorAll("[data-tn-f]").forEach(b => b.setAttribute("aria-pressed", b.dataset.tnF === feel));
   function wire(host) {
-    host.addEventListener("input", e => { if (e.target.matches(".tn-in")) { grow(e.target); hint(host); } });
+    host.addEventListener("input", e => { if (e.target.matches(".tn-in")) { grow(e.target); hint(host); if (/food|stay/.test(kind) && !host.dataset.lock) { const v = e.target.value; feel = BAD.test(v) ? "no" : GOOD.test(v) ? "good" : feel; mark(host); } } });
     host.addEventListener("keydown", e => { if (e.target.matches(".tn-in") && e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); put(host); } });
     host.addEventListener("change", async e => {
       const t = active(); if (!t) return; if (e.target.type === "file") { try { for (const f of [...e.target.files].slice(0, 6)) pics.push(await window.MeroTrips.shrink(f)); } catch (x) { toast(x.message); } e.target.value = ""; return hint(host); }
       if (e.target.dataset.pl) { const p = t.plan.find(x => x.id === e.target.dataset.pl); if (p) { p.done = true; done(); strip(host); } } if ("tnLock" in e.target.dataset) { t.lock = e.target.checked; app().persist(); notify(); if (t.lock) permit(); }
     });
     host.addEventListener("click", e => {
-      const b = e.target.closest("button"); if (!b) return; if (b.dataset.tnMic) return listen(() => $(".tn-in", host), b);
+      const b = e.target.closest("button"); if (!b) return; if (b.dataset.tnF) { feel = feel === b.dataset.tnF ? "" : b.dataset.tnF; return mark(host); } if (b.dataset.tnK) { kind = kind === b.dataset.tnK ? "" : b.dataset.tnK; feel = ""; return strip(host); } if (b.dataset.tnMic) return listen(() => $(".tn-in", host), b);
       const a = b.dataset.tn; if (a === "next") { turn++; strip(host, !!host.dataset.lock); } else if (a === "cam") $("input[type=file]", host).click(); else if (a === "save") put(host); else if (a === "trip") { dlg.close(); app().showPage("records"); window.MeroRecordsTab?.("trips"); }
     });
   }
   let dlg = null;
-  function open() {
+  function open(k) {   // k: one of KIND, or "photo"; asked for by its own button, it listens at once
     if (!active() || locked()) return false; if (!dlg) { dlg = document.createElement("dialog"); dlg.id = "tripNow"; dlg.className = "sy tn-dlg"; dlg.setAttribute("aria-label", T("यात्राको टिपोट", "Trip note")); const d = document.createElement("div"); dlg.append(d); document.body.append(dlg); wire(d); dlg.addEventListener("click", e => { if (e.target === dlg) dlg.close(); }); dlg.addEventListener("close", () => { rec?.abort?.(); pics = []; }); }
-    strip(dlg.firstChild); if (!dlg.open) dlg.showModal(); return true;
+    kind = KIND[k] ? k : ""; feel = ""; strip(dlg.firstChild); if (!dlg.open) dlg.showModal(); if (k === "photo") $("input[type=file]", dlg).click(); else if (kind && (window.SpeechRecognition || window.webkitSpeechRecognition) && navigator.onLine) listen(() => $(".tn-in", dlg), $(".tn-mic", dlg)); return true;
   }
   // the app's own lock: the strip stands above the password and can only add
   function onLock() { const w = $(".auth-wrap"), c = w && $("#li-pass", w)?.closest(".auth-card"); if (!c || $(".tn-lock", w)) return; const t = active(); if (!t || t.lock === false) return; const d = document.createElement("div"); d.className = "tn-lock"; c.before(d); w.classList.add("has-trip"); wire(d); strip(d, true); }
@@ -127,6 +146,6 @@
     document.addEventListener("click", e => { const b = e.target.closest("[data-tn-for]"); if (b) listen(() => $(b.dataset.tnFor), b, () => { if (b.dataset.tnAfter) $(b.dataset.tnAfter)?.click(); }); });
     document.addEventListener("visibilitychange", () => { if (document.hidden) notify(); else { drain(); moods(); } }); setInterval(() => { remind(); if (!document.hidden) drain(); }, 6e4); setTimeout(() => { drain(); moods(); notify(); }, 1500);
   }
-  window.MeroTripNow = { open, save, plans, amount, listen, notify, permit, drain, remind, ask: () => { const t = active(); return t ? said(question(t)) : ""; }, dayNo, mic: (sel, after) => `<button type="button" class="tn-mic" data-tn-for="${sel}"${after ? ` data-tn-after="${after}"` : ""} aria-label="${T("बोलेर लेख्नुहोस्", "Speak")}">${svg("mic")}</button>` };
+  window.MeroTripNow = { KIND, cost, open, save, plans, amount, listen, notify, permit, drain, remind, ask: () => { const t = active(); return t ? said(question(t)) : ""; }, dayNo, mic: (sel, after) => `<button type="button" class="tn-mic" data-tn-for="${sel}"${after ? ` data-tn-after="${after}"` : ""} aria-label="${T("बोलेर लेख्नुहोस्", "Speak")}">${svg("mic")}</button>` };
   boot();
 })();

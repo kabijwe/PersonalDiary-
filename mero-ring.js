@@ -37,7 +37,7 @@
             const n = F.length || 1, z = N / n, j = Math.min(n - 1, Math.floor(i / z)), x = (i + .5 - j * z) / z, e = n > 1 ? Math.min(2.4, z * .1) / z : 0; if (x < e || x > 1 - e) continue;
             const on = F.length && (x - e) / (1 - 2 * e) <= part[j] + 1e-6 && part[j] > .02; len = on ? 27 : j === act ? 12 : 8; col = on ? j === act ? C.red : C.ink : j === act ? C.half : C.faint; lw = on ? 3 : 2.2;
             if (sweep >= 0) { len += 24 * Math.exp(-(((sweep - .1 - a) * 9) ** 2)); if (Math.abs(sweep - .1 - a) < .1) col = C.red; }
-          } else { let s = 0; wave.forEach((x, n) => { if (x > .01) s += x * Math.sin(a * TAU * M[n][2] + t * M[n][3]); }); s = ease(.5 + s / 2, Math.abs(s) ** .5 * (i % 2 ? 1 : .35), sharp); len = 10 + amp * 26 * s; if (sharp > .5) y *= i % 2 ? 1.25 : .5; if (!m) col = Math.abs(y) > 4 ? C.ink : C.faint; else if (Math.floor(a * M.length) === mi()) col = C.red; }
+          } else { let s = 0; wave.forEach((x, n) => { if (x > .01) s += x * Math.sin(a * TAU * M[n][2] + t * M[n][3]); }); s = ease(.5 + s / 2, Math.abs(s) ** .5 * (i % 2 ? 1 : .35), sharp); len = 10 + amp * 26 * s; if (sharp > .5) y *= i % 2 ? 1.25 : .5; if (!m) col = Math.abs(y) > 4 ? C.ink : C.faint; else if (o.mark ? (K => K && a >= K[0] && a < K[1])(o.mark()) : Math.floor(a * M.length) === mi()) col = C.red; }
           const c = Math.sin(a * TAU), z = -Math.cos(a * TAU), r0 = 120 + Math.max(-14, y * .22), r1 = Math.min(196, r0 + Math.max(4, len + y * .85)); g.strokeStyle = col; g.lineWidth = lw; g.beginPath(); g.moveTo(c * r0, z * r0); g.lineTo(c * r1, z * r1); g.stroke();
         }
       }

@@ -93,19 +93,19 @@
     myList.more();
   }
   async function loadCounts() {
-    if (!friends()?.token || !mine().some(e => e.visibility === "friends")) return;
+    if (!friends()?.token || !mine().some(e => e.visibility === "friends" || e.pub)) return;
     try { counts = (await friends().api("GET", "/api/posts/counts")).posts || {}; } catch { return; }
     document.querySelectorAll("#feedMine [data-post]").forEach(x => { const n = counts[x.dataset.post], s = x.querySelector("[data-counts]"); if (n && (n.likes || n.comments)) { s.removeAttribute("data-no-i18n"); s.textContent = `♥ ${np(n.likes)} · कमेन्ट ${np(n.comments)}`; } });
   }
 
   /* ── friends' pages ── */
-  const HELP = '<p>साथीहरूले “साथी-मात्र” गरी साझा गरेका पाना यहाँ देखिन्छन्। लक गरिएका पाना कहिल्यै देखिँदैनन्।</p>';
+  const HELP = '<p>साथीहरूले साझा गरेका र अरूले सार्वजनिक गरेका पाना यहाँ देखिन्छन्। लक गरिएका पाना कहिल्यै देखिँदैनन्।</p>';
   function friendCard(p, people) {
-    const src = m => `/api/media/${+m.id}?t=${encodeURIComponent(friends().token)}`, imgs = p.media.filter(m => m.kind === "image");
-    const media = (imgs.length ? `<div class="fd-pics n${Math.min(4, imgs.length)}">${imgs.slice(0, 4).map(m => `<img loading="lazy" alt="" src="${src(m)}" data-full>`).join("")}${imgs.length > 4 ? `<em>+${np(imgs.length - 4)}</em>` : ""}</div>` : "")
+    const src = m => `/api/media/${+m.id}?t=${encodeURIComponent(friends().token)}`, imgs = p.media.filter(m => m.kind === "image"), late = window.MeroTripMode?.data;
+    const media = (imgs.length ? `<div class="fd-pics${late ? " late" : ""} n${Math.min(4, imgs.length)}">${imgs.slice(0, 4).map(m => `<img loading="lazy" alt="" ${late ? "data-src" : "src"}="${src(m)}" data-full>`).join("")}${late ? `<button type="button" data-fdlate>${np(imgs.length)} फोटो हेर्नुहोस्</button>` : ""}${imgs.length > 4 ? `<em>+${np(imgs.length - 4)}</em>` : ""}</div>` : "")
       + p.media.filter(m => m.kind !== "image").map(m => m.kind === "video" ? `<video class="fr-video" controls preload="metadata" playsinline src="${src(m)}"></video>` : `<audio class="fr-audio" controls preload="none" src="${src(m)}"></audio>`).join("");
     return card({ id: p.id, name: p.author, me: p.mine, avatar: people?.[p.code]?.avatar, when: when(p.date, p.time), where: p.place, mood: p.mood, title: p.title, body: p.content, media,
-      foot: `<button type="button" data-like aria-pressed="${!!p.liked}">${heart(p)}</button><button type="button" data-cmt>${talk(p.comments)}</button><span class="fd-r">${np(words(p.content))} शब्द</span>`, after: '<div class="fr-comments" hidden></div>' });
+      foot: `<button type="button" data-like aria-pressed="${!!p.liked}">${heart(p)}</button><button type="button" data-cmt>${talk(p.comments)}</button><span class="fd-r">${p.visibility === "public" ? "सार्वजनिक · " : ""}${np(words(p.content))} शब्द</span>`, after: '<div class="fr-comments" hidden></div>' });
   }
   const heart = x => `${x.liked ? "♥" : "♡"} मन पर्‍यो${x.likes ? " " + np(x.likes) : ""}`, talk = n => "कमेन्ट" + (n ? " " + np(n) : "");
   const lists = new Map();

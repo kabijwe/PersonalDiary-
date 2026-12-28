@@ -922,7 +922,7 @@ def api_post_sync(body, user):
     local_id = str(body.get("local_id") or "")[:80]
     vis = body.get("visibility")
     if not local_id: raise ApiError(400, "local_id चाहिन्छ।")
-    if vis != "friends":
+    if vis not in ("friends", "public"):
         old = q1("SELECT id FROM shared_posts WHERE user_id=$1 AND local_id=$2", user["id"], local_id)
         if old:
             drop_media_files(q("SELECT path FROM post_media WHERE post_id=$1", old["id"]))
@@ -1145,7 +1145,7 @@ def api_feed(body, user, qs=None):
                   EXISTS (SELECT 1 FROM reactions r WHERE r.post_id=p.id AND r.user_id=$1) AS liked,
                   (SELECT count(*)::int FROM comments c WHERE c.post_id=p.id) AS ncomments
                 FROM shared_posts p JOIN users u ON u.id=p.user_id
-                WHERE (p.entry_date < $2 OR (p.entry_date = $2 AND p.id < $3)) AND (p.user_id = $1 OR (p.visibility='friends' AND EXISTS (
+                WHERE (p.entry_date < $2 OR (p.entry_date = $2 AND p.id < $3)) AND (p.user_id = $1 OR p.visibility='public' OR (p.visibility='friends' AND EXISTS (
                   SELECT 1 FROM friendships f WHERE f.status='accepted' AND
                   ((f.requester=$1 AND f.addressee=p.user_id) OR (f.addressee=$1 AND f.requester=p.user_id)))))
                 ORDER BY p.entry_date DESC, p.id DESC LIMIT $4""", user["id"], day, last, FEED_PAGE + 1)

@@ -120,11 +120,13 @@
   const amt = v => np(Math.round(+v || 0).toLocaleString("en-IN"));
   // today's real amounts, those read from bank messages too; without "रु" so the money page does not count them again
   function moneyNow() {
+    if (window.MeroExpenses?.elsewhere() === false) return "";
     const xs = (app()?.state.expenses || []).filter(x => x.date === todayYmd() && !x.fromDiary && x.type !== "transfer"); if (!xs.length) return ""; const name = x => window.MeroMoneyAI?.told(x) || window.MeroExpenses?.catName(x.type, x.cat) || "अन्य";
     const part = (type, h) => { const by = {}; xs.filter(x => x.type === type).forEach(x => { const k = name(x); by[k] = (by[k] || 0) + (+x.amount || 0); }); const l = Object.entries(by).sort((a, b) => b[1] - a[1]); return l.length ? [h + " जम्मा " + amt(l.reduce((n, q) => n + q[1], 0)), ...l.map(([k, v]) => "- " + k + " " + amt(v))] : []; };
     return T("आम्दानी / खर्च", [...part("income", "आम्दानी"), ...part("expense", "खर्च")]);
   }
   function todayMoney() {
+    if (window.MeroExpenses?.elsewhere() === false) return "";
     const d = todayYmd(), xs = (app()?.state.expenses || []).filter(x => x.date === d && !x.fromDiary);
     if (!xs.length) return "";
     const ex = xs.filter(x => x.type !== "income"), inc = xs.filter(x => x.type === "income"), sum = a => a.reduce((n, x) => n + (+x.amount || 0), 0);

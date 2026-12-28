@@ -514,5 +514,17 @@ window.MERO_EN = {
 "ध्यान दिने कुरा ›":"Worth a look ›",
 "एपले सिकेका ›":"What the app learned ›",
 "रुपैयाँको कुरा सोध्नुहोस्":"Ask about your money",
-"वर्ग बदल्नुहोस्":"Change category"
+"वर्ग बदल्नुहोस्":"Change category",
+"आजको रात":"Tonight",
+"राशि":"Zodiac sign",
+"साथीहरू: एपमा साथी बनेका व्यक्तिले मात्र देख्छन्। खर्चका कुरा जाँदैनन्।":"Friends: only your friends in the app see it. Amounts are left out.",
+"सार्वजनिक: तपाईँकै सर्भरमा खाता भएका सबैले देख्छन्। खर्च र ठाउँ जाँदैन।":"Public: everyone with an account on your server sees it. Amounts and the place are left out.",
+"यो पाना सार्वजनिक गर्ने? साथी नभएका मान्छेले पनि पढ्न पाउँछन्। खर्च र ठाउँ जाँदैन।":"Make this page public? People who are not your friends can read it too. Amounts and the place are left out.",
+"साथीहरूले साझा गरेका र अरूले सार्वजनिक गरेका पाना यहाँ देखिन्छन्। लक गरिएका पाना कहिल्यै देखिँदैनन्।":"Pages shared by friends and pages others made public appear here. Locked pages never do.",
+"एउटै बनाइयो।":"Joined into one.",
+"पासपोर्ट":"Passport",
+"फोन जस्तै":"Like phone",
+"डायरीको कागज र डिजाइन":"Diary paper and design",
+"चन्द्रमाका कला":"Moon phases",
+"आउँदा घटना":"Coming up"
 };

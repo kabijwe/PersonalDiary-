@@ -13,6 +13,7 @@
   }
   function apply() {
     const s = S(); let st = document.getElementById("themeBridge");
+    const p = !!s.paletteOn; try { localStorage.setItem("mero.look", JSON.stringify({ t: s.theme || "dark", ...(p ? { a: s.accent, lb: s.lightBg, lc: s.lightCard, db: s.darkBg, dc: s.darkCard } : {}) })); } catch {} window.MeroAuth?.look?.();   // the lock screen wears it too
     // the phone's own bar above the page, and the buttons in settings, follow the look too
     const bar = document.querySelector('meta[name="theme-color"]'); if (bar) requestAnimationFrame(() => { bar.content = getComputedStyle(document.querySelector(".topbar") || document.body).backgroundColor; });
     document.querySelectorAll('[data-seg-for="settingTheme"] button').forEach(b => { const on = b.dataset.v === (s.theme || "dark"); b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); });
@@ -22,7 +23,7 @@
     const ok = v => /^#[0-9a-f]{6}$/i.test(v || "");
     const acc = ok(s.accent) ? s.accent : "#C40014", lb = ok(s.lightBg) ? s.lightBg : "#f5f5f3", lc = ok(s.lightCard) ? s.lightCard : "#ffffff", db = ok(s.darkBg) ? s.darkBg : "#000000", dc = ok(s.darkCard) ? s.darkCard : "#111111";
     document.documentElement.style.setProperty("--theme-accent", acc);
-    const darkCards = "html body.dark #page-home :is(.time-card,.sun-card,.diary-pages-card,.ins-heat-card,.ins-heat,.f2-quote,.ft-card,.f3-expcard),html body.dark .ins-stats div,html body.dark #timeLocationBtn,html body.dark .st-profile,html body.dark .st-sec,html body.dark .st-group,html body.dark .ex-card,html body.dark .ex-sum>div,html body.dark .calendar-panel,html body.dark .rc-map-card,html body.dark .sidebar";
+    const darkCards = "html body.dark #page-home :is(.time-card,.sun-card,.diary-pages-card,.ins-heat-card,.ins-heat,.f2-quote,.ft-card,.f3-expcard),html body.dark .ins-stats div,html body.dark #timeLocationBtn,html body.dark .st-profile,html body.dark .st-list,html body.dark .st-group,html body.dark .ex-card,html body.dark .ex-sum>div,html body.dark .calendar-panel,html body.dark .rc-map-card,html body.dark .sidebar";
     const lightCards = darkCards.replace(/body\.dark/g, "body:not(.dark)");
     st.textContent = `html body{--accent:${acc}!important}
 html body.dark{--canvas:${db}!important;--paper:${dc}!important;background:${db}!important}
