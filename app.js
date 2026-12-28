@@ -205,6 +205,7 @@ const stripEnd=v=>v==null?"":String(v).replace(/^\s*समाप्ति\s*[:·
     if(name==="calendar"){renderCalendar();renderCalendarDetails();}
     if(name==="records"){renderLocationHistory();setTimeout(()=>historyMap?.invalidateSize(),180)}
     if(name==="poetry")renderDiary();
+    window.MeroTripStart?.fab();
     if(name==="memories")renderMemories();
     if(name==="letterpad")renderTemplates();
     $("#main").scrollTop=0;window.scrollTo({top:0,behavior:"instant"});

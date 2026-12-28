@@ -120,14 +120,23 @@
 
   async function start(f) {
     const ty = typeOf(f.type), interval = f.interval || (ty ? ty[2] : 15);
-    const t = { id: "t" + Date.now().toString(36), name: f.name || "मेरो यात्रा", type: ty ? ty[0] : "", plan: (f.plan || []).map((x, i) => ({ id: "p" + i + Date.now().toString(36), text: x, done: false })), pack: f.pack || [], start: Date.now(), budget: f.budget || 0, plannedDays: f.days, interval, wake: f.wake, bgWanted: f.bg, lock: f.lock !== false }; if (t.lock) window.MeroTripNow?.permit();
-    trips().push(t); app().persist(); formOpen = false;
+    const t = { id: "t" + Date.now().toString(36), name: f.name || "मेरो यात्रा", type: ty ? ty[0] : "", plan: (f.plan || []).map((x, i) => ({ id: "p" + i + Date.now().toString(36), text: x, done: false })), pack: f.pack || [], start: Date.now(), budget: f.budget || 0, plannedDays: f.days, interval, wake: f.wake, bgWanted: f.bg, lock: f.lock !== false, ...(f.quick ? { told: [] } : {}) }; if (t.lock) window.MeroTripNow?.permit();
+    trips().push(t); app().persist(); formOpen = false;  if (f.quick) render();
     captureNow(true);
     if (t.wake) wakeOn();
     if (f.bg) { try { bg = await api("start", { trip: t.id, name: t.name, interval: t.interval }); toast("यात्रा सुरु भयो। एप बन्द भए पनि " + (phone() ? "फोनले" : "Termux ले") + " हरेक " + label(t.interval) + " GPS रेकर्ड गर्छ।"); } catch (e) { bg.on = false; toast("एप खुला हुँदा रेकर्ड हुन्छ। पृष्ठभूमि रेकर्ड: " + e.message); } }
     else toast("यात्रा सुरु भयो। एप खुला हुँदा हरेक " + label(t.interval) + " रेकर्ड हुन्छ।");
     render(); setTimeout(() => { importPoints(); bgStatus(); }, 8000);
   }
+  // one tap: everything else is asked later on the running trip
+  function begin() { if (active()) return; formOpen = false; return start({ name: en() ? "Trip of " + bs(Date.now()) : bs(Date.now()) + "को यात्रा", bg: true, quick: true }); }
+  // begun by mistake: the trip goes, the place recorded stays among the footsteps
+  async function cancel(t) {
+    st().trips = trips().filter(x => x !== t); app().persist(); wakeOff(); window.MeroTripNow?.notify(); render(); toast("यात्रा रद्द भयो।");
+    try { await api("stop", {}); } catch {} bg.on = false; renderActiveMeta();
+  }
+  // the kind of travel is told after the start: record as often as it needs
+  function pace(t) { const m = typeOf(t.type)?.[2]; if (!m || m === t.interval) return; t.interval = m; if (bg.on) api("start", { trip: t.id, name: t.name, interval: m }).catch(() => {}); }
   // यात्रा सकाउनु अघि एउटा ताजा GPS लिन्छ र त्यो आएसम्म (अधिकतम २५ सेकेन्ड) पर्खन्छ
   async function finalFix() {
     const before = new Set(gps().map(h => h.id)), t0 = Date.now();
@@ -445,15 +454,15 @@
   }
   function render() {
     const host = document.getElementById("rcTrips"); if (!host || !app()) return;
-    const t = active(), F = "#trForm input[id],#trForm select[id],#trPlanMore", was = [...host.querySelectorAll(F)].map(x => [x.id, x.type === "checkbox" ? x.checked : x.value]), at = host.querySelector("#trForm :focus,#trPlanMore:focus")?.id;   // a redraw from outside must not wipe a form being filled in
-    let html = `${t || formOpen ? `<section class="tr-card">` : ""}${t ? "" : formOpen ? `<div class="tr-head"><b>यात्रा</b><button type="button" class="btn secondary sm" id="trNew">रद्द</button></div>` : `<button type="button" class="btn primary tr-start" id="trNew">＋ यात्रा सुरु</button>`}`;
+    const t = active(), F = "#trForm input[id],#trForm select[id],#trPlanMore,#tsIn", was = [...host.querySelectorAll(F)].map(x => [x.id, x.type === "checkbox" ? x.checked : x.value]), at = host.querySelector("#trForm :focus,#trPlanMore:focus,#tsIn:focus")?.id, asks = host.querySelector("[data-ts-q]")?.dataset.tsQ;   // a redraw from outside must not wipe a form being filled in
+    let html = `${t || formOpen ? `<section class="tr-card">` : ""}${t ? "" : formOpen ? `<div class="tr-head"><b>यात्रा</b><button type="button" class="btn secondary sm" id="trNew">रद्द</button></div>` : `<button type="button" class="btn secondary tr-start" id="trNew" data-no-i18n>${en() ? "Start with details" : "विवरण भरेर यात्रा सुरु"}</button>`}`;
     if (!t && formOpen) html += formHtml();
     if (t) {
       const s = summary(t), a = s.all, dayN = Math.floor((Date.now() - t.start) / DAY) + 1, over = t.plannedDays && Date.now() > t.start + t.plannedDays * DAY, ty = typeOf(t.type);
       const hrs = a.moving > 0.05 ? a.moving : (Date.now() - t.start) / 36e5, avg = hrs > 0 ? a.dist / hrs : 0;
       html += `<div class="tr-active"><div class="tr-live"><i></i><b>${esc(t.name)}${ty ? ` <small class="tr-ty">· ${ty[1]}</small>` : ""}</b><span>दिन ${np(dayN)}${t.plannedDays ? " / " + np(t.plannedDays) : ""}</span><button type="button" class="rc-dot tr-dot" data-tr-pop="${t.id}" aria-label="यात्रा विवरण" title="यात्रा विवरण"></button></div>
         <div class="tr-hero"><p><b class="tr-km">${fmtKm(a.dist)}</b><small>दूरी</small></p><p class="tr-watch"><b id="trWatch">${watchText(Date.now() - t.start)}</b><small>यात्रा सुरु भएदेखि</small></p></div>
-        ${s.pts.length || s.spent ? `<p class="tr-line tr-mini">${[a.cur != null ? "उचाइ " + np(Math.round(a.cur)) + " मि." : "", np(s.pts.length) + " रेकर्ड", s.spent ? "खर्च " + rs(s.spent) : ""].filter(Boolean).join(" · ")}</p>` : ""}${(n => n ? `<p class="tr-next" data-no-i18n><small>${en() ? "Next" : "अब"}</small> ${esc(n.text)}</p>` : "")((t.plan || []).find(p => !p.done))}${window.MeroYatra?.budget(t, s.spent) || ""}
+        ${s.pts.length || s.spent ? `<p class="tr-line tr-mini">${[a.cur != null ? "उचाइ " + np(Math.round(a.cur)) + " मि." : "", np(s.pts.length) + " रेकर्ड", s.spent ? "खर्च " + rs(s.spent) : ""].filter(Boolean).join(" · ")}</p>` : ""}${window.MeroTripStart?.card(t) || ""}${(n => n ? `<p class="tr-next" data-no-i18n><small>${en() ? "Next" : "अब"}</small> ${esc(n.text)}</p>` : "")((t.plan || []).find(p => !p.done))}${window.MeroYatra?.budget(t, s.spent) || ""}
         ${window.MeroTripNow ? `<button type="button" class="tr-quick" id="trQuick" data-no-i18n><span>${esc(window.MeroTripNow.ask())}</span><b>${en() ? "Write / speak" : "लेख्नुहोस् / बोल्नुहोस्"}</b></button>` : ""}
         <div class="tr-btns tr-btns4"><button type="button" class="btn secondary" id="trNow">${ic("M12 21s-7-6.2-7-11.5a7 7 0 0114 0C19 14.8 12 21 12 21zM12 7v5M9.5 9.5h5")}<span>अहिले रेकर्ड</span></button><button type="button" class="btn secondary" id="trExp">${ic("M4 7h16v11H4zM4 11h16M15 15h2")}<span>खर्च</span></button><button type="button" class="btn secondary" id="trMap">${ic("M4 6l5-2 6 2 5-2v14l-5 2-6-2-5 2zM9 4v14M15 6v14")}<span>नक्सामा</span></button><button type="button" class="btn secondary" id="trStop">${ic("M6 21V4M6 5h11l-2.5 3.5L17 12H6")}<span>यात्रा सकियो</span></button></div>
         ${window.MeroTools ? window.MeroTools.says(t) + window.MeroTools.row(t) : ""}
@@ -481,8 +490,8 @@
     }).join("")}</div>`;
     const wrap = host.closest(".rc-wrap"), moved = wrap && wrap.classList.contains("trip-on") !== !!t; wrap?.classList.toggle("trip-on", !!t);   // while a trip runs its window stands above the map
     host.innerHTML = html;
-    tripPeriod();
-    if (was.length) { was.forEach(([id, v]) => { const x = host.querySelector("#" + id); if (x) x[x.type === "checkbox" ? "checked" : "value"] = v; }); if (at) host.querySelector("#" + at)?.focus({ preventScroll: true }); }
+    tripPeriod(); window.MeroTripStart?.fab();
+    if (was.length) { was.forEach(([id, v]) => { if (id === "tsIn" && asks !== host.querySelector("[data-ts-q]")?.dataset.tsQ) return; const x = host.querySelector("#" + id); if (x) x[x.type === "checkbox" ? "checked" : "value"] = v; }); if (at) host.querySelector("#" + at)?.focus({ preventScroll: true }); }
     bind(host); bindUpdate(host, t || null); renderActiveMeta();
     if (t) runWatch();
     if (moved && started) window.MeroRecords?.tripMoved();
@@ -607,7 +616,7 @@
   const KV = (k, v) => v == null || v === "" ? "" : `<div class="tr-kv"><dt>${esc(k)}</dt><dd>${v}</dd></div>`;
   function tripInfoKV(t, s) {
     const a = s.all, ty = typeOf(t.type);
-    return KV("नाम", esc(t.name)) + KV("प्रकार", ty ? ty[1] : "") + KV("अवस्था", t.end ? "सकिएको" : "चलिरहेको")
+    return KV("नाम", esc(t.name)) + KV("प्रकार", ty ? ty[1] : "") + KV("साथमा", t.with ? esc(t.with) : "") + KV("अवस्था", t.end ? "सकिएको" : "चलिरहेको")
       + KV("सुरु", bs(t.start) + " · " + hm(t.start)) + KV("अन्त्य", t.end ? bs(t.end) + " · " + hm(t.end) : "")
       + KV("दिन", np(s.nDays) + (t.plannedDays ? " (योजना " + np(t.plannedDays) + " दिन)" : ""))
       + KV("GPS अन्तराल", t.interval ? "हरेक " + np(t.interval) + " मिनेट" : "")
@@ -629,7 +638,7 @@
   }
   window.MeroTripsOpenRec = openFullRec;
 
-  window.MeroTrips = { shrink: shrinkPhoto, render, captureNow, importPoints, metrics, summary, copy, quick, open: openTripPop };
+  window.MeroTrips = { shrink: shrinkPhoto, render, captureNow, importPoints, metrics, summary, copy, quick, begin, cancel, pace, open: openTripPop };
   function boot() {
     const page = document.getElementById("page-records"); if (!page) return;
     new MutationObserver(() => { if (page.classList.contains("active")) { render(); importPoints(); bgStatus(); } }).observe(page, { attributes: true, attributeFilter: ["class"] });

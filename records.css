@@ -418,3 +418,12 @@ body.dark #page-records #trStop,body.dark .tr-next small{color:#ff6a5f}
 @media(max-width:370px){.tt-safe button{font-size:.72rem}.rc-tabs button{font-size:.88rem}}@media print{.tt,.hm{display:none}}
 .mt-yr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.mt-yr p{display:grid;line-height:1.35}.mt-yr b{font-size:1.45rem;font-variant-numeric:tabular-nums}.mt-yr small{color:var(--muted);font-size:.84rem}
 button.mt-pl{cursor:pointer}.mt-pl.want i{border-color:var(--ok);color:var(--ok)}.mt-pl.want b{color:var(--ink)}.tt input::placeholder{font-weight:400}.mt-pv{grid-template-columns:7em 1fr 3.2em}
+
+/* the round start button and the questions that come after the start */
+#page-records.active{padding-bottom:calc(150px + env(safe-area-inset-bottom,0px))}
+#tripFab.live{width:auto!important;grid-auto-flow:column;gap:8px;padding:0 18px!important;border-radius:28px!important;background:#15803d!important;border-color:#15803d!important;font:700 .95rem/1 inherit}
+.ts-ask{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;margin:10px 0;padding:14px;border:2px solid var(--theme-accent,#C40014);border-radius:18px}.ts-ask>b{font-size:1.15rem;line-height:1.4}
+.ts-dots{display:flex;gap:5px}.ts-dots i{flex:1;height:4px;border-radius:2px;background:var(--line)}.ts-dots i.on{background:#16a34a}
+.ts-chips{display:flex;flex-wrap:wrap;gap:8px}.ts-chips:empty{display:none}.ts-chips button,.ts-more{min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:22px;background:none;color:var(--ink);font:inherit;font-weight:600;cursor:pointer}.ts-more{width:100%;margin:8px 0}
+.ts-row{display:flex;align-items:center;gap:6px;margin:0}.ts-row input{flex:1 1 0;width:0;min-width:0;min-height:46px;padding:0 14px;border:1px solid var(--line);border-radius:23px;background:none;color:var(--ink);font:inherit}.ts-row [type=submit]{min-height:46px;padding:0 16px;border:0;border-radius:23px;background:var(--theme-accent,#C40014);color:#fff;font:inherit;font-weight:700;cursor:pointer}
+.ts-foot+.ts-foot{margin-top:-14px}.ts-foot{display:flex;justify-content:space-between;gap:10px}.ts-foot button{min-height:44px;padding:0;border:0;background:none;color:var(--muted);font:inherit;font-size:.95rem;cursor:pointer}

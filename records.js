@@ -101,7 +101,7 @@
     const setTab = t => {
       page.dataset.tab = t; try { localStorage.setItem("mero.rc.tab", t); } catch {}
       page.querySelectorAll("[data-rctab]").forEach(b => { const on = b.dataset.rctab === t; b.classList.toggle("on", on); b.setAttribute("aria-selected", on ? "true" : "false"); b.tabIndex = on ? 0 : -1; });
-      $("#rcTripsPane").hidden = t !== "trips"; $("#rcStepsPane").hidden = t !== "steps"; $("#rcNepalPane").hidden = t !== "nepal"; $("#rcOv").hidden = t === "nepal"; if (t === "nepal") return window.MeroNepal?.render();
+      $("#rcTripsPane").hidden = t !== "trips"; $("#rcStepsPane").hidden = t !== "steps"; $("#rcNepalPane").hidden = t !== "nepal"; $("#rcOv").hidden = t === "nepal"; window.MeroTripStart?.fab(); if (t === "nepal") return window.MeroNepal?.render();
       $("#rcOv").dataset.tab = t; if (map) renderMap(); fitOverview();
     };
     let lastW = innerWidth; addEventListener("resize", () => { if (innerWidth !== lastW) { lastW = innerWidth; fitOverview(); } });   // किबोर्ड खुल्दा होइन, घुमाउँदा मात्र
