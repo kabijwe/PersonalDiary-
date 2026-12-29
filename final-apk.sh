@@ -1,0 +1,50 @@
+#!/bin/sh
+# Mero Diary: the final Android app, signed with the owner's own key.
+#   sh final-apk.sh          makes the key once, keeps it in GitHub's secrets, builds, and puts the APK in Downloads
+#   sh final-apk.sh copy     copies the key to Downloads, to be kept somewhere safe
+# The key is what lets a new version install over the old one. Lose it, and the app can never be updated again.
+set -eu
+REPO=kabijwe/PersonalDiary-; BRANCH=claude/home-feature-row
+DIR="${MERO_KEY_DIR:-$HOME/mero-diary-key}"; KEY="$DIR/mero-diary.jks"; PASS="$DIR/password.txt"
+DOWN="${MERO_DOWNLOADS:-$HOME/storage/downloads}"; umask 077
+say() { printf '\n%s\n' "$*"; }
+if [ ! -d "$DOWN" ] && command -v termux-setup-storage >/dev/null 2>&1; then say "फोनको Downloads को अनुमति दिनुहोस् (Allow)…"; termux-setup-storage; sleep 8; fi
+[ -d "$DOWN" ] || DOWN="$HOME"
+
+if [ "${1:-}" = copy ]; then
+  [ -s "$KEY" ] && [ -s "$PASS" ] || { say "key अझै बनेको छैन। पहिले: sh final-apk.sh"; exit 1; }
+  mkdir -p "$DOWN/mero-diary-key"; cp "$KEY" "$PASS" "$DOWN/mero-diary-key/"
+  say "Downloads/mero-diary-key मा राखियो। आफ्नो Google Drive वा pendrive मा सार्नुहोस्, अनि Downloads बाट मेटाउनुहोस्। कसैलाई नपठाउनुहोस्।"; exit 0
+fi
+
+need() { command -v "$1" >/dev/null 2>&1 && return 0; if command -v pkg >/dev/null 2>&1; then say "$2 राख्दै…"; pkg install -y "$2"; else say "$1 चाहिन्छ। पहिले $2 install गर्नुहोस्।"; exit 1; fi; }
+need gh gh; need keytool openjdk-17
+gh auth status >/dev/null 2>&1 || { say "GitHub मा login गर्नुहोस् (GitHub.com → HTTPS → Login with a web browser):"; gh auth login -h github.com -p https -w; }
+
+if [ -s "$KEY" ] && [ -s "$PASS" ]; then say "पहिलेकै key चलाइन्छ: $KEY"
+elif [ -e "$KEY" ] || [ -e "$PASS" ]; then say "$DIR मा आधा मात्र key छ। केही मेटाइएन। Claude लाई सोध्नुहोस्।"; exit 1
+else
+  if gh secret list -R "$REPO" | grep -q '^KEY_FILE'; then say "GitHub मा पहिल्यै एउटा key छ, तर यो फोनमा छैन। नयाँ बनाए पुरानो app update हुँदैन, त्यसैले रोकियो।"; exit 1; fi
+  mkdir -p "$DIR"; MERO_KP=$(head -c 24 /dev/urandom | od -An -tx1 | tr -d ' \n'); export MERO_KP
+  keytool -genkeypair -storetype PKCS12 -keystore "$KEY.new" -storepass:env MERO_KP -keypass:env MERO_KP -alias merodiary -keyalg RSA -keysize 3072 -validity 12000 -dname "CN=Mero Diary"
+  printf '%s\n' "$MERO_KP" > "$PASS"; mv "$KEY.new" "$KEY"; unset MERO_KP; say "key बन्यो: $KEY"
+fi
+
+say "key लाई GitHub को गोप्य ठाउँमा राख्दै…"
+base64 < "$KEY" | tr -d '\n' | gh secret set KEY_FILE -R "$REPO"
+tr -d '\n' < "$PASS" | gh secret set KEY_STORE_PASSWORD -R "$REPO"
+tr -d '\n' < "$PASS" | gh secret set KEY_PASSWORD -R "$REPO"
+printf merodiary | gh secret set KEY_ALIAS -R "$REPO"
+
+ID=$(gh run list -R "$REPO" -b "$BRANCH" -L 1 --json databaseId -q '.[0].databaseId'); [ -n "$ID" ] || { say "GitHub मा APK बनाउने काम भेटिएन।"; exit 1; }
+if [ "$(gh run view "$ID" -R "$REPO" --json status -q .status)" != completed ]; then say "पहिलेको काम सकिँदै छ…"; gh run watch "$ID" -R "$REPO" --interval 15 >/dev/null || true; fi
+say "अन्तिम APK बनाउँदै (करिब ३–५ मिनेट)…"; gh run rerun "$ID" -R "$REPO"; sleep 15
+gh run watch "$ID" -R "$REPO" --interval 15 --exit-status >/dev/null || { say "APK बनेन: https://github.com/$REPO/actions/runs/$ID"; exit 1; }
+TMP=$(mktemp -d); gh run download "$ID" -R "$REPO" -n mero-diary-apk -D "$TMP"
+SMS=$(find "$TMP" -name '*sms-release.apk' | head -1); PLAIN=$(find "$TMP" -name '*plain-release.apk' | head -1)
+[ -n "$SMS" ] && [ -n "$PLAIN" ] || { say "final APK भेटिएन, test मात्र बन्यो। key हेर्नुपर्छ।"; rm -rf "$TMP"; exit 1; }
+cp "$SMS" "$DOWN/MeroDiary-sms.apk"; cp "$PLAIN" "$DOWN/MeroDiary.apk"; rm -rf "$TMP"
+say "तयार। Downloads मा छ:
+  MeroDiary-sms.apk   बैंकको SMS बाट खर्च पढ्ने
+  MeroDiary.apk       SMS को अनुमति नमाग्ने
+एउटा मात्र install गर्नुहोस्। अब key सुरक्षित राख्न:  sh final-apk.sh copy"

@@ -35,7 +35,7 @@ jobs:
           else
             sp=$(openssl rand -hex 16); kp="$sp"; al=trial; echo "::add-mask::$sp"
             keytool -genkeypair -keystore "$store" -storepass "$sp" -keypass "$kp" -alias "$al" -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Mero Diary trial"
-            echo "TASKS=testSmsTrialUnitTest assembleSmsTrial assemblePlainTrial" >> "$GITHUB_ENV"
+            echo "TASKS=testSmsTrialUnitTest assembleSmsTrial assemblePlainTrial lintVitalSmsRelease lintVitalPlainRelease" >> "$GITHUB_ENV"
           fi
           printf 'storeFile=%s\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n' "$store" "$sp" "$al" "$kp" > signing.properties
       - name: Build
@@ -47,6 +47,7 @@ jobs:
           path: android/app/build/outputs/apk/**/*.apk
           if-no-files-found: error
           retention-days: 30
+          overwrite: true
       - name: Remove the key
         if: always()
         run: rm -f "$RUNNER_TEMP/sign.jks" android/signing.properties
