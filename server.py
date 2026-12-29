@@ -71,6 +71,7 @@ class Pg:
             self.sock.connect(os.path.join(host, f".s.PGSQL.{port}"))
         else:
             self.sock = socket.create_connection((host, port), timeout=15)
+            self.sock.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)   # small questions leave at once
             if use_ssl:                       # online databases (Supabase, Neon…) need TLS
                 self.sock.sendall(struct.pack("!ii", 8, 80877103))
                 if self.sock.recv(1) != b"S":
@@ -167,11 +168,10 @@ class Pg:
                     v = "t" if v else "f"
                 b = str(v).encode()
                 parts.append(struct.pack("!i", len(b)) + b)
-        self._send(b"P", b"\0" + sql.encode() + b"\0" + struct.pack("!h", 0))
-        self._send(b"B", b"\0\0" + struct.pack("!h", 0) + struct.pack("!h", len(params)) + b"".join(parts) + struct.pack("!h", 0))
-        self._send(b"D", b"P\0")
-        self._send(b"E", b"\0" + struct.pack("!i", 0))
-        self._send(b"S")
+        msg = lambda kind, body=b"": kind + struct.pack("!i", len(body) + 4) + body
+        self.sock.sendall(msg(b"P", b"\0" + sql.encode() + b"\0" + struct.pack("!h", 0))      # the five parts of a question in one packet
+                          + msg(b"B", b"\0\0" + struct.pack("!h", 0) + struct.pack("!h", len(params)) + b"".join(parts) + struct.pack("!h", 0))
+                          + msg(b"D", b"P\0") + msg(b"E", b"\0" + struct.pack("!i", 0)) + msg(b"S"))
         cols, rows, error = [], [], None
         while True:
             t, p = self._msg()
@@ -210,19 +210,52 @@ class Pg:
 
 _local = threading.local()
 
+# A request borrows an open connection and gives it back. Opening a new one for every request was the slowest part of the server,
+# and never more than MERO_DB_POOL are open for requests, so a rush waits in line instead of knocking PostgreSQL over.
+_POOL_MAX = max(2, int(os.environ.get("MERO_DB_POOL") or 20))
+_slots, _idle, _idle_lock = threading.BoundedSemaphore(_POOL_MAX), [], threading.Lock()
+
+def _connect():
+    return Pg(CFG["db_host"], CFG["db_port"], CFG["db_user"], CFG["db_password"], CFG["db_name"], CFG["db_ssl"])
+
 def db():
     conn = getattr(_local, "conn", None)
     if conn is None:
-        conn = Pg(CFG["db_host"], CFG["db_port"], CFG["db_user"], CFG["db_password"], CFG["db_name"], CFG["db_ssl"])
+        if getattr(_local, "request", False):
+            if not getattr(_local, "slot", False):
+                if not _slots.acquire(timeout=20): raise ApiError(503, "सर्भर अहिले व्यस्त छ। एकछिनपछि फेरि प्रयास गर्नुहोस्।")
+                _local.slot = True
+            with _idle_lock: conn = _idle.pop() if _idle else None
+        conn = conn or _connect()
         _local.conn = conn
     return conn
+
+def give_back():
+    """End of a request: its connection goes to the next one."""
+    conn, _local.conn = getattr(_local, "conn", None), None
+    if conn is not None:
+        with _idle_lock: _idle.append(conn)
+    if getattr(_local, "slot", False): _local.slot = False; _slots.release()
+
+def _drop(everything=False):
+    conn, _local.conn = getattr(_local, "conn", None), None
+    with _idle_lock:
+        gone = _idle[:] if everything else []
+        if everything: _idle.clear()
+    for c in [conn] + gone:
+        try: c.sock.close()
+        except Exception: pass
 
 def q(sql, *params):
     try:
         return db().query(sql, params)
+    except (PgError, ApiError):
+        raise
     except (ConnectionError, OSError):
-        _local.conn = None           # reconnect once (e.g. PostgreSQL restarted)
+        _drop(True)                  # reconnect once (e.g. PostgreSQL restarted): the waiting ones are dead as well
         return db().query(sql, params)
+    except Exception:
+        _drop(); raise               # stopped in the middle of an answer: never hand such a connection on
 
 def q1(sql, *params):
     rows = q(sql, *params)
@@ -359,6 +392,10 @@ CREATE TABLE IF NOT EXISTS diary_items (
   PRIMARY KEY (user_id, kind, item_id)
 );
 CREATE INDEX IF NOT EXISTS diary_items_rev ON diary_items(user_id, rev);
+CREATE INDEX IF NOT EXISTS friendships_addressee ON friendships(addressee);
+CREATE INDEX IF NOT EXISTS messages_unread ON messages(receiver, sender) WHERE read_at IS NULL;
+CREATE INDEX IF NOT EXISTS sessions_user ON sessions(user_id);
+CREATE INDEX IF NOT EXISTS sessions_expires ON sessions(expires_at);
 CREATE TABLE IF NOT EXISTS backups (
   user_id    INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
   data       TEXT NOT NULL,
@@ -1238,6 +1275,14 @@ RAW_ROUTES = {
 
 
 class Server(ThreadingHTTPServer):
+    request_queue_size = 1024        # how many may wait at the door; the usual 5 turned people away
+    daemon_threads = True
+
+    def process_request_thread(self, request, client_address):
+        _local.request = True
+        try: super().process_request_thread(request, client_address)
+        finally: give_back()
+
     def handle_error(self, request, client_address):
         # a browser that hangs up is normal; everything else is still printed
         if not isinstance(sys.exc_info()[1], (BrokenPipeError, ConnectionResetError)): super().handle_error(request, client_address)
