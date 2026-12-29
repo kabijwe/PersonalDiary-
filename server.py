@@ -1570,6 +1570,7 @@ def main():
     if https_url:
         print(f"अरूका लागि (GPS र install चल्ने): {https_url}")
         print("  पहिलो पटक browser ले 'सुरक्षित छैन' भन्छ → Advanced → Proceed थिच्नुहोस् (आफ्नै फोनको प्रमाणपत्र हो)।")
+        print("  चेतावनी नआउने लिङ्क चाहिए →  sh naya.sh test link")
     elif lan != "?":
         print("  सुझाव: अरूको फोनमा GPS चलाउन HTTPS चाहिन्छ →  pkg install openssl-tool  अनि server फेरि चलाउनुहोस्।")
     print(f"PostgreSQL: {CFG['db_user']}@{CFG['db_host']}:{CFG['db_port']}/{CFG['db_name']}")
