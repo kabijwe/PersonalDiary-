@@ -82,8 +82,8 @@
   function renderNoServer(dbDown) {
     root().innerHTML = `<div class="fx-card fr-warn">
       <h3>${dbDown ? "PostgreSQL चलेको छैन" : "सर्भर चलेको छैन"}</h3>
-      <p>साथी खोज्न, थप्न र इमेलबाट पासवर्ड रिसेट गर्न एप <b>server.py</b> बाट खोल्नुपर्छ।</p>
-      <pre>${dbDown ? "pg_ctl -D $PREFIX/var/lib/postgresql start" : "cd ~/kabijwe\npython server.py"}</pre>
+      <p>साथी खोज्न, थप्न र इमेलबाट पासवर्ड रिसेट गर्न एप <b>सर्भर</b> बाट खोल्नुपर्छ।</p>
+      <pre>${dbDown ? "pg_ctl -D $PREFIX/var/lib/postgresql start" : "sh naya.sh"}</pre>
       <p class="tiny muted">पहिलो पटक भए README को “साथीहरू र PostgreSQL” खण्ड हेर्नुहोस्।</p>
       <button class="btn secondary" type="button" id="frRetry">फेरि जाँच्नुहोस्</button></div>`;
     $("#frRetry").onclick = render;

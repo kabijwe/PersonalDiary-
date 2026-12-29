@@ -193,7 +193,8 @@ const stripEnd=v=>v==null?"":String(v).replace(/^\s*समाप्ति\s*[:·
   setTimeout(async()=>{try{if(await moveInlineMediaToIDB())persistQuiet()}catch(err){console.warn("inline media move",err)}},3000);
   function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
   function esc(s=""){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
-  function dateText(d){return new Date(d+"T12:00:00").toLocaleDateString("ne-NP",{year:"numeric",month:"long",day:"numeric"})}
+  function dateText(d){return lsGetLang()==="en"?new Date(d+"T12:00:00").toLocaleDateString("en-GB",{year:"numeric",month:"long",day:"numeric"}):npDate(d)}
+  function lsGetLang(){try{return localStorage.getItem("mero.lang")}catch(e){return ""}}
   function toast(msg){const el=$("#toast");el.textContent=msg;el.classList.add("show");setTimeout(()=>el.classList.remove("show"),2400)}
   // every page starts from its own beginning when it is opened; only the back button returns to how it was left
   function showPage(name,back){
@@ -337,7 +338,7 @@ const stripEnd=v=>v==null?"":String(v).replace(/^\s*समाप्ति\s*[:·
     // 1) instant answer from a cached month (so offline works after one online visit)
     const cached=readBsCache(p.y,p.m);
     if(cached&&applyBsFromDays(cached,key,"cache")){bsFailed=false;renderDate();setServiceState("bsServiceStatus","वि.सं. cache बाट","success");}
-    else {bs=null;renderDate();}
+    else {const e=PX.bsEstimate(now,12);bs=e?{year:e.year,month:e.month,day:e.day,source:e.estimated===false?"table":"estimate"}:null;renderDate();}   // no internet needed for today's date
     // 2) live validated fetch (refreshes cache; also upgrades "cache" → "trisambat")
     try{
       const days=await fetchBsMonth(p.y,p.m);

@@ -35,7 +35,7 @@
   const mood = () => { const d = app()?.state?.mind?.days, k = new Date(Date.now() + 207e5).toISOString().slice(0, 10); return d?.[k]?.mood || ""; }, night = () => { const h = new Date(Date.now() + 207e5).getUTCHours(); return h >= 21 || h < 4; };
   const secs = w => w.p.reduce((a, q) => a + q[1], 0), rounds = (w, min) => Math.max(1, Math.round(min * 60 / secs(w))), buzz = n => { try { navigator.vibrate?.(n); } catch {} };
   let d = null, stop = null, lock = null;
-  const face = (html, cls = "") => { d.className = "br " + cls; d.innerHTML = html; d.scrollTop = 0; }, top = (t, back) => `<div class="br-top">${back ? `<button type="button" data-back aria-label="${T("फर्कनुहोस्", "Back")}">‹</button>` : ""}<b>${t}</b><button type="button" data-x aria-label="${T("बन्द", "Close")}">×</button></div>`;
+  const face = (html, cls = "") => { d.className = "br " + cls; d.innerHTML = html; d.scrollTop = 0; }, top = (t, back) => `<div class="brth-top">${back ? `<button type="button" data-back aria-label="${T("फर्कनुहोस्", "Back")}">‹</button>` : ""}<b>${t}</b><button type="button" data-x aria-label="${T("बन्द", "Close")}">×</button></div>`;
 
   function open(k) {
     if (d) return; d = document.createElement("dialog"); d.setAttribute("data-no-i18n", ""); d.setAttribute("aria-label", T("सास", "Breathing")); document.body.append(d); d.showModal(); d.addEventListener("close", () => { stop?.(); d.remove(); d = null; });
@@ -44,17 +44,17 @@
   }
   function home() {
     const m = mood(), first = m ? fit(m) : night() ? ["sleep", "calm"] : ["calm", "focus"], all = [...first, ...Object.keys(WAYS).filter(k => !first.includes(k))], l = app()?.state?.breath || [], days = new Set(l.map(x => new Date(x.t + 207e5).toISOString().slice(0, 10))).size;
-    face(top(T("कस्तो मन बनाउने?", "How do you want to feel?")) + `<p class="br-p">${m ? T(`आजको मन: <b>${m}</b>। माथिका दुई यसका लागि।`, `Today's mood: <b>${window.MeroMind?.tr?.(m) || m}</b>. The first two are for it.`) : T("एउटा छान्नुहोस्, १ मिनेट पुग्छ।", "Choose one; a minute is enough.")}</p>
-      <div class="br-l">${all.map((k, i) => { const w = WAYS[k]; return `<button type="button" data-way="${k}" class="${i < 2 ? "hot" : ""}" style="--c:${w.c}"><i aria-hidden="true"></i><span><b>${T(...w.n)}</b><small>${T(...w.w)}</small></span></button>`; }).join("")}</div>${l.length ? `<p class="br-s">${T(`अहिलेसम्म ${np(l.length)} पटक, ${np(days)} दिन`, `${l.length} times on ${days} day${days > 1 ? "s" : ""} so far`)}</p>` : ""}`);
+    face(top(T("कस्तो मन बनाउने?", "How do you want to feel?")) + `<p class="brth-p">${m ? T(`आजको मन: <b>${m}</b>। माथिका दुई यसका लागि।`, `Today's mood: <b>${window.MeroMind?.tr?.(m) || m}</b>. The first two are for it.`) : T("एउटा छान्नुहोस्, १ मिनेट पुग्छ।", "Choose one; a minute is enough.")}</p>
+      <div class="brth-l">${all.map((k, i) => { const w = WAYS[k]; return `<button type="button" data-way="${k}" class="${i < 2 ? "hot" : ""}" style="--c:${w.c}"><i aria-hidden="true"></i><span><b>${T(...w.n)}</b><small>${T(...w.w)}</small></span></button>`; }).join("")}</div>${l.length ? `<p class="brth-s">${T(`अहिलेसम्म ${np(l.length)} पटक, ${np(days)} दिन`, `${l.length} times on ${days} day${days > 1 ? "s" : ""} so far`)}</p>` : ""}`);
   }
   function about(k) {
     const w = WAYS[k], min = w.brisk ? [1] : [1, 3, 5];
-    face(top(T(...w.n), true) + `${w.stop ? `<p class="br-w" role="note">${T(...w.stop)}</p>` : ""}<ol class="br-o">${w.how.map(x => `<li>${T(...x)}</li>`).join("")}</ol><div class="br-g">${min.map(x => `<button type="button" data-go="${k}" data-min="${x}" class="${x === 1 ? "main" : ""}" style="--c:${w.c}">${np(x)} ${T("मिनेट", x > 1 ? "minutes" : "minute")}</button>`).join("")}</div>${w.brisk ? `<button type="button" class="br-alt" data-way="lift">${T("यसको सट्टा बिस्तारै गर्ने", "Do a gentle one instead")}</button>` : ""}
-      <h3>${T("सकेपछि", "Afterwards")}</h3><ul class="br-o">${w.after.map(x => `<li>${T(...x)}</li>`).join("")}</ul><small class="br-n">${T("यो आराम दिने अभ्यास हो, उपचार होइन। असजिलो लागे रोकेर सामान्य सास फेर्नुहोस्।", "This is practice for ease, not treatment. If it feels wrong, stop and breathe normally.")}</small>`);
+    face(top(T(...w.n), true) + `${w.stop ? `<p class="brth-w" role="note">${T(...w.stop)}</p>` : ""}<ol class="brth-o">${w.how.map(x => `<li>${T(...x)}</li>`).join("")}</ol><div class="brth-g">${min.map(x => `<button type="button" data-go="${k}" data-min="${x}" class="${x === 1 ? "main" : ""}" style="--c:${w.c}">${np(x)} ${T("मिनेट", x > 1 ? "minutes" : "minute")}</button>`).join("")}</div>${w.brisk ? `<button type="button" class="brth-alt" data-way="lift">${T("यसको सट्टा बिस्तारै गर्ने", "Do a gentle one instead")}</button>` : ""}
+      <h3>${T("सकेपछि", "Afterwards")}</h3><ul class="brth-o">${w.after.map(x => `<li>${T(...x)}</li>`).join("")}</ul><small class="brth-n">${T("यो आराम दिने अभ्यास हो, उपचार होइन। असजिलो लागे रोकेर सामान्य सास फेर्नुहोस्।", "This is practice for ease, not treatment. If it feels wrong, stop and breathe normally.")}</small>`);
   }
   async function run(k, min) {
     stop?.(); const w = WAYS[k], R = rounds(w, min), total = R * secs(w), still = matchMedia("(prefers-reduced-motion:reduce)").matches; let on = true, raf = 0, step = -1; const t0 = performance.now() + 900;
-    face(`<div class="br-top"><b>${T(...w.n)}</b><button type="button" data-back aria-label="${T("रोक्नुहोस्", "Stop")}">×</button></div><div class="br-c" style="--c:${w.c}"><i class="r"></i><i class="b" data-b></i><span data-n></span></div><p class="br-say" data-say aria-live="polite">${T("तयार हुनुहोस्", "Get ready")}</p><div class="br-bar"><i data-bar style="background:${w.c}"></i></div><p class="br-s" data-left></p>`, "run" + (w.dim ? " dim" : ""));
+    face(`<div class="brth-top"><b>${T(...w.n)}</b><button type="button" data-back aria-label="${T("रोक्नुहोस्", "Stop")}">×</button></div><div class="brth-c" style="--c:${w.c}"><i class="r"></i><i class="b" data-b></i><span data-n></span></div><p class="brth-say" data-say aria-live="polite">${T("तयार हुनुहोस्", "Get ready")}</p><div class="brth-bar"><i data-bar style="background:${w.c}"></i></div><p class="brth-s" data-left></p>`, "run" + (w.dim ? " dim" : ""));
     const $ = s => d.querySelector(s), ball = $("[data-b]"), flat = []; let at = 0; for (let r = 0; r < R; r++) for (const q of w.p) { flat.push({ t: at, q }); at += q[1]; }
     try { lock = await navigator.wakeLock?.request?.("screen"); } catch {}
     stop = () => { on = false; cancelAnimationFrame(raf); lock?.release?.().catch(() => {}); lock = stop = null; }; if (!d || !d.contains(ball)) return stop?.();
@@ -67,7 +67,7 @@
   }
   function done(k, min) {
     const w = WAYS[k], s = app().state; (s.breath ||= []).push({ t: Date.now(), k, m: min }); if (s.breath.length > 400) s.breath.splice(0, s.breath.length - 400); app().persist(); buzz([14, 60, 24]);
-    face(top(T("राम्रो भयो", "Well done")) + `<p class="br-p">${T("एकछिन त्यसै बस्नुहोस्। अनि यी मध्ये एउटा:", "Stay a moment. Then one of these:")}</p><ul class="br-o big">${w.after.map(x => `<li>${T(...x)}</li>`).join("")}</ul><div class="br-g"><button type="button" class="main" data-mood style="--c:${w.c}">${T("अहिलेको मन राख्ने", "Note how I feel now")}</button><button type="button" data-write>${T("डायरी लेख्ने", "Write")}</button></div>${w.brisk ? "" : `<button type="button" class="br-alt" data-go="${k}" data-min="1">${T("अझै १ मिनेट", "One more minute")}</button>`}`);
+    face(top(T("राम्रो भयो", "Well done")) + `<p class="brth-p">${T("एकछिन त्यसै बस्नुहोस्। अनि यी मध्ये एउटा:", "Stay a moment. Then one of these:")}</p><ul class="brth-o big">${w.after.map(x => `<li>${T(...x)}</li>`).join("")}</ul><div class="brth-g"><button type="button" class="main" data-mood style="--c:${w.c}">${T("अहिलेको मन राख्ने", "Note how I feel now")}</button><button type="button" data-write>${T("डायरी लेख्ने", "Write")}</button></div>${w.brisk ? "" : `<button type="button" class="brth-alt" data-go="${k}" data-min="1">${T("अझै १ मिनेट", "One more minute")}</button>`}`);
   }
   window.MeroBreath = { open, fit, WAYS };
 })();
