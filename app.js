@@ -1270,6 +1270,7 @@ const stripEnd=v=>v==null?"":String(v).replace(/^\s*समाप्ति\s*[:·
   }
   function renderLocationHistory(){
     if(window.MeroRecords&&window.MeroApp){try{return window.MeroRecords.render()}catch(err){console.warn("records render",err)}}
+    if(document.querySelector("#page-records")&&(state.locationHistory||[]).length>60)return;   // records.js draws the page when it opens; the old list would build every record at start
     const list=$("#locationHistoryList");if(!list)return;
     const all=(state.locationHistory||[]).filter(h=>h.source==="gps");
     const rows=all.filter(h=>Number.isFinite(h.latitude)&&Number.isFinite(h.longitude)).slice().sort((a,b)=>b.timestamp-a.timestamp);

@@ -27,8 +27,8 @@
 
   /* ── places without a name of one's own ── */
   function often() {
-    const no = new Set(st().settings?.placeNo || []), saved = st().settings?.savedPlaces || [], c = []; const from = Date.now() - 120 * DAY;
-    for (const r of rows()) { if (r.label || r.timestamp < from || saved.some(p => R().km(p, r) * 1000 <= (p.radius || 150))) continue; let k = c.find(x => R().km(x, r) < .15); if (!k) c.push(k = { latitude: r.latitude, longitude: r.longitude, days: new Set(), hours: [], place: "" }); k.days.add(ymd(r.timestamp)); k.hours.push(new Date(r.timestamp + ZONE).getUTCHours()); k.place ||= r.place || ""; }
+    const no = new Set(st().settings?.placeNo || []), saved = st().settings?.savedPlaces || [], c = [], cells = new Map(); const from = Date.now() - 120 * DAY;   // neighbours are looked for in squares of 200 m
+    for (const r of rows()) { if (r.label || r.timestamp < from || saved.some(p => R().km(p, r) * 1000 <= (p.radius || 150))) continue; const gy = Math.floor(r.latitude * 500), gx = Math.floor(r.longitude * 500); let k = null; for (let y = gy - 1; y <= gy + 1 && !k; y++) for (let x = gx - 1; x <= gx + 1 && !k; x++) k = (cells.get(y + "," + x) || []).find(q => R().km(q, r) < .15); if (!k) { c.push(k = { latitude: r.latitude, longitude: r.longitude, days: new Set(), hours: [], place: "" }); const q = gy + "," + gx; if (cells.has(q)) cells.get(q).push(k); else cells.set(q, [k]); } k.days.add(ymd(r.timestamp)); k.hours.push(new Date(r.timestamp + ZONE).getUTCHours()); k.place ||= r.place || ""; }
     return c.map(k => ({ ...k, key: k.latitude.toFixed(3) + "," + k.longitude.toFixed(3), n: k.days.size })).filter(k => k.n >= 4 && !no.has(k.key)).sort((a, b) => b.n - a.n)[0] || null;
   }
   const taken = () => new Set((st().settings?.savedPlaces || []).map(p => p.name));

@@ -14,7 +14,8 @@
 
   const app = () => window.MeroApp;
   const toast = m => (app()?.toast ? app().toast(m) : MeroAsk.say(m));
-  const npt = ms => { const p = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kathmandu", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(new Date(ms)); const g = t => p.find(x => x.type === t).value; return { date: `${g("year")}-${g("month")}-${g("day")}`, hh: +g("hour"), mm: +g("minute") }; };
+  // Nepal has been 5:45 ahead since 1986: plain arithmetic, thousands of times faster than asking the browser's calendar for every record
+  const npt = ms => { const d = new Date(ms + 207e5), two = v => String(v).padStart(2, "0"); return { date: `${d.getUTCFullYear()}-${two(d.getUTCMonth() + 1)}-${two(d.getUTCDate())}`, hh: d.getUTCHours(), mm: d.getUTCMinutes() }; };
   const clock = ms => { const p = npt(ms), h = p.hh; return (h < 4 ? "राति" : h < 12 ? "बिहान" : h < 16 ? "दिउँसो" : h < 19 ? "बेलुका" : "राति") + " " + np((h % 12) || 12) + ":" + np(String(p.mm).padStart(2, "0")); };
   const bsOf = ms => { try { const b = window.KabijwePanchang.bsEstimate(ms, 12); return `${np(b.day)} ${b.monthName} ${np(b.year)}`; } catch { return ""; } };
   const la = p => p.latitude ?? p.lat, lo = p => p.longitude ?? p.lon;   // records say latitude, saved places lat
@@ -309,19 +310,37 @@
     }
     layer.clearLayers(); markers.clear();
     const pts = v.dots.map(r => [r.latitude, r.longitude]), last = v.lines.length ? v.dots[v.dots.length - 1] : null;
-    v.lines.forEach(l => { if (l.length < 2) return; const c = l.map(r => [r.latitude, r.longitude]); L.polyline(c, { color: "#fff", weight: 7, opacity: .9 }).addTo(layer); L.polyline(c, { color: "#111", weight: v.steps ? 2.2 : 3.4, opacity: v.steps ? .75 : 1 }).addTo(layer); });
+    const many = v.dots.length > MANY; crowd = null;
+    if (many) way(v); else v.lines.forEach(l => { if (l.length < 2) return; const c = l.map(r => [r.latitude, r.longitude]); L.polyline(c, { color: "#fff", weight: 7, opacity: .9 }).addTo(layer); L.polyline(c, { color: "#111", weight: v.steps ? 2.2 : 3.4, opacity: v.steps ? .75 : 1 }).addTo(layer); });
     (v.bold || []).forEach(l => l.length > 1 && L.polyline(l.map(r => [r.latitude, r.longitude]), { color: "#111", weight: 5, opacity: 1 }).addTo(layer));   // the day open in the list
     glow = null; if (last) halo([last.latitude, last.longitude]).addTo(layer);   // where the way ended
-    v.dots.forEach(r => {   // black way, the same red dot at every record
+    if (many) crowd = v.dots; else v.dots.forEach(r => {   // black way, the same red dot at every record
       const m = dot([r.latitude, r.longitude]).addTo(layer);
       m._rcId = r.id; markers.set(r.id, m);
       m.on("click", () => pickRow(r.id));
     });
     const near = zoomDay && groups.find(g => g.date === zoomDay)?.asc.map(r => [r.latitude, r.longitude]); fitTo = near?.length ? near : pts;
     if (pts.length) map.fitBounds(fitTo, { padding: [28, 28], maxZoom: 16 }); else map.setView([28.3, 84.1], 6);
+    if (many) people();
     if (picked && markers.has(picked)) pickRow(picked, true); else pickRow(null);
     setTimeout(() => map.invalidateSize(), 60);
     note.textContent = "";
+  }
+
+  /* A map cannot carry ten thousand touchable dots. Past MANY the whole way is one drawing, and of dots that would lie on each other
+     only one is drawn; coming nearer or moving the map brings out the others. */
+  const MANY = 700; let crowd = null, crowdLayer = null;
+  function way(v) {
+    if (!map.getPane("rcway")) { const p = map.createPane("rcway"); p.style.zIndex = 390; p.style.pointerEvents = "none"; map._rcWay = L.canvas({ pane: "rcway", padding: .3 }); map.on("moveend", people); }
+    const c = v.lines.filter(l => l.length > 1).map(l => l.map(r => [r.latitude, r.longitude])), o = { renderer: map._rcWay, pane: "rcway", interactive: false, smoothFactor: 2.5 };
+    L.polyline(c, { ...o, color: "#fff", weight: 5, opacity: .8 }).addTo(layer); L.polyline(c, { ...o, color: "#111", weight: 1.8, opacity: .7 }).addTo(layer);
+  }
+  function people() {
+    if (!crowd || !map) return; if (!crowdLayer || !layer.hasLayer(crowdLayer)) crowdLayer = L.layerGroup().addTo(layer); crowdLayer.clearLayers(); markers.clear();
+    const b = map.getBounds().pad(.15), S = b.getSouth(), N0 = b.getNorth(), W = b.getWest(), E = b.getEast(), z = 256 * 2 ** map.getZoom() / 360, k = Math.cos(map.getCenter().lat * Math.PI / 180) || 1, inn = crowd.filter(r => r.latitude > S && r.latitude < N0 && r.longitude > W && r.longitude < E);
+    let cell = 9, keep; do { keep = new Map(); for (const r of inn) keep.set(Math.floor(r.longitude * z / cell) + "," + Math.floor(r.latitude * z / k / cell), r); cell *= 1.5; } while (keep.size > MANY);
+    const put = r => { const m = dot([r.latitude, r.longitude]).addTo(crowdLayer); m._rcId = r.id; markers.set(r.id, m); m.on("click", () => pickRow(r.id)); }; keep.forEach(put);
+    if (picked && !markers.has(picked)) { const r = crowd.find(x => x.id === picked); if (r) put(r); }
   }
 
   /* one sign for a recorded place, on every map and in every list: a red dot with a white rim, 12 px across (.rc-dot and --gps in theme.css).
@@ -339,6 +358,7 @@
     if (!r) { picked = null; box.hidden = true; box.innerHTML = ""; if (view) drawNav(view); return; }
     picked = id;
     const card = document.querySelector("#page-records .rc-map-card"); if (card && card.nextElementSibling !== box) card.after(box);
+    if (crowd && map && !markers.has(id)) { map.panTo([r.latitude, r.longitude], { animate: false }); people(); }
     if (view) drawNav(view); const m = markers.get(id); if (m && !quiet && map && !map.getBounds().pad(-.12).contains(m.getLatLng())) map.panTo(m.getLatLng()); if (m && layer) { glow = halo(m.getLatLng(), true).addTo(layer); m.bringToFront(); }
     const c = r.context || {};
     box.innerHTML = `<div class="rc-picked-head"><span><b>${esc(c.bsDate || bsOf(r.timestamp))}</b> · ${clock(r.timestamp)}</span><button type="button" class="rc-picked-x" data-rc-close aria-label="बन्द">×</button></div>

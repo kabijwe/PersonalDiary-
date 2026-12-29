@@ -23,7 +23,7 @@
   const seen = new Map(); let mark = "";
   function landmark(r) {   // a known place one is standing at: Phewa Lake, Pashupatinath, a place added by oneself
     const N = window.MeroNepal; if (!N?.places) return ""; const all = N.places(), m = all.length + (all.at(-1)?.n || "") + en(); if (m !== mark) { seen.clear(); mark = m; } const k = r.latitude.toFixed(4) + "," + r.longitude.toFixed(4); if (seen.has(k)) return seen.get(k);
-    let b = "", d = 1e9; for (const p of all) { if (Math.abs(p.latitude - r.latitude) > .01) continue; const x = km(p, r); if (x <= Math.min(p.r || .3, .3) && x < d) { d = x; b = T(p.n, p.e); } } if (seen.size > 5000) seen.clear(); seen.set(k, b); return b;
+    let b = "", d = 1e9; for (const p of all) { if (Math.abs(p.latitude - r.latitude) > .01) continue; const x = km(p, r); if (x <= Math.min(p.r || .3, .3) && x < d) { d = x; b = T(p.n, p.e); } } if (seen.size > 60000) seen.clear(); seen.set(k, b); return b;
   }
   const gpsName = r => { const l = landmark(r), p = parts(r); return [l, ...p.filter(x => x !== l)].filter(Boolean).slice(0, 4).join(", "); };
   const nameOf = r => own(r) || gpsName(r) || "GPS स्थान";

@@ -8,7 +8,7 @@
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const page = () => $(".page.active")?.id.replace("page-", "") || "home";
   const locked = () => !!$(".auth-wrap");
-  const day = t => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kathmandu" }).format(new Date(t));
+  const day = t => new Date(+new Date(t) + 207e5).toISOString().slice(0, 10);   // Nepal, 5:45 ahead
   const clock = t => {
     const [h, m] = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kathmandu", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(t)).split(":").map(Number);
     return (h < 4 ? "राति " : h < 12 ? "बिहान " : h < 16 ? "दिउँसो " : h < 19 ? "साँझ " : "राति ") + np((h % 12 || 12) + ":" + String(m).padStart(2, "0"));

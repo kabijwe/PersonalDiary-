@@ -59,6 +59,7 @@
       // २. पठाउने र ल्याउने (टुक्रा टुक्रा गरेर)
       let cursor = +localStorage.getItem(CUR_KEY) || 0, changed = false, pushed = 0, pulled = 0, first = true;
       const pushedH = new Map(items.map(i => [i.kind + "|" + i.id, i.deleted ? null : i.h]));
+      const at = {}, where = (k, arr, id) => { if (!at[k] || at[k].of !== arr) { at[k] = new Map(); arr.forEach((x, i) => { if (x) { const q = idOf(x); if (!at[k].has(q)) at[k].set(q, i); } }); at[k].of = arr; } return at[k].get(id) ?? -1; };
       while (first || items.length) {
         first = false;
         const part = items.splice(0, CHUNK).map(({ h, ...rest }) => rest);
@@ -68,15 +69,15 @@
             const key = it.kind + "|" + it.id;
             if (!KINDS.includes(it.kind)) continue;
             const arr = Array.isArray(s[it.kind]) ? s[it.kind] : (s[it.kind] = []);
-            const idx = arr.findIndex(x => x && idOf(x) === it.id);
             if (it.device === dev && pushedH.has(key)) { // आफैँले पठाएको फर्केर आयो
               if (it.deleted) delete map[key]; else map[key] = pushedH.get(key) || hash(JSON.stringify(it.data));
               continue;
             }
-            if (it.deleted) { if (idx >= 0) { arr.splice(idx, 1); changed = true; pulled++; } delete map[key]; continue; }
+            const idx = where(it.kind, arr, it.id);   // looked up in an index, not by walking tens of thousands of records
+            if (it.deleted) { if (idx >= 0) { arr.splice(idx, 1); delete at[it.kind]; changed = true; pulled++; } delete map[key]; continue; }
             if (!it.data || typeof it.data !== "object") continue;
             if (idx >= 0) { const cur = arr[idx]; if (cur.media && it.data.media) it.data.media = it.data.media.map(m => { const local = (cur.media || []).find(x => x && m && x.id === m.id); return local && local.store === "idb" ? local : m; }); arr[idx] = it.data; }
-            else arr.push(it.data);
+            else { arr.push(it.data); at[it.kind].set(it.id, arr.length - 1); }
             map[key] = hash(JSON.stringify(slim(it.kind, it.data))); changed = true; pulled++;
           }
           cursor = Math.max(cursor, +r.cursor || 0);
