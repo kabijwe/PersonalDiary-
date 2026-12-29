@@ -18,7 +18,7 @@
   let dlg = null, live = null;
   function sheet(title, html, back) {
     live?.(); live = null; if (!dlg) { dlg = document.createElement("dialog"); dlg.id = "tripTools"; dlg.className = "sy tt"; dlg.setAttribute("data-no-i18n", ""); document.body.append(dlg); dlg.addEventListener("click", e => { if (e.target === dlg) dlg.close(); }); dlg.addEventListener("close", () => { if (dlg.open) return; live?.(); live = null; dlg.replaceChildren(); }); }
-    dlg.setAttribute("aria-label", title); dlg.innerHTML = `<div class="sy-head">${back ? `<button type="button" class="tt-back" aria-label="${T("फर्कनुहोस्", "Back")}">‹</button>` : ""}<b>${esc(title)}</b><button type="button" class="tt-x" aria-label="${T("बन्द", "Close")}">×</button></div><div class="tt-body">${html}</div>`;
+    dlg.setAttribute("aria-label", title); dlg.innerHTML = `<div class="sy-head">${back ? `<button type="button" class="tt-back" aria-label="${T("फर्कनुहोस्", "Back")}">‹</button>` : ""}<b>${esc(title)}</b><button type="button" class="tt-x" aria-label="${T("बन्द", "Close")}">×</button></div><div class="tt-body" tabindex="-1" autofocus>${html}</div>`;
     $(".tt-x", dlg).onclick = () => dlg.close(); if (back) $(".tt-back", dlg).onclick = back; if (!dlg.open) dlg.showModal(); dlg.scrollTop = 0; return $(".tt-body", dlg);
   }
 

@@ -1,7 +1,7 @@
 /* features2.js */
 .f2-flags{display:flex;gap:2px;justify-content:flex-end;margin-top:4px}
 .f2-flags button{border:0;background:transparent;font-size:1rem;cursor:pointer;opacity:.45;padding:4px 6px;color:var(--ink)}
-.f2-flags button.on{opacity:1;color:var(--theme-accent,#C40014)}
+.f2-flags button.on{opacity:1;color:var(--theme-text,#C40014)}
 .f2-pinned{border-left:3px solid var(--theme-accent,#C40014)}
 .f2-view{display:flex;flex-wrap:wrap;gap:6px}
 .f2-view button{min-height:32px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--ink);font:inherit;font-size:.8rem;cursor:pointer}
@@ -9,7 +9,7 @@
 .f2-view select{min-height:32px;border-radius:999px;padding:0 10px;font-size:.8rem}
 .f2-trash-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:10px 16px;border-top:1px solid var(--line)}
 .f2-trash-row span{flex:1 1 100%;display:grid}.f2-trash-row small{color:var(--muted);font-size:.75rem}
-.f2-danger{color:var(--theme-accent,#C40014)!important}
+.f2-danger{color:var(--theme-text,#C40014)!important}
 .f2-update{position:fixed;left:12px;right:12px;bottom:84px;z-index:300;display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:16px;background:#111;color:#fff;box-shadow:0 10px 30px rgba(0,0,0,.35)}
 .f2-update span{flex:1;font-size:.88rem}
 .f2-update button{border:0;border-radius:999px;background:var(--theme-accent,#C40014);color:#fff;padding:8px 14px;font:inherit;font-size:.85rem}

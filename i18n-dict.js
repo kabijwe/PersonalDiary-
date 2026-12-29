@@ -555,5 +555,20 @@ window.MERO_EN = {
 "ग्यालरी":"Gallery",
 "यो अक्षरको फाइल खुलेन।":"This font file did not open.",
 "यो फाइलमा युनिकोड नेपाली अक्षर छैन (प्रीति जस्तो पुरानो फन्ट चल्दैन)।":"This file has no Unicode Nepali letters (old fonts like Preeti do not work).",
-"फाइल धेरै ठुलो छ। ६ MB भन्दा सानो राख्नुहोस्।":"The file is too big. Use one under 6 MB."
+"फाइल धेरै ठुलो छ। ६ MB भन्दा सानो राख्नुहोस्।":"The file is too big. Use one under 6 MB.",
+"कम्पास":"Compass",
+"हिमाल चिन्ने":"Name peaks",
+"सास":"Breathing",
+"च्यातिएको कागज":"Torn old paper",
+"हाजिर कापी":"Register book",
+"खाताको धर्का":"Register lines",
+"आफ्नो डायरी औँठाछापले खोल्नुहोस्।":"Open your diary with your fingerprint.",
+"पासवर्डले खोल्नुहोस्":"Use the password",
+"अर्को पटक औँठाछापले?":"Use your fingerprint next time?",
+"पासवर्ड नलेखी डायरी खुल्छ। औँठाछाप यही फोनमा मात्र रहन्छ, डायरीले देख्दैन।":"The diary opens without typing the password. Your fingerprint stays on this phone; the diary never sees it.",
+"औँठाछाप राख्न यहाँ थिच्नुहोस्":"Tap here to add your fingerprint",
+"पछि सेटिङ → खाता र सुरक्षाबाट खोल्न वा बन्द गर्न मिल्छ। पासवर्ड सधैँ चल्छ।":"You can turn it on or off later in Settings \u2192 Account & security. The password always works.",
+"औँठाछाप मिलेन वा रद्द भयो। फेरि थिच्नुहोस्, वा पासवर्डले खोल्नुहोस्।":"The fingerprint did not match or was cancelled. Tap again, or use the password.",
+"औँठाछापले खोल्न सकिएन। पासवर्ड प्रयोग गर्नुहोस्।":"Could not open with the fingerprint. Use the password.",
+"IP नम्बरको ठेगानामा ब्राउजरले औँठाछाप चल्न दिँदैन। यही फोनमा चलेको सर्भर भए localhost बाट खोल्नुहोस्।":"Browsers do not allow fingerprints on an IP address. If the server runs on this phone, open it through localhost."
 };

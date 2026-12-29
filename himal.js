@@ -1,6 +1,7 @@
 /* Mero Diary · हिमाल चिन्ने: which mountain stands where. From the phone's place and height the direction and rise of each peak are
    reckoned (curve of the earth and bending of light included); compass and camera when there are, a finger otherwise. No internet.
-   Peak positions were checked against open elevation data; a nearer hill can hide a peak, which is said on the page. */
+   Every position was compared with the peak list of Nepal's Department of Tourism (publication 323) and Wikipedia's list of mountains in
+   Nepal; a sixth field "1" marks those only one of the two gives exactly. A nearer hill can hide a peak, which is said on the page. */
 (function () {
   "use strict";
   const app = () => window.MeroApp, en = () => localStorage.getItem("mero.lang") === "en", T = (n, e) => en() ? e : n, np = s => en() ? String(s) : String(s).replace(/\d/g, d => "०१२३४५६७८९"[d]), RAD = Math.PI / 180;
@@ -8,56 +9,122 @@
   const PEAKS = `सगरमाथा|Everest|27.9885|86.9250|8849
 कञ्चनजङ्घा|Kanchenjunga|27.7013|88.1479|8586
 ल्होत्से|Lhotse|27.9621|86.9329|8516
+यालुङ काङ|Yalung Kang|27.7053|88.1367|8505
 मकालु|Makalu|27.8911|87.0888|8485
 चोयु|Cho Oyu|28.0970|86.6600|8188
 धौलागिरि|Dhaulagiri|28.6977|83.4894|8167
 मनास्लु|Manaslu|28.5524|84.5575|8163
 अन्नपूर्ण प्रथम|Annapurna I|28.5958|83.8197|8091
+ग्याचुङ काङ|Gyachung Kang|28.0981|86.7422|7952
 अन्नपूर्ण दोस्रो|Annapurna II|28.5346|84.1221|7937
 हिमालचुली|Himalchuli|28.4359|84.6378|7893
 ङादी चुली|Ngadi Chuli|28.5063|84.5657|7871
 नुप्त्से|Nuptse|27.9654|86.8897|7861
+धौलागिरि दोस्रो|Dhaulagiri II|28.7633|83.3883|7751
+धौलागिरि तेस्रो|Dhaulagiri III|28.7539|83.3794|7715|1
 जन्नु|Jannu|27.6876|88.0498|7711
+धौलागिरि चौथो|Dhaulagiri IV|28.7358|83.3147|7661
+वराह शिखर|Varaha Shikhar|28.5778|83.8014|7647
+धौलागिरि पाँचौँ|Dhaulagiri V|28.7339|83.3619|7618
+अन्नपूर्ण तेस्रो|Annapurna III|28.5853|83.9900|7555
+अन्नपूर्ण चौथो|Annapurna IV|28.5367|84.0850|7525|1
+जोङसोङ|Jongsong|27.8814|88.1358|7462
 गङ्गापूर्ण|Gangapurna|28.6052|83.9639|7455
 गणेश हिमाल|Ganesh I|28.3912|85.1291|7422
+चुरेन हिमाल|Churen Himal|28.7317|83.2100|7371
+किरात चुली|Kirat Chuli|27.7869|88.1944|7362
 चाम्लाङ|Chamlang|27.7770|86.9806|7319
 पुथा हिउँचुली|Putha Hiunchuli|28.7482|83.1461|7246
 लाङटाङ लिरुङ|Langtang Lirung|28.2568|85.5167|7234
 अन्नपूर्ण दक्षिण|Annapurna South|28.5183|83.8063|7219
-बरुन्त्से|Baruntse|27.8720|86.9796|7162
+लाङटाङ री|Langtang Ri|28.3822|85.6864|7205|1
+गुर्जा हिमाल|Gurja Himal|28.6744|83.2758|7193
+बरुन्त्से|Baruntse|27.8720|86.9796|7162|1
 पुमोरी|Pumori|28.0158|86.8275|7161
+चामर (शृङ्गी हिमाल)|Chamar|28.5553|84.9453|7161
 गौरीशङ्कर|Gaurishankar|27.9673|86.3345|7134
 तिलिचो|Tilicho Peak|28.6826|83.8118|7134
 अपि|Api|30.0056|80.9289|7132
+गणेश दोस्रो|Ganesh II|28.3792|85.0567|7118
+पाबिल (गणेश चौथो)|Pabil|28.3458|85.0800|7104
 नीलगिरि|Nilgiri North|28.6889|83.7441|7061
+थुलागी|Thulagi|28.5275|84.5203|7059
+सलासुङ्गो (गणेश तेस्रो)|Salasungo|28.3353|85.1247|7043|1
+रत्न चुली|Ratna Chuli|28.8644|84.3772|7035
 सैपाल|Saipal|29.8890|81.4940|7031
 माछापुच्छ्रे|Machhapuchhre|28.4981|83.9457|6993
 लमजुङ हिमाल|Lamjung Himal|28.4897|84.1877|6983
+काङ गुरु|Kang Guru|28.6575|84.3014|6981
+ल्योन्पो गाङ|Loenpo Gang|28.1958|85.7994|6979
 दोर्जे लाक्पा|Dorje Lakpa|28.1748|85.7794|6966
+नुम्बुर|Numbur|27.7544|86.5731|6958
+तेङ्गी रागी ताउ|Tengi Ragi Tau|27.8578|86.5542|6938
+टुकुचे|Tukuche|28.7456|83.5578|6920
+गुरकार्पो री|Gurkarpo Ri|28.2094|85.7750|6889
 कान्जिरोबा|Kanjiroba|29.3757|82.6373|6883
+चुम्बु|Chumbu|28.0139|86.7883|6859
+जेठी बहुरानी|Jethi Bahurani|29.8817|81.0425|6850|1
+नीलगिरि दक्षिण|Nilgiri South|28.6547|83.7322|6839|1
 अमा दब्लम|Ama Dablam|27.8617|86.8605|6812
+बोबाये|Bobaye|29.9592|81.0225|6808|1
 कान्तेगा|Kangtega|27.7916|86.8172|6782
+नाम्पा|Nampa|30.0042|80.9969|6729|1
+लिङत्रेन|Lingtren|28.0275|86.8572|6713
+चो पोलु|Cho Polu|27.9192|86.9819|6700
+फुर्बी छ्याचु|Phurbi Chyachu|28.1306|85.8719|6637|1
+कान्दे हिउँचुली|Kande Hiunchuli|29.4119|82.5589|6627
 थामसेर्कु|Thamserku|27.7900|86.7860|6623
-हिउँचुली|Hiunchuli|28.5102|83.8492|6441`.split("\n").map(l => { const [n, e, a, o, h] = l.split("|"); return { n, e, la: +a, lo: +o, h: +h }; });
+चुलु पूर्व|Chulu East|28.7358|84.0367|6584|1
+होङ्दे|Hongde|28.8431|83.4992|6556|1
+कार्योलुङ|Karyolung|27.7333|86.6119|6530
+सिङ्गु चुली|Singu Chuli|28.5872|83.8850|6501|1
+ताबुचे|Taboche|27.8975|86.7792|6495
+मेरा पिक|Mera|27.7086|86.8706|6470
+पात्रासी|Patrasi|29.4211|82.5925|6450|1
+हिउँचुली|Hiunchuli|28.5102|83.8492|6441
+चोलात्से|Cholatse|27.9200|86.7661|6440|1
+लाङशिसा री|Langshisa Ri|28.2169|85.7136|6412
+गान्चेन्पो|Ganchenpo|28.1689|85.6783|6378
+कुसुम काङ्गुरु|Kusum Kangguru|27.7306|86.7908|6360
+कोङ्दे री|Kongde Ri|27.7931|86.6431|6187|1
+इम्जा त्से (आइल्यान्ड पिक)|Imja Tse|27.9206|86.9378|6165|1
+उर्किनमाङ|Urkinmang|28.1692|85.7150|6143|1
+चेकिगो|Chekigo|27.9064|86.4136|6121|1
+पिसाङ पिक|Pisang Peak|28.6461|84.1883|6091
+लोबुचे पूर्व|Lobuche East|27.9594|86.7900|6090
+थापा पिक (धम्पुस)|Thapa Peak|28.7978|83.6053|6012
+सिस्ने हिमाल|Sisne|28.8278|82.6186|5911|1
+पाल्दोर|Paldor|28.2778|85.1842|5903|1
+राम्दुङ|Ramdung|27.8186|86.4336|5900|1
+नया काङ्गा|Naya Kanga|28.1683|85.5486|5863
+खुम्बिला|Khumbila|27.8506|86.7000|5761|1
+मर्दी हिमाल|Mardi Himal|28.4731|83.9308|5553|1`.split("\n").map(l => { const [n, e, a, o, h, one] = l.split("|"); return { n, e, la: +a, lo: +o, h: +h, one: !!one }; });
   const DIR = [["उत्तर", "north"], ["उत्तर-पूर्व", "north-east"], ["पूर्व", "east"], ["दक्षिण-पूर्व", "south-east"], ["दक्षिण", "south"], ["दक्षिण-पश्चिम", "south-west"], ["पश्चिम", "west"], ["उत्तर-पश्चिम", "north-west"]], dir = az => T(...DIR[Math.round(az / 45) % 8]);
   /* direction (° from north), distance (km) and rise above the level line (°) */
   function sight(p, at) {
     const f1 = at.la * RAD, f2 = p.la * RAD, dl = (p.lo - at.lo) * RAD, h = Math.sin((f2 - f1) / 2) ** 2 + Math.cos(f1) * Math.cos(f2) * Math.sin(dl / 2) ** 2, km = 2 * 6371 * Math.asin(Math.sqrt(h));
     const az = (Math.atan2(Math.sin(dl) * Math.cos(f2), Math.cos(f1) * Math.sin(f2) - Math.sin(f1) * Math.cos(f2) * Math.cos(dl)) / RAD + 360) % 360, m = km * 1000; return { ...p, km, az, up: Math.atan2(p.h - at.h - m * m * .87 / (2 * 6371000), Math.max(1, m)) / RAD };
   }
-  const list = at => PEAKS.map(p => sight(p, at)).filter(p => p.km < 170 && p.km > .3 && p.up > -.3).sort((a, b) => a.km - b.km);
+  const list = at => PEAKS.map(p => sight(p, at)).filter(p => p.km < (p.h < 6500 ? 60 : 170) && p.km > .3 && p.up > -.3).sort((a, b) => a.km - b.km);
 
   async function open() {
     const S = window.MeroSkyAR; let at = null, L = [], yaw = 0, pitch = 4, fov = 58, basis = null, gyro = false, cam = null, on = true, raf = 0, seen = 0, mid = null, glide = null;
     const d = document.createElement("dialog"); d.className = "hm"; d.setAttribute("data-no-i18n", ""); d.setAttribute("aria-label", T("हिमाल चिन्ने", "Name the mountains"));
-    d.innerHTML = `<video playsinline muted></video><canvas aria-hidden="true"></canvas><div class="hm-top"><button type="button" data-x aria-label="${T("बन्द", "Close")}">×</button><p data-at></p><button type="button" data-cam>${T("क्यामेरा", "Camera")}</button></div><div class="hm-foot"><div data-mid aria-live="polite"></div><div class="hm-chips"></div><small>${T("नजिकको डाँडाले हिमाल छेकेको हुन सक्छ। दिशा नमिले फोनलाई ८ आकारमा घुमाउनुहोस्।", "A nearer hill may hide a peak. If the direction is off, move the phone in a figure 8.")}</small></div>`;
+    d.innerHTML = `<video playsinline muted></video><canvas aria-hidden="true"></canvas><div class="hm-top"><button type="button" data-x aria-label="${T("बन्द", "Close")}">×</button><p data-at></p><button type="button" data-all>${T("सूची", "List")}</button><button type="button" data-cam>${T("क्यामेरा", "Camera")}</button></div><div class="hm-foot"><div data-mid aria-live="polite"></div><div class="hm-chips"></div><small>${T("नजिकको डाँडाले हिमाल छेकेको हुन सक्छ। दिशा नमिले फोनलाई ८ आकारमा घुमाउनुहोस्।", "A nearer hill may hide a peak. If the direction is off, move the phone in a figure 8.")}</small></div>`;
+    d.insertAdjacentHTML("beforeend", `<div class="hm-list" hidden><div class="hm-lh"><button type="button" data-lx aria-label="${T("फर्कनुहोस्", "Back")}">‹</button><b>${T(`${np(PEAKS.length)} हिमाल`, `${PEAKS.length} mountains`)}</b></div><input type="search" placeholder="${T("हिमालको नाम खोज्नुहोस्…", "Search a mountain…")}" aria-label="${T("हिमालको नाम", "Mountain name")}"><div class="hm-rows"></div></div>`);
     document.body.append(d); d.showModal(); const cv = d.querySelector("canvas"), g = cv.getContext("2d"), v = d.querySelector("video"), $ = s => d.querySelector(s);
     const close = () => { on = false; cancelAnimationFrame(raf); cam?.getTracks().forEach(t => t.stop()); removeEventListener("deviceorientationabsolute", turn); removeEventListener("deviceorientation", turn); d.remove(); }; d.addEventListener("close", close); $("[data-x]").onclick = () => d.close();
     function place(p, was) {
       at = p; L = list(at); $("[data-at]").textContent = was ? T("पछिल्लो रेकर्डको ठाउँबाट", "From the last recorded place") : T(`उचाइ ${num(at.h)} मि.`, `Height ${num(at.h)} m`); const top = L.slice().sort((a, b) => b.up - a.up)[0]; if (top && !gyro) { yaw = top.az; pitch = Math.max(0, top.up); }
       $(".hm-chips").innerHTML = L.slice().sort((a, b) => b.up - a.up).slice(0, 8).map(p => `<button type="button" data-p="${esc(p.e)}">${esc(en() ? p.e : p.n)}</button>`).join(""); if (!L.length) $("[data-mid]").innerHTML = `<b>${T("यहाँबाट १७० कि.मि. भित्र ठुलो हिमाल छैन", "No high peak within 170 km of here")}</b>`;
     }
-    $(".hm-chips").onclick = e => { const b = e.target.closest("[data-p]"), p = b && L.find(x => x.e === b.dataset.p); if (!p) return; if (gyro) { const k = ((p.az - look().az + 540) % 360) - 180; tell(Math.abs(k) < 4 ? T("ठिक अगाडि", "Straight ahead") : k > 0 ? T(`${np(Math.round(k))}° दायाँ घुम्नुहोस्`, `Turn ${Math.round(k)}° right`) : T(`${np(Math.round(-k))}° बायाँ घुम्नुहोस्`, `Turn ${Math.round(-k)}° left`)); } else if (!cam) glide = { a: yaw, b: 0, x: ((p.az - yaw + 540) % 360) - 180, y: 0, t: performance.now() }; else glide = { a: yaw, b: pitch, x: ((p.az - yaw + 540) % 360) - 180, y: Math.max(0, p.up) - pitch, t: performance.now() }; };
+    // every mountain, nearest first; one that can be seen from here is turned to
+    const box = $(".hm-list"), find = $(".hm-list input"), rows = () => { const q = find.value.trim().toLowerCase(), l = PEAKS.map(p => at ? sight(p, at) : p).filter(p => !q || p.n.includes(q) || p.e.toLowerCase().includes(q)); if (at) l.sort((a, b) => a.km - b.km);
+      $(".hm-rows").innerHTML = l.map(p => { const seen = L.some(x => x.e === p.e); return `<button type="button" data-p="${esc(p.e)}"${seen ? "" : " data-far"}><span><b>${esc(en() ? p.e : p.n)}</b><small>${at ? T(`${dir(p.az)}, ${np(Math.round(p.km))} कि.मि.`, `${Math.round(p.km)} km ${dir(p.az)}`) + (seen ? "" : T(" · यहाँबाट देखिँदैन", " · not in view from here")) : ""}${p.one ? T(" · ठाउँ एउटै स्रोतबाट", " · position from one source") : ""}</small></span><em>${num(p.h)} ${T("मि.", "m")}</em></button>`; }).join("") || `<p>${T("भेटिएन", "Not found")}</p>`; };
+    $("[data-all]").onclick = () => { box.hidden = false; find.value = ""; rows(); }; $("[data-lx]").onclick = () => { box.hidden = true; }; find.oninput = rows;
+    $(".hm-rows").onclick = e => { const b = e.target.closest("[data-p]"); if (!b) return; const p = PEAKS.find(x => x.e === b.dataset.p); box.hidden = true; if (L.some(x => x.e === p.e)) turnTo(p.e); else tell(T(`${p.n} यहाँबाट देखिँदैन`, `${p.e} is not in view from here`)); };
+    const turnTo = name => { const p = L.find(x => x.e === name); if (!p) return; if (gyro) { const k = ((p.az - look().az + 540) % 360) - 180; tell(Math.abs(k) < 4 ? T("ठिक अगाडि", "Straight ahead") : k > 0 ? T(`${np(Math.round(k))}° दायाँ घुम्नुहोस्`, `Turn ${Math.round(k)}° right`) : T(`${np(Math.round(-k))}° बायाँ घुम्नुहोस्`, `Turn ${Math.round(-k)}° left`)); } else if (!cam) glide = { a: yaw, b: 0, x: ((p.az - yaw + 540) % 360) - 180, y: 0, t: performance.now() }; else glide = { a: yaw, b: pitch, x: ((p.az - yaw + 540) % 360) - 180, y: Math.max(0, p.up) - pitch, t: performance.now() }; };
+    $(".hm-chips").onclick = e => { const b = e.target.closest("[data-p]"); if (b) turnTo(b.dataset.p); };
     let note = "", until = 0; const tell = t => { note = t; until = performance.now() + 2500; };
     const look = () => { let f = basis.f; if (gyro && Math.abs(f[2]) > .85) { const u = basis.u, z = f[2] < 0 ? 1 : -1; f = [f[0] + u[0] * z, f[1] + u[1] * z, f[2]]; } return { az: (Math.atan2(f[0], f[1]) / RAD + 360) % 360, up: Math.asin(Math.max(-1, Math.min(1, f[2]))) / RAD }; };
     function turn(e) { let a = e.alpha; if (typeof e.webkitCompassHeading === "number") a = 360 - e.webkitCompassHeading; else if (e.type === "deviceorientation" && e.absolute !== true) return; if (a == null || e.beta == null) return; const n = S.basisFromDevice(a, e.beta, e.gamma, screen.orientation?.angle || 0); seen = performance.now(); if (!gyro) { gyro = true; basis = n; } else for (const k of ["r", "u", "f"]) basis[k] = basis[k].map((x, i) => x + (n[k][i] - x) * .2); }
@@ -93,5 +160,5 @@
     const last = window.MeroTools.last(), high = r => Number.isFinite(r.altitudeM) ? r.altitudeM : (app().state.locationHistory || []).filter(x => x.source === "gps" && Number.isFinite(x.altitudeM) && window.MeroRecords.km(x, r) < 4).pop()?.altitudeM ?? at?.h ?? 1300; if (last) place({ la: last.latitude, lo: last.longitude, h: high(last) }, true); else tell(T("ठाउँ खोज्दै…", "Finding your place…"));
     raf = requestAnimationFrame(frame); window.MeroTools.here().then(p => { if (on && p && !p.old) place({ la: p.latitude, lo: p.longitude, h: high(p) }); else if (on && !at) $("[data-at]").textContent = T("ठाउँ थाहा भएन। लोकेसन खोल्नुहोस्।", "Place not known. Turn location on."); });
   }
-  window.MeroHimal = { open, sight, list, PEAKS };
+  window.MeroHimal = { open, sight, list, PEAKS, dir };
 })();

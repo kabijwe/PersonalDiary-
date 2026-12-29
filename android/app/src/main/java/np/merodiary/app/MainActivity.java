@@ -201,6 +201,8 @@ public class MainActivity extends ComponentActivity {
             case "voice":   // the phone's own listener; the diary gets only the words
                 if (spoken != null) { no(reply, id, "voice", "AbortError"); break; } spoken = t -> ok(reply, id, t); String lang = "en-US".equals(q.optString("lang")) ? "en-US" : "ne-NP";
                 try { hearer.launch(new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM).putExtra(RecognizerIntent.EXTRA_LANGUAGE, lang).putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, lang)); } catch (ActivityNotFoundException e) { spoken = null; no(reply, id, "voice", "NotSupportedError"); } break;
+            case "bio.state": { JSONObject o = new JSONObject(); try { o.put("has", bio()); } catch (JSONException ignored) { } ok(reply, id, o); break; }
+            case "bio.ask": finger(q, id, reply); break;
             case "settings": startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", getPackageName(), null))); ok(reply, id, true); break;
             case "file.part": work.execute(() -> part(q, id, reply)); break;
             case "file.save": save(q, id, reply); break;
@@ -210,6 +212,24 @@ public class MainActivity extends ComponentActivity {
             case "exit": ok(reply, id, true); finish(); break;
             default: no(reply, id, "?", "NotSupportedError");
         }
+    }
+    // ── fingerprint or face: the phone asks and answers yes or no, the print itself never reaches the diary ──
+    private boolean bio() {
+        if (Build.VERSION.SDK_INT < 28) return false;
+        if (Build.VERSION.SDK_INT >= 30) return getSystemService(android.hardware.biometrics.BiometricManager.class).canAuthenticate(android.hardware.biometrics.BiometricManager.Authenticators.BIOMETRIC_STRONG) == android.hardware.biometrics.BiometricManager.BIOMETRIC_SUCCESS;
+        if (Build.VERSION.SDK_INT == 29) return getSystemService(android.hardware.biometrics.BiometricManager.class).canAuthenticate() == android.hardware.biometrics.BiometricManager.BIOMETRIC_SUCCESS;
+        android.hardware.fingerprint.FingerprintManager f = getSystemService(android.hardware.fingerprint.FingerprintManager.class); return f != null && f.isHardwareDetected() && f.hasEnrolledFingerprints();
+    }
+    private void finger(JSONObject q, int id, JavaScriptReplyProxy reply) {
+        if (Build.VERSION.SDK_INT < 28 || !bio()) { no(reply, id, "bio", "NotSupportedError"); return; }
+        runOnUiThread(() -> {
+            android.hardware.biometrics.BiometricPrompt.Builder b = new android.hardware.biometrics.BiometricPrompt.Builder(this).setTitle(q.optString("title", "Mero Diary")).setNegativeButton(q.optString("cancel", "रद्द"), getMainExecutor(), (d, w) -> no(reply, id, "bio", "NotAllowedError"));
+            if (Build.VERSION.SDK_INT >= 30) b.setAllowedAuthenticators(android.hardware.biometrics.BiometricManager.Authenticators.BIOMETRIC_STRONG);
+            b.build().authenticate(new android.os.CancellationSignal(), getMainExecutor(), new android.hardware.biometrics.BiometricPrompt.AuthenticationCallback() {
+                @Override public void onAuthenticationSucceeded(android.hardware.biometrics.BiometricPrompt.AuthenticationResult r) { ok(reply, id, true); }
+                @Override public void onAuthenticationError(int code, CharSequence why) { no(reply, id, "bio", "NotAllowedError"); }
+            });
+        });
     }
     private JSONObject stepState() { try { return new JSONObject().put("has", Steps.has(this)).put("allowed", Steps.wanted(this)).put("today", Steps.today(this)); } catch (JSONException e) { throw new IllegalStateException(e); } }
     private JSONObject smsState() { try { return new JSONObject().put("built", SmsInbox.built(this)).put("allowed", SmsInbox.allowed(this)); } catch (JSONException e) { throw new IllegalStateException(e); } }

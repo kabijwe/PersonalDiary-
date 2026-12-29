@@ -23,8 +23,8 @@
   const ORDER = ["poetry", "calendar", "expenses", "reminders", "friends", "records", "tasks", "habits", "mind", "album", "people", "sky", "letterpad", "feed"];
   /* The menu never grows: the chosen favourites (any number), everything else under "सबै सुविधा" by group.
      A new feature only needs a line in GROUPS (or none: then it lands in the last group). */
-  const GROUPS = [["लेखन", ["poetry", "letterpad", "album", "book", "story", "week", "khoj"]], ["दिनचर्या", ["tasks", "habits", "reminders", "calendar"]], ["म र मेरा मान्छे", ["mind", "friends", "people", "feed"]], ["ठाउँ, रुपैयाँ, आकाश", ["records", "expenses", "sky", "baro"]]];
-  const TOOL = { book: ["वर्षको किताब", "Year book", () => window.MeroBook.open()], baro: ["ब्यारोमिटर", "Barometer", () => window.MeroBaro.open()], khoj: ["सबैतिर खोज", "Search everything", () => window.MeroKhoj.open()], story: ["दिनको कथा", "Story of the day", () => window.MeroStory.open()], week: ["साताको कथा", "Story of the week", () => window.MeroWeek.open()] }, NEW = ["baro", "khoj", "story", "week", "sky"], FAV = ["poetry", "calendar", "expenses", "reminders", "friends", "records", "mind", "baro"];
+  const GROUPS = [["लेखन", ["poetry", "letterpad", "album", "book", "story", "week", "khoj"]], ["दिनचर्या", ["tasks", "habits", "reminders", "calendar"]], ["म र मेरा मान्छे", ["mind", "breath", "friends", "people", "feed"]], ["ठाउँ, रुपैयाँ, आकाश", ["records", "himal", "compass", "expenses", "sky", "baro"]]];
+  const TOOL = { book: ["वर्षको किताब", "Year book", () => window.MeroBook.open()], baro: ["ब्यारोमिटर", "Barometer", () => window.MeroBaro.open()], khoj: ["सबैतिर खोज", "Search everything", () => window.MeroKhoj.open()], story: ["दिनको कथा", "Story of the day", () => window.MeroStory.open()], week: ["साताको कथा", "Story of the week", () => window.MeroWeek.open()] , himal: ["हिमाल चिन्ने", "Name peaks", () => window.MeroHimal.open()], compass: ["कम्पास", "Compass", () => window.MeroCompass.open()], breath: ["सास", "Breathing", () => window.MeroBreath.open()] }, NEW = ["breath", "himal", "compass", "baro", "khoj", "story", "week", "sky"], FAV = ["poetry", "calendar", "expenses", "reminders", "friends", "records", "mind", "breath", "himal", "compass", "baro"];
   const read = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return Array.isArray(v) ? v : d; } catch { return d; } };
   // how often each feature is opened; older use counts for less (half after three weeks)
   const USE = "mero.menu.use", uses = () => { try { const v = JSON.parse(localStorage.getItem(USE)); return v && typeof v === "object" ? v : {}; } catch { return {}; } }, worth = u => u ? u.n * Math.pow(.5, (Date.now() - u.t) / 18e8) : 0;
@@ -59,7 +59,10 @@
     const l = favs(), on = l.includes(p); if (on && l.length === 1) return app().toast("कम्तीमा एउटा राख्नुहोस्।");
     localStorage.setItem("mero.menu.fav", JSON.stringify(on ? l.filter(x => x !== p) : [...l, p])); return true;
   }
+  // a menu chosen by hand gets the new tools once; taking them out again stays
+  function addOnce() { try { if (localStorage.getItem("mero.menu.add324")) return; localStorage.setItem("mero.menu.add324", "1"); if (localStorage.getItem("mero.menu.fav")) localStorage.setItem("mero.menu.fav", JSON.stringify([...new Set([...read("mero.menu.fav", FAV), "himal", "compass", "breath"])])); } catch {} }
   function bootMenu() {
+    addOnce();
     drawer = dialog("menuDrawer", "menu-drawer", "मेनु"); window.MeroMenu = { all: () => openMenu("all") };
     drawer.addEventListener("close", () => $("#menuToggle").setAttribute("aria-expanded", "false"));
     let timer = 0, held = false; const stop = () => clearTimeout(timer);
@@ -133,7 +136,7 @@
       const long = mins < 60 ? T(`${N(mins)} मिनेट`, `${mins} min`) : mins < 1440 ? T(`${N(Math.floor(mins / 60))} घण्टा`, `${Math.floor(mins / 60)} h`) : T(`${N(Math.floor(mins / 1440))} दिन`, `${Math.floor(mins / 1440)} d`);
       el.innerHTML = `<span class="tw-h"><b>${esc(trip.name)}${T(" · दिन ", " · day ")}${N(D)}</b><em aria-hidden="true">›</em></span><span class="tw-n"><span><b>${N(d < 10 ? d.toFixed(1) : Math.round(d))}</b><small>${T("कि.मि.", "km")}</small></span><span><b>${long}</b><small>${T("बितेको", "gone")}</small></span><span><b>${N(Math.round(m?.spent || 0).toLocaleString("en-IN"))}</b><small>${T("रुपैयाँ खर्च", "Rs spent")}</small></span></span><span class="tw-l">${next ? `${K.icon(next.text)}<span>${K.now(trip, next) && !/आज|today/i.test(next.text) ? `<b>${T("आज", "Today")}</b> ` : ""}${esc(next.text)}</span>` : `<span>${esc(q)}</span>`}</span>`; el.setAttribute("data-no-i18n", ""); return;
     }
-    el.removeAttribute("data-no-i18n"); el.innerHTML = `<i aria-hidden="true">⌖</i><span><b>${esc(head)}</b><small>${esc(sub)}</small></span><em aria-hidden="true">›</em>`;
+    el.removeAttribute("data-no-i18n"); el.innerHTML = `<i class="gps-i" aria-hidden="true"></i><span><b>${esc(head)}</b><small>${esc(sub)}</small></span><em aria-hidden="true">›</em>`;
   }
 
   /* ───── home on one screen: tighten step by step until the last row clears the bottom bar ───── */

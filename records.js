@@ -310,10 +310,10 @@
     const pts = v.dots.map(r => [r.latitude, r.longitude]), last = v.lines.length ? v.dots[v.dots.length - 1] : null;
     v.lines.forEach(l => { if (l.length < 2) return; const c = l.map(r => [r.latitude, r.longitude]); L.polyline(c, { color: "#fff", weight: 7, opacity: .9 }).addTo(layer); L.polyline(c, { color: "#111", weight: v.steps ? 2.2 : 3.4, opacity: v.steps ? .75 : 1 }).addTo(layer); });
     (v.bold || []).forEach(l => l.length > 1 && L.polyline(l.map(r => [r.latitude, r.longitude]), { color: "#111", weight: 5, opacity: 1 }).addTo(layer));   // the day open in the list
-    v.dots.forEach(r => {   // black way, red where it ended
-      const color = r === last ? "var(--theme-accent,#C40014)" : "#111", rad = r === last ? 6.5 : v.dots.length > 60 ? 4 : 5;
-      const m = L.circleMarker([r.latitude, r.longitude], { radius: rad, color: "#fff", weight: 2, fillColor: color, fillOpacity: 1 }).addTo(layer);
-      m._rcId = r.id; m._rcColor = color; m._rcR = rad; markers.set(r.id, m);
+    glow = null; if (last) halo([last.latitude, last.longitude]).addTo(layer);   // where the way ended
+    v.dots.forEach(r => {   // black way, the same red dot at every record
+      const m = dot([r.latitude, r.longitude]).addTo(layer);
+      m._rcId = r.id; markers.set(r.id, m);
       m.on("click", () => pickRow(r.id));
     });
     const near = zoomDay && groups.find(g => g.date === zoomDay)?.asc.map(r => [r.latitude, r.longitude]); fitTo = near?.length ? near : pts;
@@ -323,17 +323,22 @@
     note.textContent = "";
   }
 
+  /* one sign for a recorded place, on every map and in every list: a red dot with a white rim, 12 px across (.rc-dot and --gps in theme.css).
+     The last or the chosen one keeps its size and only gets a soft ring around it. */
+  const DOT = { radius: 5, weight: 2, color: "#fff", fillColor: "#e5202b", fillOpacity: 1, className: "gps-dot" };
+  const dot = (ll, more) => L.circleMarker(ll, { ...DOT, ...more }), halo = (ll, strong) => L.circleMarker(ll, { radius: strong ? 13 : 10, stroke: !!strong, weight: 2, color: "#e5202b", fillColor: "#e5202b", fillOpacity: .24, interactive: false, className: "gps-halo" });
+
   /* the tapped map dot's details appear right under the map, and the dot stays highlighted */
-  const markers = new Map(); let picked = null, view = null, fitTo = [];
+  const markers = new Map(); let glow = null, picked = null, view = null, fitTo = [];
   function pickRow(id, quiet) {
     const box = $("#rcPicked"); if (!box) return;
-    if (picked && markers.has(picked)) { const o = markers.get(picked); o.setStyle({ radius: o._rcR, weight: 2, color: "#fff", fillColor: o._rcColor }); }
+    glow?.remove(); glow = null;
     document.querySelectorAll("#rcList .rc-item.is-picked").forEach(x => x.classList.remove("is-picked"));
     const r = id && app().state.locationHistory.find(h => h.id === id);
     if (!r) { picked = null; box.hidden = true; box.innerHTML = ""; if (view) drawNav(view); return; }
     picked = id;
     const card = document.querySelector("#page-records .rc-map-card"); if (card && card.nextElementSibling !== box) card.after(box);
-    if (view) drawNav(view); const m = markers.get(id); if (m && !quiet && map && !map.getBounds().pad(-.12).contains(m.getLatLng())) map.panTo(m.getLatLng()); if (m) { m.setStyle({ radius: 8, weight: 3, color: "var(--theme-accent,#C40014)", fillColor: "#fff" }); m.bringToFront(); }
+    if (view) drawNav(view); const m = markers.get(id); if (m && !quiet && map && !map.getBounds().pad(-.12).contains(m.getLatLng())) map.panTo(m.getLatLng()); if (m && layer) { glow = halo(m.getLatLng(), true).addTo(layer); m.bringToFront(); }
     const c = r.context || {};
     box.innerHTML = `<div class="rc-picked-head"><span><b>${esc(c.bsDate || bsOf(r.timestamp))}</b> · ${clock(r.timestamp)}</span><button type="button" class="rc-picked-x" data-rc-close aria-label="बन्द">×</button></div>
       ${itemHTML(r)}
@@ -429,5 +434,5 @@
     new MutationObserver(() => { if (page.classList.contains("active")) { render(); setTimeout(() => map && map.invalidateSize(), 120); } }).observe(page, { attributes: true, attributeFilter: ["class"] });
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot); else boot();
-  window.MeroRecords = { full: id => openFull(id), nameOf, km, render: () => render(), tripMoved: () => { tripAt = null; if (map) render(); }, setRange: (start, end, label) => { range = { start, end, label }; pickDay = ""; again(); document.getElementById("locationMap")?.scrollIntoView({ behavior: "smooth", block: "start" }); } };
+  window.MeroRecords = { dot, halo, full: id => openFull(id), nameOf, km, render: () => render(), tripMoved: () => { tripAt = null; if (map) render(); }, setRange: (start, end, label) => { range = { start, end, label }; pickDay = ""; again(); document.getElementById("locationMap")?.scrollIntoView({ behavior: "smooth", block: "start" }); } };
 })();

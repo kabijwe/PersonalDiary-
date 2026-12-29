@@ -13,17 +13,21 @@
   }
   function apply() {
     const s = S(); let st = document.getElementById("themeBridge");
-    const p = !!s.paletteOn; try { localStorage.setItem("mero.look", JSON.stringify({ t: s.theme || "dark", ...(p ? { a: s.accent, lb: s.lightBg, lc: s.lightCard, db: s.darkBg, dc: s.darkCard } : {}) })); } catch {} window.MeroAuth?.look?.();   // the lock screen wears it too
+    const p = !!s.paletteOn, dark = document.body.classList.contains("dark"), ok = v => /^#[0-9a-f]{6}$/i.test(v || "");
+    const lb = ok(s.lightBg) ? s.lightBg : "#f5f5f3", lc = ok(s.lightCard) ? s.lightCard : "#ffffff", db = ok(s.darkBg) ? s.darkBg : "#000000", dc = ok(s.darkCard) ? s.darkCard : "#111111", card = dark ? dc : lc;
+    // the chosen colour made fit for its ground: "acc" fills buttons, "text" is for words and icons (meroFit is in auth.js)
+    const own = ok(s.accent) ? s.accent : "#C40014", acc = dark ? window.meroFit(own, card, 2.4, true) : own, text = window.meroFit(own, card, 4.6, dark);
+    // kept for the lock screen and the cover, which stand before the diary is read; what the cover keeps there (b, m) stays
+    try { const was = JSON.parse(localStorage.getItem("mero.look") || "{}") || {}; ["a", "lb", "lc", "db", "dc"].forEach(k => delete was[k]); localStorage.setItem("mero.look", JSON.stringify({ ...was, t: s.theme || "dark", ...(p ? { a: acc, lb, lc, db, dc } : {}) })); } catch {} window.MeroAuth?.look?.();
     // the phone's own bar above the page, and the buttons in settings, follow the look too
     const bar = document.querySelector('meta[name="theme-color"]'); if (bar) requestAnimationFrame(() => { bar.content = getComputedStyle(document.querySelector(".topbar") || document.body).backgroundColor; });
     document.querySelectorAll('[data-seg-for="settingTheme"] button').forEach(b => { const on = b.dataset.v === (s.theme || "dark"); b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); });
     document.body.classList.toggle("lokta-paper", !!s.paletteOn && String(s.lightBg || "").toLowerCase() === "#f3ead6");   // the Nepali paper look: real paper behind every page (letterpad.css)
-    if (!s.paletteOn) { st?.remove(); ["--theme-accent", "--good", "--good-lit", "--theme-3"].forEach(v => document.documentElement.style.removeProperty(v)); document.body.classList.remove("many", "themed"); return; }
+    if (!s.paletteOn) { st?.remove(); ["--theme-accent", "--theme-text", "--good", "--good-lit", "--theme-3"].forEach(v => document.documentElement.style.removeProperty(v)); document.body.classList.remove("many", "themed"); return; }
     if (!st) { st = document.createElement("style"); st.id = "themeBridge"; document.head.appendChild(st); }
-    const ok = v => /^#[0-9a-f]{6}$/i.test(v || "");
-    const acc = ok(s.accent) ? s.accent : "#C40014", lb = ok(s.lightBg) ? s.lightBg : "#f5f5f3", lc = ok(s.lightCard) ? s.lightCard : "#ffffff", db = ok(s.darkBg) ? s.darkBg : "#000000", dc = ok(s.darkCard) ? s.darkCard : "#111111";
-    document.documentElement.style.setProperty("--theme-accent", acc);
-    const root = document.documentElement.style, old = !s.two && Object.values(window.MeroThemes || {}).find(t => t.accent.toLowerCase() === String(s.accent).toLowerCase() && (t.lightBg || t.darkBg).toLowerCase() === String(t.lightBg ? s.lightBg : s.darkBg).toLowerCase()); if (old) { s.two = old.two; s.three = old.three; }   // chosen before the looks had more colours
+    document.documentElement.style.setProperty("--theme-accent", acc); document.documentElement.style.setProperty("--theme-text", text);
+    const plain = ["#ffffff", "#000000", "#f3ead6"].includes((dark ? db : lb).toLowerCase()), mix = (a, b, k) => "#" + [1, 3, 5].map(i => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - k) + parseInt(b.slice(i, i + 2), 16) * k).toString(16).padStart(2, "0")).join(""), menu = plain ? card : mix(card, acc, dark ? .1 : .07);   // white-red, black-red and the Nepali paper stay as they are
+    const root = document.documentElement.style, old = !s.two && Object.values(window.MeroThemes || {}).find(t => t.accent.toLowerCase() === String(s.accent).toLowerCase() && (t.theme === "light" ? t.lightBg : t.darkBg).toLowerCase() === String(t.theme === "light" ? s.lightBg : s.darkBg).toLowerCase()); if (old) { s.two = old.two; s.three = old.three; }   // chosen before the looks had more colours
     const two = ok(s.two) ? s.two : "", three = ok(s.three) ? s.three : "", put = (k, v) => v ? root.setProperty(k, v) : root.removeProperty(k); put("--good", two); put("--good-lit", two && `color-mix(in srgb,${two} 68%,#fff)`); put("--theme-3", three); document.body.classList.toggle("many", !!two); document.body.classList.add("themed");   // the second and third colour of the look
     const darkCards = "html body.dark #page-home :is(.time-card,.sun-card,.diary-pages-card,.ins-heat-card,.ins-heat,.f2-quote,.ft-card,.f3-expcard),html body.dark .ins-stats div,html body.dark #timeLocationBtn,html body.dark .st-profile,html body.dark .st-list,html body.dark .st-group,html body.dark .ex-card,html body.dark .ex-sum>div,html body.dark .calendar-panel,html body.dark .rc-map-card,html body.dark .sidebar";
     const lightCards = darkCards.replace(/body\.dark/g, "body:not(.dark)");
@@ -37,7 +41,10 @@ ${lightCards}{background:${lc}!important}
 html body:not(.dark){--theme-card:${lc};${tint(lc)}}
 html body:not(.dark) :is(.sun-card,.entry-row,.fx-card,.composer,.cmp-top,.cmp-scroll,dialog.modal,.st-seg,.cmp-card,.cmp-more,.post-view-shell),html body:not(.dark) :is(#page-records,#page-poetry,#page-settings,#editorDialog,#page-tasks,#page-reminders) :is(input:not([type=range],[type=checkbox],[type=radio],[type=color]),select,textarea){background-color:${lc}!important}
 html body:not(.dark) :is(.cmp-card,.cmp-more) :is(input,select,textarea){background-color:transparent!important}
-html body #page-home .loc-controls{background:transparent!important}`;
+html body #page-home .loc-controls{background:transparent!important}
+html body .menu-drawer{background-color:${menu}!important}
+html body .mt-big-map{--paper:${card}!important}
+html body{--soft:color-mix(in srgb,var(--ink) 7%,${card});--line:color-mix(in srgb,var(--ink) ${dark ? 20 : 14}%,${card})}`;
   }
   function boot() {
     // mark that the user chose colours (preset buttons also go through #applyTheme)

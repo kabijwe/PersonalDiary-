@@ -183,7 +183,11 @@
     "लालुपाते रात": { theme: "dark", accent: "#c4304a", darkBg: "#12090c", darkCard: "#211217", diaryBg: "#190d11", diaryText: "#f7e6e8", diaryBold: "#f0b64a", two: "#2b9464", three: "#f0b64a" },
     "मुस्ताङ": { theme: "dark", accent: "#b4552d", darkBg: "#15110f", darkCard: "#241d19", diaryBg: "#1b1613", diaryText: "#f2e7dc", diaryBold: "#e0b468", two: "#2f7f94", three: "#e0b468" },
     "जङ्गल सफारी": { theme: "dark", accent: "#4f8a2f", darkBg: "#0c110a", darkCard: "#182013", diaryBg: "#11170e", diaryText: "#eaf0e2", diaryBold: "#e3c04f", two: "#b5651d", three: "#e3c04f" }
-  }; window.MeroThemes = THEMES;
+  };
+  // every theme knows its light and its dark look, so ◐ never mixes the grounds of two themes: the missing half is made from its own colour
+  { const mix = (a, b, k) => "#" + [1, 3, 5].map(i => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - k) + parseInt(b.slice(i, i + 2), 16) * k).toString(16).padStart(2, "0")).join("");
+    Object.values(THEMES).forEach(t => { if (!t.lightBg) Object.assign(t, t.darkBg === "#000000" ? { lightBg: "#ffffff", lightCard: "#ffffff" } : { lightBg: mix("#ffffff", t.accent, .08), lightCard: "#ffffff" }); if (!t.darkBg) Object.assign(t, { darkBg: mix("#070707", t.accent, .07), darkCard: mix("#161616", t.accent, .1) }); }); }
+  window.MeroThemes = THEMES;
   // Copies the diary from 127.0.0.1 to localhost on the same phone (move.html is the receiving side). Nothing here is deleted.
   async function moveToLocalhost() {
     if (!await MeroAsk.yes("डायरीको प्रतिलिपि localhost मा लैजाने? यहाँको डायरी जस्ताको तस्तै रहन्छ, तर त्यसपछि localhost मा मात्र लेख्नुहोस्।")) return;
@@ -203,12 +207,20 @@
       } catch { toast("सार्न सकिएन।"); }
     });
   }
+  const same = (a, b) => String(a || "").toLowerCase() === String(b || "").toLowerCase();
+  // a theme chosen before it had both looks: its missing half is filled in, once; colours picked by hand stay
+  function pairOnce() {
+    const s = window.MeroApp?.state?.settings; if (!s || s.lookPaired) return; s.lookPaired = 1;
+    const k = s.paletteOn && Object.keys(THEMES).find(k => { const t = THEMES[k], d = t.theme === "dark"; return same(s.accent, t.accent) && same(d ? s.darkBg : s.lightBg, d ? t.darkBg : t.lightBg); });
+    if (k) { const t = THEMES[k], half = t.theme === "dark" ? ["lightBg", "lightCard"] : ["darkBg", "darkCard"], usual = [...Object.values(THEMES).map(x => x[half[0]]), "#ffffff", "#f5f5f3", "#000000", "#080b10"]; if (usual.some(x => same(x, s[half[0]]))) half.forEach(p => { s[p] = t[p]; const e = $("#setting" + p[0].toUpperCase() + p.slice(1)); if (e) e.value = t[p]; }); }
+    window.MeroApp.persist?.(); window.MeroTheme?.apply();
+  }
   function bootSettings() {
     const anchor = $("#exportData")?.closest(".st-group"); if (!anchor || $("#ftSettings")) return;
     const wrap = document.createElement("div"); wrap.id = "ftSettings"; wrap.className = "st-wrap ft-settings";
     wrap.innerHTML = `
       <h4 class="st-title">तयार थिम</h4>
-      <div class="st-group">${[["light", "उज्यालो"], ["dark", "अँध्यारो"]].map(([m, n]) => `<p class="ft-th">${n}</p><div class="ft-themes">${Object.keys(THEMES).filter(k => THEMES[k].theme === m).map(k => { const t = THEMES[k]; return `<button type="button" data-theme-preset="${k}" style="--a:${t.accent};--b:${t.darkBg || t.lightBg};--c:${t.darkCard || t.lightCard};--d:${t.two};--e:${t.three}"><i aria-hidden="true"><u></u><u></u><u></u></i><span>${k}</span></button>`; }).join("")}</div>`).join("")}</div>
+      <div class="st-group">${[["light", "उज्यालो"], ["dark", "अँध्यारो"]].map(([m, n]) => `<p class="ft-th">${n}</p><div class="ft-themes">${Object.keys(THEMES).filter(k => THEMES[k].theme === m).map(k => { const t = THEMES[k]; return `<button type="button" data-theme-preset="${k}" style="--a:${t.accent};--b:${m === "dark" ? t.darkBg : t.lightBg};--c:${m === "dark" ? t.darkCard : t.lightCard};--d:${t.two};--e:${t.three}"><i aria-hidden="true"><u></u><u></u><u></u></i><span>${k}</span></button>`; }).join("")}</div>`).join("")}</div>
       <h4 class="st-title">थप सुरक्षा</h4>
       <div class="st-group">
         <label class="st-row st-toggle"><span>एप छोड्दा नलेखेको सम्झाउने</span><input type="checkbox" id="ftBye"><b class="st-switch" aria-hidden="true"></b></label>
@@ -237,10 +249,11 @@
       <div id="ftServerWrap" hidden><h4 class="st-title">सर्भर (मालिक मात्र)</h4><div class="st-group"><p class="st-note" id="ftServer">—</p></div></div>`;
     anchor.after(wrap);
     wrap.querySelectorAll("[data-theme-preset]").forEach(b => b.onclick = () => applyTheme(THEMES[b.dataset.themePreset], b.dataset.themePreset));
+    pairOnce();
     const bio = $("#ftBio");
     (async () => {
       const sup = await window.MeroAuth?.bio?.supported?.(); bio.checked = !!window.MeroAuth?.bio?.enabled?.();
-      if (!sup) { bio.disabled = true; const ip = location.hostname === "127.0.0.1"; $("#ftBioMove").hidden = !ip; $("#ftBioNote").textContent = ip ? "127.0.0.1 ठेगानामा ब्राउजरले औँठाछाप चल्न दिँदैन; localhost मा चल्छ। तलको बटनले डायरीको प्रतिलिपि त्यहाँ लैजान्छ। यहाँको डायरी मेटिँदैन।" : "यो फोन/ब्राउजरमा औँठाछाप अनलक उपलब्ध छैन (HTTPS वा localhost र स्क्रिन लक चाहिन्छ)।"; }
+      if (!sup) { bio.disabled = true; const ip = location.hostname === "127.0.0.1"; $("#ftBioMove").hidden = !ip; $("#ftBioNote").textContent = !ip && window.MeroAuth?.bio?.onIp?.() ? "IP नम्बरको ठेगानामा ब्राउजरले औँठाछाप चल्न दिँदैन। यही फोनमा चलेको सर्भर भए localhost बाट खोल्नुहोस्।" : ip ? "127.0.0.1 ठेगानामा ब्राउजरले औँठाछाप चल्न दिँदैन; localhost मा चल्छ। तलको बटनले डायरीको प्रतिलिपि त्यहाँ लैजान्छ। यहाँको डायरी मेटिँदैन।" : "यो फोन/ब्राउजरमा औँठाछाप अनलक उपलब्ध छैन (HTTPS वा localhost र स्क्रिन लक चाहिन्छ)।"; }
     })();
     $("#ftBioMove").onclick = () => moveToLocalhost();
     bio.onchange = async () => {

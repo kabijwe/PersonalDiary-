@@ -62,7 +62,7 @@
     return best.name ? `<b data-no-i18n>${esc(best.name)}</b> <span>गरेका ${s}</span> <span>नगरेका ${o}</span>` : `<span>७ घण्टा वा बढी सुतेका ${s}</span> <span>कम सुतेका ${o}</span>`;
   }
   function tip(m) {
-    if (m === "चिन्तित" || m === "रिसाएको") return ["१ मिनेट सास फेरौँ?", "सुरु", "breath"];
+    if (m === "चिन्तित" || m === "रिसाएको" || m === "सोचमग्न") return ["१ मिनेट सास फेरौँ?", "सुरु", "breath"];
     if (m === "थकित") return window.MeroDin?.left?.() ? ["आजको बाँकी काम भोलि सारौँ?", "सारौँ", "rest"] : ["१ मिनेट सास फेरौँ?", "सुरु", "breath"];
     if (m === "उदास") return ["मन पर्ने मान्छेलाई फोन गर्ने कि?", "सम्झाऊ", "call"];
     return ["यो क्षण डायरीमा राखौँ?", "लेखौँ", "write"];
@@ -140,12 +140,7 @@
     const sv = $("#mrLine", page), P = points(); if (!sv) return; const show = i => { if (i === spot) return; if (spot != null) buzz(5); spot = i; const c = sv.querySelector(`[data-i="${i}"]`), p = P[i], r = p.r; $("#mrDot").setAttribute("cx", c.getAttribute("cx")); $("#mrDot").setAttribute("cy", c.getAttribute("cy")); $("#mrSpot").innerHTML = `<b>${esc(tr(r.mood))}</b><span>${dayName(p.d)}${r.t ? ", " + when(r.t) : ""}${r.why?.length ? " · " + r.why.map(w => esc(tr(w))).join(", ") : ""}${r.note ? " · " + esc(r.note) : ""}</span>`; };
     spot = null; show(P.length - 1); const near = e => { const b = sv.getBoundingClientRect(), x = ((e.clientX - b.left) / b.width * 340 - 8) / 324; let k = 0; P.forEach((p, i) => { if (Math.abs(p.x - x) < Math.abs(P[k].x - x)) k = i; }); show(k); }; sv.onpointerdown = e => { near(e); try { sv.setPointerCapture(e.pointerId); } catch {} }; sv.onpointermove = e => { if (e.buttons) near(e); };
   }
-  function breathe() {
-    const b = document.createElement("div"), calm = matchMedia("(prefers-reduced-motion:reduce)").matches, T = []; b.className = "mn-br"; b.setAttribute("role", "dialog"); b.setAttribute("aria-label", "सास फेर्ने अभ्यास"); b.innerHTML = `<i></i><b>सास लिनुहोस्</b><button type="button">पुग्यो</button>`; document.body.appendChild(b);
-    const stop = () => { T.forEach(clearTimeout); b.remove(); document.removeEventListener("keydown", key); }, key = e => { if (e.key === "Escape") stop(); }; document.addEventListener("keydown", key); $("button", b).onclick = stop; $("button", b).focus();
-    let at = 60; for (let r = 0; r < 4; r++) for (const [s, n, z] of [["सास लिनुहोस्", 4, 1.6], ["रोक्नुहोस्", 4, 1.6], ["बिस्तारै छोड्नुहोस्", 6, .7]]) { T.push(setTimeout(() => { const i = $("i", b); $("b", b).textContent = s; i.style.transition = calm ? "none" : `transform ${n}s ease-in-out`; i.style.transform = `scale(${z})`; try { navigator.vibrate?.(10); } catch {} }, at)); at += n * 1000; }
-    T.push(setTimeout(() => { stop(); toast("राम्रो भयो। मन फेरिए फेरि सार्नुहोस्।"); }, at));
-  }
+  const breathe = () => window.MeroBreath.open(window.MeroBreath.fit(M().days[today()]?.mood || now())[0]);
 
   // a month: every day is a circle with its date and says its mood in a word; or how many habits were done
   function month() { const MM = window.MeroMoney, base = histAnchor || today(); return MM?.monthOf ? MM.monthOf(base) : { start: base.slice(0, 8) + "01", end: base, name: base.slice(0, 7), year: "" }; }

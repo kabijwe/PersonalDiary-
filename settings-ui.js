@@ -17,7 +17,7 @@
       { key: "home", title: "गृहपृष्ठ र मेनु", titles: ["गृहपृष्ठमा के देखाउने", "मेनु मिलाउनुहोस्", "पहिचान"] },
       { key: "page", title: "डायरीको कागज र डिजाइन", go: "letterpad" }]],
     ["सुरक्षा र सूचना", [
-      { key: "safe", title: "खाता र सुरक्षा", titles: ["खाता र सुरक्षा", "थप सुरक्षा", "गोपनीयता"] },
+      { key: "safe", title: "खाता र सुरक्षा", titles: ["खाता र सुरक्षा", "थप सुरक्षा", "गोपनीयता"], now: () => window.MeroAuth?.bio?.enabled() ? T("औँठाछाप चालू", "Fingerprint on") : "" },
       { key: "notify", title: "सूचना र एप", titles: ["दैनिक रिमाइन्डर", "एप र सूचना", "अरूसँग एप साझा"], now: () => document.querySelector("#remOn")?.checked ? T("रिमाइन्डर चालू", "Reminder on") : "" },
       { key: "rec", title: "खर्च र मनको टिपोट" }]],
     ["डाटा", [

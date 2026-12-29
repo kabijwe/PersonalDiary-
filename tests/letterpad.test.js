@@ -98,7 +98,7 @@ async function studio(browser) {
   await page.click("#lpShare"); await page.waitForSelector("#pageShare .ps-pics img", { timeout: 20000 }); ok("share makes a picture of the page", await page.locator("#pageShare .ps-pics img").count() === 1); await page.evaluate(() => document.querySelector("#pageShare").close());
   await page.click("#lpKeep"); await page.waitForTimeout(300); ok("the writing goes to the diary editor as a poem", await page.evaluate(() => document.querySelector("#editorDialog").open && document.querySelector("#entryTitle").value === "नयाँ कविता" && document.querySelector("#entryType").value === "poem")); await page.evaluate(() => document.querySelector("#editorDialog").close());
   await page.waitForTimeout(300); await page.reload(); await page.waitForTimeout(900); ok("everything survives a reload", await page.evaluate(() => { const s = window.MeroApp.state.settings.letterpad; return s.k === "my1" && !!s.own.my1 && !!s.sign && !!s.bg && s.by.poem.k === "akash"; }));
-  await page.evaluate(() => { window.confirm = () => true; window.MeroApp.showPage("letterpad"); }); await page.waitForTimeout(200); await page.click("[data-drop]"); ok("own theme can be deleted, pages fall back", await page.evaluate(() => !window.MeroApp.state.settings.letterpad.own.my1) && await has("[data-theme=rekha],[data-theme=kalo]"));
+  await page.evaluate(() => { window.confirm = () => true; window.MeroApp.showPage("letterpad"); }); await page.waitForTimeout(200); await page.click("[data-drop]"); await page.waitForTimeout(250); ok("own theme can be deleted, pages fall back", await page.evaluate(() => !window.MeroApp.state.settings.letterpad.own.my1) && await has("[data-theme=rekha],[data-theme=kalo]"));
   ok("no page errors (studio)", !errors.length, errors.join("; ") || undefined); await ctx.close();
 }
 
@@ -156,7 +156,7 @@ async function fingerprint(browser) {
 
   const cdp = await ctx.newCDPSession(pop); await cdp.send("WebAuthn.enable"); await cdp.send("WebAuthn.addVirtualAuthenticator", { options: { protocol: "ctap2", transport: "internal", hasResidentKey: true, hasUserVerification: true, isUserVerified: true, automaticPresenceSimulation: true } });
   pop.on("dialog", d => d.accept()); await pop.goto(LOCAL); await pop.waitForSelector("#li-pass, .auth-wrap input[type=password]"); ok("no fingerprint button before it is turned on", await pop.locator("#li-bio").count() === 0);
-  await pop.locator(".auth-wrap input[type=password]").fill("pass12345"); await pop.click(".auth-btn"); await pop.waitForFunction(() => !document.querySelector(".auth-wrap")); await pop.waitForTimeout(500);
+  await pop.locator(".auth-wrap input[type=password]").fill("pass12345"); await pop.click(".auth-btn"); await pop.click("#of-no"); await pop.waitForFunction(() => !document.querySelector(".auth-wrap")); await pop.waitForTimeout(500);
   await again.close(); await pop.bringToFront();   // like a phone: the browser asks only in the tab in front
   await pop.evaluate(() => document.querySelector("#ftBio").click()); await pop.waitForFunction(() => !!localStorage.getItem("mero.auth.bio"), null, { timeout: 5000 }).catch(() => {});
   ok("fingerprint turns on at localhost", await pop.evaluate(() => window.MeroAuth.bio.enabled()), await pop.locator("#toast").innerText());
