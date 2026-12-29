@@ -93,7 +93,7 @@ const go = (page, n) => page.evaluate(n => document.querySelector(`.nav-item[dat
 
   // friends page without server.py
   await go(page, "friends"); await page.waitForTimeout(800);
-  ok("friends page explains server.py when it is not running", /server\.py/.test(await page.locator("#friendsRoot").innerText()));
+  ok("friends page explains how to start the server when it is not running", /naya\.sh/.test(await page.locator("#friendsRoot").innerText()));
 
   // settings
   await go(page, "settings"); await page.waitForTimeout(500);

@@ -2,5 +2,5 @@ img/*.webp (mountains and lakes) and himal-data.js are drawn for Mero Diary from
 Copernicus Sentinel data 2021-2023.
 Copernicus DEM: © DLR e.V. 2010-2014, © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA. All rights reserved.
 
-img/kagaj/jirna.webp and khata.webp are drawn by a program for Mero Diary; no photograph is used in them.
+img/kagaj/jirna, khata, kitabpana, khula, spiral, mohar, jadibuti, sharad, yatri, lahara, gulab and phoolrekha (.webp) are drawn by a program for Mero Diary; no photograph is used in them.
 Mountain positions in himal.js: peak list of the Department of Tourism, Nepal (publication 323), and "List of mountains in Nepal", Wikipedia (CC BY-SA 4.0).

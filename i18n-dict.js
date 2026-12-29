@@ -602,5 +602,18 @@ window.MERO_EN = {
 "उधौली पर्व":"Udhauli",
 "योमरी पुन्ही":"Yomari Punhi",
 "आयात":"Import",
-"निर्यात":"Export"
+"निर्यात":"Export",
+"Google बाट ल्याउने":"Bring from Google",
+"पुरानो किताबको पाना":"Old book page",
+"पुरानो डायरी":"Old diary",
+"स्पाइरल कापी":"Spiral notebook",
+"मोहर लागेको चिठी":"Sealed letter",
+"जडीबुटी":"Herbs",
+"शरदको पात":"Autumn leaves",
+"यात्रीको चिठी":"Traveller's letter",
+"लहराको घेरा":"Vine border",
+"कागजको गुलाब":"Paper rose",
+"फूल र धर्का":"Flowers and lines",
+"अक्षरको दाब":"Pressed letters",
+"स्पाइरल तार":"Spiral wire"
 };
