@@ -526,5 +526,21 @@ window.MERO_EN = {
 "फोन जस्तै":"Like phone",
 "डायरीको कागज र डिजाइन":"Diary paper and design",
 "चन्द्रमाका कला":"Moon phases",
-"आउँदा घटना":"Coming up"
+"आउँदा घटना":"Coming up",
+/* ---- theme and fingerprint ---- */
+"आफ्नो डायरी औँठाछापले खोल्नुहोस्।":"Open your diary with your fingerprint.",
+"पासवर्डले खोल्नुहोस्":"Use the password",
+"अर्को पटक औँठाछापले?":"Use your fingerprint next time?",
+"पासवर्ड नलेखी डायरी खुल्छ। औँठाछाप यही फोनमा मात्र रहन्छ, डायरीले देख्दैन।":"The diary opens without typing the password. Your fingerprint stays on this phone; the diary never sees it.",
+"औँठाछाप राख्न यहाँ थिच्नुहोस्":"Tap here to add your fingerprint",
+"पछि सेटिङ → खाता र सुरक्षाबाट खोल्न वा बन्द गर्न मिल्छ। पासवर्ड सधैँ चल्छ।":"You can turn it on or off later in Settings \u2192 Account & security. The password always works.",
+"औँठाछाप मिलेन वा रद्द भयो। फेरि थिच्नुहोस्, वा पासवर्डले खोल्नुहोस्।":"The fingerprint did not match or was cancelled. Tap again, or use the password.",
+"औँठाछापले खोल्न सकिएन। पासवर्ड प्रयोग गर्नुहोस्।":"Could not open with the fingerprint. Use the password.",
+"औँठाछाप / फेस अनलकले खोल्नुहोस्":"Open with fingerprint or face",
+"IP नम्बरको ठेगानामा ब्राउजरले औँठाछाप चल्न दिँदैन। यही फोनमा चलेको सर्भर भए localhost बाट खोल्नुहोस्।":"Browsers do not allow fingerprints on an IP address. If the server runs on this phone, open it through localhost.",
+"कम्पास":"Compass",
+"हिमाल चिन्ने":"Name peaks",
+"च्यातिएको कागज":"Torn old paper",
+"हाजिर कापी":"Register book",
+"खाताको धर्का":"Register lines"
 };

@@ -21,7 +21,7 @@
 .rc-actions{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .rc-actions .small-btn[hidden]{display:none}
 .rc-spacer{flex:1}
-.rc-danger{color:var(--theme-accent,#C40014)!important}
+.rc-danger{color:var(--theme-text,#C40014)!important}
 .rc-list{display:grid;gap:14px}
 .rc-day{display:grid;gap:6px}
 .rc-day-head{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;padding:2px 4px 4px 12px;border-left:4px solid var(--c,var(--theme-accent,#C40014))}
@@ -42,19 +42,17 @@
 .rc-note{margin:2px 0 0;font-size:.86rem;line-height:1.5;padding:6px 10px;border-radius:10px;background:var(--soft)}
 .rc-tag{font-style:normal;font-size:.68rem;font-weight:600;padding:1px 7px;border-radius:999px;background:var(--theme-accent,#C40014);color:#fff;vertical-align:middle}
 .rc-btns{display:grid;gap:10px;justify-items:center}
-.rc-dot{width:14px;height:14px;border-radius:50%;border:0;background:var(--theme-accent,#C40014);box-shadow:0 0 0 4px color-mix(in srgb,var(--theme-accent,#C40014) 18%,transparent);cursor:pointer;padding:0;margin-top:4px;position:relative}
-.rc-dot::before{content:"";position:absolute;inset:-12px}
 .rc-more{border:0;background:transparent;color:var(--muted);font-size:1.25rem;line-height:1;cursor:pointer;padding:2px 6px}
 .rc-empty{display:grid;gap:4px;padding:28px 12px;text-align:center;border-radius:16px;border:1px dashed var(--line);color:var(--muted)}
 .rc-empty b{color:var(--ink)}
 .rc-saved{border:1px solid var(--line);border-radius:16px;background:var(--paper);padding:0 12px}
 .rc-saved summary{padding:12px 0;cursor:pointer;font-weight:600}
-.rc-saved summary b{color:var(--theme-accent,#C40014);margin-left:4px}
+.rc-saved summary b{color:var(--theme-text,#C40014);margin-left:4px}
 .rc-saved-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
 .rc-saved-row span{display:grid}
 .rc-saved-row small{font-size:.74rem;color:var(--muted)}
 .rc-hint{font-size:.76rem;color:var(--muted);margin:6px 0 12px;line-height:1.5}
-.rc-clear{justify-self:center;border:0;background:transparent;color:var(--theme-accent,#C40014);font:inherit;font-size:.84rem;padding:10px;cursor:pointer;text-decoration:underline}
+.rc-clear{justify-self:center;border:0;background:transparent;color:var(--theme-text,#C40014);font:inherit;font-size:.84rem;padding:10px;cursor:pointer;text-decoration:underline}
 .rc-dialog{border:0;border-radius:20px;padding:0;width:min(440px,calc(94vw / var(--font-scale,1)));background:var(--paper);color:var(--ink)}
 .rc-dialog::backdrop{background:rgba(0,0,0,.5)}
 .rc-edit{display:grid;gap:12px;padding:16px}
@@ -87,7 +85,7 @@
 #page-records .rc-stats{grid-template-columns:repeat(5,minmax(0,1fr))}
 .rc-search{width:100%;box-sizing:border-box;height:42px;border-radius:999px;border:1px solid var(--line);background:var(--paper);color:var(--ink);padding:0 16px;font:inherit;font-size:.95rem;margin:2px 0}
 .rc-day-sum{margin:2px 12px 6px;font-size:.8rem;opacity:.75;line-height:1.5}
-.rc-trip-tag{font-style:normal;font-size:.72rem;padding:1px 8px;border-radius:999px;background:color-mix(in srgb,var(--theme-accent,#C40014) 15%,transparent);color:var(--theme-accent,#C40014);font-weight:600}
+.rc-trip-tag{font-style:normal;font-size:.72rem;padding:1px 8px;border-radius:999px;background:color-mix(in srgb,var(--theme-accent,#C40014) 15%,transparent);color:var(--theme-text,#C40014);font-weight:600}
 /* यात्रा */
 .tr-card{border:1px solid var(--line);border-radius:18px;background:var(--paper);padding:14px;display:grid;gap:12px}
 .tr-head{display:flex;align-items:center;justify-content:space-between}
@@ -102,7 +100,7 @@
 .tr-active{display:grid;gap:10px}
 .tr-live{display:flex;align-items:center;gap:8px}
 .tr-live i{width:10px;height:10px;border-radius:50%;background:var(--theme-accent,#C40014);animation:cmpPulse 1.2s infinite}
-.tr-live b{flex:1;font-size:1rem}.tr-live span{font-size:.82rem;font-weight:700;color:var(--theme-accent,#C40014)}
+.tr-live b{flex:1;font-size:1rem}.tr-live span{font-size:.82rem;font-weight:700;color:var(--theme-text,#C40014)}
 .tr-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
 .tr-stats div{border:1px solid var(--line);border-radius:12px;padding:8px;display:grid;gap:2px;text-align:center}
 .tr-stats small{font-size:.7rem;opacity:.7}.tr-stats b{font-size:.92rem}
@@ -179,13 +177,13 @@
 .tr-watch b{display:block;font-size:2rem;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:.02em}
 .tr-watch small{font-size:.75rem;opacity:.7}
 .tr-line{margin:4px 0;font-size:.82rem;opacity:.9}
-.tr-red{color:var(--theme-accent,#ff3024)}
+.tr-red{color:var(--theme-accent,var(--theme-text))}
 .tr-plan-live{margin:6px 0}
 .tr-plan-live .done{text-decoration:line-through;opacity:.6}
 .tr-writerow{display:flex;align-items:center;justify-content:flex-end;gap:10px;margin:8px 0}
 .tr-writerow small{font-size:.72rem;opacity:.7;text-align:right}
 .tr-write{width:52px;height:52px;border-radius:26px;border:0;background:var(--theme-accent,#C40014);color:#fff;display:grid;place-items:center;cursor:pointer;flex:0 0 auto}
-.tr-tag{font-style:normal;font-size:.7rem;color:var(--theme-accent,#ff3024);font-weight:600}
+.tr-tag{font-style:normal;font-size:.7rem;color:var(--theme-accent,var(--theme-text));font-weight:600}
 .tr-sum{margin:6px 0 8px}
 .tr-week{margin:2px 0 8px;font-size:.82rem}
 .tr-full{display:grid;gap:6px;margin-top:6px}
@@ -202,7 +200,7 @@
 @media(min-width:651px){.tr-modal{align-items:center}.tr-modal-panel{border-radius:20px}}
 .tr-mhead{display:grid;grid-template-columns:1fr auto;align-items:start;gap:2px 10px;margin-bottom:8px;position:sticky;top:-14px;background:var(--paper,#0b0b0b);padding:6px 0;z-index:2}
 .tr-mhead b{font-size:1.1rem}.tr-mhead small{grid-column:1;font-size:.8rem;opacity:.75}.tr-mhead .tr-x{grid-column:2;grid-row:1/3}
-.tr-h{font-size:.92rem;margin:14px 0 6px;color:var(--theme-accent,#ff3024)}
+.tr-h{font-size:.92rem;margin:14px 0 6px;color:var(--theme-accent,var(--theme-text))}
 .tr-photos{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
 .tr-ph{padding:0;border:0;background:none;cursor:pointer;aspect-ratio:1;border-radius:10px;overflow:hidden}
 .tr-ph img{width:100%;height:100%;object-fit:cover;display:block}
@@ -212,7 +210,7 @@
 .tr-dot{margin-left:8px;flex:0 0 auto}
 .tr-live{position:relative}.tr-live .tr-dot{margin-left:auto}
 .tr-ih{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%}
-.tr-popbtn{margin-top:6px;border:0;background:none;color:var(--theme-accent,#C40014);font:inherit;font-weight:600;cursor:pointer;padding:0;display:inline-flex;align-items:center;gap:5px}
+.tr-popbtn{margin-top:6px;border:0;background:none;color:var(--theme-text,#C40014);font:inherit;font-weight:600;cursor:pointer;padding:0;display:inline-flex;align-items:center;gap:5px}
 .tr-popdot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#e21e2b}
 .tr-sheet .tr-qamt{display:flex;align-items:center;gap:8px;font-size:1.6rem;font-weight:700;border-bottom:2px solid var(--theme-accent,#C40014);margin:6px 0 12px}
 .tr-sheet .tr-qamt input{flex:1;border:0;background:transparent;color:var(--ink);font:inherit;font-size:1.6rem;padding:6px 0;outline:none}
@@ -225,7 +223,7 @@
 .tr-sheet .tr-row{display:flex;gap:8px;margin:8px 0}
 .tr-qsave{width:100%;min-height:48px;margin-top:6px}
 .tr-sheet .tr-qamt{flex-direction:row!important;align-items:center!important}
-.tr-sheet .tr-qamt span{font-size:1.4rem;color:var(--theme-accent,#ff3024)}
+.tr-sheet .tr-qamt span{font-size:1.4rem;color:var(--theme-accent,var(--theme-text))}
 .tr-sheet .tr-qamt input::-webkit-outer-spin-button,.tr-sheet .tr-qamt input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
 .tr-sheet .tr-qamt input{-moz-appearance:textfield}
 .tr-more{display:block;width:100%;margin:8px 0 0;padding:8px;background:none;border:1px dashed rgba(255,255,255,.18);border-radius:12px;color:var(--muted,#aaa);font:inherit;font-size:.85rem}
@@ -233,7 +231,7 @@
 .tr-mini{margin:6px 0 8px}
 .ds-trip .ds-trip-open{margin-top:10px;width:100%}
 /* रातो थोप्लाको विवरण: यात्रा खण्ड */
-.ds-trip .ds-trh{margin:14px 0 2px;font-size:.78rem;font-weight:700;letter-spacing:.02em;color:var(--theme-accent,#ff3024);text-transform:none;border-left:3px solid var(--theme-accent,#C40014);padding-left:8px}
+.ds-trip .ds-trh{margin:14px 0 2px;font-size:.78rem;font-weight:700;letter-spacing:.02em;color:var(--theme-accent,var(--theme-text));text-transform:none;border-left:3px solid var(--theme-accent,#C40014);padding-left:8px}
 .ds-trip .ds-trh:first-of-type{margin-top:4px}
 .ds-trip dl .ds-row{padding:6px 0}
 .ds-trip dd .ds-sub{display:block;margin-top:2px;color:var(--ds-mu)!important;font-weight:400!important;font-size:.78rem!important;line-height:1.35}
@@ -241,7 +239,7 @@
 .tr-popdot-only{display:inline-block;margin:6px 0 0 8px;vertical-align:middle}
 /* यात्रा विवरण: फर्कने/बन्द गर्ने */
 .tr-pop .tr-mhead{grid-template-columns:1fr auto;top:-14px;margin:-14px -16px 8px;padding:12px 16px 10px;border-bottom:1px solid var(--line,#222);background:var(--b0b0b0b,#0b0b0b)}
-.tr-pop .tr-mhead .tr-back{grid-column:1;grid-row:1;justify-self:start;margin-bottom:6px;padding:6px 12px;border-radius:999px;border:1px solid #c4001466;background:#c4001418;color:var(--tff4a3d,#ff4a3d);font:inherit;font-weight:700;font-size:.85rem;cursor:pointer}
+.tr-pop .tr-mhead .tr-back{grid-column:1;grid-row:1;justify-self:start;margin-bottom:6px;padding:6px 12px;border-radius:999px;border:1px solid color-mix(in srgb,var(--theme-accent,#C40014) 45%,transparent);background:color-mix(in srgb,var(--theme-accent,#C40014) 10%,transparent);color:var(--theme-text);font:inherit;font-weight:700;font-size:.85rem;cursor:pointer}
 .tr-pop .tr-mhead b{grid-column:1;grid-row:2}
 .tr-pop .tr-mhead small{grid-column:1/3;grid-row:3}
 .tr-pop .tr-mhead .tr-x{grid-column:2;grid-row:1/3;align-self:start}
@@ -260,18 +258,18 @@
 .rc-curve svg{width:100%;height:70px;display:block;overflow:visible}
 .rc-curve .rc-cv-base,.tr-elev .tr-el-base{stroke:currentColor;stroke-opacity:.35;stroke-dasharray:4 5;stroke-width:1}
 .rc-curve .rc-cv-end,.tr-elev .tr-el-end{fill:var(--paper,#0b0b0b);stroke:currentColor;stroke-width:1.6}
-.rc-curve .rc-cv-top,.tr-elev .tr-el-top{fill:var(--theme-accent,#ff3024)}
+.rc-curve .rc-cv-top,.tr-elev .tr-el-top{fill:var(--theme-accent,var(--theme-text))}
 .tr-elev svg{width:100%;height:76px;display:block;color:var(--ink,#f2f2f2);overflow:visible}
 /* यात्रा उचाइ ग्राफ: सुरु, बीच, अन्त्य चिन्ह */
 .tr-elev svg{height:auto!important;aspect-ratio:320/168;overflow:visible}
 .tr-elev .tr-el-grid{stroke:currentColor;stroke-opacity:.08;stroke-width:1}
 .tr-elev .tr-el-tick{stroke:currentColor;stroke-opacity:.22;stroke-dasharray:2 3;stroke-width:1}
 .tr-elev .tr-el-mid{fill:currentColor}
-.tr-elev .tr-el-low{fill:var(--paper,#0b0b0b);stroke:var(--theme-accent,#ff3024);stroke-width:1.4}
+.tr-elev .tr-el-low{fill:var(--paper,#0b0b0b);stroke:var(--theme-accent,var(--theme-text));stroke-width:1.4}
 .tr-elev text{font-size:9.5px;fill:currentColor}
 .tr-elev .tr-el-v{font-weight:700}
 .tr-elev .tr-el-t{fill:var(--t8f8f8f,#8f8f8f);font-size:8.5px}
-.tr-elev .tr-el-hi{fill:var(--tff4a3d,#ff4a3d)}
+.tr-elev .tr-el-hi{fill:var(--theme-text)}
 .tr-elev .tr-el-se{font-weight:800}
 /* यात्रा विवरण: माथिको शीर्षकले खण्डको शीर्षक नछोप्ने */
 .tr-pop .tr-mhead{z-index:30!important}
@@ -294,8 +292,8 @@
 .pg-cur em{font-style:normal;font-size:.74rem}.pg-cur em.up{color:var(--tff6a5f,#ff6a5f)}.pg-cur em.dn{color:var(--t5dcaa5,#5DCAA5)}
 .pg-svg{width:100%;height:auto;aspect-ratio:320/132;display:block;overflow:visible}
 .pg-base{stroke:currentColor;stroke-opacity:.3;stroke-dasharray:4 5}
-.pg-guide{stroke:var(--theme-accent,#ff3024);stroke-opacity:.45;stroke-dasharray:2 3}
-.pg-dot{fill:var(--paper,#000);stroke:currentColor;stroke-width:1.3}.pg-zero{fill:#333}.pg-sel{fill:var(--theme-accent,#ff3024)}
+.pg-guide{stroke:var(--theme-accent,var(--theme-text));stroke-opacity:.45;stroke-dasharray:2 3}
+.pg-dot{fill:var(--paper,#000);stroke:currentColor;stroke-width:1.3}.pg-zero{fill:#333}.pg-sel{fill:var(--theme-accent,var(--theme-text))}
 .pg-v{font-size:10px;font-weight:700;fill:var(--tff6a5f,#ff6a5f)}
 .pg-x{font-size:8.5px;fill:var(--t8f8f8f,#8f8f8f)}.pg-x.on{fill:#fff;font-weight:700}
 .pg-empty{font-size:.82rem;color:var(--t9a9a9a,#9a9a9a);margin:10px 0}
@@ -326,18 +324,18 @@
 body:not(.dark) .pg-compact .pg-stats div{background:#f3f3f3}
 
 /* the red of maps follows the chosen theme colour (map lines are SVG, so CSS can colour them) */
-.mr-line,.mr-ring{stroke:var(--theme-accent,#ff3024)!important}.mr-fill{fill:var(--theme-accent,#ff3024)!important}
+.mr-line{stroke:var(--theme-accent,var(--theme-text))!important}
 
 /* मेरा पाइला: दिनको बाटो, नाम सुझाव, महिना */
 .pl-line{list-style:none;margin:4px 0 8px;padding:0 0 0 8px}.pl-line li{position:relative;display:grid;gap:1px;padding:0 0 16px 24px;border-left:2px solid color-mix(in srgb,currentColor 18%,transparent);line-height:1.5}.pl-line li::before{content:"";position:absolute;left:-7px;top:6px;width:12px;height:12px;border-radius:50%;background:var(--theme-accent,#C40014)}.pl-line li:last-child{border-color:transparent;padding-bottom:4px}
-.pl-line .go{font-size:.78rem;opacity:.65;padding-bottom:12px}.pl-line .go::before{display:none}.pl-line b{font-weight:600;font-size:1.02rem}.pl-line span{font-size:.86rem;opacity:.72}.pl-line em{font-style:normal;font-size:.9rem;line-height:1.6}.pl-line .m{color:var(--theme-accent,#C40014)}body.dark .pl-line .m{color:#ff8d84}
+.pl-line .go{font-size:.78rem;opacity:.65;padding-bottom:12px}.pl-line .go::before{display:none}.pl-line b{font-weight:600;font-size:1.02rem}.pl-line span{font-size:.86rem;opacity:.72}.pl-line em{font-style:normal;font-size:.9rem;line-height:1.6}.pl-line .m{color:var(--theme-text,#C40014)}body.dark .pl-line .m{color:var(--theme-text)}
 .rc-all>summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-size:.88rem;opacity:.8;padding-left:8px}.rc-all>.rc-item{margin-bottom:6px}
 #plCard{display:grid;gap:14px}#plCard:empty{display:none}#plCard section{padding:14px 16px;border-radius:17px;background:color-mix(in srgb,currentColor 5%,transparent)}#plCard h3{margin:0;font-size:.9rem;font-weight:500;opacity:.75}#plCard p{margin:2px 0;line-height:1.6}.pl-month p{font-size:1.08rem}#plCard small{line-height:1.6;opacity:.75}.pl-name>div{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.pl-name button{font:inherit;color:inherit;min-height:44px;padding:0 15px;border-radius:14px;border:1px solid color-mix(in srgb,currentColor 26%,transparent);background:none;cursor:pointer}.pl-name .no{border-color:transparent;opacity:.7}.pl-name form{display:flex;gap:8px;margin-top:10px}.pl-name form[hidden]{display:none}.pl-name input{flex:1;min-width:0;min-height:44px;border-radius:14px;border:1px solid color-mix(in srgb,currentColor 26%,transparent);background:none;color:inherit;font:inherit;padding:0 13px}
 
 /* यात्रा: बाटो चलाउने, कथा, झोला */
-.yt-play{margin:14px 0;padding:14px;border-radius:17px;background:color-mix(in srgb,currentColor 5%,transparent)}.yt-play svg{display:block;width:100%;height:auto}.yt-play path{fill:none;stroke-linecap:round;stroke-linejoin:round}.yt-play .w{stroke:currentColor;opacity:.2;stroke-width:2}.yt-play .g{stroke:#ff3024;stroke-width:3.4;stroke-dasharray:1;stroke-dashoffset:1}.yt-play .p{fill:currentColor;opacity:.4}.yt-play .d{fill:#ff3024;stroke:#fff;stroke-width:2}.yt-play .h{fill:#ff3024;opacity:.2}
-.yt-now{margin:6px 0 8px;line-height:1.6;min-height:3.2em}.yt-now small{opacity:.72}.yt-play>div{display:flex;align-items:center;gap:14px}.yt-go{flex:none;width:48px;height:48px;border-radius:50%;border:0;background:#C40014;color:#fff;font-size:1rem;cursor:pointer}.yt-play input{flex:1;min-width:0;accent-color:#ff3024;height:44px}
-.yt-story p{margin:0 0 12px;line-height:1.85}.yt-story p b{display:block;font-weight:600}.yt-btns{display:flex;flex-wrap:wrap;gap:8px}.yt-bud{margin:6px 0 10px;font-size:.95rem;line-height:1.6}.yt-pack{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 10px}.yt-pack button{font:inherit;color:inherit;min-height:42px;padding:0 14px;border-radius:21px;border:1px solid color-mix(in srgb,currentColor 26%,transparent);background:none;cursor:pointer}.yt-pack [aria-pressed=true]{border-color:#ff3024;box-shadow:inset 0 0 0 1px #ff3024}.yt-bag{margin:10px 0}.yt-bag summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:600}
+.yt-play{margin:14px 0;padding:14px;border-radius:17px;background:color-mix(in srgb,currentColor 5%,transparent)}.yt-play svg{display:block;width:100%;height:auto}.yt-play path{fill:none;stroke-linecap:round;stroke-linejoin:round}.yt-play .w{stroke:currentColor;opacity:.2;stroke-width:2}.yt-play .g{stroke:var(--theme-text);stroke-width:3.4;stroke-dasharray:1;stroke-dashoffset:1}.yt-play .p{fill:currentColor;opacity:.4}.yt-play .d{fill:var(--gps);stroke:#fff;stroke-width:2}.yt-play .h{fill:var(--gps);opacity:.24}
+.yt-now{margin:6px 0 8px;line-height:1.6;min-height:3.2em}.yt-now small{opacity:.72}.yt-play>div{display:flex;align-items:center;gap:14px}.yt-go{flex:none;width:48px;height:48px;border-radius:50%;border:0;background:var(--theme-accent,#C40014);color:#fff;font-size:1rem;cursor:pointer}.yt-play input{flex:1;min-width:0;accent-color:var(--theme-text);height:44px}
+.yt-story p{margin:0 0 12px;line-height:1.85}.yt-story p b{display:block;font-weight:600}.yt-btns{display:flex;flex-wrap:wrap;gap:8px}.yt-bud{margin:6px 0 10px;font-size:.95rem;line-height:1.6}.yt-pack{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 10px}.yt-pack button{font:inherit;color:inherit;min-height:42px;padding:0 14px;border-radius:21px;border:1px solid color-mix(in srgb,currentColor 26%,transparent);background:none;cursor:pointer}.yt-pack [aria-pressed=true]{border-color:var(--theme-text);box-shadow:inset 0 0 0 1px var(--theme-text)}.yt-bag{margin:10px 0}.yt-bag summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:600}
 .rc-map-card{isolation:isolate}   /* its ⤢ button must not shine through a sheet above */
 
 /* ── पाइला र यात्रा, सफा रूप: one day open and on the map at a time, black way + one red ── */
@@ -367,9 +365,9 @@ body:not(.dark) .pg-compact .pg-stats div{background:#f3f3f3}
 .rc-older{width:100%;min-height:52px;border:0;border-top:1px solid var(--line);background:none;color:var(--ink);font:inherit;font-weight:600;cursor:pointer}
 #page-records .btn.tr-start{width:100%;min-height:54px;border-radius:16px;font-size:1.05rem}.tr-hint{margin:0;color:var(--muted);line-height:1.7}
 .tr-hero{display:grid;grid-template-columns:1.2fr 1fr;gap:12px;align-items:end;margin:4px 0}.tr-hero p{margin:0;display:grid;gap:2px;text-align:left}.tr-hero b{white-space:nowrap}.tr-hero .tr-km{font-size:2.1rem;font-weight:800;line-height:1.15}.tr-hero .tr-watch b{font-size:1.25rem;font-weight:600;line-height:1.5}.tr-hero small{font-size:.8rem;color:var(--muted);opacity:1}
-.tr-next{margin:0;font-size:.95rem;line-height:1.6}.tr-next small{color:var(--theme-accent,#C40014);font-weight:700;margin-right:6px}
+.tr-next{margin:0;font-size:.95rem;line-height:1.6}.tr-next small{color:var(--theme-text,#C40014);font-weight:700;margin-right:6px}
 #page-records .tr-btns.tr-btns4{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}#page-records .tr-btns4 .btn{display:grid;justify-items:center;align-content:center;gap:5px;min-height:74px;padding:6px 2px;border-radius:14px;border-color:var(--line);font-size:.78rem;line-height:1.3;font-weight:600;white-space:normal}
-.tr-btns4 svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}#page-records #trStop{color:var(--theme-accent,#C40014)}
+.tr-btns4 svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}#page-records #trStop{color:var(--theme-text,#C40014)}
 #page-records .tr-stats{grid-template-columns:repeat(auto-fit,minmax(90px,1fr))}
 body:not(.dark) #page-records .tr-more{border:0}
 .tr-past{gap:10px}.tr-past .tr-sub{margin:4px 0 0}.tr-past .tr-item{border-radius:16px;background:var(--paper)}

@@ -395,9 +395,10 @@
     L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "© OpenStreetMap" }).addTo(map);
     const ll = pts.map(p => [p.latitude, p.longitude]);
     let line = L.polyline(ll, { className: "mr-line", color: "#ff3024", weight: 3, opacity: .55, dashArray: "6 6" }).addTo(map);
-    pts.forEach((p, i) => L.circleMarker([p.latitude, p.longitude], { radius: i === 0 || i === pts.length - 1 ? 6 : 4, className: "mr-ring", color: "#ff3024", weight: 2, fillColor: "#fff", fillOpacity: 1 }).addTo(map)
+    if (ll.length > 1) window.MeroRecords.halo(ll[ll.length - 1]).addTo(map);
+    pts.forEach(p => window.MeroRecords.dot([p.latitude, p.longitude]).addTo(map)
       .bindPopup(`<b>${hm(p.timestamp)}</b>${p.place ? " · " + esc(p.place) : ""}${Number.isFinite(p.altitudeM) ? "<br>उचाइ " + np(Math.round(p.altitudeM)) + " मि." : ""}<button type="button" class="rc-dot tr-popdot-only" data-tr-rec="${p.id}" aria-label="यस क्षणको सम्पूर्ण विवरण" title="सम्पूर्ण विवरण"></button>`));
-    s.ents.filter(e => Number.isFinite(e.context?.latitude)).forEach(e => L.circleMarker([e.context.latitude, e.context.longitude], { radius: 7, className: "mr-fill", color: "#fff", weight: 2, fillColor: "#ff3024", fillOpacity: 1 }).addTo(map).bindPopup(`<b>${esc(e.title || "पाना")}</b><br>${hm(e.created)}${(e.media || []).some(m => (m.type || "").startsWith("image/")) ? " · तस्बिर" : ""}`));
+    s.ents.filter(e => Number.isFinite(e.context?.latitude)).forEach(e => window.MeroRecords.dot([e.context.latitude, e.context.longitude], { fillColor: "#111", className: "gps-page" }).addTo(map).bindPopup(`<b>${esc(e.title || "पाना")}</b><br>${hm(e.created)}${(e.media || []).some(m => (m.type || "").startsWith("image/")) ? " · तस्बिर" : ""}`));
     map.fitBounds(line.getBounds().pad(0.15)); setTimeout(() => map.invalidateSize(), 150);
     if (note) note.textContent = "बाटो मिलाउँदै…";
     const snapped = await snapRoute(t, pts);

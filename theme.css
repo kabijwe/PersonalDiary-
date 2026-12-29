@@ -1,0 +1,67 @@
+/* Mero Diary · what follows the chosen theme everywhere (loaded last; the colours themselves come from theme-bridge.js).
+   --theme-accent fills buttons, --theme-text is the same colour made readable for words and icons. */
+:root{--theme-text:#C40014}
+:root:has(body.dark){--theme-text:#ff4a3d}
+
+/* the bar below and the menu */
+.mobile-nav button span:first-child{color:var(--theme-text);width:46px;height:28px;display:grid;place-items:center;border-radius:14px}
+.mobile-nav button.active{color:var(--theme-text)}
+.mobile-nav button.active span:first-child{background:color-mix(in srgb,var(--theme-accent,#C40014) 18%,transparent)}
+body .menu-drawer button>span:first-child,body.dark .menu-drawer button>span:first-child,body .menu-drawer .md-foot button>span:first-child,body.dark .quick-grid span,body.dark .quick-btn,.home-features button>span:first-child{color:var(--theme-text)}
+body .menu-drawer .md-me>span:first-of-type{color:inherit}
+.menu-drawer .md-khoj{color:var(--theme-text)}
+body .menu-drawer input.md-find{background-color:color-mix(in srgb,var(--ink) 6%,transparent)!important;color:var(--ink)!important}
+body .menu-drawer .md-grid button{background:color-mix(in srgb,var(--theme-accent,#C40014) 11%,transparent)}
+
+/* मेरो नेपाल */
+body .mt-np.theme,body .tt-body.theme{--ok:var(--theme-text)}
+body .tt-body.theme .mt-b.mt-main:not(.red),body .tt-body.theme .mt-pl.on i{background:var(--theme-accent,#C40014)!important;border-color:var(--theme-accent,#C40014)!important;color:#fff!important}
+.sy .tt-body.theme .mt-kinds [aria-pressed=true]{background:var(--theme-accent,#C40014);border-color:var(--theme-accent,#C40014)}
+.mt-np.theme .mt-seg button[aria-pressed=true],.tt-body.theme .mt-seg button[aria-pressed=true]{background:var(--theme-accent,#C40014);color:#fff}
+
+/* ready themes: a small picture of each */
+.ft-themes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 10px;padding:14px 14px 16px}
+.ft-themes button{display:grid;gap:6px;justify-items:center;align-content:start;min-width:0;padding:0;border:0;background:none;color:var(--ink);font:inherit;font-size:.82rem;line-height:1.3;text-align:center;cursor:pointer}
+.tp{position:relative;display:grid;grid-template-rows:13px 30px 8px 8px 15px 1fr;gap:6px;width:100%;height:132px;box-sizing:border-box;overflow:hidden;border-radius:14px;background:var(--b);border:1px solid color-mix(in srgb,var(--ink) 22%,transparent)}
+.tp s{display:block;text-decoration:none}
+.tp-bar{background:radial-gradient(circle at 11px 50%,var(--a) 4px,#0000 4.500px),linear-gradient(var(--k),var(--k)) 20px 50%/34% 3px no-repeat,var(--c)}
+.tp-card{margin:0 7px;border-radius:7px;background:linear-gradient(var(--k),var(--k)) 7px 8px/46% 3px no-repeat,linear-gradient(color-mix(in srgb,var(--k) 45%,var(--c)),color-mix(in srgb,var(--k) 45%,var(--c))) 7px 18px/66% 3px no-repeat,var(--c);box-shadow:0 0 0 1px color-mix(in srgb,var(--k) 12%,transparent)}
+.tp-row{margin:0 10px;background:radial-gradient(circle at 4px 50%,color-mix(in srgb,var(--a) 82%,var(--k)) 3.500px,#0000 4px),linear-gradient(color-mix(in srgb,var(--k) 60%,var(--b)),color-mix(in srgb,var(--k) 60%,var(--b))) 14px 50%/52% 3px no-repeat}
+.tp-btn{margin:0 7px;border-radius:8px;background:var(--a)}
+.tp-nav{align-self:end;height:15px;background:radial-gradient(circle at 18% 50%,var(--a) 3px,#0000 3.500px),radial-gradient(circle at 50% 50%,var(--k) 2px,#0000 2.500px),radial-gradient(circle at 82% 50%,var(--k) 2px,#0000 2.500px),var(--c)}
+.ft-themes [aria-pressed=true]{font-weight:700}
+.ft-themes [aria-pressed=true] .tp{outline:3px solid var(--theme-accent,#C40014);outline-offset:2px}
+.ft-themes [aria-pressed=true] .tp::after{content:"✓";position:absolute;right:6px;top:19px;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:var(--a);color:#fff;font:700 14px/1 sans-serif;box-shadow:0 0 0 2px var(--c)}
+
+/* कम्पास */
+.cp{position:fixed;inset:0;width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:calc(10px + env(safe-area-inset-top)) 16px calc(14px + env(safe-area-inset-bottom));box-sizing:border-box;border:0;overflow-y:auto;background:var(--canvas);color:var(--ink);font-family:Mukta,"Noto Sans Devanagari",sans-serif}
+.cp[open]{display:grid;grid-template-rows:auto auto minmax(180px,1fr) auto;gap:10px;justify-items:center}
+.cp p{margin:0}.cp button{min-width:44px;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:12px;background:var(--paper);color:var(--ink);font:inherit;font-weight:600;cursor:pointer}
+.cp-top{width:100%;display:flex;align-items:center;gap:10px}.cp-top b{flex:1;font-size:1.15rem}.cp-top [data-x]{font-size:1.5rem;padding:0}
+.cp-now{text-align:center;min-height:84px}.cp-deg{font-size:3.1rem;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}.cp-now p+p{font-size:1.15rem;font-weight:600;color:var(--theme-text)}
+.cp-face{position:relative;align-self:center;width:min(86vw,46dvh,380px);aspect-ratio:1}.cp-face svg{display:block;width:100%;height:100%}
+.cp-mark{position:absolute;z-index:1;left:50%;top:-9px;margin-left:-10px;border:solid transparent;border-width:0 10px;border-top:17px solid var(--theme-text)}
+.cp-rim{fill:var(--paper);stroke:var(--line);stroke-width:1.5}.cp-in{fill:none;stroke:var(--line)}.cp-face path{fill:none;stroke:currentColor;stroke-linecap:round}.cp-face .s{opacity:.3}.cp-face .m{opacity:.6;stroke-width:1.4}.cp-face .l{stroke-width:2.4}
+.cp-face text{text-anchor:middle;fill:var(--ink);font:700 17px Mukta,"Noto Sans Devanagari",sans-serif}.cp-face text.half{font-size:12.5px;font-weight:600;opacity:.75}.cp-face text.n{fill:var(--theme-text)}
+.cp-face .cp-n{fill:var(--theme-accent,#C40014);stroke:none}.cp-face .cp-s{fill:color-mix(in srgb,var(--ink) 28%,var(--paper));stroke:none}.cp-hub{fill:var(--paper);stroke:var(--ink);stroke-width:2}
+.cp-face .cp-hill{fill:#3f7fb0;stroke:none}.cp-sun{fill:#f2a51f;stroke:var(--paper);stroke-width:2}.cp.ok .cp-rim{stroke:#1d9e55;stroke-width:5}
+.cp-foot{width:min(420px,100%);display:grid;gap:8px;text-align:center}.cp-foot [data-say]{min-height:1.5em;font-weight:600}.cp-foot small{color:var(--muted);line-height:1.5}
+.cp-list{display:grid;grid-template-columns:1fr 1fr;gap:4px 14px;text-align:left;font-size:.92rem}.cp-list p{display:grid;grid-template-columns:14px minmax(0,1fr);align-items:center;gap:0 7px;line-height:1.35}.cp-list b{font-weight:600}.cp-list span{grid-column:2;color:var(--muted);font-size:.85rem}
+.cp-list i{width:11px;height:11px;border-radius:50%;background:#f2a51f}.cp-list i.hill{border-radius:0;background:#3f7fb0;clip-path:polygon(50% 0,100% 100%,0 100%)}
+@media(orientation:landscape) and (max-height:520px){.cp[open]{grid-template-columns:1fr 1fr;grid-template-rows:auto auto 1fr}.cp-top{grid-column:1/-1}.cp-face{grid-column:1;grid-row:2/4;width:min(44vw,66dvh)}.cp-now,.cp-foot{grid-column:2}}
+@media print{.cp{display:none}}
+
+/* हिमालको सूची */
+.hm-list{position:absolute;inset:0;z-index:3;display:grid;grid-template-rows:auto auto minmax(0,1fr);gap:8px;padding:calc(10px + env(safe-area-inset-top)) 14px 0;background:var(--canvas);color:var(--ink)}.hm-list[hidden]{display:none}
+.hm-lh{display:flex;align-items:center;gap:10px}.hm-lh b{font-size:1.15rem}.hm .hm-list button{background:none;color:var(--ink)}.hm .hm-lh button{font-size:1.6rem;padding:0}
+.hm-list input{min-height:46px;padding:0 14px;border:1px solid var(--line);border-radius:14px;background-color:var(--paper)!important;color:var(--ink)!important;font:16px Mukta,sans-serif;width:100%;box-sizing:border-box}
+.hm-rows{overflow-y:auto;overscroll-behavior:contain;padding-bottom:calc(16px + env(safe-area-inset-bottom))}.hm .hm-rows button{display:flex;width:100%;align-items:center;justify-content:space-between;gap:12px;min-height:56px;padding:6px 4px;border-radius:0;border-bottom:1px solid var(--line);text-align:left}.hm-rows span{display:grid;min-width:0;line-height:1.4}.hm-rows small{color:var(--muted);font-weight:400}.hm-rows em{flex:none;font-style:normal;color:var(--theme-text)}.hm-rows [data-far] b{opacity:.72}
+
+/* a recorded place: one red dot everywhere (the maps draw the same one: MeroRecords.dot) */
+:root{--gps:#e5202b}
+.rc-dot,.gps-i,.pl-line li:not(.go)::before{box-sizing:border-box!important;width:14px!important;height:14px!important;min-width:0!important;min-height:0!important;padding:0!important;border:2px solid #fff!important;border-radius:50%!important;background:var(--gps)!important;box-shadow:0 0 0 1px #0000002e!important}
+.rc-dot{position:relative;display:inline-block;flex:none;margin:4px 1px 0;cursor:pointer}.rc-dot::before{content:"";position:absolute;inset:-15px}
+.gps-i{display:block;flex:none;font-size:0!important}
+.pl-line li:not(.go)::before{left:-8px!important;top:5px!important}
+.pl-line li:last-child:not(.go)::before{box-shadow:0 0 0 1px #0000002e,0 0 0 6px color-mix(in srgb,var(--gps) 24%,transparent)!important}
+.tr-mini-way .e{fill:var(--gps)!important}

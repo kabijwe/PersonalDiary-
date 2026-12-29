@@ -156,7 +156,7 @@ async function fingerprint(browser) {
 
   const cdp = await ctx.newCDPSession(pop); await cdp.send("WebAuthn.enable"); await cdp.send("WebAuthn.addVirtualAuthenticator", { options: { protocol: "ctap2", transport: "internal", hasResidentKey: true, hasUserVerification: true, isUserVerified: true, automaticPresenceSimulation: true } });
   pop.on("dialog", d => d.accept()); await pop.goto(LOCAL); await pop.waitForSelector("#li-pass, .auth-wrap input[type=password]"); ok("no fingerprint button before it is turned on", await pop.locator("#li-bio").count() === 0);
-  await pop.locator(".auth-wrap input[type=password]").fill("pass12345"); await pop.click(".auth-btn"); await pop.waitForFunction(() => !document.querySelector(".auth-wrap")); await pop.waitForTimeout(500);
+  await pop.locator(".auth-wrap input[type=password]").fill("pass12345"); await pop.click(".auth-btn"); await pop.click("#of-no"); await pop.waitForFunction(() => !document.querySelector(".auth-wrap")); await pop.waitForTimeout(500);
   await again.close(); await pop.bringToFront();   // like a phone: the browser asks only in the tab in front
   await pop.evaluate(() => document.querySelector("#ftBio").click()); await pop.waitForFunction(() => !!localStorage.getItem("mero.auth.bio"), null, { timeout: 5000 }).catch(() => {});
   ok("fingerprint turns on at localhost", await pop.evaluate(() => window.MeroAuth.bio.enabled()), await pop.locator("#toast").innerText());

@@ -73,6 +73,8 @@
     khoj: svg('<circle cx="10.800" cy="10.800" r="6.300"/><path d="m15.500 15.500 4.500 4.500"/>'),
     story: svg('<path d="M5 5.500h14M5 10h14M5 14.500h9"/><path d="m15.500 19.500 4-4"/>'),
     week: svg('<rect x="4" y="5.500" width="16" height="14.500" rx="3"/><path d="M8.500 3.500v4M15.500 3.500v4M7.500 12h9M7.500 15.500h6"/>'),
+    himal: svg('<path d="M2.500 19 9 6.500l4 7 2.300-3.500L21.500 19zM6.900 10.600l2.100 1.700 2.200-1.900"/>'),
+    compass: svg('<circle cx="12" cy="12" r="8.500"/><path d="m15.600 8.400-2.100 5.100-5.100 2.100 2.100-5.100z"/>'),
     all: svg('<rect x="4" y="4" width="6.5" height="6.5" rx="2"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="2"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="2"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="2"/>')
   };
   function applyHome(c) {

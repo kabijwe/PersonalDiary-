@@ -14,6 +14,13 @@ window.meroInitial=function(name){
   if(v&&v[0]==="a"&&/^[^aeiou]+a(?:[^aeiouh]|[^aeiou]h)$/.test(name.toLowerCase().split(/\s+/)[0])) return cons+"ा";   // Ram, Shyam, Lal
   return cons+(v?v[1]:"");
 };
+/* a colour made readable on its ground: the same hue, only lighter (dark ground) or darker (light ground) until the contrast is enough */
+window.meroFit=function(c,on,want,dark){
+  const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),lum=h=>rgb(h).map(v=>(v/=255)<=.04045?v/12.92:((v+.055)/1.055)**2.4).reduce((a,v,i)=>a+v*[.2126,.7152,.0722][i],0);
+  const far=h=>{const [x,y]=[lum(h),lum(on)].sort((p,q)=>q-p);return(x+.05)/(y+.05)},[r,g,b]=rgb(c).map(v=>v/255),M=Math.max(r,g,b),m=Math.min(r,g,b),d=M-m;let l=(M+m)/2;const s=d?d/(1-Math.abs(2*l-1)):0,h=!d?0:M===r?((g-b)/d+6)%6:M===g?(b-r)/d+2:(r-g)/d+4;
+  const make=l=>{const C=(1-Math.abs(2*l-1))*s,x=C*(1-Math.abs(h%2-1)),q=l-C/2;return"#"+[[C,x,0],[x,C,0],[0,C,x],[0,x,C],[x,0,C],[C,0,x]][Math.floor(h)%6].map(v=>Math.round((v+q)*255).toString(16).padStart(2,"0")).join("")};
+  let out=c;while(far(out)<want&&l>0&&l<1){l+=dark?.02:-.02;out=make(Math.max(0,Math.min(1,l)))}return out;
+};
 (function () {
   "use strict";
   const KEY = "mero.auth", SESSION = "mero.auth.session", IDLE_MS = 5 * 60 * 1000;
@@ -68,6 +75,17 @@ window.meroInitial=function(name){
   .auth-row3{grid-template-columns:1fr 1fr 1fr}.auth-row label,.auth-row3 label{min-width:0}.auth-row input,.auth-row select{width:100%;box-sizing:border-box;min-width:0}
   .auth-bs{color:var(--at);font-size:12px;min-height:14px}
   .auth-photo{object-fit:cover;border-radius:50%;border:3px solid var(--aa);padding:0;width:72px;height:72px}
+  body .auth-wrap .auth-card :is(input,select){background-color:var(--af)!important;color:var(--ai)!important}
+  .auth-finger{display:grid;justify-items:center;gap:12px;margin:6px 0 2px;padding:0;border:0;background:none;color:var(--ai);font:600 16px/1.5 inherit;font-family:inherit;cursor:pointer}
+  .auth-finger i{position:relative;width:124px;height:124px;display:grid;place-items:center;border-radius:50%;color:var(--at);background:color-mix(in srgb,var(--aa) 13%,var(--ab));border:2px solid color-mix(in srgb,var(--aa) 55%,transparent);transition:transform .15s,background .2s}
+  .auth-finger:active i{transform:scale(.96)}
+  .auth-finger svg{width:66px;height:66px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+  .auth-finger.wait i::after{content:"";position:absolute;inset:-9px;border-radius:50%;border:3px solid transparent;border-top-color:var(--aa);animation:authTurn 1s linear infinite}
+  .auth-finger.ok i{background:var(--aa);color:var(--ao,#fff)}
+  .auth-finger:focus-visible{outline:none}.auth-finger:focus-visible i{outline:3px solid var(--at);outline-offset:4px}
+  @keyframes authTurn{to{transform:rotate(1turn)}}
+  @media(prefers-reduced-motion:reduce){.auth-finger.wait i::after{animation:none;border-color:var(--aa)}}
+  .auth-pass{display:flex;flex-direction:column;gap:14px}.auth-pass[hidden],.auth-link[hidden]{display:none}
   body.auth-locked{overflow:hidden}`;
 
   function el(html) { const d = document.createElement("div"); d.innerHTML = html.trim(); return d.firstChild; }
@@ -78,7 +96,7 @@ window.meroInitial=function(name){
     let v = null; try { v = JSON.parse(localStorage.getItem("mero.look")); } catch {} if (!box || !v) return;
     const hex = x => /^#[0-9a-f]{6}$/i.test(x || ""), dark = v.t === "system" ? matchMedia("(prefers-color-scheme: dark)").matches : v.t !== "light", L = h => { const [r, g, b] = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255); return .299 * r + .587 * g + .114 * b; };
     const bg = hex(dark ? v.db : v.lb) ? (dark ? v.db : v.lb) : dark ? "#000000" : "#f5f5f3", card = hex(dark ? v.dc : v.lc) ? (dark ? v.dc : v.lc) : dark ? "#0d0d0d" : "#ffffff", a = hex(v.a) ? v.a : "#C40014";
-    const set = { "--ab": bg, "--af": card, "--ai": dark ? "#f2f2f2" : "#1a1a1a", "--am": dark ? "#a8a8a8" : "#5a5a5a", "--al": dark ? "#ffffff26" : "#0000002e", "--aa": a, "--ao": L(a) > .62 ? "#111" : "#fff", "--at": dark ? "#ff7a70" : L(a) > .5 ? "#9c1410" : a };
+    const set = { "--ab": bg, "--af": card, "--ai": dark ? "#f2f2f2" : "#1a1a1a", "--am": dark ? "#a8a8a8" : "#5a5a5a", "--al": dark ? "#ffffff26" : "#0000002e", "--aa": a, "--ao": L(a) > .62 ? "#111" : "#fff", "--at": window.meroFit(a, bg, 4.8, dark) };
     for (const k in set) box.style.setProperty(k, set[k]); box.classList.toggle("light", !dark); box.classList.toggle("lokta-paper", !dark && bg.toLowerCase() === "#f3ead6");
     const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = bg;
   }
@@ -92,7 +110,7 @@ window.meroInitial=function(name){
     const first = box.querySelector("input"); if (first) setTimeout(() => first.focus(), 50);
     return box;
   }
-  function unlock() { sessionStorage.setItem(SESSION, String(Date.now())); if (box) box.remove(); box = null; document.body.classList.remove("auth-locked"); window.dispatchEvent(new Event("mero:unlocked")); }
+  function unlock() { stopBio?.abort(); sessionStorage.setItem(SESSION, String(Date.now())); if (box) box.remove(); box = null; document.body.classList.remove("auth-locked"); window.dispatchEvent(new Event("mero:unlocked")); }
   const err = (m) => { const e = box?.querySelector(".auth-err"); if (e) e.textContent = m || ""; };
   const strength = v => Math.min(100, (v.length >= 8 ? 40 : v.length * 5) + (/[A-Z]/.test(v) ? 15 : 0) + (/[0-9]/.test(v) ? 15 : 0) + (/[^A-Za-z0-9]/.test(v) ? 15 : 0) + (v.length >= 12 ? 15 : 0));
 
@@ -231,32 +249,43 @@ window.meroInitial=function(name){
       <button class="auth-link" type="button" id="rc-done">मैले कोड राखेँ, डायरी खोल्नुहोस्</button>
     </div>`);
     b.querySelector("#rc-copy").onclick = async () => { try { await navigator.clipboard.writeText(code); b.querySelector("#rc-copy").textContent = "कपी भयो ✓"; } catch { b.querySelector("#rc-copy").textContent = "कपी भएन, हातले लेख्नुहोस्"; } };
-    b.querySelector("#rc-done").onclick = () => { unlock(); if (after) after(); };
+    b.querySelector("#rc-done").onclick = () => offerBio(() => { unlock(); if (after) after(); });
   }
 
   let fails = 0, waitUntil = 0;
   function showLogin() {
-    const a = load();
+    const a = load(), bio = !!bioId();
     const b = mount(`<form class="auth-card" novalidate>
       ${(() => { try { const m = JSON.parse(localStorage.getItem("mero.profile.media") || "{}"); return m.avatar ? `<img class="auth-logo auth-photo" src="${m.avatar}" alt="">` : `${logo()}`; } catch { return `${logo()}`; } })()}
       <h1>नमस्ते, ${escapeHtml(a.name.split(" ")[0])}</h1>
-      <p class="sub">आफ्नो डायरी खोल्न पासवर्ड लेख्नुहोस्।</p>
+      <p class="sub">${bio ? "आफ्नो डायरी औँठाछापले खोल्नुहोस्।" : "आफ्नो डायरी खोल्न पासवर्ड लेख्नुहोस्।"}</p>
+      ${bio ? finger("li-bio", "औँठाछाप / फेस अनलकले खोल्नुहोस्") : ""}
       <input type="text" autocomplete="username" value="${escapeHtml(a.user)}" hidden>
-      ${pw("li-pass", "पासवर्ड", "current-password")}
       <p class="auth-err" role="alert"></p>
+      ${bio ? `<button class="auth-link" type="button" id="li-usepass">पासवर्डले खोल्नुहोस्</button>` : ""}
+      <div class="auth-pass"${bio ? " hidden" : ""}>${pw("li-pass", "पासवर्ड", "current-password")}
       <button class="auth-btn" type="submit">खोल्नुहोस्</button>
-      ${bioId() ? `<button class="auth-link auth-bio" type="button" id="li-bio">औँठाछाप / फेस अनलकले खोल्नुहोस्</button>` : ""}
-      <button class="auth-link" type="button" id="li-forgot">पासवर्ड बिर्सनुभयो?</button>
+      <button class="auth-link" type="button" id="li-forgot">पासवर्ड बिर्सनुभयो?</button></div>
     </form>`);
-    const bioBtn = b.querySelector("#li-bio");
-    if (bioBtn) { bioBtn.onclick = () => bioUnlock().then(reportFails).catch(() => err("औँठाछापले खोल्न सकिएन। पासवर्ड प्रयोग गर्नुहोस्।")); setTimeout(() => bioUnlock().catch(() => {}), 350); }
+    if (bio) {
+      const btn = b.querySelector("#li-bio"), pass = b.querySelector(".auth-pass"), more = b.querySelector("#li-usepass"), open = () => { pass.hidden = false; more.hidden = true; };
+      more.onclick = () => { open(); b.querySelector("#li-pass").focus(); };
+      const go = async quiet => {
+        err(""); btn.classList.add("wait");
+        try { await bioUnlock(); reportFails(); }
+        catch (e) { if (box !== b || quiet) return; open(); err(e.message || "औँठाछापले खोल्न सकिएन। पासवर्ड प्रयोग गर्नुहोस्।"); }
+        finally { btn.classList.remove("wait"); }
+      };
+      // asked by itself once; if that is waved away, the button waits and nothing is scolded
+      btn.onclick = () => go(false); setTimeout(() => { if (box === b && !document.hidden) go(true); }, 350);
+    }
     b.querySelector("form").onsubmit = async e => {
       e.preventDefault(); err("");
       if (Date.now() < waitUntil) return err(`धेरै पटक गलत भयो। ${Math.ceil((waitUntil - Date.now()) / 1000)} सेकेन्डपछि फेरि प्रयास गर्नुहोस्।`);
       const btn = b.querySelector(".auth-btn"); btn.disabled = true;
       try {
         const typed = b.querySelector("#li-pass").value;
-        if (await hash(typed, a.salt) === a.hash) { fails = 0; unlock(); reportFails(); window.dispatchEvent(new CustomEvent("mero:auth-login", { detail: { password: typed } })); return; }
+        if (await hash(typed, a.salt) === a.hash) { fails = 0; offerBio(() => { unlock(); reportFails(); window.dispatchEvent(new CustomEvent("mero:auth-login", { detail: { password: typed } })); }); return; }
         fails++; if (fails >= 5) { waitUntil = Date.now() + 30000 * (fails - 4); }
         try { const f = JSON.parse(localStorage.getItem("mero.auth.fails") || "[]"); f.push(Date.now()); localStorage.setItem("mero.auth.fails", JSON.stringify(f.slice(-50))); } catch {}
         err("पासवर्ड मिलेन।");
@@ -314,10 +343,18 @@ window.meroInitial=function(name){
   function bioId() { try { return localStorage.getItem(BIO) || ""; } catch { return ""; } }
   // browsers tie a fingerprint to a site name, so it never works on a bare IP address such as 127.0.0.1
   const onIp = () => /^[\d.]+$|:/.test(location.hostname);
-  async function bioSupported() { try { return !onIp() && !!(window.PublicKeyCredential && await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable()); } catch { return false; } }
+  // inside the Android app the phone's own fingerprint box answers; a browser uses a passkey that never leaves the phone
+  const phone = (op, more) => window.MeroNative?.call ? window.MeroNative.call(op, more) : null;
+  async function bioSupported() {
+    try { const q = phone("bio.state"); if (q) return !!(await q).has; return !onIp() && !!(window.PublicKeyCredential && await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable()); } catch { return false; }
+  }
+  let stopBio = null, asking = null;
+  const WHY = { NotAllowedError: "औँठाछाप मिलेन वा रद्द भयो। फेरि थिच्नुहोस्, वा पासवर्डले खोल्नुहोस्।", InvalidStateError: "औँठाछाप पहिल्यै राखिएको छ।" };
   async function bioRegister() {
     const a = load(); if (!a) throw new Error("पहिले खाता बनाउनुहोस्।");
     if (!(await bioSupported())) throw new Error("यो फोन वा ब्राउजरमा औँठाछाप अनलक उपलब्ध छैन।");
+    const q = phone("bio.ask", { title: "औँठाछाप राख्नुहोस्", cancel: "रद्द" });
+    if (q) { try { await q; } catch { throw new Error("औँठाछाप दिइएन। फेरि प्रयास गर्नुहोस्।"); } localStorage.setItem(BIO, "phone"); return; }
     let cred; try { cred = await navigator.credentials.create({ publicKey: {
       challenge: crypto.getRandomValues(new Uint8Array(32)), rp: { name: "Mero Diary" },
       user: { id: new TextEncoder().encode(a.user || "me"), name: a.user || "me", displayName: a.name || "Mero Diary" },
@@ -326,10 +363,37 @@ window.meroInitial=function(name){
     catch (e) { throw new Error(e.name === "NotAllowedError" ? "औँठाछाप दिइएन। फेरि प्रयास गर्नुहोस्।" : "औँठाछाप सक्रिय हुन सकेन। फोनमा screen lock र औँठाछाप राखिएको छ कि हेर्नुहोस्।"); }
     localStorage.setItem(BIO, b64u(cred.rawId));
   }
-  async function bioUnlock() {
-    const id = bioId(); if (!id) throw new Error("no credential");
-    await navigator.credentials.get({ publicKey: { challenge: crypto.getRandomValues(new Uint8Array(32)), allowCredentials: [{ type: "public-key", id: unb64u(id) }], userVerification: "required", timeout: 60000 } });
-    unlock();
+  // one question at a time: a tap while the phone is already asking joins that question
+  const bioUnlock = () => asking ||= bioAsk().finally(() => { asking = null; });
+  async function bioAsk() {
+    const id = bioId(); if (!id) throw new Error("औँठाछाप राखिएको छैन।");
+    stopBio = new AbortController(); const { signal } = stopBio;
+    try {
+      if (id === "phone") { const q = phone("bio.ask", { title: "मेरो डायरी खोल्नुहोस्", cancel: "पासवर्ड" }); if (!q) throw new Error("no phone"); await q; }
+      else {
+        const got = await navigator.credentials.get({ signal, publicKey: { challenge: crypto.getRandomValues(new Uint8Array(32)), allowCredentials: [{ type: "public-key", id: unb64u(id), transports: ["internal"] }], userVerification: "required", timeout: 60000 } });
+        if (!(new Uint8Array(got.response.authenticatorData)[32] & 4)) throw new Error("not verified");   // the finger, face or screen lock itself, not only a touch
+      }
+    } catch (e) { throw new Error(WHY[e.name] || "औँठाछापले खोल्न सकिएन। पासवर्ड प्रयोग गर्नुहोस्।"); }
+    if (!signal.aborted) unlock();
+  }
+  const PRINT = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.500 6.200A9 9 0 0 1 18.500 6.200M3.500 11.500a8.500 8.500 0 0 1 17 0c0 2-.1 3.700-.6 5.500M6.500 18.500c.6-1.700.8-3.800.8-6.500a4.700 4.700 0 0 1 9.400 0c0 3.200-.4 5.900-1.300 8.500M4 15.500c.2-1 .3-2.100.3-3.500M12 11.800c0 4-.6 6.700-1.900 9.200M9.700 12a2.300 2.300 0 0 1 4.600 0c0 1.700-.1 3.200-.4 4.700"/></svg>';
+  const finger = (id, text) => `<button class="auth-finger" type="button" id="${id}"><i>${PRINT}</i><span>${text}</span></button>`;
+  // after a right password on a phone that has a fingerprint: offered once, later it stays in settings
+  async function offerBio(then) {
+    let no = true; try { no = !!localStorage.getItem(BIO + ".no"); } catch {}
+    if (no || bioId() || !(await bioSupported())) return then();
+    const b = mount(`<div class="auth-card">
+      ${logo()}
+      <h1>अर्को पटक औँठाछापले?</h1>
+      <p class="sub">पासवर्ड नलेखी डायरी खुल्छ। औँठाछाप यही फोनमा मात्र रहन्छ, डायरीले देख्दैन।</p>
+      ${finger("of-yes", "औँठाछाप राख्न यहाँ थिच्नुहोस्")}
+      <p class="auth-err" role="alert"></p>
+      <button class="auth-link" type="button" id="of-no">अहिले होइन</button>
+      <p class="auth-note">पछि सेटिङ → खाता र सुरक्षाबाट खोल्न वा बन्द गर्न मिल्छ। पासवर्ड सधैँ चल्छ।</p>
+    </div>`), yes = b.querySelector("#of-yes");
+    yes.onclick = async () => { err(""); yes.disabled = true; yes.classList.add("wait"); try { await bioRegister(); yes.classList.remove("wait"); yes.classList.add("ok"); const t = document.querySelector("#ftBio"); if (t) t.checked = true; setTimeout(then, 450); } catch (e) { err(e.message); yes.disabled = false; yes.classList.remove("wait"); } };
+    b.querySelector("#of-no").onclick = () => { localStorage.setItem(BIO + ".no", "1"); then(); };
   }
 
   window.MeroAuth = {

@@ -23,8 +23,8 @@
   const ORDER = ["poetry", "calendar", "expenses", "reminders", "friends", "records", "tasks", "habits", "mind", "album", "people", "sky", "letterpad", "feed"];
   /* The menu never grows: the chosen favourites (any number), everything else under "सबै सुविधा" by group.
      A new feature only needs a line in GROUPS (or none: then it lands in the last group). */
-  const GROUPS = [["लेखन", ["poetry", "letterpad", "album", "book", "story", "week", "khoj"]], ["दिनचर्या", ["tasks", "habits", "reminders", "calendar"]], ["म र मेरा मान्छे", ["mind", "friends", "people", "feed"]], ["ठाउँ, रुपैयाँ, आकाश", ["records", "expenses", "sky"]]];
-  const TOOL = { book: ["वर्षको किताब", "Year book", () => window.MeroBook.open()], khoj: ["सबैतिर खोज", "Search everything", () => window.MeroKhoj.open()], story: ["दिनको कथा", "Story of the day", () => window.MeroStory.open()], week: ["साताको कथा", "Story of the week", () => window.MeroWeek.open()] }, NEW = ["khoj", "story", "week", "sky"], FAV = ["poetry", "calendar", "expenses", "reminders", "friends", "records", "mind"];
+  const GROUPS = [["लेखन", ["poetry", "letterpad", "album", "book", "story", "week", "khoj"]], ["दिनचर्या", ["tasks", "habits", "reminders", "calendar"]], ["म र मेरा मान्छे", ["mind", "friends", "people", "feed"]], ["ठाउँ, रुपैयाँ, आकाश", ["records", "himal", "compass", "expenses", "sky"]]];
+  const TOOL = { book: ["वर्षको किताब", "Year book", () => window.MeroBook.open()], khoj: ["सबैतिर खोज", "Search everything", () => window.MeroKhoj.open()], story: ["दिनको कथा", "Story of the day", () => window.MeroStory.open()], week: ["साताको कथा", "Story of the week", () => window.MeroWeek.open()], himal: ["हिमाल चिन्ने", "Name peaks", () => window.MeroHimal.open()], compass: ["कम्पास", "Compass", () => window.MeroCompass.open()] }, NEW = ["khoj", "story", "week", "sky", "himal", "compass"], FAV = ["poetry", "calendar", "expenses", "reminders", "friends", "records", "mind", "himal", "compass"];
   const read = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return Array.isArray(v) ? v : d; } catch { return d; } };
   // how often each feature is opened; older use counts for less (half after three weeks)
   const USE = "mero.menu.use", uses = () => { try { const v = JSON.parse(localStorage.getItem(USE)); return v && typeof v === "object" ? v : {}; } catch { return {}; } }, worth = u => u ? u.n * Math.pow(.5, (Date.now() - u.t) / 18e8) : 0;
@@ -59,7 +59,10 @@
     const l = favs(), on = l.includes(p); if (on && l.length === 1) return app().toast("कम्तीमा एउटा राख्नुहोस्।");
     localStorage.setItem("mero.menu.fav", JSON.stringify(on ? l.filter(x => x !== p) : [...l, p])); return true;
   }
+  // a menu chosen by hand gets the mountains and the compass once; taking them out again stays
+  function addOnce() { try { if (localStorage.getItem("mero.menu.add320")) return; localStorage.setItem("mero.menu.add320", "1"); if (localStorage.getItem("mero.menu.fav")) localStorage.setItem("mero.menu.fav", JSON.stringify([...new Set([...read("mero.menu.fav", FAV), "himal", "compass"])])); } catch {} }
   function bootMenu() {
+    addOnce();
     drawer = dialog("menuDrawer", "menu-drawer", "मेनु"); window.MeroMenu = { all: () => openMenu("all") };
     drawer.addEventListener("close", () => $("#menuToggle").setAttribute("aria-expanded", "false"));
     let timer = 0, held = false; const stop = () => clearTimeout(timer);
@@ -128,7 +131,7 @@
       sub = [(ago <= 0 ? "आज " : ago === 1 ? "हिजो " : np(ago) + " दिनअघि ") + clock(at(last)), np(same.length) + " पाइला", dist >= .1 ? np(dist.toFixed(1)) + " किमी" : ""].filter(Boolean).join(" · ");
     }
     if (trip) { head = trip.name + " · दिन " + np(window.MeroTripNow?.dayNo(trip) || 1); sub = window.MeroTripNow?.ask() || "यात्रा चलिरहेको छ"; }   // one tap: write or speak
-    el.innerHTML = `<i aria-hidden="true">⌖</i><span><b>${esc(head)}</b><small>${esc(sub)}</small></span><em aria-hidden="true">›</em>`;
+    el.innerHTML = `<i class="gps-i" aria-hidden="true"></i><span><b>${esc(head)}</b><small>${esc(sub)}</small></span><em aria-hidden="true">›</em>`;
   }
 
   /* ───── home on one screen: tighten step by step until the last row clears the bottom bar ───── */
