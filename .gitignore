@@ -14,3 +14,11 @@ uploads/
 __pycache__/
 logs/
 server.log
+
+# Android signing details and keys
+android/signing.properties
+*.jks
+*.keystore
+android/build/
+android/app/build/
+android/.gradle/

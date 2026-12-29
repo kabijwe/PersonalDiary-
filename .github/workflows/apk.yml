@@ -1,0 +1,52 @@
+# Builds the Android app. Without the owner's key it makes the trial app ("np.merodiary.app.test"),
+# which installs beside the real one. The key never goes in git: put it in the repository secrets
+# KEY_FILE (base64 of the keystore), KEY_STORE_PASSWORD, KEY_ALIAS, KEY_PASSWORD to get the real app too.
+name: APK
+on:
+  push:
+    branches: [claude/home-feature-row]
+    paths: ["android/**", ".github/workflows/apk.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      KEY_FILE: ${{ secrets.KEY_FILE }}
+      KEY_STORE_PASSWORD: ${{ secrets.KEY_STORE_PASSWORD }}
+      KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+      KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "17" }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: "8.14.3" }
+      - name: Signing key
+        working-directory: android
+        run: |
+          store="$RUNNER_TEMP/sign.jks"
+          if [ -n "$KEY_FILE" ]; then
+            echo "$KEY_FILE" | base64 -d > "$store"; sp="$KEY_STORE_PASSWORD"; al="$KEY_ALIAS"; kp="$KEY_PASSWORD"
+            echo "TASKS=testSmsTrialUnitTest assembleSmsTrial assembleSmsRelease assemblePlainRelease" >> "$GITHUB_ENV"
+          else
+            sp=$(openssl rand -hex 16); kp="$sp"; al=trial; echo "::add-mask::$sp"
+            keytool -genkeypair -keystore "$store" -storepass "$sp" -keypass "$kp" -alias "$al" -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Mero Diary trial"
+            echo "TASKS=testSmsTrialUnitTest assembleSmsTrial assemblePlainTrial" >> "$GITHUB_ENV"
+          fi
+          printf 'storeFile=%s\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n' "$store" "$sp" "$al" "$kp" > signing.properties
+      - name: Build
+        working-directory: android
+        run: gradle --no-daemon --stacktrace $TASKS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mero-diary-apk
+          path: android/app/build/outputs/apk/**/*.apk
+          if-no-files-found: error
+          retention-days: 30
+      - name: Remove the key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/sign.jks" android/signing.properties
