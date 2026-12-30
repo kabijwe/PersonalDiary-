@@ -4,7 +4,7 @@
 #   sh final-apk.sh copy     copies the key to Downloads, to be kept somewhere safe
 # The key is what lets a new version install over the old one. Lose it, and the app can never be updated again.
 set -eu
-REPO=kabijwe/PersonalDiary-; BRANCH=claude/home-feature-row
+REPO=kabijwe/PersonalDiary-; BRANCH=main
 DIR="${MERO_KEY_DIR:-$HOME/mero-diary-key}"; KEY="$DIR/mero-diary.jks"; PASS="$DIR/password.txt"
 DOWN="${MERO_DOWNLOADS:-$HOME/storage/downloads}"; umask 077
 say() { printf '\n%s\n' "$*"; }

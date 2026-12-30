@@ -136,3 +136,4 @@ label.pt-vrat{min-height:36px;display:inline-flex;align-items:center;gap:6px}
 /* a photo fills its whole circle everywhere: the small space kept above a letter is not for a photo */
 :is(.side-avatar,.st-avatar,.st-media-av,.fr-avatar,.fd-face,.md-me i):has(>img){position:relative;overflow:hidden;padding:0!important;border-radius:50%;background:#111}:is(.side-avatar,.st-avatar,.st-media-av,.fr-avatar,.fd-face,.md-me i)>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 50%;border-radius:50%;display:block}
 .auth-photo{border-radius:50%!important;object-fit:cover}
+#tripTools .cards [data-lk] .mt-seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}

@@ -4,7 +4,7 @@
 name: APK
 on:
   push:
-    branches: [claude/home-feature-row]
+    branches: [main, claude/home-feature-row]
     paths: ["android/**", "index.html", ".github/workflows/apk.yml"]
   workflow_dispatch:
 permissions:
