@@ -15,6 +15,7 @@ import base64, getpass, hashlib, hmac, json, os, re, secrets, smtplib, socket, s
 from email.message import EmailMessage
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse, parse_qs
+import mero_admin
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
@@ -410,6 +411,7 @@ UPLOADS = os.path.join(HERE, "uploads")
 def init_db():
     for stmt in [s.strip() for s in SCHEMA.split(";") if s.strip()]:
         q(stmt)
+    mero_admin.init(sys.modules[__name__])
     os.makedirs(UPLOADS, exist_ok=True)
     try: ensure_demo()
     except Exception as e: print("demo user:", e)
@@ -787,6 +789,7 @@ class ApiError(Exception):
 
 # ───────────────────────── API ─────────────────────────
 def api_signup(body, user):
+    mero_admin.may_join()
     email = (body.get("email") or "").strip().lower()
     name = (body.get("name") or "").strip()[:60]
     pw = body.get("password") or ""
@@ -816,6 +819,7 @@ def api_login(body, user):
         n += 1; _fails[email] = (n, time.time() + 30 if n >= 5 else 0)
         raise ApiError(401, "इमेल/फोन वा पासवर्ड मिलेन।")
     _fails.pop(email, None)
+    if u.get("blocked_at"): raise ApiError(403, "यो खाता अहिले रोकिएको छ। सर्भर चलाउनेसँग सम्पर्क गर्नुहोस्।")
     return {"token": new_session(u["id"]), "user": me_payload(u)}
 
 def api_logout(body, user, token=None):
@@ -879,6 +883,7 @@ def api_reset_confirm(body, user):
     q("UPDATE users SET pass_hash=$1, pass_salt=$2 WHERE id=$3", h, salt, u["id"])
     q("DELETE FROM password_resets WHERE user_id=$1", u["id"])
     q("DELETE FROM sessions WHERE user_id=$1", u["id"])
+    if u.get("blocked_at"): raise ApiError(403, "यो खाता अहिले रोकिएको छ। सर्भर चलाउनेसँग सम्पर्क गर्नुहोस्।")
     return {"token": new_session(u["id"]), "user": me_payload(u)}
 
 def api_search(body, user, qs=None):
@@ -1266,6 +1271,7 @@ ROUTES = {
     ("GET", "/api/admin/stats"): (api_stats, True),
     ("GET", "/api/backup/versions"): (api_backup_versions, True),
     ("POST", "/api/log"): (api_log, False),
+    ("GET", "/api/notice"): (lambda body, user: mero_admin.notice(), False),
 }
 RAW_ROUTES = {
     ("POST", "/api/posts/media"): (api_media_upload, MEDIA_LIMIT),
@@ -1306,7 +1312,7 @@ class Handler(SimpleHTTPRequestHandler):
         super().end_headers()
 
     def _json(self, status, data):
-        raw = json.dumps(data, ensure_ascii=False).encode()
+        raw = json.dumps(data, ensure_ascii=False).encode(); self._status = status
         try:
             self.send_response(status)
             self.send_header("Content-Type", "application/json; charset=utf-8")
@@ -1323,8 +1329,10 @@ class Handler(SimpleHTTPRequestHandler):
             token = auth[7:].strip() if auth.startswith("Bearer ") else ""
         if not token:
             return None, None
-        return q1("""SELECT u.* FROM sessions s JOIN users u ON u.id=s.user_id
-                     WHERE s.token_hash=$1 AND s.expires_at > now()""", sha(token)), token
+        u = q1("""SELECT u.* FROM sessions s JOIN users u ON u.id=s.user_id
+                     WHERE s.token_hash=$1 AND s.expires_at > now() AND u.blocked_at IS NULL""", sha(token))
+        if u: mero_admin.here(u["id"])
+        return u, token
 
     def _media(self, media_id):
         url = urlparse(self.path)
@@ -1428,11 +1436,17 @@ class Handler(SimpleHTTPRequestHandler):
         except Exception as e:
             return self._json(502, {"error": "AI जडान भएन: " + str(e)[:160]})
 
+    def _timed(self, method):
+        t = time.time(); self._status = 200
+        try: return self._api(method)
+        finally: mero_admin.measured((time.time() - t) * 1000, self._status)
+
     def _api(self, method):
         url = urlparse(self.path)
         if url.path.startswith("/api/phone/"): return self._phone(url)
         if url.path.startswith("/api/track/"): return self._track(method, url)
         if url.path.startswith("/api/sms/"): return self._sms(method, url)
+        if url.path.startswith("/api/admin/") and url.path != "/api/admin/stats": return self._admin(method, url)
         if url.path == "/api/server/info": return self._json(200, server_info())
         if url.path.startswith("/api/ai/"): return self._ai(method, url)
         if method == "GET" and url.path.startswith("/api/media/"):
@@ -1478,9 +1492,28 @@ class Handler(SimpleHTTPRequestHandler):
         except (ValueError, json.JSONDecodeError):
             self._json(400, {"error": "अनुरोध मिलेन।"})
 
+    def _admin(self, method, url):
+        try:
+            ln = int(self.headers.get("Content-Length") or 0)
+            if ln > 20_000: raise ApiError(413, "डाटा धेरै ठूलो भयो।")
+            body = json.loads(self.rfile.read(ln) or b"{}") if method == "POST" else {}
+            if not isinstance(body, dict): raise ValueError
+            self._json(200, mero_admin.api(self, method, url.path[len("/api/admin/"):], parse_qs(url.query), body))
+        except ApiError as e: self._json(e.status, {"error": e.message})
+        except PgError as e: print("[db]", e, flush=True); self._json(500, {"error": "डाटाबेसमा समस्या आयो।"})
+        except (ConnectionError, OSError) as e: print("[db] connection:", e, flush=True); self._json(503, {"error": "PostgreSQL चलेको छैन।"})
+        except (ValueError, TypeError): self._json(400, {"error": "अनुरोध मिलेन।"})
+
+    def _admin_page(self):
+        if not mero_admin.allowed(self): return self._json(404, {"error": "भेटिएन।"})
+        with open(os.path.join(HERE, "admin", "index.html"), "rb") as f: raw = f.read()
+        self.send_response(200); self.send_header("Content-Type", "text/html; charset=utf-8"); self.send_header("Content-Length", str(len(raw)))
+        self.send_header("Content-Security-Policy", "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'")
+        self.send_header("X-Frame-Options", "DENY"); self.send_header("Referrer-Policy", "no-referrer"); self.end_headers(); self.wfile.write(raw)
+
     # only the app itself is served: known file types, never settings, code, uploads, logs or hidden folders
     PUBLIC = (".html", ".css", ".js", ".webmanifest", ".woff2", ".png", ".jpg", ".jpeg", ".webp", ".svg", ".ico")
-    PRIVATE_DIRS = ("uploads", "logs", "tests", "node_modules", "__pycache__")
+    PRIVATE_DIRS = ("uploads", "logs", "admin", "backups", "android", "tests", "node_modules", "__pycache__")
 
     def _servable(self):
         real, root = os.path.realpath(self.translate_path(self.path)), os.path.realpath(HERE)   # after %-decoding, "./", ".." and links
@@ -1510,7 +1543,9 @@ article small{{color:#999}}h2{{margin:6px 0;font-size:1.1rem}}p{{line-height:1.7
 
     def do_GET(self):
         if self.path.startswith("/api/"):
-            return self._api("GET")
+            return self._timed("GET")
+        if urlparse(self.path).path in ("/admin", "/admin/"):
+            return self._admin_page()
         if self.path.startswith("/u/"):
             try: return self._public_profile(urlparse(self.path).path[3:])
             except (PgError, ConnectionError, OSError): return self._json(503, {"error": "डाटाबेस उपलब्ध छैन।"})
@@ -1540,7 +1575,7 @@ article small{{color:#999}}h2{{margin:6px 0;font-size:1.1rem}}p{{line-height:1.7
 
     def do_POST(self):
         if self.path.startswith("/api/"):
-            return self._api("POST")
+            return self._timed("POST")
         self._json(405, {"error": "Method not allowed"})
 
 
@@ -1598,6 +1633,7 @@ def main():
     except (ConnectionError, OSError) as e:
         print(f"\nPostgreSQL सँग जोडिन सकिएन ({CFG['db_host']}:{CFG['db_port']}): {e}")
         print("Termux मा सुरु गर्न:  pg_ctl -D $PREFIX/var/lib/postgresql start\n"); sys.exit(1)
+    if sys.argv[1:2] == ["admin"]: return mero_admin.set_password()
     httpd = Server((CFG["host"], CFG["port"]), Handler)
     lan = "?"
     for target in ("8.8.8.8", "192.168.1.1", "10.255.255.255"):
@@ -1619,6 +1655,7 @@ def main():
     elif lan != "?":
         print("  सुझाव: अरूको फोनमा GPS चलाउन HTTPS चाहिन्छ →  pkg install openssl-tool  अनि server फेरि चलाउनुहोस्।")
     print(f"PostgreSQL: {CFG['db_user']}@{CFG['db_host']}:{CFG['db_port']}/{CFG['db_name']}")
+    print(f"Admin (यही फोनमा मात्र): http://localhost:{CFG['port']}/admin   पासवर्ड राख्न: python server.py admin")
     print("SMTP: " + ("सेट छ — रिसेट कोड इमेलमा जान्छ" if CFG["smtp_user"] else "सेट छैन — रिसेट कोड यहीँ देखिन्छ"))
     try:
         httpd.serve_forever()
