@@ -7,7 +7,7 @@ android {
     namespace "np.merodiary.app"
     compileSdk 36
     buildToolsVersion "36.0.0"
-    defaultConfig { applicationId "np.merodiary.app"; minSdk 26; targetSdk 36; versionCode 29; versionName "2.9" }
+    defaultConfig { applicationId "np.merodiary.app"; minSdk 26; targetSdk 36; versionCode 30; versionName "3.0" }
     // "sms" asks for READ_SMS; "plain" does not hold the permission at all and can go to Google Play on its own
     flavorDimensions = ["money"]
     productFlavors { sms { dimension "money" }; plain { dimension "money" } }
