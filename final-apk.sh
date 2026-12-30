@@ -2,6 +2,7 @@
 # Mero Diary: the final Android app, signed with the owner's own key.
 #   sh final-apk.sh          makes the key once, keeps it in GitHub's secrets, builds, and puts the APK in Downloads
 #   sh final-apk.sh play     the same, and the file for Google Play (MeroDiary-play.aab)
+#   sh final-apk.sh share    the same, and two links for friends: the app for Android, the page for iPhone
 #   sh final-apk.sh copy     copies the key to Downloads, to be kept somewhere safe
 # The key is what lets a new version install over the old one. Lose it, and the app can never be updated again.
 set -eu
@@ -49,6 +50,15 @@ cp "$SMS" "$DOWN/MeroDiary-sms.apk"; cp "$PLAIN" "$DOWN/MeroDiary.apk"
 if [ "${1:-}" = play ]; then
   if gh run download "$ID" -R "$REPO" -n mero-diary-play -D "$TMP/play"; then cp "$(find "$TMP/play" -name '*.aab' | head -1)" "$DOWN/MeroDiary-play.aab"; say "Play Store को फाइल: Downloads/MeroDiary-play.aab (install हुँदैन, Play Console मा मात्र राख्ने)"
   else say "Play को फाइल यो संस्करणमा बनेको छैन।"; fi
+fi
+if [ "${1:-}" = share ]; then
+  TAG=${WHAT:-app}; SHA=$(gh run view "$ID" -R "$REPO" --json headSha -q .headSha)
+  gh release view "$TAG" -R "$REPO" >/dev/null 2>&1 || gh release create "$TAG" -R "$REPO" --target "$SHA" --latest -t "Mero Diary $TAG" -n "Android: MeroDiary.apk"
+  gh release upload "$TAG" "$DOWN/MeroDiary.apk" -R "$REPO" --clobber
+  gh api "repos/$REPO/pages" >/dev/null 2>&1 || gh api -X POST "repos/$REPO/pages" -f 'source[branch]=main' -f 'source[path]=/' >/dev/null || say "iPhone को लिङ्क खुलेन। GitHub → Settings → Pages → Branch: main → Save"
+  say "साथीलाई पठाउने लिङ्क:
+  Android:  https://github.com/$REPO/releases/latest/download/MeroDiary.apk
+  iPhone:   https://${REPO%%/*}.github.io/${REPO#*/}/     (Safari → Share → Add to Home Screen; पहिलो पटक ५ मिनेट पर्खनुहोस्)"
 fi
 rm -rf "$TMP"
 say "$WHAT तयार। Downloads मा छ:
