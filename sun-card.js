@@ -10,7 +10,8 @@
   const clock12 = m => { m = ((m % 1440) + 1440) % 1440; const h = Math.floor(m / 60), mm = Math.floor(m % 60); return np((h % 12 || 12) + ":" + String(mm).padStart(2, "0")); };
   const nowMins = () => { const p = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kathmandu", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" }).formatToParts(new Date()); const g = t => +p.find(x => x.type === t).value; return g("hour") * 60 + g("minute") + g("second") / 60; };
   let box, svg;
-  const AMP = .62;   // height of the wave on the home card; 1 fills the whole place from edge to edge
+  // height of the wave on the home card (1 fills the whole place). On a phone it follows the width alone, so the wave is the same in a high and in a low card
+  const amp = (W, H) => { const room = Math.min(190, H - 19); return W < 600 ? Math.min(1, .285 * W / room) : .62; };
   // the curve itself; मेरो दिन (din.js) draws with the same one
   function curve(W, H, sr, ss, amp = .82) {
     const noon = (sr + ss) / 2, f = t => Math.cos(2 * Math.PI * (t - noon) / 24) - Math.cos(2 * Math.PI * (sr - noon) / 24);
@@ -77,7 +78,7 @@
     if (!info) { box.classList.add("sun2-wait"); return; }
     box.classList.remove("sun2-wait");
     const sr = info.sunriseMins / 60, ss = info.sunsetMins / 60, noon = (sr + ss) / 2;
-    const { f, g, k, hz, X, Y, path } = curve(W, H, sr, ss, AMP), d = path(0, 24);
+    const { f, g, k, hz, X, Y, path } = curve(W, H, sr, ss, amp(W, H)), d = path(0, 24);
     svg.querySelector(".sun2-path").setAttribute("d", d);
     const hzL = svg.querySelector(".sun2-hz"); hzL.setAttribute("y1", hz.toFixed(2)); hzL.setAttribute("y2", hz.toFixed(2));
     const put = (sel, x, y) => { const el = svg.querySelector(sel); el.setAttribute("cx", x.toFixed(2)); el.setAttribute("cy", y.toFixed(2)); };

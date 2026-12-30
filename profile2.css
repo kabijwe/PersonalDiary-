@@ -630,7 +630,7 @@ body:not(.dark) .home-pages :is(.diary-pages-card,.diary-pages-copy *,.diary-pag
 @media (max-width:650px){
   main:has(#page-home.active){padding:8px 16px calc(68px + env(safe-area-inset-bottom))!important}
   #page-home.active{display:flex;flex-direction:column;min-height:var(--home-h,calc(100dvh / var(--font-scale,1) - 136px - env(safe-area-inset-bottom)));box-sizing:border-box}
-  #page-home .hero-grid{flex:1 1 auto;display:grid!important;grid-template-rows:auto minmax(76px,1fr) auto;gap:6px!important}
+  #page-home .hero-grid{flex:1 1 auto;display:grid!important;grid-template-rows:auto minmax(var(--sun-min,76px),1fr) auto;gap:6px!important}
   #page-home .hero-grid>.time-service-status,#page-home .hero-grid>p{display:none}
   #page-home #timeCard{margin-bottom:0!important}
   #page-home .sun-card.sun-v2{container-type:size;display:flex;flex-direction:column;overflow:hidden;margin:0!important;padding:4px 0!important}
@@ -685,7 +685,7 @@ body:not(.dark) #page-feed .ins-heat-legend i.h1{background:#f3b3b8}body:not(.da
 @media (max-width:360px){.menu-drawer{width:calc(86vw / var(--font-scale,1));padding-left:9px;padding-right:9px}.menu-drawer .md-foot b{font-size:11px}}
 /* shorter phones: tighten before anything has to scroll */
 @media (max-width:650px) and (max-height:740px){
-  #page-home .hero-grid{gap:4px!important;grid-template-rows:auto minmax(66px,1fr) auto}
+  #page-home .hero-grid{gap:4px!important;grid-template-rows:auto minmax(var(--sun-min,66px),1fr) auto}
   #page-home .home-steps,#page-home .home-pages,#page-home .home-features{margin-top:5px}
   #page-home .home-steps{padding-top:4px;padding-bottom:4px}#page-home .diary-pages-card{padding-top:4px;padding-bottom:4px}
   #page-home .home-features button{min-height:50px}
@@ -704,14 +704,14 @@ body:not(.dark) #page-feed .ins-heat-legend i.h1{background:#f3b3b8}body:not(.da
   #page-home[data-fit~="1"] :is(.home-steps,.home-pages,.home-features){margin-top:5px}
   #page-home[data-fit~="1"] .home-features button{min-height:46px;gap:2px}
   #page-home[data-fit~="2"] .hc-ritu{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:1;overflow:hidden}
-  #page-home[data-fit~="2"] .hero-grid{grid-template-rows:auto minmax(58px,1fr) auto;gap:3px!important}
+  #page-home[data-fit~="2"] .hero-grid{grid-template-rows:auto minmax(var(--sun-min,58px),1fr) auto;gap:3px!important}
   #page-home[data-fit~="2"] #timeCard{padding-top:4px!important;padding-bottom:4px!important}
   #page-home[data-fit~="3"] .hc-ritu{display:none}
   #page-home[data-fit~="3"] #hcBlock{zoom:.94}
   #page-home[data-fit~="4"] .hc-items{max-height:2.8em;overflow:hidden}
   #page-home[data-fit~="4"] #hcBlock{zoom:.88}
   #page-home[data-fit~="5"] .hc-items{max-height:1.4em}
-  #page-home[data-fit~="5"] .home-steps{display:none}
+  #page-home[data-fit~="5"] .home-steps:not(.tw){display:none}
 }
 /* larger letters leave less room in the menu than the screen height says */
 html:is([data-font-scale="large"],[data-font-scale="xlarge"]) .menu-drawer .md-me{padding:2px 6px 7px}

@@ -149,11 +149,13 @@
       if (!bar || getComputedStyle(bar).display === "none") return home.removeAttribute("data-fit");
       const zoom = parseFloat(getComputedStyle(document.body).zoom) || 1, want = Math.floor((innerHeight - bar.getBoundingClientRect().height - $(".topbar").getBoundingClientRect().height - ($("#tripBar")?.getBoundingClientRect().height || 0)) / zoom - 16);
       home.style.setProperty("--home-h", want + "px"); home.style.removeProperty("--sun-h");
+      // on a trip the bar above and the note below want room as well: the boxes around give way, the wave of the sun does not
+      const trip = !!$("#homeSteps.tw"), wave = Math.round(home.clientWidth * .285) + 29; trip ? home.style.setProperty("--sun-min", wave + "px") : home.style.removeProperty("--sun-min");
       // the height of the page itself, so where the page is scrolled to does not matter
       const tall = () => ($("#homeFeatures").getBoundingClientRect().bottom - home.getBoundingClientRect().top) / zoom;
-      for (let n = 0; n <= 5; n++) { home.dataset.fit = Array.from({ length: n }, (_, i) => i + 1).join(" "); if (tall() <= want + 1.5) break; }
+      for (let n = 0; n <= (trip ? 4 : 5); n++) { home.dataset.fit = Array.from({ length: n }, (_, i) => i + 1).join(" "); if (tall() <= want + 1.5) break; }
       const sun = ($(".sun-card.sun-v2")?.getBoundingClientRect().height || 0) / zoom;
-      if (sun > 134) home.style.setProperty("--sun-h", Math.round(Math.max(132, sun - 40)) + "px");
+      if (sun > 134) home.style.setProperty("--sun-h", Math.round(Math.max(132, wave, sun - 40)) + "px");
     });
   }
 
