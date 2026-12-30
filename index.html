@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="mero-version" content="335">
+  <meta name="mero-version" content="336">
   <meta name="color-scheme" content="light dark">
   <meta name="darkreader-lock">
   <meta name="theme-color" content="#080b10">
@@ -42,16 +42,16 @@
     /* the page below is built by the scripts: until the home page stands complete, only this calm cover is seen, in the colours last used */
     (function () {
       var w = document.getElementById("meroWait"), i = w.firstChild, t0 = Date.now(), look = {}; try { look = JSON.parse(localStorage.getItem("mero.look")) || {}; } catch (e) {}
-      if (look.b) w.style.background = look.b; if (look.a) i.style.background = look.a; i.textContent = look.m || "ब";
+      if (look.b) w.style.background = look.b; if (look.a) i.style.background = look.a; i.textContent = look.m || "मेरो"; if (i.textContent === "मेरो") i.style.fontSize = "22px";
       function q(s) { return document.querySelector(s); }
-      function keep() { try { var b = getComputedStyle(document.body), m = q("#brandMark"); var was = {}; try { was = JSON.parse(localStorage.getItem("mero.look")) || {}; } catch (e) {} localStorage.setItem("mero.look", JSON.stringify(Object.assign(was, { b: /, 0\)$|transparent/.test(b.backgroundColor) ? "" : b.backgroundColor, a: b.getPropertyValue("--theme-accent").trim(), m: m ? m.textContent.trim().slice(0, 3) : "" }))); } catch (e) {} }
+      function keep() { try { var b = getComputedStyle(document.body), m = q("#brandMark"); var was = {}; try { was = JSON.parse(localStorage.getItem("mero.look")) || {}; } catch (e) {} localStorage.setItem("mero.look", JSON.stringify(Object.assign(was, { b: /, 0\)$|transparent/.test(b.backgroundColor) ? "" : b.backgroundColor, a: b.getPropertyValue("--theme-accent").trim(), m: m ? m.textContent.trim().slice(0, 6) : "" }))); } catch (e) {} }
       function ready() { return q("#storeStuck") || window.MeroApp && window.MeroLang && window.MeroDayLines && q("#hcBlock *") && q("#sun2 *, .sun2-now") && q("#homeFeatures button") && q("#homeSteps *"); }
       (function look_() { if (!ready() && Date.now() - t0 < 12000) return setTimeout(look_, 40); requestAnimationFrame(function () { setTimeout(function () { w.className = "go"; keep(); setTimeout(function () { w.remove(); }, 200); }, 40); }); })();
       addEventListener("pagehide", function () { if (window.MeroApp) keep(); });
     })();
   </script>
   <header class="topbar">
-    <a class="brand" href="#" data-page="home" aria-label="Mero diary home"><span class="brand-mark" id="brandMark">ब</span><span><b id="brandName">Mero diary</b><small id="brandSignature">~ बिक्रमादित्य</small></span></a>
+    <a class="brand" href="#" data-page="home" aria-label="Mero diary home"><span class="brand-mark" id="brandMark" data-word>मेरो</span><span><b id="brandName">Mero diary</b><small id="brandSignature">~ मेरो डायरी</small></span></a>
     <div class="top-actions">
       <button class="icon-btn" id="themeToggle" aria-label="Toggle theme">◐</button>
       <button class="icon-btn" id="menuToggle" aria-label="मेनु" aria-haspopup="dialog" aria-expanded="false">☰<i class="fr-badge menu-badge" data-fr-badge hidden></i></button>
@@ -358,7 +358,7 @@
           <h4 class="st-title">पहिचान</h4>
           <div class="st-group">
             <label class="st-field"><span>वेबसाइटको नाम</span><input id="settingBrand" value="Mero diary"></label>
-            <label class="st-field"><span>हस्ताक्षर</span><input id="settingSignature" value="~बिक्रमादित्य"></label>
+            <label class="st-field"><span>हस्ताक्षर</span><input id="settingSignature" value="~ मेरो डायरी"></label>
             <button class="btn secondary st-btn" id="saveSettings">परिवर्तन सुरक्षित</button>
           </div>
 
@@ -474,7 +474,7 @@
       <div class="cmp-scroll">
         <div class="cmp-author">
           <span class="cmp-avatar" id="cmpAvatar">बि</span>
-          <span class="cmp-who"><b id="cmpName">Mero Diary</b><small id="cmpSign">~बिक्रमादित्य</small></span>
+          <span class="cmp-who"><b id="cmpName">Mero Diary</b><small id="cmpSign">~ मेरो डायरी</small></span>
           <label class="cmp-privacy"><span class="cmp-sr">गोपनीयता</span><select id="entryVisibility"><option value="private">निजी</option><option value="friends">साथीहरू</option><option value="public">सार्वजनिक</option></select></label>
         </div>
         <div class="cmp-audience" id="cmpAudience" hidden>

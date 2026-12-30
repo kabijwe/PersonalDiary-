@@ -118,7 +118,10 @@ public class DiaryActivity extends ComponentActivity {
     private static String goOf(Intent i) { String g = i.getStringExtra("go"); return g != null && g.matches("exp|txt|trip|mind|baro|compass") ? g : ""; }
     // a trip that Android had stopped recording goes on as soon as the diary is in sight again
     @Override protected void onStart() { super.onStart(); steps.listen(); if (TrackService.box(this).getBoolean("on", false) && TrackService.allowed(this)) try { startForegroundService(new Intent(this, TrackService.class)); } catch (IllegalStateException ignored) { } }
-    @Override protected void onStop() { steps.stop(); super.onStop(); }
+    @Override protected void onStop() {
+        steps.stop(); super.onStop();
+        if (then == null && chosen == null && saved == null && spoken == null && !isChangingConfigurations()) Face.wear(getApplicationContext());   // really left, not only gone to choose a photo or answer a question
+    }
     private void tell(String what) { if (web != null) web.evaluateJavascript("window.MeroNativeEvent&&MeroNativeEvent('" + what + "')", null); }
 
     // ── the pages ──
@@ -197,7 +200,7 @@ public class DiaryActivity extends ComponentActivity {
             case "steps.state": ok(reply, id, stepState()); break;
             case "steps.allow": need(r -> { if (Steps.allowed(this)) { Steps.want(this); steps.stop(); steps.listen(); } ok(reply, id, stepState()); }, Build.VERSION.SDK_INT >= 29 ? new String[]{Manifest.permission.ACTIVITY_RECOGNITION} : new String[0]); break;
             case "icon.state": ok(reply, id, Face.state(this)); break;
-            case "icon.set": ok(reply, id, Face.set(this, q.optString("name"))); break;
+            case "icon.set": ok(reply, id, Face.want(this, q.optString("name"))); break;
             case "icon.pin": ok(reply, id, Face.pin(this, q.optString("png"), q.optString("label"))); break;
             case "home.set": DayWidget.set(this, q); ok(reply, id, true); break;
             case "home.take": ok(reply, id, DayWidget.take(this)); break;
