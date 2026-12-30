@@ -13,6 +13,8 @@ say() { printf '\n%s\n' "$*"; }
 if [ ! -d "$DOWN" ] && command -v termux-setup-storage >/dev/null 2>&1; then say "फोनको Downloads को अनुमति दिनुहोस् (Allow)…"; termux-setup-storage; sleep 8; fi
 [ -d "$DOWN" ] || DOWN="$HOME"
 
+case "${1:-}" in ""|play|share|copy) ;; *) say "“$1” भन्ने आदेश छैन। यीमध्ये एउटा:
+  sh final-apk.sh        sh final-apk.sh share        sh final-apk.sh play        sh final-apk.sh copy"; exit 1;; esac
 if [ "${1:-}" = copy ]; then
   [ -s "$KEY" ] && [ -s "$PASS" ] || { say "key अझै बनेको छैन। पहिले: sh final-apk.sh"; exit 1; }
   mkdir -p "$DOWN/mero-diary-key"; cp "$KEY" "$PASS" "$DOWN/mero-diary-key/"
@@ -38,11 +40,15 @@ tr -d '\n' < "$PASS" | gh secret set KEY_STORE_PASSWORD -R "$REPO"
 tr -d '\n' < "$PASS" | gh secret set KEY_PASSWORD -R "$REPO"
 printf merodiary | gh secret set KEY_ALIAS -R "$REPO"
 
-ID=$(gh run list -R "$REPO" -b "$BRANCH" -L 1 --json databaseId -q '.[0].databaseId'); [ -n "$ID" ] || { say "GitHub मा APK बनाउने काम भेटिएन।"; exit 1; }
+ID=$(gh run list -R "$REPO" -w apk.yml -b "$BRANCH" -L 1 --json databaseId -q '.[0].databaseId'); [ -n "$ID" ] || { say "GitHub मा APK बनाउने काम भेटिएन।"; exit 1; }
 if [ "$(gh run view "$ID" -R "$REPO" --json status -q .status)" != completed ]; then say "पहिलेको काम सकिँदै छ…"; gh run watch "$ID" -R "$REPO" --interval 15 >/dev/null || true; fi
 WHAT=$(gh run view "$ID" -R "$REPO" --json displayTitle -q .displayTitle | cut -d: -f1)
-say "अन्तिम APK बनाउँदै: $WHAT (करिब ३–५ मिनेट)…"; gh run rerun "$ID" -R "$REPO"; sleep 15
-gh run watch "$ID" -R "$REPO" --interval 15 --exit-status >/dev/null || { say "APK बनेन: https://github.com/$REPO/actions/runs/$ID"; exit 1; }
+# the Play file is only there when GitHub built with the owner's key, so then the final app is ready as well
+if gh api "repos/$REPO/actions/runs/$ID/artifacts" -q '.artifacts[] | select(.expired | not) | .name' 2>/dev/null | grep -q '^mero-diary-play$'; then say "$WHAT पहिल्यै बनिसकेको छ, ल्याउँदै…"
+else
+  say "अन्तिम APK बनाउँदै: $WHAT (करिब ३–५ मिनेट)…"; gh run rerun "$ID" -R "$REPO"; sleep 15
+  gh run watch "$ID" -R "$REPO" --interval 15 --exit-status >/dev/null || { say "APK बनेन: https://github.com/$REPO/actions/runs/$ID"; exit 1; }
+fi
 TMP=$(mktemp -d); gh run download "$ID" -R "$REPO" -n mero-diary-apk -D "$TMP"
 SMS=$(find "$TMP" -name '*sms-release.apk' | head -1); PLAIN=$(find "$TMP" -name '*plain-release.apk' | head -1)
 [ -n "$SMS" ] && [ -n "$PLAIN" ] || { say "final APK भेटिएन, test मात्र बन्यो। key हेर्नुपर्छ।"; rm -rf "$TMP"; exit 1; }
