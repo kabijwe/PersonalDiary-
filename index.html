@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="mero-version" content="331">
+  <meta name="mero-version" content="332">
   <meta name="color-scheme" content="light dark">
   <meta name="darkreader-lock">
   <meta name="theme-color" content="#080b10">
@@ -73,7 +73,7 @@
       <button class="nav-item" data-page="album"><span>▣</span> एल्बम</button>
       <button class="nav-item" data-page="people"><span>☺</span> मान्छेहरू</button>
       <button class="nav-item" data-page="friends"><span>♧</span> साथीहरू <i class="fr-badge" data-fr-badge hidden></i></button>
-      <button class="nav-item" data-page="records"><span>⌖</span> मेरा पाइलाहरू</button>
+      <button class="nav-item" data-page="records"><span>⌖</span> पाइलाहरू</button>
       <button class="nav-item" data-page="calendar"><span>▦</span> नेपाली पात्रो</button>
       <button class="nav-item" data-page="sky"><span>✦</span> आकाश</button>
       <button class="nav-item" data-page="poetry"><span>✎</span> सिर्जना</button>
@@ -254,7 +254,7 @@
       </section>
 
       <section class="page" id="page-records">
-        <div class="page-heading"><div><p class="eyebrow">GPS · स्थानका रेकर्ड</p><h1>मेरा पाइलाहरू</h1><p class="muted">GPS बाट प्राप्त भई नक्सामा सुरक्षित भएका तपाईँका स्थान र यात्राका पदचिह्न।</p></div><span class="privacy-pill">यस उपकरणमै सुरक्षित</span></div>
+        <div class="page-heading"><div><p class="eyebrow">GPS · स्थानका रेकर्ड</p><h1>पाइलाहरू</h1><p class="muted">GPS बाट प्राप्त भई नक्सामा सुरक्षित भएका तपाईँका स्थान र यात्राका पदचिह्न।</p></div><span class="privacy-pill">यस उपकरणमै सुरक्षित</span></div>
         <div id="locationStats" class="location-stats" aria-live="polite"></div>
         <section id="locationLatest" class="location-latest" aria-live="polite"></section>
         <div class="records-map-heading"><div><p class="eyebrow">स्थान नक्सा</p><h2>मेरो GPS पदचिह्न</h2><p class="muted small">हरेक marker एउटा सफल GPS रेकर्ड हो। छानेर त्यो क्षणको विवरण हेर्नुहोस्।</p></div><span class="map-key"><i></i> GPS रेकर्ड</span></div>
@@ -450,7 +450,7 @@
 
   <nav class="mobile-nav" aria-label="Mobile navigation">
     <button class="active" data-page="home"><span>⌂</span><small>गृह</small></button>
-    <button data-page="records"><span>⌖</span><small>मेरा पाइलाहरू</small></button>
+    <button data-page="records"><span>⌖</span><small>पाइलाहरू</small></button>
     <button data-page="calendar"><span>▦</span><small>पात्रो</small></button>
     <button data-page="poetry"><span>✎</span><small>सिर्जना</small></button>
     <button type="button" id="navMenu" aria-haspopup="dialog"><span>☰</span><small>मेनु</small></button>
@@ -568,6 +568,6 @@
   </dialog>
   <div id="toast" class="toast" role="status"></div>
   <script src="store.js"></script>
-  <script>MeroStore.boot(["own-dialog.js", "leaflet.js", "panchang.js", "auth.js", "extras.js", "patro.js", "sky-solar.js", "sky-stars.js", "sky-3d.js", "sky.js", "sky-ar.js", "sky-ar-ui.js", "compass.js", "sky-now.js", "letterpad.js", "page-share.js", "auto-title.js", "year-book.js", "rashifal.js", "graha.js", "nakshatra.js", "app.js", "composer.js", "friends.js", "feed.js", "photo-crop.js", "profile.js", "backup.js", "safe-copy.js", "detail.js", "baro.js", "moment.js", "records.js", "thau.js", "paila.js", "features.js", "features2.js", "features3.js", "settings-ui.js", "patro-tabs.js", "side-menu.js", "nav-custom.js", "home-shell.js", "letter-studio.js", "voice-player.js", "gratitude.js", "writing-tools.js", "money-insights.js", "money-ai.js", "period-summary.js", "mero-ring.js", "google-gps.js", "breath.js", "mind.js", "day-ring.js", "trip-mode.js", "trip-full.js", "mic-all.js", "din.js", "sms-money.js", "expenses.js", "translit.js", "hijje.js", "sun-card.js", "theme-bridge.js", "looks.js", "film-sky.js", "nepal.js", "himal.js", "passstamps.js", "covers.js", "passphoto.js", "card-back.js", "passport.js", "trip-tools.js", "kaam.js", "trips.js", "yatra.js", "trip-now.js", "trip-start.js", "auto-kinds.js", "khoj.js", "srijana.js", "homecard.js", "day-lines.js", "story.js", "share-server.js", "sync.js", "i18n-dict.js", "i18n.js"]);</script>
+  <script>MeroStore.boot(["own-dialog.js", "leaflet.js", "panchang.js", "auth.js", "extras.js", "patro.js", "sky-solar.js", "sky-stars.js", "sky-3d.js", "sky.js", "sky-ar.js", "sky-ar-ui.js", "compass.js", "sky-now.js", "sky-night.js", "letterpad.js", "page-share.js", "auto-title.js", "year-book.js", "rashifal.js", "graha.js", "nakshatra.js", "app.js", "composer.js", "friends.js", "feed.js", "photo-crop.js", "profile.js", "backup.js", "safe-copy.js", "detail.js", "baro.js", "moment.js", "records.js", "thau.js", "paila.js", "features.js", "features2.js", "features3.js", "settings-ui.js", "patro-tabs.js", "side-menu.js", "nav-custom.js", "home-shell.js", "letter-studio.js", "voice-player.js", "gratitude.js", "writing-tools.js", "money-insights.js", "money-ai.js", "period-summary.js", "mero-ring.js", "google-gps.js", "breath.js", "mind.js", "day-ring.js", "trip-mode.js", "trip-full.js", "mic-all.js", "din.js", "sms-money.js", "expenses.js", "translit.js", "hijje.js", "sun-card.js", "theme-bridge.js", "looks.js", "film-sky.js", "nepal.js", "himal.js", "passstamps.js", "covers.js", "passphoto.js", "card-back.js", "passport.js", "trip-tools.js", "kaam.js", "trips.js", "yatra.js", "trip-now.js", "trip-start.js", "auto-kinds.js", "khoj.js", "srijana.js", "homecard.js", "day-lines.js", "story.js", "share-server.js", "sync.js", "i18n-dict.js", "i18n.js"]);</script>
 </body>
 </html>

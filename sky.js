@@ -71,7 +71,7 @@
   const SHORT = { "अरुण": "अ", "वरुण": "व", "प्लुटो": "प्लु", "सूर्य": "सू", "चन्द्र": "चं", "मङ्गल": "मं", "बुध": "बु", "बृहस्पति": "गु", "शुक्र": "शु", "शनि": "श", "राहु": "रा", "केतु": "के" };
   const COLOR = { "अरुण": "#7fd3e0", "वरुण": "#3f6fd8", "प्लुटो": "#b59a84", "सूर्य": "#ffb300", "चन्द्र": "#cfd8dc", "बुध": "#9e9e9e", "शुक्र": "#f5d6a0", "पृथ्वी": "#42a5f5", "मङ्गल": "#e53935", "बृहस्पति": "#d7a86e", "शनि": "#e8cf8a", "अरुण": "#80deea", "वरुण": "#5c6bc0", "राहु": "#7e57c2", "केतु": "#8d6e63" };
   const V = window.MeroSolarView;
-  let tab = "solar", view = "sun", solarView = null, pick = "पृथ्वी", lastTable = 0, lastEvents = 0, d3 = null, flat = false, big = null;
+  let tab = "solar", view = "sun", solarView = null, pick = "पृथ्वी", lastTable = 0, d3 = null, flat = false, big = null;
 
   const loc = () => { try { const f = JSON.parse(localStorage.getItem("kabijwe.location.fix") || "null"); if (f && isFinite(f.lat)) return [f.lat, f.lon]; } catch {} return [27.7172, 85.324]; };
   const ayan = ms => P._internals.lahiriAyanamsa(ms / 864e5 + 2440587.5 + 69 / 86400);
@@ -91,10 +91,10 @@
     play: '<svg viewBox="0 0 24 24"><path d="M7 5l12 7-12 7z"/></svg>', pause: '<svg viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>'
   };
   // the parts of the page, one at a time ("all" shows everything under one another)
-  const MENU = [["now", "अहिले", '<circle cx="12" cy="12" r="9"/><path d="M12 6.500l2.300 5.500L12 17.500 9.700 12z"/>'], ["rashi", "राशि", '<circle cx="12" cy="12" r="8.500"/><circle cx="12" cy="12" r="4"/><path d="M12 3.500V8M12 16v4.500M3.500 12H8M16 12h4.500"/>'], ["sky", "आकाश", '<circle cx="12" cy="12" r="3.500"/><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(-24 12 12)"/>'], ["graha", "ग्रह", '<circle cx="12" cy="12" r="5"/><path d="M4 16c4 1.500 14-3.500 16-8"/>'], ["night", "आजको रात", '<path d="M19.500 14.500A8 8 0 1 1 10 4.200a6.500 6.500 0 0 0 9.500 10.300Z"/>']];
+  const MENU = [["now", "अहिले", '<circle cx="12" cy="12" r="9"/><path d="M12 6.500l2.300 5.500L12 17.500 9.700 12z"/>'], ["night", "आज राति", '<path d="M19.500 14.500A8 8 0 1 1 10 4.200a6.500 6.500 0 0 0 9.500 10.300Z"/>'], ["sky", "सौर्यमण्डल\u200b", '<circle cx="12" cy="12" r="3.500"/><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(-24 12 12)"/>'], ["graha", "ग्रह", '<circle cx="12" cy="12" r="5"/><path d="M4 16c4 1.500 14-3.500 16-8"/>'], ["rashi", "राशि", '<circle cx="12" cy="12" r="8.500"/><circle cx="12" cy="12" r="4"/><path d="M12 3.500V8M12 16v4.500M3.500 12H8M16 12h4.500"/>']];
   let part = localStorage.getItem("mero.sky.menu") === "all" ? "all" : "now";
   document.addEventListener("mero:enter", e => { if (e.detail === "sky") { menu("now"); $('[data-skytab="solar"]')?.click(); } });
-  function menu(k) { const page = $("#page-sky"); if (!page) return; if (k && part !== "all") { part = k; } page.dataset.part = part; page.querySelectorAll("[data-sm]").forEach(b => b.setAttribute("aria-current", b.dataset.sm === part)); if (part === "sky") requestAnimationFrame(() => layout()); if ($("#skyNowBox") && page.classList.contains("active") && part === "now") window.MeroSkyNow?.show($("#skyNowBox")); else window.MeroSkyNow?.hide(); if (part === "night") try { events(); } catch (e) { console.warn("sky", e); } }
+  function menu(k) { const page = $("#page-sky"); if (!page) return; if (k && part !== "all") { part = k; } page.dataset.part = part; page.querySelectorAll("[data-sm]").forEach(b => b.setAttribute("aria-current", b.dataset.sm === part)); if (part === "sky") requestAnimationFrame(() => layout()); if ($("#skyNowBox") && page.classList.contains("active") && part === "now") window.MeroSkyNow?.show($("#skyNowBox")); else window.MeroSkyNow?.hide(); if (part === "night" || part === "all") try { window.MeroNight?.show($("#skyNight")); } catch (e) { console.warn("sky", e); } }
   function shell() {
     const page = $("#page-sky"); if (!page || page.dataset.ready) return page;
     page.dataset.ready = "1";
@@ -122,7 +122,7 @@
             <button type="button" data-skyjump="3600000">${ICON.u}+१ घण्टा</button><button type="button" data-skyjump="86400000">${ICON.uu}+१ दिन</button>
           </div>
           <div class="s2-play"><button type="button" class="pp" id="skyPlay"></button>
-            <div class="s2-speed"><button type="button" data-skyspeed="3600000" class="on">घण्टा/से</button><button type="button" data-skyspeed="86400000">दिन/से</button><button type="button" data-skyspeed="604800000">हप्ता/से</button><button type="button" data-skyspeed="2592000000">महिना/से</button><button type="button" data-skyspeed="31557600000">वर्ष/से</button></div>
+            <div class="s2-speed"><button type="button" data-skyspeed="3600000" class="on">घण्टा</button><button type="button" data-skyspeed="86400000">दिन</button><button type="button" data-skyspeed="604800000">हप्ता</button><button type="button" data-skyspeed="2592000000">महिना</button><button type="button" data-skyspeed="31557600000">वर्ष</button></div>
           </div>
           <label class="s3-date">मिति र समय छान्नुहोस्<input type="datetime-local" id="skyDate" min="1900-01-01T00:00" max="2050-01-01T00:00"></label>
         </div></div>
@@ -130,9 +130,7 @@
       </div>
       <div class="sky-card" data-part="graha" id="grahaCard" data-no-i18n></div>
       <div class="sky-card" data-part="graha" id="grahaDay" data-no-i18n></div>
-      <div class="sky-card" data-part="night"><h3>चन्द्रमाका कला (आउँदा ३० दिन)</h3><div id="skyMoon" class="sky-moon"></div></div>
-      <div class="sky-card" data-part="night"><h3>आजको रात</h3><div id="skyTonight" class="sky-events"></div></div>
-      <div class="sky-card" data-part="night"><h3>आउँदा घटना</h3><div id="skyUpcoming" class="sky-events"></div><p class="sky-note">ग्रहणको सही समय यहाँ हिसाब गरिँदैन; पूर्णिमा/औँसीमा ग्रहण पर्न सक्छ, आधिकारिक पात्रो हेर्नुहोस्।</p></div>
+      <div class="sky-card nt-box" data-part="night" id="skyNight" data-no-i18n></div>
       <div class="sky-card" data-part="graha"><h3>ग्रह स्थिति (निरयन, लाहिरी)</h3><div class="sky-table-wrap"><table class="sky-table" id="skyTable"></table></div></div>`;
     page.querySelector(".sky-menu").onclick = e => { const b = e.target.closest("[data-sm]"); if (b) { menu(b.dataset.sm); window.scrollTo(0, 0); } };
     page.querySelectorAll("[data-skytab]").forEach(b => b.onclick = () => { tab = b.dataset.skytab; page.querySelectorAll("[data-skytab]").forEach(x => x.classList.toggle("on", x === b)); solarView = null; layout(); });
@@ -242,31 +240,6 @@
       }).join("") + `</tbody>`;
   }
 
-  const DIR = ["उत्तर", "उत्तर-पूर्व", "पूर्व", "दक्षिण-पूर्व", "दक्षिण", "दक्षिण-पश्चिम", "पश्चिम", "उत्तर-पश्चिम"];
-  const hmN = ms => { const p = P.nptDateParts(ms), h = p.hh; return (h < 4 ? "राति" : h < 12 ? "बिहान" : h < 16 ? "दिउँसो" : h < 19 ? "बेलुका" : "राति") + " " + np((h % 12) || 12) + ":" + np(String(p.mm).padStart(2, "0")); };
-  function events() {
-    const [lat, lon] = loc(), now = Date.now(), out = [];
-    try {
-      const vis = window.MeroSky.visiblePlanets(now, lat, lon);
-      const lines = vis.map(v => v.evening ? `<li><b>${v.name}</b> साँझ ${DIR[Math.round(v.evening.az / 45) % 8]} आकाशमा${v.set ? `, ${hmN(v.set)} सम्म` : ""}</li>` : v.morning ? `<li><b>${v.name}</b> बिहान सूर्योदयअघि ${DIR[Math.round(v.morning.az / 45) % 8]} तिर</li>` : "").filter(Boolean);
-      let moon = ""; try { const md = window.MeroSky.moonDay(now, lat, lon); moon = `<li><b>चन्द्रमा</b> ${md.rise ? "उदाउने " + hmN(md.rise) : ""}${md.set ? " · अस्ताउने " + hmN(md.set) : ""}</li>`; } catch {}
-      $("#skyTonight").innerHTML = `<ul>${moon}${lines.join("") || "<li>आज साँझ खाली आँखाले देखिने ग्रह छैनन्।</li>"}</ul>`;
-    } catch { $("#skyTonight").innerHTML = `<p class="sky-note">हिसाब गर्न सकिएन।</p>`; }
-    try {
-      const M = window.MeroPatro, DAY = 864e5, p = P.nptDateParts(now), today = Date.UTC(p.y, p.m - 1, p.d);
-      for (let i = 0; i < 70 && out.length < 8; i++) {
-        const info = M.dayInfo(today + i * DAY), when = i === 0 ? "आज" : i === 1 ? "भोलि" : np(i) + " दिनपछि";
-        const label = `${np(info.bs.day)} ${info.bs.monthName}`;
-        if (info.tithiNo === 15) out.push(`<li><b>पूर्णिमा</b> ${label} · ${when}</li>`);
-        if (info.tithiNo === 30) out.push(`<li><b>औँसी</b> ${label} · ${when}</li>`);
-        if (info.bs.day === 1) out.push(`<li><b>${info.items.find(x => /सङ्क्रान्ति/.test(x.name))?.name || "सङ्क्रान्ति"}</b> ${label} · ${when}</li>`);
-      }
-      $("#skyUpcoming").innerHTML = `<ul>${out.join("")}</ul>`;
-      const icon = t => { const k = t <= 15 ? t : 30 - t + 0; const f = t === 30 ? 0 : t <= 15 ? t / 15 : (30 - t) / 15; return f < .07 ? "🌑" : f < .3 ? (t <= 15 ? "🌒" : "🌘") : f < .6 ? (t <= 15 ? "🌓" : "🌗") : f < .93 ? (t <= 15 ? "🌔" : "🌖") : "🌕"; };
-      $("#skyMoon").innerHTML = Array.from({ length: 30 }, (_, i) => { const info = M.dayInfo(today + i * DAY); return `<span title="${info.tithi}"><i>${icon(info.tithiNo)}</i><small>${np(info.bs.day)}</small></span>`; }).join("");
-    } catch { $("#skyUpcoming").innerHTML = ""; }
-  }
-
   const clockText = (ms, live) => { const p = P.nptDateParts(ms), h = p.hh; return np((h % 12) || 12) + ":" + np(String(p.mm).padStart(2, "0")) + (live ? ":" + np(String(new Date(ms).getSeconds()).padStart(2, "0")) : "") + " " + (h < 4 ? "राति" : h < 12 ? "बिहान" : h < 16 ? "दिउँसो" : h < 19 ? "बेलुका" : "राति"); };
   function frame(ms, mode) {
     const page = shell(); if (!page || tab === "birth") return;
@@ -284,7 +257,6 @@
       tab === "solar" ? drawSolar(ms) : drawChakra(ms);
       const now = performance.now();   // the table is heavy-ish: refresh it a few times a second, not every frame
       if (mode !== "play" && mode !== "tween" || now - lastTable > 400) { table(ms); lastTable = now; }
-      if (mode === "live" && now - lastEvents > 60000) { events(); lastEvents = now; }
     } catch (e) { $("#skyNote").textContent = "गणना गर्न सकिएन: " + e.message; }
   }
   const clk = V.clock(frame);
@@ -310,7 +282,7 @@
   function boot() {
     const page = $("#page-sky"); if (!page) return;
     new MutationObserver(() => {
-      if (page.classList.contains("active")) { lastEvents = 0; if (part === "now") menu(); layout(); window.MeroRashi?.draw(); }
+      if (page.classList.contains("active")) { if (part === "now") menu(); layout(); window.MeroRashi?.draw(); }
       else { window.MeroSkyNow?.hide(); clk.stop(); d3?.stop(); closeBig(); }
     }).observe(page, { attributes: true, attributeFilter: ["class"] });
   }

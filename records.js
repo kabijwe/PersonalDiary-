@@ -64,12 +64,15 @@
     const page = $("#page-records"); if (!page || page.dataset.rec) return page;
     page.dataset.rec = "1";
     page.innerHTML = `
-      <h1 class="st-sr">मेरा पाइलाहरू</h1>
+      <h1 class="st-sr">पाइलाहरू</h1>
       <div class="rc-wrap">
-        <div class="rc-tabs" role="tablist" aria-label="यात्रा वा पाइलाहरू">
-          <button type="button" role="tab" id="rcTabTrips" data-rctab="trips" aria-controls="rcTripsPane">यात्रा</button>
-          <button type="button" role="tab" id="rcTabSteps" data-rctab="steps" aria-controls="rcStepsPane">पाइलाहरू</button>
-          <button type="button" role="tab" id="rcTabNepal" data-rctab="nepal" aria-controls="rcNepalPane">मेरो नेपाल</button>
+        <div class="rc-tabs" role="group" aria-label="${T("पाइलाहरूका भाग", "Parts of footsteps")}" data-no-i18n>
+          <button type="button" id="rcTabNepal" data-rctab="nepal" aria-controls="rcNepalPane">${T("मेरो नेपाल", "My Nepal")}</button>
+          <button type="button" id="rcTabWay" data-rcway aria-controls="rcOv">${T("पाइला र यात्रा", "Footsteps and trips")}</button>
+        </div>
+        <div class="rc-sub" id="rcSub" role="group" aria-label="${T("पाइला वा यात्रा", "Footsteps or trips")}" data-no-i18n>
+          <button type="button" id="rcTabSteps" data-rctab="steps" aria-controls="rcStepsPane">${T("दिनका पाइला", "Days")}</button>
+          <button type="button" id="rcTabTrips" data-rctab="trips" aria-controls="rcTripsPane">${T("यात्रा", "Trips")}</button>
         </div>
         <div class="rc-ov" id="rcOv">
           <div class="rc-chips" id="rcChips">
@@ -79,9 +82,9 @@
           <div class="rc-map-card"><div id="locationMap" class="rc-map" role="region" aria-label="GPS स्थान नक्सा"></div><button type="button" class="rc-map-size" id="rcMapSize" aria-label="नक्सा ठुलो बनाउनुहोस्" aria-expanded="false">⤢</button><p class="rc-map-note" id="rcMapNote"></p><div class="rc-nav" id="rcNav" data-no-i18n></div></div>
           <div id="rcPeriod"></div>
         </div>
-        <div id="rcTripsPane" role="tabpanel" aria-labelledby="rcTabTrips"><div id="rcTrips"></div><div id="trPeriod"></div></div>
-        <div id="rcNepalPane" role="tabpanel" aria-labelledby="rcTabNepal" hidden></div>
-        <div id="rcStepsPane" class="rc-pane" role="tabpanel" aria-labelledby="rcTabSteps">
+        <div id="rcTripsPane" role="region" aria-labelledby="rcTabTrips"><div id="rcTrips"></div><div id="trPeriod"></div></div>
+        <div id="rcNepalPane" role="region" aria-labelledby="rcTabNepal" hidden></div>
+        <div id="rcStepsPane" class="rc-pane" role="region" aria-labelledby="rcTabSteps">
         <div class="rc-picked" id="rcPicked" hidden aria-live="polite"></div>
         <div class="rc-tools">
           <div class="rc-find"><input type="search" id="rcSearch" class="rc-search" placeholder="ठाउँ, नाम वा टिप्पणी खोज्नुहोस्" autocomplete="off"><label class="rc-daypick" aria-label="मिति"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v14H4zM4 10h16M8 3v5M16 3v5"/></svg><input type="date" id="rcDay" aria-label="मिति"></label><button type="button" class="rc-morebtn" id="rcMore" aria-expanded="false" aria-controls="rcMorePane" data-no-i18n>⋯</button></div>
@@ -98,18 +101,18 @@
         <div id="rcList" class="rc-list"></div>
         </div>
       </div>`;
-    // ट्याब: यात्रा चलिरहेको भए यात्रा, नत्र पाइला
-    const setTab = t => {
-      page.dataset.tab = t;
-      page.querySelectorAll("[data-rctab]").forEach(b => { const on = b.dataset.rctab === t; b.classList.toggle("on", on); b.setAttribute("aria-selected", on ? "true" : "false"); b.tabIndex = on ? 0 : -1; });
+    // मेरो नेपाल पहिले; पाइला र यात्रा एउटै भागमा
+    let way = "steps"; const setTab = t => {
+      page.dataset.tab = t; if (t !== "nepal") way = t; const W = $("#rcTabWay"); W.classList.toggle("on", t !== "nepal"); W.setAttribute("aria-pressed", t !== "nepal"); $("#rcSub").hidden = t === "nepal";
+      page.querySelectorAll("[data-rctab]").forEach(b => { const on = b.dataset.rctab === t; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); });
       $("#rcTripsPane").hidden = t !== "trips"; $("#rcStepsPane").hidden = t !== "steps"; $("#rcNepalPane").hidden = t !== "nepal"; $("#rcOv").hidden = t === "nepal"; window.MeroTripStart?.fab(); if (t === "nepal") return window.MeroNepal?.render();
       $("#rcOv").dataset.tab = t; if (map) renderMap(); fitOverview();
     };
     let lastW = innerWidth; addEventListener("resize", () => { if (innerWidth !== lastW) { lastW = innerWidth; fitOverview(); } });   // किबोर्ड खुल्दा होइन, घुमाउँदा मात्र
     page.querySelectorAll("[data-rctab]").forEach(b => b.addEventListener("click", () => setTab(b.dataset.rctab)));
-    const activeTrip = (window.MeroApp?.state?.trips || []).some(t => !t.end);
-    setTab(activeTrip ? "trips" : "steps");
-    document.addEventListener("mero:enter", e => { if (e.detail !== "records") return; filter = "all"; query = pickDay = ""; range = null; $("#rcSearch").value = $("#rcDay").value = ""; openDays.clear(); shut = false; zoomDay = ""; limit = STEP; tripAt = null; if (selecting) { selecting = false; selected.clear(); } setTab((window.MeroApp?.state?.trips || []).some(t => !t.end) ? "trips" : "steps"); });
+    const onTrip = () => (window.MeroApp?.state?.trips || []).some(t => !t.end); way = onTrip() ? "trips" : "steps"; $("#rcTabWay").onclick = () => setTab(way);
+    setTab("nepal");
+    document.addEventListener("mero:enter", e => { if (e.detail !== "records") return; filter = "all"; query = pickDay = ""; range = null; $("#rcSearch").value = $("#rcDay").value = ""; openDays.clear(); shut = false; zoomDay = ""; limit = STEP; tripAt = null; if (selecting) { selecting = false; selected.clear(); } way = onTrip() ? "trips" : "steps"; setTab("nepal"); });
     // the map starts small; ⤢ or a tap on the empty map makes it fill the screen, ⤢ again shrinks it
     $("#rcMapSize").addEventListener("click", () => bigMap(!$("#rcOv").classList.contains("map-big")));
     window.MeroRecordsTab = setTab;
