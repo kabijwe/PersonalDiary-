@@ -1,0 +1,8 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/box" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="horizontal" android:gravity="center_vertical" android:padding="10dp" android:background="@drawable/widget_back">
+    <ImageView android:id="@+id/pic" android:layout_width="64dp" android:layout_height="match_parent" android:scaleType="fitCenter" android:src="@drawable/ic_baro" android:contentDescription="ब्यारोमिटर" />
+    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="12dp" android:orientation="vertical">
+        <TextView android:id="@+id/top" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="#5C5C5C" android:textSize="13sp" android:maxLines="1" android:ellipsize="end" android:text="हावाको चाप" />
+        <TextView android:id="@+id/km" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="#111111" android:textSize="21sp" android:textStyle="bold" android:maxLines="1" android:text="ब्यारोमिटर" />
+        <TextView android:id="@+id/info" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="#5C5C5C" android:textSize="13sp" android:maxLines="1" android:ellipsize="end" android:visibility="gone" />
+    </LinearLayout>
+</LinearLayout>

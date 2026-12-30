@@ -8,6 +8,8 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.res.ColorStateList;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
@@ -34,7 +36,7 @@ public class DayWidget extends AppWidgetProvider {
     static SharedPreferences box(Context c) { return c.getSharedPreferences("home", Context.MODE_PRIVATE); }
     static void set(Context c, JSONObject q) { box(c).edit().putString("now", q.toString()).apply(); draw(c); }
     static String day() { SimpleDateFormat f = new SimpleDateFormat("yyyy-MM-dd", Locale.US); f.setTimeZone(TimeZone.getTimeZone("Asia/Kathmandu")); return f.format(new Date()); }
-    private static JSONObject now(Context c) { try { return new JSONObject(box(c).getString("now", "{}")); } catch (JSONException e) { return new JSONObject(); } }
+    static JSONObject now(Context c) { try { return new JSONObject(box(c).getString("now", "{}")); } catch (JSONException e) { return new JSONObject(); } }
     private static int[] ids(Context c, AppWidgetManager m, Class<?> k) { return m.getAppWidgetIds(new ComponentName(c, k)); }
 
     static void draw(Context c) {
@@ -53,7 +55,22 @@ public class DayWidget extends AppWidgetProvider {
             JSONArray names = o.optJSONArray("moods"); for (int i = 0; i < FACE.length; i++) { boolean on = MOODS[i].equals(mood); v.setTextViewText(FACE[i], names == null ? MOODS[i] : names.optString(i, MOODS[i])); v.setInt(FACE[i], "setBackgroundResource", on ? R.drawable.widget_on : R.drawable.widget_soft); v.setTextColor(FACE[i], on ? 0xFFFFFFFF : 0xFF111111);
                 v.setOnClickPendingIntent(FACE[i], PendingIntent.getBroadcast(c, 20 + i, new Intent(c, MoodWidget.class).setAction(MOOD).putExtra("mood", MOODS[i]), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE)); }
             v.setOnClickPendingIntent(R.id.box, open(c, 11, "mind")); m.updateAppWidget(a, v); }
+        int[] k = colours(o); a = ids(c, m, BaroWidget.class); if (a.length > 0) {
+            RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.baro_widget); Gauge.Air q = Gauge.air(c, o); boolean known = !Double.isNaN(q.p); Bitmap p = Gauge.picture(220); Gauge.baro(new Canvas(p), 220, q.sea(), q.seaOld(), k[1], k[2], k[3], np); v.setImageViewBitmap(R.id.pic, p);
+            v.setTextViewText(R.id.top, known ? (np ? "हावाको चाप, " : "Air pressure, ") + clock(q.t, np) : np ? "हावाको चाप" : "Air pressure"); v.setTextViewText(R.id.km, known ? Gauge.hpa(q.p, np) : np ? "थिचेर नाप्नुहोस्" : "Touch to measure"); String t = !known ? "" : q.own ? Gauge.trend(q, np) : np ? "मौसम सेवाबाट" : "From the weather service"; v.setTextViewText(R.id.info, t); v.setViewVisibility(R.id.info, t.isEmpty() ? View.GONE : View.VISIBLE);
+            tint(v, k); v.setTextColor(R.id.top, k[2]); v.setTextColor(R.id.info, k[2]); v.setTextColor(R.id.km, k[1]); v.setOnClickPendingIntent(R.id.box, live(c, 13, "baro")); m.updateAppWidget(a, v); }
+        a = ids(c, m, CompassWidget.class); if (a.length > 0) {
+            RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.compass_widget); Bitmap p = Gauge.picture(320); Gauge.compass(new Canvas(p), 320, Float.NaN, k[1], k[2], k[3], np); v.setImageViewBitmap(R.id.pic, p); v.setTextViewText(R.id.km, np ? "दिशा हेर्ने" : "Find direction"); tint(v, k); v.setTextColor(R.id.km, k[1]); v.setOnClickPendingIntent(R.id.box, live(c, 14, "compass")); m.updateAppWidget(a, v); }
     }
+    /** back, ink, soft, main. Before Android 12 the round box stays white, so the words stay dark there. */
+    static int[] colours(JSONObject o) {
+        int[] k = {0xFFFFFFFF, 0xFF111111, 0xFF5C5C5C, 0xFFC40014}; JSONObject l = o.optJSONObject("look"); if (l == null || Build.VERSION.SDK_INT < 31) return k; String[] n = {"back", "ink", "soft", "main"}; int[] r = new int[4];
+        try { for (int i = 0; i < 4; i++) r[i] = Color.parseColor(l.optString(n[i])); } catch (IllegalArgumentException | StringIndexOutOfBoundsException e) { return k; } if (l.optBoolean("dark")) r[3] = mix(r[3], 0xFFFFFFFF); return r;
+    }
+    private static void tint(RemoteViews v, int[] k) { if (Build.VERSION.SDK_INT >= 31) v.setColorStateList(R.id.box, "setBackgroundTintList", ColorStateList.valueOf(k[0])); }
+    private static String clock(long t, boolean np) { SimpleDateFormat f = new SimpleDateFormat("HH:mm", Locale.US); f.setTimeZone(TimeZone.getTimeZone("Asia/Kathmandu")); return Track.digits(f.format(new Date(t)), np); }
+    private static PendingIntent live(Context c, int n, String kind) { return PendingIntent.getActivity(c, n, new Intent(c, LiveDial.class).setData(Uri.parse("mero:live" + n)).putExtra("kind", kind).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE); }
+
     /** The look chosen in the diary: small words, number, green line, main button, then the plainer ones. Before Android 12 a round box cannot be recoloured, so it stays white. */
     private static void wear(RemoteViews v, JSONObject o, int soft, int ink, int good, int main, int... more) {
         JSONObject l = o.optJSONObject("look"); if (l == null || Build.VERSION.SDK_INT < 31) return;

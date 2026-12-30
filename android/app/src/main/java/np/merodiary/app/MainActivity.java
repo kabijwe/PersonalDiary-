@@ -115,7 +115,7 @@ public class MainActivity extends ComponentActivity {
         web.loadUrl(ORIGIN + "/index.html" + (rec ? "?rec=1" : trip ? "?trip=1" : go.isEmpty() ? "" : "?go=" + go)); trip = false; rec = false; go = "";
     }
     @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); if (i.getBooleanExtra("trip", false)) tell("trip.open"); if (i.getBooleanExtra("rec", false)) tell("track.rec"); String g = goOf(i); if (!g.isEmpty()) tell("home." + g); }
-    private static String goOf(Intent i) { String g = i.getStringExtra("go"); return g != null && g.matches("exp|txt|trip|mind") ? g : ""; }
+    private static String goOf(Intent i) { String g = i.getStringExtra("go"); return g != null && g.matches("exp|txt|trip|mind|baro|compass") ? g : ""; }
     // a trip that Android had stopped recording goes on as soon as the diary is in sight again
     @Override protected void onStart() { super.onStart(); steps.listen(); if (TrackService.box(this).getBoolean("on", false) && TrackService.allowed(this)) try { startForegroundService(new Intent(this, TrackService.class)); } catch (IllegalStateException ignored) { } }
     @Override protected void onStop() { steps.stop(); super.onStop(); }

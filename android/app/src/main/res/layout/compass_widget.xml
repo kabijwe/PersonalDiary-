@@ -1,0 +1,4 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/box" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:gravity="center" android:padding="10dp" android:background="@drawable/widget_back">
+    <ImageView android:id="@+id/pic" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:scaleType="fitCenter" android:src="@drawable/ic_compass" android:contentDescription="कम्पास" />
+    <TextView android:id="@+id/km" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:gravity="center" android:textColor="#111111" android:textSize="14sp" android:textStyle="bold" android:maxLines="1" android:text="दिशा हेर्ने" />
+</LinearLayout>

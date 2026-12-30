@@ -55,7 +55,7 @@ final class Phone {
         SensorManager m = c.getSystemService(SensorManager.class); Sensor s = m == null ? null : m.getDefaultSensor(Sensor.TYPE_PRESSURE); if (s == null) { got.with(JSONObject.NULL); return; }
         boolean[] done = {false}; SensorEventListener[] l = {null}; Runnable late = () -> { if (done[0]) return; done[0] = true; m.unregisterListener(l[0]); got.with(JSONObject.NULL); };
         l[0] = new SensorEventListener() {
-            @Override public void onSensorChanged(SensorEvent e) { if (done[0] || e.values.length == 0 || e.values[0] <= 0) return; done[0] = true; m.unregisterListener(this); MAIN.removeCallbacks(late); got.with((double) e.values[0]); }
+            @Override public void onSensorChanged(SensorEvent e) { if (done[0] || e.values.length == 0 || e.values[0] <= 0) return; done[0] = true; m.unregisterListener(this); MAIN.removeCallbacks(late); Gauge.keep(c, e.values[0]); got.with((double) e.values[0]); }
             @Override public void onAccuracyChanged(Sensor x, int a) { }
         };
         if (!m.registerListener(l[0], s, SensorManager.SENSOR_DELAY_UI, MAIN)) { got.with(JSONObject.NULL); return; } MAIN.postDelayed(late, 2000);

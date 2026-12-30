@@ -135,6 +135,7 @@
     for (const x of Array.isArray(l) ? l : []) { const r = /^\d{4}-\d\d-\d\d$/.test(x.day) && window.MeroMind.record(x.mood, { d: x.day }); if (r) { r.t = +x.t || Date.now(); n++; } } if (n) { app().persist(); toast(T("होम स्क्रिनको मन राखियो", "Mood from the home screen kept")); }
   }
   function goHome(what) {
+    if (what === "baro") return window.MeroBaro?.open(); if (what === "compass") return window.MeroCompass?.open();
     const w = setInterval(() => { if (locked() || !window.MeroMind || !window.MeroExpenses) return; clearInterval(w); if (document.querySelector("dialog[open]") && what !== "trip") return; if (what === "mind") app().showPage("mind"); else if (what === "exp") window.MeroExpenses.openSheet("expense"); else if (what === "txt") { if (!open()) app().openEditor(); } else if (!open()) { app().showPage("records"); } }, 200);
   }
 
@@ -142,7 +143,7 @@
     if (!app()?.state) return setTimeout(boot, 200); onLock(); new MutationObserver(onLock).observe(document.body, { childList: true });
     const want = () => { const go = setInterval(() => { if (!active()) return clearInterval(go); if (!locked()) { clearInterval(go); open(); } }, 400); }; if (/[?&]rec=1/.test(location.search)) { history.replaceState(history.state, "", location.pathname); const w = setInterval(() => { if (!locked()) { clearInterval(w); window.MeroTrips?.quick(); } }, 500); } if (/[?&]trip=1/.test(location.search)) { history.replaceState(history.state, "", location.pathname); want(); }
     navigator.serviceWorker?.addEventListener("message", e => { if (e.data?.type === "TRIP_NOTES") drain(); if (e.data?.type === "TRIP_OPEN") want(); }); window.MeroNativeEvent = n => { if (n === "trip.open") want(); if (n === "trip.notes") drain(); if (n === "track.new") window.MeroTrips?.importPoints(); if (n === "track.rec") window.MeroTrips?.quick(); if (n === "home.mood") moods(); else if (/^home\./.test(n)) goHome(n.slice(5)); };
-    const g = /[?&]go=(exp|txt|trip|mind)/.exec(location.search); if (g) { history.replaceState(history.state, "", location.pathname); goHome(g[1]); }
+    const g = /[?&]go=(exp|txt|trip|mind|baro|compass)/.exec(location.search); if (g) { history.replaceState(history.state, "", location.pathname); goHome(g[1]); }
     document.addEventListener("click", e => { const b = e.target.closest("[data-tn-for]"); if (b) listen(() => $(b.dataset.tnFor), b, () => { if (b.dataset.tnAfter) $(b.dataset.tnAfter)?.click(); }); });
     document.addEventListener("visibilitychange", () => { if (document.hidden) notify(); else { drain(); moods(); } }); setInterval(() => { remind(); if (!document.hidden) drain(); }, 6e4); setTimeout(() => { drain(); moods(); notify(); }, 1500);
   }
