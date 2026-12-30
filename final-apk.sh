@@ -1,6 +1,7 @@
 #!/bin/sh
 # Mero Diary: the final Android app, signed with the owner's own key.
 #   sh final-apk.sh          makes the key once, keeps it in GitHub's secrets, builds, and puts the APK in Downloads
+#   sh final-apk.sh play     the same, and the file for Google Play (MeroDiary-play.aab)
 #   sh final-apk.sh copy     copies the key to Downloads, to be kept somewhere safe
 # The key is what lets a new version install over the old one. Lose it, and the app can never be updated again.
 set -eu
@@ -38,13 +39,19 @@ printf merodiary | gh secret set KEY_ALIAS -R "$REPO"
 
 ID=$(gh run list -R "$REPO" -b "$BRANCH" -L 1 --json databaseId -q '.[0].databaseId'); [ -n "$ID" ] || { say "GitHub मा APK बनाउने काम भेटिएन।"; exit 1; }
 if [ "$(gh run view "$ID" -R "$REPO" --json status -q .status)" != completed ]; then say "पहिलेको काम सकिँदै छ…"; gh run watch "$ID" -R "$REPO" --interval 15 >/dev/null || true; fi
-say "अन्तिम APK बनाउँदै (करिब ३–५ मिनेट)…"; gh run rerun "$ID" -R "$REPO"; sleep 15
+WHAT=$(gh run view "$ID" -R "$REPO" --json displayTitle -q .displayTitle | cut -d: -f1)
+say "अन्तिम APK बनाउँदै: $WHAT (करिब ३–५ मिनेट)…"; gh run rerun "$ID" -R "$REPO"; sleep 15
 gh run watch "$ID" -R "$REPO" --interval 15 --exit-status >/dev/null || { say "APK बनेन: https://github.com/$REPO/actions/runs/$ID"; exit 1; }
 TMP=$(mktemp -d); gh run download "$ID" -R "$REPO" -n mero-diary-apk -D "$TMP"
 SMS=$(find "$TMP" -name '*sms-release.apk' | head -1); PLAIN=$(find "$TMP" -name '*plain-release.apk' | head -1)
 [ -n "$SMS" ] && [ -n "$PLAIN" ] || { say "final APK भेटिएन, test मात्र बन्यो। key हेर्नुपर्छ।"; rm -rf "$TMP"; exit 1; }
-cp "$SMS" "$DOWN/MeroDiary-sms.apk"; cp "$PLAIN" "$DOWN/MeroDiary.apk"; rm -rf "$TMP"
-say "तयार। Downloads मा छ:
+cp "$SMS" "$DOWN/MeroDiary-sms.apk"; cp "$PLAIN" "$DOWN/MeroDiary.apk"
+if [ "${1:-}" = play ]; then
+  if gh run download "$ID" -R "$REPO" -n mero-diary-play -D "$TMP/play"; then cp "$(find "$TMP/play" -name '*.aab' | head -1)" "$DOWN/MeroDiary-play.aab"; say "Play Store को फाइल: Downloads/MeroDiary-play.aab (install हुँदैन, Play Console मा मात्र राख्ने)"
+  else say "Play को फाइल यो संस्करणमा बनेको छैन।"; fi
+fi
+rm -rf "$TMP"
+say "$WHAT तयार। Downloads मा छ:
   MeroDiary-sms.apk   बैंकको SMS बाट खर्च पढ्ने
   MeroDiary.apk       SMS को अनुमति नमाग्ने
 एउटा मात्र install गर्नुहोस्। अब key सुरक्षित राख्न:  sh final-apk.sh copy"
