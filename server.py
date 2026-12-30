@@ -788,6 +788,23 @@ class ApiError(Exception):
 
 
 # ───────────────────────── API ─────────────────────────
+JOINED, _JOIN_LOCK = {}, threading.Lock()
+JOIN_MAX = int(os.environ.get("MERO_JOIN_HOUR") or 20)      # new accounts from one address in an hour; many homes share one, so not too few
+def join_limit(ip):
+    now = time.time()
+    with _JOIN_LOCK:
+        if len(JOINED) > 5000:
+            for k in [k for k, v in JOINED.items() if v[-1] < now - 3600]: del JOINED[k]
+        l = [t for t in JOINED.get(ip, []) if t > now - 3600]
+        if len(l) >= JOIN_MAX: raise ApiError(429, "यो ठाउँबाट धेरै नयाँ खाता खुले। एक घण्टापछि प्रयास गर्नुहोस्।")
+        JOINED[ip] = l + [now]
+
+def came_from(handler):
+    """The visitor's address. Behind a tunnel on this machine it is the last one the tunnel itself wrote down."""
+    ip = handler.client_address[0] or ""
+    if ip in ("127.0.0.1", "::1", "::ffff:127.0.0.1"): ip = (handler.headers.get("Cf-Connecting-Ip") or (handler.headers.get("X-Forwarded-For") or "").split(",")[-1]).strip()[:60] or ip
+    return ip
+
 def api_signup(body, user):
     mero_admin.may_join()
     email = (body.get("email") or "").strip().lower()
@@ -1295,6 +1312,8 @@ class Server(ThreadingHTTPServer):
 
 
 class Handler(SimpleHTTPRequestHandler):
+    timeout = 75                     # someone who opens a line and says nothing does not keep it
+
     def __init__(self, *a, **kw):
         super().__init__(*a, directory=HERE, **kw)
 
@@ -1472,6 +1491,7 @@ class Handler(SimpleHTTPRequestHandler):
             user, token = self._user()
             if needs_auth and not user:
                 raise ApiError(401, "फेरि लगइन गर्नुहोस्।")
+            if fn is api_signup and not from_this_phone(self): join_limit(came_from(self))
             if raw_route:
                 result = fn(raw, user, parse_qs(url.query), self.headers)
             elif fn in (api_feed, api_search, api_users, api_comments, api_messages, api_backup_get):
@@ -1513,7 +1533,7 @@ class Handler(SimpleHTTPRequestHandler):
 
     # only the app itself is served: known file types, never settings, code, uploads, logs or hidden folders
     PUBLIC = (".html", ".css", ".js", ".webmanifest", ".woff2", ".png", ".jpg", ".jpeg", ".webp", ".svg", ".ico")
-    PRIVATE_DIRS = ("uploads", "logs", "admin", "backups", "android", "tests", "node_modules", "__pycache__")
+    PRIVATE_DIRS = ("uploads", "logs", "kali", "admin", "backups", "android", "tests", "node_modules", "__pycache__")
 
     def _servable(self):
         real, root = os.path.realpath(self.translate_path(self.path)), os.path.realpath(HERE)   # after %-decoding, "./", ".." and links

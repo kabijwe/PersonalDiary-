@@ -278,3 +278,14 @@ sudo service postgresql restart
 3. `python server.py` फेरि चलाउनुहोस्।
 
 Key नराखे पनि एप चल्छ; AI बिनाको "पूरा दिनको विवरण (लामो)" ढाँचा र स्वतः #ट्याग सधैँ काम गर्छन्। AI यही फोन (localhost) वा लगइन भएको खाताबाट मात्र चल्छ।
+
+## Kali मा live सर्भर
+
+```bash
+git clone https://github.com/kabijwe/PersonalDiary-.git /tmp/md && sudo bash /tmp/md/kali/setup.sh
+sudo bash /opt/merodiary/kali/admin.sh     # admin को पासवर्ड
+sudo bash /opt/merodiary/kali/link.sh      # सधैँ उही रहने HTTPS लिङ्क (Tailscale Funnel); बन्द: link.sh off
+```
+
+आफ्नै प्रयोगकर्ता, आफ्नै डाटाबेस (`merodiary_live`) र `/opt/merodiary`। `main` मा आएको नयाँ ३ मिनेटभित्र आफैँ चल्छ; नउठे पुरानै फर्किन्छ।
+रोक्न: `sudo touch /etc/merodiary.hold`। हेर्न: `journalctl -u merodiary -u merodiary-update -n 50`। हरेक रात २:३० मा `backups/` मा प्रति (पछिल्ला १४)।
