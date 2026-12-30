@@ -88,7 +88,7 @@ public class DayWidget extends AppWidgetProvider {
 
     /** With location allowed the place is kept by the service alone; otherwise the diary opens and asks. */
     private static PendingIntent record(Context c) { return TrackService.allowed(c) ? PendingIntent.getForegroundService(c, 6, new Intent(c, TrackService.class).setAction(TrackService.ONCE), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE) : open(c, 12, "rec"); }
-    private static PendingIntent open(Context c, int n, String go) { return PendingIntent.getActivity(c, n, new Intent(c, MainActivity.class).setData(Uri.parse("mero:" + n)).putExtra("rec", "rec".equals(go)).putExtra("go", go).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE); }
+    private static PendingIntent open(Context c, int n, String go) { return PendingIntent.getActivity(c, n, new Intent(c, DiaryActivity.class).setData(Uri.parse("mero:" + n)).putExtra("rec", "rec".equals(go)).putExtra("go", go).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE); }
 
     static void mood(Context c, String m) {
         boolean known = false; for (String x : MOODS) if (x.equals(m)) known = true; if (!known) return; long t = System.currentTimeMillis();

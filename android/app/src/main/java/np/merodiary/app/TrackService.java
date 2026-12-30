@@ -78,7 +78,7 @@ public class TrackService extends Service implements LocationListener {
     }
     private Notification note(boolean on) {
         NotificationChannel ch = new NotificationChannel(QUIET, "बाटो रेकर्ड", NotificationManager.IMPORTANCE_LOW); getSystemService(NotificationManager.class).createNotificationChannel(ch);
-        PendingIntent go = PendingIntent.getActivity(this, 5, new Intent(this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        PendingIntent go = PendingIntent.getActivity(this, 5, new Intent(this, DiaryActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         return new NotificationCompat.Builder(this, QUIET).setSmallIcon(R.drawable.ic_trip).setContentTitle(on ? box(this).getString("name", "यात्रा") : "Mero diary").setContentText(on ? "यात्राको बाटो रेकर्ड हुँदै छ। यात्रा सकिएपछि आफैँ रोकिन्छ।" : "यो ठाउँ राख्दै छ…").setOngoing(true).setShowWhen(false).setContentIntent(go).setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE).build();
     }
 
@@ -98,7 +98,7 @@ public class TrackService extends Service implements LocationListener {
     /** Reminders written for a place. */
     private void arrived(Location l) {
         if (l.hasAccuracy() && l.getAccuracy() > 500) return; try { JSONArray a = new JSONArray(box(this).getString("arrive", "[]")); if (a.length() == 0) return; String was = a.toString(); JSONArray hit = Track.reached(a, l.getLatitude(), l.getLongitude()); if (!was.equals(a.toString())) box(this).edit().putString("arrive", a.toString()).apply(); if (hit.length() == 0 || !TripNote.allowed(this)) return;
-            NotificationManager m = getSystemService(NotificationManager.class); m.createNotificationChannel(new NotificationChannel("arrive", "पुगेपछि सम्झाउने", NotificationManager.IMPORTANCE_HIGH)); PendingIntent go = PendingIntent.getActivity(this, 5, new Intent(this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+            NotificationManager m = getSystemService(NotificationManager.class); m.createNotificationChannel(new NotificationChannel("arrive", "पुगेपछि सम्झाउने", NotificationManager.IMPORTANCE_HIGH)); PendingIntent go = PendingIntent.getActivity(this, 5, new Intent(this, DiaryActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
             for (int i = 0; i < hit.length(); i++) { JSONObject r = hit.getJSONObject(i); m.notify(r.optString("id"), 73, new NotificationCompat.Builder(this, "arrive").setSmallIcon(R.drawable.ic_trip).setContentTitle(r.optString("name")).setContentText(r.optString("x")).setVisibility(NotificationCompat.VISIBILITY_PRIVATE).setAutoCancel(true).setContentIntent(go).build()); }
         } catch (JSONException ignored) { }
     }

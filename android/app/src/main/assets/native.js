@@ -1,5 +1,5 @@
 /* Mero Diary · Android app: what a page may do in a browser but not inside an app (save a file, share, print, a second window, close),
-   done through MainActivity. Runs before the diary's own scripts, only in the diary's own page. */
+   done through DiaryActivity. Runs before the diary's own scripts, only in the diary's own page. */
 (function () {
   "use strict";
   if (window !== window.top || !window.MeroPort) return;

@@ -12,7 +12,7 @@
   // [key, name, what it holds, headings moved into it, what is chosen now], in groups as they stand on the page
   const SECTIONS = [
     ["देखावट", [
-      { key: "look", title: "थिम र रङ", titles: ["तयार थिम", "रूप रङ"], now: () => ({ light: T("उज्यालो", "Light"), system: T("फोन जस्तै", "Like the phone") })[S().theme] || T("गाढा", "Dark") },
+      { key: "look", title: "थिम र रङ", titles: ["तयार थिम", "रूप रङ", "एपको आइकन"], now: () => ({ light: T("उज्यालो", "Light"), system: T("फोन जस्तै", "Like the phone") })[S().theme] || T("गाढा", "Dark") },
       { key: "text", title: "अक्षर", titles: ["अक्षरको आकार", "पढ्न र प्रयोग गर्न सजिलो"], now: () => ({ small: T("सानो", "Small"), large: T("ठुलो", "Large") })[S().fontScale] || T("सामान्य", "Normal") },
       { key: "home", title: "गृहपृष्ठ र मेनु", titles: ["गृहपृष्ठमा के देखाउने", "मेनु मिलाउनुहोस्", "पहिचान"] },
       { key: "page", title: "डायरीको कागज र डिजाइन", go: "letterpad" }]],
@@ -82,7 +82,7 @@
   const SYN = { password: "पासवर्ड", pass: "पासवर्ड", theme: "थिम", color: "रङ", colour: "रङ", font: "अक्षर", text: "अक्षर", size: "आकार", backup: "backup", restore: "backup",
     lock: "लक", pin: "लक", finger: "औँठाछाप", bio: "औँठाछाप", notification: "सूचना", notify: "सूचना", reminder: "रिमाइन्डर", alarm: "रिमाइन्डर", menu: "मेनु", nav: "मेनु",
     export: "export", import: "import", profile: "प्रोफाइल", photo: "फोटो", logout: "लगआउट", trash: "रद्दी", delete: "मेटा", storage: "भण्डारण", clean: "सफाइ", home: "गृहपृष्ठ",
-    page: "पाना", paper: "पाना", gps: "GPS", location: "GPS", privacy: "गोपनीयता", calendar: "क्यालेन्डर", book: "किताब", server: "सर्भर", install: "install", dark: "थिम" };
+    page: "पाना", paper: "पाना", gps: "GPS", location: "GPS", privacy: "गोपनीयता", calendar: "क्यालेन्डर", book: "किताब", server: "सर्भर", install: "install", icon: "आइकन", dark: "थिम" };
   function searchBox(host) {
     if ($("#stSearch")) return;
     const box = document.createElement("div"); box.className = "st-search";

@@ -67,7 +67,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /** The diary's pages, carried inside the app, on an address only this app answers. The page can ask for what is listed in ask(); other addresses cannot. */
-public class MainActivity extends ComponentActivity {
+public class DiaryActivity extends ComponentActivity {
     static final String HOST = "appassets.androidplatform.net", ORIGIN = "https://" + HOST;
     private interface Then { void run(Map<String, Boolean> ok); }
 
@@ -196,6 +196,9 @@ public class MainActivity extends ComponentActivity {
             case "phone.all": Phone.all(this, v -> ok(reply, id, v)); break;
             case "steps.state": ok(reply, id, stepState()); break;
             case "steps.allow": need(r -> { if (Steps.allowed(this)) { Steps.want(this); steps.stop(); steps.listen(); } ok(reply, id, stepState()); }, Build.VERSION.SDK_INT >= 29 ? new String[]{Manifest.permission.ACTIVITY_RECOGNITION} : new String[0]); break;
+            case "icon.state": ok(reply, id, Face.state(this)); break;
+            case "icon.set": ok(reply, id, Face.set(this, q.optString("name"))); break;
+            case "icon.pin": ok(reply, id, Face.pin(this, q.optString("png"), q.optString("label"))); break;
             case "home.set": DayWidget.set(this, q); ok(reply, id, true); break;
             case "home.take": ok(reply, id, DayWidget.take(this)); break;
             case "voice":   // the phone's own listener; the diary gets only the words

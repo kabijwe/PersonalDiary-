@@ -218,7 +218,7 @@ window.MERO_EN = {
 "पुरानो फोनमा: सेटिङ → सर्भर ब्याकअप → “अहिले ब्याकअप गर्नुहोस्” (वा निर्यात फाइल राख्नुहोस्)।":"On the old phone: Settings → Server backup → “Back up now” (or keep an Export file).",
 "प्रदोष व्रत":"Pradosh vrat","बाला चतुर्दशी":"Bala Chaturdashi","बिहान आजको तिथि र मौसमको सूचना":"Morning notification of today's tithi and weather","भूमध्यरेखाबाट दूरी":"Distance from equator",
 "का पर्व, बिदा र दिनहरू":"festivals, holidays and days","महिना छाप्नुहोस्":"Print month","मेरा दिन":"My days","मेरो दिन":"My day","यात्रा सुरु भएदेखि":"Since trip start",
-"यो उचाइमा हावाको चाप":"Air pressure at this altitude","यो फोन/ब्राउजरमा औँठाछाप अनलक उपलब्ध छैन (HTTPS वा localhost र स्क्रिन लक चाहिन्छ)।":"Fingerprint unlock isn't available on this phone/browser (needs HTTPS or localhost and a screen lock).",
+"एपको आइकन":"App icon","यो उचाइमा हावाको चाप":"Air pressure at this altitude","यो फोन/ब्राउजरमा औँठाछाप अनलक उपलब्ध छैन (HTTPS वा localhost र स्क्रिन लक चाहिन्छ)।":"Fingerprint unlock isn't available on this phone/browser (needs HTTPS or localhost and a screen lock).",
 "रद्दी टोकरी खाली छ।":"Trash is empty.","रातो-कालो (मूल)":"Red-black (original)","रात्रि निलो":"Night blue","रात्रि मोड (रातो प्रकाश, आँखा नबिझाउने)":"Night mode (red light, easy on the eyes)",
 "रिमाइन्डर, मेरा दिन र तिथि सम्झना (.ics) — Google/फोन क्यालेन्डरमा":"Reminders, my days and tithi reminders (.ics) — to Google/phone calendar","रु खर्च":"Rs expenses","रूपान्तरण":"Convert","वन हरियो":"Forest green",
 "विनायक चतुर्थी":"Vinayak Chaturthi","विवाह पञ्चमी":"Vivah Panchami","वृश्चिक सङ्क्रान्ति":"Vrishchik Sankranti","व्रतको दिन सूचना":"Fasting-day notification","सङ्कष्टी चतुर्थी":"Sankashti Chaturthi","हरिबोधिनी एकादशी":"Haribodhini Ekadashi",
