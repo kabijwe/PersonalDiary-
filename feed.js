@@ -46,7 +46,7 @@
     box.innerHTML = '<div class="fd-list"></div><div class="fd-end" role="status"></div>';
     const list = box.firstChild, end = box.lastChild; let busy = false, over = false, stopped = false;
     async function more() {
-      if (busy || over || stopped) return; busy = true; end.textContent = "लोड हुँदै छ…";
+      if (busy || over || stopped) return; busy = true; end.innerHTML = list.children.length ? "" : '<div class="sk big" role="img" aria-label="लोड हुँदै छ…"><i></i><i></i></div>';
       try {
         const r = await next(); if (stopped) return;
         const t = document.createElement("template"); t.innerHTML = r.html; const added = [...t.content.children]; list.append(t.content); done(added);
@@ -115,16 +115,20 @@
   let who = 0, whose = "";
   const small = n => String(n || "").trim().split(/\s+/)[0];
   async function pals(box) {
-    let l = []; try { l = (await friends().api("GET", "/api/friends")).friends; } catch { return; } const b = box.querySelector(".fd-pals"); if (!b) return; const T = window.MeroTalk;
-    b.innerHTML = (l.length ? `<button type="button" class="all" data-pal="0" aria-pressed="${!who}"><span class="tk-face" aria-hidden="true">✦</span><span>सबै</span></button>` : "") + l.map(p => `<button type="button" data-pal="${p.id}" data-name="${esc(p.name)}" aria-pressed="${who === p.id}">${T.face(p.name, p.avatar)}<span data-no-i18n>${esc(small(p.name))}</span></button>`).join("") + `<button type="button" class="add" data-pal="add"><span class="tk-face" aria-hidden="true">＋</span><span>थप्नुहोस्</span></button>`;
-    b.onclick = e => { const x = e.target.closest("[data-pal]"); if (!x) return; if (x.dataset.pal === "add") return window.MeroHub.go("meet"); who = +x.dataset.pal; whose = x.dataset.name || ""; b.querySelectorAll("[data-pal]").forEach(y => y.setAttribute("aria-pressed", y === x)); pages(box); };
+    let l = friends().list; if (l) row(box, l); try { l = (await friends().api("GET", "/api/friends")).friends; } catch { return; } row(box, l);
   }
-  function drawFriends(box) {
-    if (!box) return; lists.get(box)?.stop(); lists.delete(box);
+  function row(box, l) {
+    const b = box.querySelector(".fd-pals"); if (!b) return; const T = window.MeroTalk, h = (l.length ? `<button type="button" class="all" data-pal="0" aria-pressed="${!who}"><span class="tk-face" aria-hidden="true">✦</span><span>सबै</span></button>` : "") + l.map(p => `<button type="button" data-pal="${p.id}" data-name="${esc(p.name)}" aria-pressed="${who === p.id}">${T.face(p.name, p.avatar)}<span data-no-i18n>${esc(small(p.name))}</span></button>`).join("") + `<button type="button" class="add" data-pal="add"><span class="tk-face" aria-hidden="true">＋</span><span>थप्नुहोस्</span></button>`; if (b.__h === h) return; b.__h = h; b.innerHTML = h;
+    b.onclick = e => { const x = e.target.closest("[data-pal]"); if (!x) return; if (x.dataset.pal === "add") return window.MeroHub.go("meet"); who = +x.dataset.pal; whose = x.dataset.name || ""; b.querySelectorAll("[data-pal]").forEach(y => y.setAttribute("aria-pressed", y === x)); box.dataset.who = who; b.__h = ""; pages(box); };
+  }
+  function drawFriends(box, again) {
+    if (!box) return; const sig = (friends()?.token || "") + (localStorage.getItem("mero.lang") || "");
+    if (!again && box.dataset.sig === sig && +box.dataset.who === who && Date.now() - box.dataset.at < 9e5 && box.querySelector(".hb-w") && !box.querySelector(".fd-end button")) { window.MeroTalk.pulse(); return; }      // the same pages are still here: they only learn their new numbers
+    box.dataset.sig = sig; box.dataset.who = who; box.dataset.at = Date.now(); lists.get(box)?.stop(); lists.delete(box);
     if (!friends()?.token) { box.innerHTML = '<div class="fd-end"><p>साथीहरूका पाना हेर्न पहिले अनलाइन खाता जोड्नुहोस्।</p><button type="button" class="btn primary">साथीहरू खोल्नुहोस्</button></div>'; box.querySelector("button").onclick = () => app().showPage("friends"); return; }
     const T = window.MeroTalk;
     box.innerHTML = `${window.MeroHub.composer(true)}<div class="fd-pals" role="group" aria-label="कसका पाना"></div><button type="button" class="fd-new" hidden></button><div class="fd-body"></div>`;
-    window.MeroHub.wireWrite(box, true); box.querySelector(".fd-new").onclick = () => { who = 0; drawFriends(box); scrollTo(0, 0); };
+    window.MeroHub.wireWrite(box, true); box.querySelector(".fd-new").onclick = () => { who = 0; drawFriends(box, true); scrollTo({ top: 0, behavior: "smooth" }); };
     T.count(T.unseen); pals(box); pages(box); setTimeout(T.pulse, 700);
   }
   function pages(outer) {
@@ -157,8 +161,7 @@
     page.querySelectorAll("[data-feed-tab]").forEach(b => b.setAttribute("aria-selected", b.dataset.feedTab === (v === "sum" ? "mine" : v)));
     if (v === "mine") { const w = $("#fdWrite"); if (w && window.MeroHub) { w.innerHTML = window.MeroHub.composer(); window.MeroHub.wireWrite(w); } if (stale) { stale = false; drawMine(); } loadCounts(); }
     if (v === "friends") drawFriends($("#feedFriends"));
-    if (v === "sum") window.MeroFeatures?.renderInsights2?.();
-    window.scrollTo(0, 0);
+    if (v === "sum") { window.MeroFeatures?.renderInsights2?.(); window.scrollTo(0, 0); } else window.MeroHub?.place(v);
   }
   function boot() {
     const page = $("#page-feed"); if (!app() || !page) return setTimeout(boot, 200);
@@ -175,6 +178,6 @@
     look(); setInterval(() => { if (page.classList.contains("active")) look(); }, 2000);
     new MutationObserver(look).observe(page, { attributes: true, attributeFilter: ["class"] });
   }
-  window.MeroFeed = { drawFriends, show, open: (id = 0, name = "") => { who = +id || 0; whose = name; view = "friends"; const was = $("#page-feed").classList.contains("active"); app().showPage("feed"); if (was) show("friends"); }, whole };
+  window.MeroFeed = { again: () => { const b = $("#feedFriends"); if (!b) return; if ($("#page-feed").classList.contains("active") && view === "friends" && !$("dialog[open]")) drawFriends(b, true); else b.dataset.sig = ""; }, drawFriends, show, open: (id = 0, name = "") => { who = +id || 0; whose = name; view = "friends"; const was = $("#page-feed").classList.contains("active"); if (!was) window.MeroHub.reset("friends"); app().showPage("feed"); if (was) { window.MeroHub.reset("friends"); show("friends"); } }, whole };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot); else boot();
 })();

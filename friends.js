@@ -67,16 +67,25 @@
   /* ---------- rendering ---------- */
   const root = () => $("#friendsRoot");
 
+  let built = "", last = 0; const mem = { f: null, u: {}, p: null };      // the last answers of the server, shown at once while newer ones are on the way
+  function fresh(all) { const t = Date.now(); if (!all && t - last < 700) return; const old = all || t - last > 60000; last = t; loadFriends(); if (old && !(($("#frPeople")?.children.length || 0) > 52)) loadPeople(); if (old) loadBlocked(); }
+  const put = (el, h) => { if (!el || el.__h === h) return false; el.__h = h; el.innerHTML = h; return true; };
+  // fetched quietly soon after the app opens, so the first visit is not a wait
+  async function warm() { if (!token || document.hidden || window.MeroTripMode?.data) return; try { const [a, b] = await Promise.all([api("GET", "/api/friends"), api("GET", "/api/users?offset=0")]); mem.f ||= a; friendsCache ||= a.friends; mem.p ||= b; } catch {} }
+  setTimeout(warm, 4000);
   async function render() {
     const box = root(); if (!box) return;
-    if (!token) { serverOk = await checkServer(); return renderAuth(); }
+    if (!token) { built = ""; serverOk = await checkServer(); return renderAuth(); }
+    // what was here stays and is brought up to date in place; the page is not made anew at every visit
+    if (built === token && $("#frFriends")) { goTab(ftab); fresh(); return; }
+    const known = me?.code; if (known) { renderHome(); fresh(true); }
     try {
-      const r = await api("GET", "/api/me"); me = r.user; localStorage.setItem(USER_KEY, JSON.stringify(me)); serverOk = true;
+      const r = await api("GET", "/api/me"), was = JSON.stringify(me); me = r.user; localStorage.setItem(USER_KEY, JSON.stringify(me)); serverOk = true; if (known && JSON.stringify(me) !== was && !$("#page-friends input:focus")) { renderHome(); fresh(true); }
     } catch (e) {
-      if (e.noServer || e.status === 503) { serverOk = false; return renderNoServer(e.status === 503); }
-      if (!token) return renderAuth();
+      if (!token) { built = ""; return renderAuth(); }
+      if (known && mem.f) return; if (e.noServer || e.status === 503 || !e.status) { serverOk = false; built = ""; return renderNoServer(e.status === 503); }
     }
-    renderHome();
+    if (!known) { renderHome(); fresh(true); }
     flushPendingAdd();
   }
   async function checkServer() {
@@ -216,7 +225,7 @@
       document.body.append(d); d.addEventListener("close", () => d.remove()); d.showModal(); d.querySelector("[data-x]").onclick = () => d.close();
       d.querySelector("form").onsubmit = async e => { e.preventDefault(); const x = e.target, er = x.querySelector("[role=alert]"); if (x.n.value.length < 8) { er.textContent = "नयाँ पासवर्ड कम्तीमा ८ अक्षरको हुनुपर्छ।"; return; } try { await api("POST", "/api/password", { old: x.o.value, new: x.n.value }); d.close(); toast("अनलाइन पासवर्ड फेरियो।"); if (window.MeroBackup?.auto) window.MeroBackup.begin(x.n.value).catch(() => {}); } catch (y) { er.textContent = y.message; } };
     };
-    loadFriends(); loadPeople(); loadBlocked();
+    built = token;
   }
   let ftab = "pals", goTab = () => {};
   async function loadBlocked() {
@@ -233,8 +242,8 @@
   const en = () => localStorage.getItem("mero.lang") === "en", why = p => p.relation === "friends" ? "" : p.why === "mutual" ? (en() ? `${p.mutual} friend${p.mutual > 1 ? "s" : ""} in common` : `${np(p.mutual)} जना साझा साथी`) : p.why === "met" ? (en() ? "Answered the same pages as you" : "तपाईंले हेरेकै पानामा प्रतिक्रिया दिनुभएको") : p.why === "writes" ? (en() ? "Writes public pages" : "सार्वजनिक पाना लेख्नुहुन्छ") : p.why === "new" ? (en() ? "New here" : "नयाँ सदस्य") : "";
   /* a few who might be known, on cards; the order comes from the server */
   function suggest(l) {
-    const box = $("#frSuggest"); if (!box) return; let no = []; try { no = JSON.parse(localStorage.getItem("mero.sg.no") || "[]"); } catch {} const s = l.filter(p => p.relation === "none" && p.code !== "KBJ-DEMOSA" && !no.includes(p.id)).slice(0, 10); box.hidden = s.length < 2; if (box.hidden) return void (box.innerHTML = "");
-    box.innerHTML = `<h3 class="hb-h">तपाईंले चिन्न सक्ने</h3><div class="hb-sg">${s.map(p => `<div data-sg="${p.id}">${window.MeroTalk.face(p.name, p.avatar)}<b data-no-i18n>${esc(p.name)}</b><small data-no-i18n>${esc(why(p) || p.bio || (en() ? "Mero Diary member" : "Mero Diary सदस्य"))}</small><button type="button" class="btn primary" data-fr-add="${p.id}">＋ साथी</button><button type="button" class="hb-no" aria-label="यो सुझाव हटाउनुहोस्">×</button></div>`).join("")}</div>`;
+    const box = $("#frSuggest"); if (!box) return; let no = []; try { no = JSON.parse(localStorage.getItem("mero.sg.no") || "[]"); } catch {} const s = l.filter(p => p.relation === "none" && p.code !== "KBJ-DEMOSA" && !no.includes(p.id)).slice(0, 10); box.hidden = s.length < 2; if (box.hidden) return void put(box, "");
+    if (!put(box, `<h3 class="hb-h">तपाईंले चिन्न सक्ने</h3><div class="hb-sg">${s.map(p => `<div data-sg="${p.id}">${window.MeroTalk.face(p.name, p.avatar)}<b data-no-i18n>${esc(p.name)}</b><small data-no-i18n>${esc(why(p) || p.bio || (en() ? "Mero Diary member" : "Mero Diary सदस्य"))}</small><button type="button" class="btn primary" data-fr-add="${p.id}">＋ साथी</button><button type="button" class="hb-no" aria-label="यो सुझाव हटाउनुहोस्">×</button></div>`).join("")}</div>`)) return;
     box.querySelectorAll(".hb-no").forEach(b => { b.onclick = () => { const c = b.closest("[data-sg]"); localStorage.setItem("mero.sg.no", JSON.stringify([...no, +c.dataset.sg].slice(-300))); no.push(+c.dataset.sg); c.remove(); if (!box.querySelector("[data-sg]")) box.hidden = true; }; }); bindActions(box, () => {});
   }
   function personRow(p, actions, more = "") {
@@ -270,18 +279,19 @@
   }
 
   /* everyone who has an account, so nobody has to be searched for */
+  const SK = `<div class="sk" aria-hidden="true">${"<i></i>".repeat(5)}</div>`;
   async function loadPeople(offset = 0) {
+    const box = $("#frPeople"); if (!box) return; if (!offset && mem.p) paintPeople(mem.p, 0); else if (!offset && !box.querySelector(".fr-p")) put(box, SK);
+    try { const r = await api("GET", "/api/users?offset=" + offset); if (!offset) mem.p = r; if ($("#frPeople")) paintPeople(r, offset); }
+    catch (e) { if (!box.querySelector(".fr-p")) put(box, `<p class="fr-msg">${esc(e.message)}</p>`); }
+  }
+  function paintPeople(r, offset) {
     const box = $("#frPeople"); if (!box) return;
-    try {
-      const r = await api("GET", "/api/users?offset=" + offset);
-      if (r.closed) { $("#frAllNote").hidden = false; $("#frAllNote").textContent = "साथीको कोड, इमेल वा फोन नम्बर पूरै लेख्नुहोस्।"; $("#frSearch").placeholder = "साथी कोड, इमेल वा फोन"; box.innerHTML = ""; return; }
-      if (!offset) { suggest(r.users); $("#frAllCount").textContent = r.all ? np(r.all) : ""; }
-      const rows = r.users.map(p => personRow(p, relationButton(p))).join("");
-      box.querySelector("[data-fr-more]")?.remove();
-      if (offset) box.insertAdjacentHTML("beforeend", rows); else box.innerHTML = rows || `<p class="muted small">अहिलेसम्म अरू कसैले खाता बनाएको छैन। आफ्नो लिङ्क सेयर गर्नुहोस्।</p>`;
-      if (r.more) { box.insertAdjacentHTML("beforeend", `<button type="button" class="btn secondary" data-fr-more>अरू देखाउनुहोस्</button>`); box.querySelector("[data-fr-more]").onclick = () => loadPeople(offset + r.users.length); }
-      bindActions(box, () => {});
-    } catch (e) { box.innerHTML = `<p class="fr-msg">${esc(e.message)}</p>`; }
+    if (r.closed) { $("#frAllNote").hidden = false; $("#frAllNote").textContent = "साथीको कोड, इमेल वा फोन नम्बर पूरै लेख्नुहोस्।"; $("#frSearch").placeholder = "साथी कोड, इमेल वा फोन"; put(box, ""); return; }
+    if (!offset) { suggest(r.users); $("#frAllCount").textContent = r.all ? np(r.all) : ""; }
+    const rows = r.users.map(p => personRow(p, relationButton(p))).join(""), more = r.more ? `<button type="button" class="btn secondary" data-fr-more>अरू देखाउनुहोस्</button>` : "";
+    if (offset) { box.querySelector("[data-fr-more]")?.remove(); box.insertAdjacentHTML("beforeend", rows + more); box.__h = ""; } else if (!put(box, rows + more || `<p class="muted small">अहिलेसम्म अरू कसैले खाता बनाएको छैन। आफ्नो लिङ्क सेयर गर्नुहोस्।</p>`)) return;
+    const m = box.querySelector("[data-fr-more]"); if (m) m.onclick = () => { m.disabled = true; loadPeople(offset + r.users.length); }; bindActions(box, () => {});
   }
 
   async function addDemo() {
@@ -290,23 +300,21 @@
   }
   document.addEventListener("click", e => { if (e.target.closest("#frDemoAdd")) addDemo(); });
   async function loadFriends() {
+    if (mem.f) paintFriends(mem.f, mem.u); else if ($("#frFriends") && !$("#frFriends").firstChild) put($("#frFriends"), SK);
     try {
-      const r = await api("GET", "/api/friends");
-      if (!$("#frIncomingCard")) return;      // the account was left meanwhile
-      $("#frIncoming").innerHTML = r.incoming.map(p => personRow(p, `<button class="btn primary sm" data-fr-accept="${p.friendship_id}">स्वीकार</button><button class="btn secondary sm" data-fr-reject="${p.friendship_id}">अस्वीकार</button>`)).join("").replaceAll('class="fr-p"', 'class="fr-p wants"'); $("#frIncomingCard").hidden = !r.incoming.length;
-      $("#frCount").textContent = r.friends.length ? np(r.friends.length) : "";
-      let unread = {}; try { unread = (await api("GET", "/api/messages/unread")).unread || {}; } catch {}
+      const [r, u] = await Promise.all([api("GET", "/api/friends"), api("GET", "/api/messages/unread").catch(() => ({}))]); mem.f = r; mem.u = u.unread || {};
       friendsCache = r.friends; try { localStorage.setItem("mero.friends.count", r.friends.length); } catch {}
-      const demoBox = $("#frDemo"); if (demoBox) demoBox.hidden = r.friends.some(p => p.code === "KBJ-DEMOSA");
-      renderBirthdays(r.friends);
-      $("#frFriends").innerHTML = r.friends.map(p => personRow(p, `<button class="btn secondary sm" data-fr-chat="${p.id}" data-name="${esc(p.name)}">सन्देश${unread[p.id] ? ` <i class="fr-badge">${np(unread[p.id])}</i>` : ""}</button>`, `data-fr-see="${p.id}" data-name="${esc(p.name)}" aria-label="${esc(p.name)} का पाना हेर्नुहोस्"`)).join("")
-        || `<div class="fr-empty"><b>अझै साथी छैनन्</b><p>“बोलाउनुहोस्” थिचेर लिङ्क पठाउनुहोस्, वा यहीँका मान्छे हेर्नुहोस्।</p><button type="button" class="btn primary" data-meet>मान्छे खोज्नुहोस्</button></div>`;
-      $("#frFriends [data-meet]")?.addEventListener("click", () => window.MeroHub.go("meet"));
-      $("#frOutgoingWrap").hidden = !r.outgoing.length;
-      $("#frOutgoing").innerHTML = r.outgoing.map(p => personRow(p, `<button class="btn secondary sm" data-fr-remove="${p.friendship_id}" data-cancel="1">रद्द</button>`)).join("");
-      [$("#frIncoming"), $("#frFriends"), $("#frOutgoing")].forEach(el => bindActions(el, loadFriends));
-      window.MeroTalk?.look();
-    } catch (e) { toast(e.message); }
+      paintFriends(r, mem.u); window.MeroTalk?.look();
+    } catch (e) { if (!mem.f) toast(e.message); }
+  }
+  function paintFriends(r, unread) {
+    if (!$("#frIncomingCard")) return;      // the account was left meanwhile
+    const seen = [put($("#frIncoming"), r.incoming.map(p => personRow(p, `<button class="btn primary sm" data-fr-accept="${p.friendship_id}">स्वीकार</button><button class="btn secondary sm" data-fr-reject="${p.friendship_id}">अस्वीकार</button>`)).join("").replaceAll('class="fr-p"', 'class="fr-p wants"')) && "#frIncoming",
+      put($("#frFriends"), r.friends.map(p => personRow(p, `<button class="btn secondary sm" data-fr-chat="${p.id}" data-name="${esc(p.name)}">सन्देश${unread[p.id] ? ` <i class="fr-badge">${np(unread[p.id])}</i>` : ""}</button>`, `data-fr-see="${p.id}" data-name="${esc(p.name)}" aria-label="${esc(p.name)} का पाना हेर्नुहोस्"`)).join("")
+        || `<div class="fr-empty"><b>अझै साथी छैनन्</b><p>“बोलाउनुहोस्” थिचेर लिङ्क पठाउनुहोस्, वा यहीँका मान्छे हेर्नुहोस्।</p><button type="button" class="btn primary" data-meet>मान्छे खोज्नुहोस्</button></div>`) && "#frFriends",
+      put($("#frOutgoing"), r.outgoing.map(p => personRow(p, `<button class="btn secondary sm" data-fr-remove="${p.friendship_id}" data-cancel="1">रद्द</button>`)).join("")) && "#frOutgoing"].filter(Boolean);
+    $("#frIncomingCard").hidden = !r.incoming.length; $("#frOutgoingWrap").hidden = !r.outgoing.length; $("#frCount").textContent = r.friends.length ? np(r.friends.length) : "";
+    if (!seen.length) return; renderBirthdays(r.friends); $("#frFriends [data-meet]")?.addEventListener("click", () => window.MeroHub.go("meet")); seen.forEach(x => bindActions($(x), loadFriends));
   }
 
   /* ---------- जन्मदिन ---------- */
@@ -332,17 +340,21 @@
     el.querySelectorAll("[data-who] [data-sf]").forEach(b => b.onclick = () => { const w = b.closest("[data-who]"); window.MeroSafety.menu({ kind: "user", id: +w.dataset.who, name: w.dataset.name, extra: w.dataset.fid ? ["साथीबाट हटाउनुहोस्", async () => { if (await MeroAsk.yes(`${w.dataset.name} लाई साथीबाट हटाउने?`)) act(() => api("POST", "/api/friends/remove", { id: +w.dataset.fid }), after); }] : null }); });
     el.querySelectorAll("[data-fr-see]").forEach(b => b.onclick = () => window.MeroFeed.open(+b.dataset.frSee, b.dataset.name));
     el.querySelectorAll("[data-fr-chat]").forEach(b => b.onclick = () => openChat(+b.dataset.frChat, b.dataset.name));
-    el.querySelectorAll("[data-fr-add]").forEach(b => b.onclick = () => act(() => api("POST", "/api/friends/request", { user_id: +b.dataset.frAdd }), after));
-    el.querySelectorAll("[data-fr-accept]").forEach(b => b.onclick = () => act(() => api("POST", "/api/friends/respond", { id: +b.dataset.frAccept, accept: true }), after, "साथी थपियो।"));
-    el.querySelectorAll("[data-fr-reject]").forEach(b => b.onclick = () => act(() => api("POST", "/api/friends/respond", { id: +b.dataset.frReject, accept: false }), after));
+    el.querySelectorAll("[data-fr-add]").forEach(b => b.onclick = async () => {
+      const id = +b.dataset.frAdd, all = [...document.querySelectorAll(`[data-fr-add="${id}"]`)], was = all.map(x => x.textContent); all.forEach(x => { x.disabled = true; x.textContent = "✓ पठाइयो"; }); navigator.vibrate?.(12);
+      try { const r = await api("POST", "/api/friends/request", { user_id: id }); mem.p?.users?.forEach(p => { if (p.id === id) p.relation = r.status === "friends" ? "friends" : "outgoing"; }); toast(r.message); loadFriends(); } catch (e) { all.forEach((x, i) => { x.disabled = false; x.textContent = was[i]; }); toast(e.message); }
+    });
+    const gone = b => { const r = b.closest(".fr-p"); r?.classList.add("bye"); b.disabled = true; };
+    el.querySelectorAll("[data-fr-accept]").forEach(b => b.onclick = () => { gone(b); act(() => api("POST", "/api/friends/respond", { id: +b.dataset.frAccept, accept: true }), after, "साथी थपियो।"); });
+    el.querySelectorAll("[data-fr-reject]").forEach(b => b.onclick = () => { gone(b); act(() => api("POST", "/api/friends/respond", { id: +b.dataset.frReject, accept: false }), after); });
     el.querySelectorAll("[data-fr-remove]").forEach(b => b.onclick = async () => {
       if (!b.dataset.cancel && !await MeroAsk.yes(`${b.dataset.name} लाई साथीबाट हटाउने?`)) return;
       act(() => api("POST", "/api/friends/remove", { id: +b.dataset.frRemove }), after);
     });
   }
   async function act(fn, after, done) {
-    try { const r = await fn(); toast(done || r.message || "भयो।"); } catch (e) { toast(e.message); }
-    after && after(); if (after !== loadFriends) loadFriends(); loadPeople();
+    try { const r = await fn(); toast(done || r.message || "भयो।"); } catch (e) { toast(e.message); ["#frIncoming", "#frFriends", "#frOutgoing"].forEach(x => { if ($(x)) $(x).__h = ""; }); }
+    after && after(); if (after !== loadFriends) loadFriends(); if (!(($("#frPeople")?.children.length || 0) > 52)) loadPeople();
   }
 
   function openFull(src) {
@@ -440,11 +452,13 @@
     return m.id ? idbGet(m.id) : null;
   }
   const MAX_UPLOAD = 40 * 1024 * 1024;
+  const known = new Map(); let soon = 0;      // a page just shared, changed or taken back shows so in the feed
   async function syncEntry(entry, quiet = true) {
     if (!token || !entry?.id) return false;
     try {
       const payload = postPayload(entry);
       const r = await api("POST", "/api/posts/sync", payload);
+      if (r.have === undefined || !r.have.length || entry.updated > (known.get(entry.id) || 0)) { known.set(entry.id, entry.updated || Date.now()); clearTimeout(soon); soon = setTimeout(() => window.MeroFeed?.again(), 1500); }
       if (!r.shared) return true;
       const media = (entry.media || []).slice(0, 12);
       let skipped = 0;
@@ -528,6 +542,6 @@
     paintCards();
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", bootPaint); else bootPaint();
-  window.MeroFriends = { openChat, tab: v => goTab(v), at: () => ftab, want: v => { ftab = v === "ask" ? "pals" : v; if ($("#frFriends")) goTab(ftab); }, reload: () => loadFriends(), pending: () => localStorage.getItem(PENDING_ADD) || new URLSearchParams(location.search).get("add") || "", render, join, adopt: r => { if (!token) { afterConnect(r); window.dispatchEvent(new CustomEvent("mero:online")); } }, syncAll, noMoney, api, openFull, get token() { return token; }, get user() { return me; } };
+  window.MeroFriends = { openChat, tab: v => goTab(v), at: () => ftab, want: v => { ftab = v === "ask" ? "pals" : v; if ($("#frFriends")) goTab(ftab); }, reload: () => loadFriends(), get list() { return friendsCache; }, pending: () => localStorage.getItem(PENDING_ADD) || new URLSearchParams(location.search).get("add") || "", render, join, adopt: r => { if (!token) { afterConnect(r); window.dispatchEvent(new CustomEvent("mero:online")); } }, syncAll, noMoney, api, openFull, get token() { return token; }, get user() { return me; } };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot); else boot();
 })();

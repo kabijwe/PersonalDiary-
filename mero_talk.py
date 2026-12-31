@@ -74,7 +74,9 @@ def api_pulse(body, user):
             if S.can_view(me, r): S.q("INSERT INTO post_views(post_id,user_id) VALUES($1,$2) ON CONFLICT DO NOTHING", r["id"], me)
     since = min(max(int(body.get("since") or 0), int(time.time()) - 86400), int(time.time()) + 5) if body.get("since") else 0
     fresh = S.q1(f"SELECT count(*)::int AS n FROM shared_posts p WHERE p.user_id<>$1 AND p.first_at>to_timestamp($2::bigint) AND {SEEN_BY} AND {mero_people.free('$1', 'p.user_id')}", me, since)["n"] if since else 0
-    return {"posts": tally(mine, me), "gone": [i for i in ids if i not in mine], "fresh": fresh, "now": int(time.time()), "news": unseen(me)}
+    now_, tail = tally(mine, me), lasts(mine, me)
+    for i in now_: now_[i]["last"] = tail.get(i)
+    return {"posts": now_, "gone": [i for i in ids if i not in mine], "fresh": fresh, "now": int(time.time()), "news": unseen(me)}
 
 NEWS = f"""SELECT * FROM (
     SELECT 'react' AS k, r.kind AS what, r.created_at AS at, r.user_id AS who, p.id AS post, p.title, left(p.content,60) AS line FROM reactions r JOIN shared_posts p ON p.id=r.post_id WHERE p.user_id=$1 AND r.user_id<>$1
