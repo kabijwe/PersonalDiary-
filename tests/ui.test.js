@@ -28,8 +28,8 @@ const go = (page, n) => page.evaluate(n => document.querySelector(`.nav-item[dat
   const logo = () => page.locator(".auth-logo").innerText();
   await page.fill("#su-name", "Ram Thapa"); ok("signup logo follows the typed name", await logo() === "रा", await logo());
   ok("first letters", await page.evaluate(() => ["राम", "Shyam", "Bikramaditya", "Kabijwe", "Sita"].map(window.meroInitial).join()) === "रा,श्या,बि,क,सि");
-  await page.fill("#su-name", "परीक्षक"); await page.fill("#su-user", "tester");
-  await page.fill("#su-pass", "pass12345"); await page.fill("#su-pass2", "pass12345");
+  await page.fill("#su-name", "परीक्षक");
+  await page.fill("#su-pass", "pass12345");
   await page.click(".auth-btn"); await page.waitForTimeout(2500);
   ok("recovery code shown", await page.locator("#rc-done").count() === 1);
   await page.click("#rc-done"); await page.waitForTimeout(500);

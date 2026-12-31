@@ -15,7 +15,7 @@ async function open(browser, url, seed = {}) {
   const page = await ctx.newPage(), errors = []; page.on("pageerror", e => errors.push(e.message)); page.on("dialog", d => d.accept());
   await ctx.route(/open-meteo|bigdatacloud|unpkg|trisambat|fonts\.g/, r => r.abort());
   await page.goto(url + "move.html"); await page.evaluate(([e, s]) => { localStorage.setItem("kabijwe.v1", JSON.stringify(Object.assign({ entries: e, settings: { signature: "~ परीक्षक" } }, s))); }, [ENTRIES, seed]);
-  await page.goto(url); await page.fill("#su-name", "परीक्षक"); await page.fill("#su-user", "tester"); await page.fill("#su-pass", "pass12345"); await page.fill("#su-pass2", "pass12345");
+  await page.goto(url); await page.fill("#su-name", "परीक्षक"); await page.fill("#su-pass", "pass12345");
   await page.click(".auth-btn"); await page.waitForSelector("#rc-done"); await page.click("#rc-done"); await page.waitForTimeout(300);
   return { ctx, page, errors };
 }

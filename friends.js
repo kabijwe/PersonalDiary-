@@ -561,6 +561,6 @@
     paintCards();
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", bootPaint); else bootPaint();
-  window.MeroFriends = { render, join, syncAll, noMoney, api, comments, openFull, get token() { return token; }, get user() { return me; } };
+  window.MeroFriends = { render, join, adopt: r => { if (!token) { afterConnect(r); window.dispatchEvent(new CustomEvent("mero:online")); } }, syncAll, noMoney, api, comments, openFull, get token() { return token; }, get user() { return me; } };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot); else boot();
 })();

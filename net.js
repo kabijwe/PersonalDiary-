@@ -56,7 +56,8 @@
       try { await window.MeroFriends.join({ name: f.n.value.trim(), email: f.e.value.trim().toLowerCase(), password: p }); done = true; d.close(); window.MeroApp.toast(T("अनलाइन खाता तयार भयो।", "Your online account is ready.")); } catch (x) { er.textContent = x.noServer || !x.status ? T("सर्भर भेटिएन। पछि फेरि प्रयास गर्नुहोस्।", "The server did not answer. Please try later.") : x.message; b.disabled = false; if (x.status === 401) { secret = ""; const l = f.p.closest("label"); l.hidden = false; l.style.display = ""; f.p.focus(); } }
     };
   }
-  window.addEventListener("mero:auth-signup", e => { secret = e.detail?.password || ""; offer(true); }); window.addEventListener("mero:auth-login", e => { secret = e.detail?.password || ""; offer(); });
+  // someone who just started without an email is left alone for a day; one whose email did not reach the server is asked at once
+  window.addEventListener("mero:auth-signup", e => { if (get("mero.server.token")) return; if (!window.MeroAuth?.account?.()?.email) return put(LATER, String(Date.now() + 864e5)); secret = e.detail?.password || ""; offer(true); }); window.addEventListener("mero:auth-login", e => { if (get("mero.server.token")) return; secret = e.detail?.password || ""; offer(); });
 
   // an account that kept its diary on the server before, now on this phone: bring it here only when asked to
   async function before() {

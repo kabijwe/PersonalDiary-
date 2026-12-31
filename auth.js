@@ -57,7 +57,8 @@ window.meroFit=function(c,on,want,dark){
   .auth-btn:disabled{opacity:.6}
   .auth-link{background:none;border:0;color:var(--at);font-size:14px;font-family:inherit;cursor:pointer;padding:10px;min-height:44px}
   .auth-err{min-height:20px;color:var(--at);font-size:13.5px;text-align:center;margin:0}
-  .auth-note{font-size:12.5px;color:var(--am);line-height:1.6;margin:0;text-align:center}
+  .auth-card label small{font-size:14px;line-height:1.5;font-weight:400}.auth-card label{font-size:15px}.auth-note a{color:inherit}
+  .auth-note{font-size:14px;color:var(--am);line-height:1.6;margin:0;text-align:center}
   .auth-code{font-family:ui-monospace,monospace;font-size:22px;letter-spacing:.08em;text-align:center;padding:16px;border-radius:14px;background:var(--af);border:1px dashed var(--aa);color:var(--ai);user-select:all}
   .auth-eye{position:relative}.auth-eye input{width:100%;padding-right:56px;box-sizing:border-box}
   .auth-eye button{position:absolute;right:4px;bottom:3px;width:44px;height:44px;border:0;background:none;color:var(--am);font-size:13px;font-family:inherit;cursor:pointer}
@@ -151,82 +152,94 @@ window.meroFit=function(c,on,want,dark){
   const letter = name => String(name || "").trim() ? window.meroInitial(name) : "मे";
   const logo = () => `<div class="auth-logo" aria-hidden="true">${escapeHtml(letter(load()?.name))}</div>`;
 
+  /* ── the two doors: a name, an email and a password; everything else can wait ── */
+  const MAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+  async function post(path, body) {   // a refusal carries its status; no answer at all carries none
+    let r, d; try { const c = new AbortController(), k = setTimeout(() => c.abort(), 20000); r = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal: c.signal }); d = await r.json(); clearTimeout(k); } catch { throw new Error("सर्भर भेटिएन। इन्टरनेट हेरेर फेरि प्रयास गर्नुहोस्।"); }
+    if (!r.ok) throw Object.assign(new Error(d.error || "भएन।"), { status: r.status }); return d;
+  }
+  // the name used inside this phone only; nobody is asked for it
+  const inner = (email, name) => { const u = String(email || name || "").split("@")[0].toLowerCase().replace(/[^a-z0-9._]/g, "").slice(0, 30); return u.length < 3 ? "diary" : u; };
+  async function keepAccount(o, password) { const salt = randHex(16), code = recoveryCode(), rsalt = randHex(16); save({ v: 1, salt, hash: await hash(password, salt), rsalt, rhash: await hash(code.replace(/-/g, ""), rsalt), created: Date.now(), ...o }); return code; }
+  const wait = (btn, t) => { const was = btn.textContent; btn.disabled = true; btn.textContent = t; return () => { btn.disabled = false; btn.textContent = was; }; };
+
   function showSignup() {
     const b = mount(`<form class="auth-card" novalidate>
       <div class="auth-logo" aria-hidden="true">मे</div>
-      <h1>खाता बनाउनुहोस्</h1>
-      <p class="sub">तपाईँको डायरी यही फोनमा सुरक्षित रहन्छ। <em class="auth-req">*</em> चिह्न भएका मात्र अनिवार्य छन्।</p>
-      <label>${req("पूरा नाम")}<input id="su-name" autocomplete="name" required></label>
-      <label>${req("प्रयोगकर्ता नाम")}<input id="su-user" autocomplete="username" autocapitalize="none" required placeholder="जस्तै: bikram"></label>
-      ${pw("su-pass", req("पासवर्ड (कम्तीमा ८ अक्षर)"), "new-password")}
+      <h1>आफ्नो डायरी सुरु गर्नुहोस्</h1>
+      <label>नाम<input id="su-name" autocomplete="name" required></label>
+      <label>इमेल<input id="su-email" type="email" inputmode="email" autocomplete="email" autocapitalize="none" placeholder="name@gmail.com"><small>पासवर्ड बिर्सिए कोड यहीँ आउँछ। नराखे डायरी यही फोनमा मात्र बस्छ।</small></label>
+      ${pw("su-pass", "पासवर्ड (कम्तीमा ८ अक्षर)", "new-password")}
       <div class="auth-strength" aria-hidden="true"><i></i></div>
-      ${pw("su-pass2", req("पासवर्ड फेरि लेख्नुहोस्"), "new-password")}
-      <details class="auth-more"><summary><b>थप विवरण</b><small>फोन, इमेल, जन्म विवरण, उचाइ–तौल, रक्त समूह · सबै ऐच्छिक</small></summary>
-        <div class="auth-more-body">${detailFields("su")}
-        <p class="auth-note">यी विवरण यही फोनमा मात्र बस्छन्। इमेल राखे साथीहरूसँग जोडिने अनलाइन खाता पनि आफैँ बन्छ। पछि सेटिङ → प्रोफाइलबाट थप्न वा बदल्न सकिन्छ।</p></div>
-      </details>
       <p class="auth-err" role="alert"></p>
-      <button class="auth-btn" type="submit">खाता बनाउनुहोस्</button>
+      <button class="auth-btn" type="submit">सुरु गर्नुहोस्</button>
+      <p class="auth-note" id="su-what">इमेल राखेर सुरु गर्दा अनलाइन खाता पनि बन्छ। नाम, इमेल, पासवर्डको जाँच्ने चिह्न, प्रोफाइल फोटो, एपको संस्करण र फोनको मोडल Mero Diary को सर्भरमा जान्छ। निजी पाना जाँदैन। <a href="privacy.html" target="_blank" rel="noopener">गोपनीयता</a></p>
       <button class="auth-link" type="button" id="su-login">पहिले नै खाता छ? लगइन गर्नुहोस्</button>
     </form>`);
     b.querySelector("#su-name").addEventListener("input", e => { b.querySelector(".auth-logo").textContent = letter(e.target.value); });
-    b.querySelector("#su-login").onclick = showOnlineLogin;
-    bindDetails(b, "su");
+    b.querySelector("#su-login").onclick = () => showOnlineLogin(b.querySelector("#su-email").value.trim());
     b.querySelector("#su-pass").addEventListener("input", e => b.querySelector(".auth-strength i").style.width = strength(e.target.value) + "%");
     b.querySelector("form").onsubmit = async e => {
       e.preventDefault(); err("");
-      const name = b.querySelector("#su-name").value.trim(), user = b.querySelector("#su-user").value.trim().toLowerCase();
-      const p1 = b.querySelector("#su-pass").value, p2 = b.querySelector("#su-pass2").value;
-      if (!name || !user) return err("नाम र प्रयोगकर्ता नाम भर्नुहोस्।");
-      if (!/^[a-z0-9._]{3,30}$/.test(user)) return err("प्रयोगकर्ता नाममा अङ्ग्रेजी अक्षर, अङ्क, . वा _ मात्र (३–३० अक्षर)।");
-      if (p1.length < 8) return err("पासवर्ड कम्तीमा ८ अक्षरको हुनुपर्छ।");
-      if (p1 !== p2) return err("दुवै पासवर्ड मिलेनन्।");
-      let d; try { d = readDetails(b, "su"); } catch (x) { b.querySelector(".auth-more").open = true; return err(x.message); }
-      const btn = b.querySelector(".auth-btn"); btn.disabled = true; btn.textContent = "बनाउँदै छ…";
+      const name = b.querySelector("#su-name").value.trim(), email = b.querySelector("#su-email").value.trim().toLowerCase(), password = b.querySelector("#su-pass").value;
+      if (name.length < 2) return err("आफ्नो नाम लेख्नुहोस्।");
+      if (email && !MAIL.test(email)) return err("इमेल ठेगाना मिलेन।");
+      if (password.length < 8) return err("पासवर्ड कम्तीमा ८ अक्षरको हुनुपर्छ।");
+      const back = wait(b.querySelector(".auth-btn"), "बनाउँदै छ…"); let on = null;
       try {
-        const salt = randHex(16), code = recoveryCode(), rsalt = randHex(16);
-        save({ v: 1, name, user, salt, hash: await hash(p1, salt), rsalt, rhash: await hash(code.replace(/-/g, ""), rsalt), ...d, created: Date.now() });
-        window.dispatchEvent(new CustomEvent("mero:auth-signup", { detail: { password: p1 } }));
-        showRecovery(code);
-      } catch (x) { err(x.message || "खाता बनाउन सकिएन।"); btn.disabled = false; btn.textContent = "खाता बनाउनुहोस्"; }
+        if (email) {
+          try { on = await post("/api/signup", { name, email, password }); }
+          catch (x) { if (x.status === 409) return showOnlineLogin(email, "यो इमेलको खाता पहिल्यै छ। त्यसको पासवर्ड लेख्नुहोस्।"); if (x.status === 400 || x.status === 403 || x.status === 429) throw x; }   // no server just now: the diary starts, the email is kept and asked about again
+        }
+        if (on) { localStorage.setItem("mero.server.token", on.token); localStorage.setItem("mero.server.user", JSON.stringify(on.user)); }
+        const code = await keepAccount({ name, user: inner(email, name), email }, password); if (on) window.MeroFriends?.adopt?.(on);
+        window.dispatchEvent(new CustomEvent("mero:auth-signup", { detail: { password } })); showRecovery(code);
+      } catch (x) { err(x.message || "खाता बनाउन सकिएन।"); back(); }
     };
   }
 
-  // अर्को फोन/ब्राउजरमा: अनलाइन खाता (server.py) बाट लगइन गरेर यहाँ पनि खाता बनाउने, backup भए फर्काउने
-  function showOnlineLogin() {
+  // on another phone: the online account opens a diary here too, and its backup comes back
+  async function enter(d, password) {
+    const u = d.user || {}; localStorage.setItem("mero.server.token", d.token); localStorage.setItem("mero.server.user", JSON.stringify(u));
+    const code = await keepAccount({ name: u.name || inner(u.email), user: inner(u.email, u.name), email: u.email || "", phone: u.phone || "" }, password); window.MeroFriends?.adopt?.(d);
+    let bk = null; try { const x = await fetch("/api/backup/info", { headers: { Authorization: "Bearer " + d.token } }); if (x.ok) bk = (await x.json()).backup; } catch {}
+    window.dispatchEvent(new CustomEvent("mero:auth-login", { detail: { password } })); showRecovery(code, bk ? () => restoreAfter(password) : null);
+  }
+  function showOnlineLogin(email = "", why = "") {
     const b = mount(`<form class="auth-card" novalidate>
       <div class="auth-logo" aria-hidden="true">मे</div>
       <h1>लगइन गर्नुहोस्</h1>
-      <p class="sub">खाता बनाउँदा राखेको इमेल वा फोन नम्बर र पासवर्ड लेख्नुहोस्।</p>
-      <label>इमेल वा फोन नम्बर<input id="ol-id" autocomplete="username" autocapitalize="none" inputmode="email"></label>
+      <label>इमेल<input id="ol-id" autocomplete="username" autocapitalize="none" inputmode="email" value="${escapeHtml(email)}"></label>
       ${pw("ol-pass", "पासवर्ड", "current-password")}
       <p class="auth-err" role="alert"></p>
       <button class="auth-btn" type="submit">लगइन गर्नुहोस्</button>
-      <p class="auth-note">खाता बनाउँदा इमेल राखेको भए मात्र अनलाइन खाता बनेको हुन्छ। सर्भरमा ब्याकअप छ भने डायरीका पाना पनि यहाँ फर्किन्छन्।</p>
-      <button class="auth-link" type="button" id="ol-back">‹ नयाँ खाता बनाउनुहोस्</button>
-    </form>`);
+      <button class="auth-link" type="button" id="ol-forgot">पासवर्ड बिर्सनुभयो? इमेलमा कोड मगाउनुहोस्</button>
+      <button class="auth-link" type="button" id="ol-back">‹ नयाँ डायरी सुरु गर्नुहोस्</button>
+    </form>`); err(why); if (email) b.querySelector("#ol-pass").focus();
+    const id = () => b.querySelector("#ol-id").value.trim();
     b.querySelector("#ol-back").onclick = showSignup;
+    b.querySelector("#ol-forgot").onclick = async e => { const m = id().toLowerCase(); err(""); if (!MAIL.test(m)) { b.querySelector("#ol-id").focus(); return err("पहिले आफ्नो इमेल लेख्नुहोस्।"); } const back = wait(e.target, "कोड पठाउँदै…"); try { await post("/api/reset/request", { email: m }); showOnlineReset(m); } catch (x) { err(x.message); back(); } };
     b.querySelector("form").onsubmit = async e => {
-      e.preventDefault(); err("");
-      const id = b.querySelector("#ol-id").value.trim(), password = b.querySelector("#ol-pass").value;
-      if (!id || !password) return err("इमेल/फोन र पासवर्ड दुवै लेख्नुहोस्।");
-      const btn = b.querySelector(".auth-btn"); btn.disabled = true; btn.textContent = "जाँच्दै छ…";
-      try {
-        let r, d;
-        try { r = await fetch("/api/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: id, password }) }); d = await r.json(); }
-        catch { throw new Error("सर्भर भेटिएन। इन्टरनेट हेरेर फेरि प्रयास गर्नुहोस्।"); }
-        if (!r.ok) throw new Error(d.error || "लगइन भएन।");
-        const u = d.user || {};
-        localStorage.setItem("mero.server.token", d.token); localStorage.setItem("mero.server.user", JSON.stringify(u));
-        let user = String(u.email || "").split("@")[0].toLowerCase().replace(/[^a-z0-9._]/g, "").slice(0, 30);
-        if (user.length < 3) user = "user" + String(u.id || "").slice(0, 6);
-        const salt = randHex(16), code = recoveryCode(), rsalt = randHex(16);
-        save({ v: 1, name: u.name || user, user, salt, hash: await hash(password, salt), rsalt, rhash: await hash(code.replace(/-/g, ""), rsalt), email: u.email || "", phone: u.phone || "", created: Date.now() });
-        let bk = null;
-        try { const x = await fetch("/api/backup/info", { headers: { Authorization: "Bearer " + d.token } }); if (x.ok) bk = (await x.json()).backup; } catch {}
-        window.dispatchEvent(new CustomEvent("mero:auth-login", { detail: { password } }));
-        showRecovery(code, bk ? () => restoreAfter(password) : null);
-      } catch (x) { err(x.message); btn.disabled = false; btn.textContent = "लगइन गर्नुहोस्"; }
+      e.preventDefault(); err(""); const password = b.querySelector("#ol-pass").value; if (!id() || !password) return err("इमेल र पासवर्ड दुवै लेख्नुहोस्।");
+      const back = wait(b.querySelector(".auth-btn"), "जाँच्दै छ…"); try { await enter(await post("/api/login", { email: id(), password }), password); } catch (x) { err(x.message); back(); }
+    };
+  }
+  function showOnlineReset(email) {
+    const b = mount(`<form class="auth-card" novalidate>
+      <div class="auth-logo" aria-hidden="true">मे</div>
+      <h1>नयाँ पासवर्ड</h1>
+      <p class="sub">${escapeHtml(email)} मा खाता भए ६ अङ्कको कोड पुग्छ। नआए Spam पनि हेर्नुहोस्।</p>
+      <label>इमेलमा आएको कोड<input id="or-code" inputmode="numeric" autocomplete="one-time-code" placeholder="000000"></label>
+      ${pw("or-pass", "नयाँ पासवर्ड (कम्तीमा ८ अक्षर)", "new-password")}
+      <p class="auth-err" role="alert"></p>
+      <button class="auth-btn" type="submit">पासवर्ड राखेर खोल्नुहोस्</button>
+      <button class="auth-link" type="button" id="or-back">‹ फर्कनुहोस्</button>
+    </form>`);
+    b.querySelector("#or-back").onclick = () => showOnlineLogin(email);
+    b.querySelector("form").onsubmit = async e => {
+      e.preventDefault(); err(""); const code = b.querySelector("#or-code").value.replace(/[०-९]/g, d => "०१२३४५६७८९".indexOf(d)).replace(/\D/g, ""), password = b.querySelector("#or-pass").value;
+      if (code.length !== 6) return err("६ अङ्कको कोड लेख्नुहोस्।"); if (password.length < 8) return err("पासवर्ड कम्तीमा ८ अक्षरको हुनुपर्छ।");
+      const back = wait(b.querySelector(".auth-btn"), "खोल्दै छ…"); try { await enter(await post("/api/reset/confirm", { email, code, password }), password); } catch (x) { err(x.message); back(); }
     };
   }
   function restoreAfter(password) {
