@@ -1,6 +1,6 @@
 """Mero Diary · what friends answer to a shared page: six feelings, comments one can correct, and one list of all that happened to one's own pages."""
 import time
-import mero_people
+import mero_people, mero_radio
 
 S = None
 KINDS = ("love", "clap", "laugh", "wow", "bow", "sad")
@@ -94,8 +94,8 @@ def api_one(body, user, qs=None):
     p = S.visible_post((qs or {}).get("id", ["0"])[0], user); return S.api_feed({}, user, {"post": [str(p["id"])]})
 
 SIGN = {"love": "❤️", "clap": "👏", "laugh": "😄", "wow": "😮", "bow": "🙏", "sad": "😢"}
-SAY = {"ne": {"react": "{0}ले तपाईंको पानामा {1} दिनुभयो", "comment": "{0}ले तपाईंको पानामा कमेन्ट गर्नुभयो", "reply": "{0}ले तपाईंलाई उत्तर दिनुभयो", "friend": "{0} अब तपाईंको साथी", "ask": "{0}ले साथी अनुरोध पठाउनुभयो", "msg": "{0}ले सन्देश पठाउनुभयो", "live": "{0}ले आफ्नो ठाउँ देखाउँदै हुनुहुन्छ", "many": "{0} नयाँ सूचना"},
-       "en": {"react": "{0} gave {1} to your page", "comment": "{0} commented on your page", "reply": "{0} replied to you", "friend": "{0} is now your friend", "ask": "{0} wants to be your friend", "msg": "{0} sent you a message", "live": "{0} is showing you where they are", "many": "{0} new notifications"}}
+SAY = {"ne": {"react": "{0}ले तपाईंको पानामा {1} दिनुभयो", "comment": "{0}ले तपाईंको पानामा कमेन्ट गर्नुभयो", "reply": "{0}ले तपाईंलाई उत्तर दिनुभयो", "friend": "{0} अब तपाईंको साथी", "ask": "{0}ले साथी अनुरोध पठाउनुभयो", "msg": "{0}ले सन्देश पठाउनुभयो", "live": "{0}ले आफ्नो ठाउँ देखाउँदै हुनुहुन्छ", "radio": "{0} रेडियोमा बोल्दै हुनुहुन्छ", "many": "{0} नयाँ सूचना"},
+       "en": {"react": "{0} gave {1} to your page", "comment": "{0} commented on your page", "reply": "{0} replied to you", "friend": "{0} is now your friend", "ask": "{0} wants to be your friend", "msg": "{0} sent you a message", "live": "{0} is showing you where they are", "radio": "{0} is speaking on the radio", "many": "{0} new notifications"}}
 def api_brief(body, user, qs=None):
     """What is new since a moment, short: for the card inside the app and, with ?say=, ready words for the phone's own notification (who and what kind, never what was written)."""
     qs = qs or {}; me = user["id"]; now = int(time.time()); at = qs.get("since", ["0"])[0]; since = min(max(int(at) if at.isdigit() else 0, now - 7 * 86400), now + 5); say = SAY.get(qs.get("say", [""])[0]); free = mero_people.free
@@ -103,6 +103,7 @@ def api_brief(body, user, qs=None):
         SELECT * FROM (SELECT k, what, at, who, post FROM ({NEWS}) n1 WHERE at>(SELECT news_seen FROM users WHERE id=$1)) n2
         UNION ALL SELECT 'ask', '', f.created_at, f.requester, NULL FROM friendships f WHERE f.addressee=$1 AND f.status='pending' AND {free('$1', 'f.requester')}
         UNION ALL SELECT 'live', '', p.began, p.user_id, NULL FROM live_to l JOIN live_places p ON p.user_id=l.user_id WHERE l.viewer=$1 AND p.until>now() AND {free('$1', 'p.user_id')}
+        {mero_radio.brief()}
         UNION ALL SELECT 'msg', count(*)::text, max(m.created_at), m.sender, NULL FROM messages m WHERE m.receiver=$1 AND m.read_at IS NULL AND {free('$1', 'm.sender')} GROUP BY m.sender) x
         JOIN users u ON u.id=x.who WHERE x.at>to_timestamp($2::bigint) ORDER BY x.at DESC LIMIT 20""", me, since)
     out = {"now": max([now] + [r["t"] for r in rows]), "n": unseen(me), "asks": S.q1(f"SELECT count(*)::int AS n FROM friendships f WHERE f.addressee=$1 AND f.status='pending' AND {free('$1', 'f.requester')}", me)["n"],

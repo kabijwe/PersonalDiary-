@@ -184,9 +184,9 @@
   function renderHome() {
     const link = `${window.MeroNet ? "https://kabijwe.github.io/PersonalDiary-/" : location.origin + location.pathname}?add=${encodeURIComponent(me.code)}`;
     root().innerHTML = `
-      <section data-fp="chat"><div data-live-box="see"></div><div id="frChats"><p class="fr-note">लोड हुँदै छ…</p></div></section>
+      <section data-fp="chat"><div data-radio-box="see"></div><div data-live-box="see"></div><div id="frChats"><p class="fr-note">लोड हुँदै छ…</p></div></section>
       <section data-fp="pals"><div class="hb-me">${avatar(me, "")}<div><b data-no-i18n>${esc(me.name)}</b><small>कोड: <button type="button" id="frCopy"><strong id="frMyCode">${esc(me.code)}</strong></button></small></div><button class="btn primary" type="button" id="frShare">बोलाउनुहोस्</button></div>
-        <div data-live-box="all"></div>
+        <div data-radio-box="all"></div><div data-live-box="all"></div>
         <div id="frIncomingCard" hidden><h3 class="hb-h">साथी अनुरोध</h3><div id="frIncoming" class="fr-list2"></div></div>
         <div class="fx-card fr-bdays" id="frBdays" hidden></div>
         <h3 class="hb-h"><span>साथीहरू</span> <i id="frCount"></i></h3><div id="frFriends" class="fr-list2"></div>
@@ -198,7 +198,7 @@
         <div id="frResults" class="fr-list2"></div>
         <div id="frAllPeople"><div id="frSuggest" hidden></div><h3 class="hb-h"><span id="frAllHead">सबै मान्छे</span> <i id="frAllCount"></i></h3><p class="fr-note" id="frAllNote" hidden></p><div id="frPeople" class="fr-list2"><p class="fr-note">लोड हुँदै छ…</p></div></div></section>
 `;
-    const tabs = v => { ftab = v = v === "ask" ? "pals" : v; root().querySelectorAll("[data-fp]").forEach(x => { x.hidden = x.dataset.fp !== v; }); if (v === "chat") window.MeroHub?.chats(); window.MeroNear?.boxes(); window.MeroHub?.strip(); }; goTab = tabs; tabs(ftab);
+    const tabs = v => { ftab = v = v === "ask" ? "pals" : v; root().querySelectorAll("[data-fp]").forEach(x => { x.hidden = x.dataset.fp !== v; }); if (v === "chat") window.MeroHub?.chats(); window.MeroNear?.boxes(); window.MeroRadio?.boxes(); window.MeroHub?.strip(); }; goTab = tabs; tabs(ftab);
     $("#frLogout").onclick = async () => { try { await api("POST", "/api/logout"); } catch {} setSession("", null); authTab = "login"; render(); };
     $("#frBye").onclick = async () => {
       if (!await MeroAsk.yes("अनलाइन खाता, साथीलाई देखाएका पाना, सन्देश, सिंक र सर्भरको ब्याकअप सर्भरबाट मेटिन्छ। यो फोनको डायरी रहन्छ। मेटाउने?")) return;

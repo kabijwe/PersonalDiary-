@@ -14,7 +14,11 @@
   let box;
   function paint() {
     if (!box) return; box.querySelectorAll("[data-font]").forEach(b => b.setAttribute("aria-pressed", b.dataset.font === (S().appFont || ""))); box.querySelector("input").value = pct(); box.querySelector("[data-pct]").textContent = np(pct()) + "%";
-    document.querySelectorAll("[data-theme-preset]").forEach(b => { const c = b.style; b.setAttribute("aria-pressed", !!S().paletteOn && c.getPropertyValue("--a").toLowerCase() === String(S().accent).toLowerCase() && c.getPropertyValue("--b").toLowerCase() === String(S().theme === "light" ? S().lightBg : S().darkBg).toLowerCase()); });
+    // the theme in use: found by its colour and its ground, in the light as in the dark
+    const s = S(), M = window.MeroThemes || {}, lo = x => String(x || "").toLowerCase(), dk = s.theme === "dark", now = s.paletteOn ? Object.keys(M).find(k => lo(M[k].accent) === lo(s.accent) && lo(dk ? M[k].darkBg : M[k].lightBg) === lo(dk ? s.darkBg : s.lightBg)) : "", t = M[now];
+    document.querySelectorAll("[data-theme-preset]").forEach(b => b.setAttribute("aria-pressed", b.dataset.themePreset === now)); const n = $("#ftNow"), w = n?.closest(".ft-now"); if (!w) return;
+    n.textContent = now || T("आफ्नै रङ", "My own colours"); const root = getComputedStyle(document.body), v = { a: s.accent || root.getPropertyValue("--theme-accent"), b: dk ? s.darkBg : s.lightBg, c: dk ? s.darkCard : s.lightCard, d: s.two || t?.two || "#15803d", e: s.three || t?.three || "#8a8a8a", k: dk ? "#fff" : "#161616" }; for (const k in v) if (v[k]) w.style.setProperty("--" + k, v[k]);
+    if (t) window.MeroThemeSide?.(t.theme);
   }
   function build() {
     const at = $('[data-seg-for="settingFontScale"]')?.closest(".st-group"); if (!at || $("#lkFont")) return; box = document.createElement("div"); box.id = "lkFont"; box.setAttribute("data-no-i18n", "");

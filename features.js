@@ -220,7 +220,9 @@
     const wrap = document.createElement("div"); wrap.id = "ftSettings"; wrap.className = "st-wrap ft-settings";
     wrap.innerHTML = `
       <h4 class="st-title">तयार थिम</h4>
-      <div class="st-group">${[["light", "उज्यालो"], ["dark", "अँध्यारो"]].map(([m, n]) => `<p class="ft-th">${n}</p><div class="ft-themes">${Object.keys(THEMES).filter(k => THEMES[k].theme === m).map(k => { const t = THEMES[k]; return `<button type="button" data-theme-preset="${k}" style="--a:${t.accent};--b:${m === "dark" ? t.darkBg : t.lightBg};--c:${m === "dark" ? t.darkCard : t.lightCard};--d:${t.two};--e:${t.three}"><i aria-hidden="true"><u></u><u></u><u></u></i><span>${k}</span></button>`; }).join("")}</div>`).join("")}</div>
+      <div class="st-group ft-pick"><div class="ft-now"><div class="ft-mini" aria-hidden="true"><p></p><div><b></b><i></i><i></i><u></u></div><span></span></div><div><small>अहिलेको थिम</small><b id="ftNow"></b><span class="ft-dots" aria-hidden="true"><i></i><i></i><i></i></span></div></div>
+        <div class="ft-side" role="tablist" aria-label="थिमको किसिम">${[["light", "उज्यालो"], ["dark", "अँध्यारो"]].map(([m, n]) => `<button type="button" role="tab" data-th-side="${m}">${n}</button>`).join("")}</div>
+        ${["light", "dark"].map(m => `<div class="ft-themes" data-th-of="${m}">${Object.keys(THEMES).filter(k => THEMES[k].theme === m).map(k => { const t = THEMES[k], dk = m === "dark"; return `<button type="button" data-theme-preset="${k}" style="--a:${t.accent};--b:${dk ? t.darkBg : t.lightBg};--c:${dk ? t.darkCard : t.lightCard};--d:${t.two};--e:${t.three};--k:${dk ? "#fff" : "#161616"}"><span>${k}</span><i aria-hidden="true"><u></u><u></u><u></u></i><em>लागू छ</em></button>`; }).join("")}</div>`).join("")}</div>
       <h4 class="st-title">थप सुरक्षा</h4>
       <div class="st-group">
         <label class="st-row st-toggle"><span>एप छोड्दा नलेखेको सम्झाउने</span><input type="checkbox" id="ftBye"><b class="st-switch" aria-hidden="true"></b></label>
@@ -249,6 +251,9 @@
       <div id="ftServerWrap" hidden><h4 class="st-title">सर्भर (मालिक मात्र)</h4><div class="st-group"><p class="st-note" id="ftServer">—</p></div></div>`;
     anchor.after(wrap);
     wrap.querySelectorAll("[data-theme-preset]").forEach(b => b.onclick = () => applyTheme(THEMES[b.dataset.themePreset], b.dataset.themePreset));
+    // settings-ui.js moves this group elsewhere, so it is held by itself
+    const pick = wrap.querySelector(".ft-pick"), side = m => { pick.querySelectorAll("[data-th-side]").forEach(b => b.setAttribute("aria-selected", b.dataset.thSide === m)); pick.querySelectorAll("[data-th-of]").forEach(g => { g.hidden = g.dataset.thOf !== m; }); };
+    pick.querySelectorAll("[data-th-side]").forEach(b => { b.onclick = () => side(b.dataset.thSide); }); window.MeroThemeSide = side; side(window.MeroApp.state.settings.theme === "dark" ? "dark" : "light");
     pairOnce();
     const bio = $("#ftBio");
     (async () => {
