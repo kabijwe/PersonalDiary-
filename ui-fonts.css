@@ -1,0 +1,14 @@
+/* the letters of the app itself, carried in the app: nothing is asked of a font service. Licence: fonts/OFL.txt */
+@font-face{font-family:"DM Sans";font-weight:100 1000;font-display:swap;src:url(fonts/ui-dm-sans.woff2) format("woff2");unicode-range:U+0-2FF,U+2000-206F,U+20AC,U+2122,U+2212}
+@font-face{font-family:"Mukta";font-weight:400;font-display:swap;src:url(fonts/ui-mukta-400-latin.woff2) format("woff2")}
+@font-face{font-family:"Mukta";font-weight:400;font-display:swap;src:url(fonts/ui-mukta-400.woff2) format("woff2");unicode-range:U+0,U+D,U+20,U+A0,U+900-977,U+979-97F,U+1CD0-1CF4,U+200C-200D,U+2044,U+20A8,U+20B9,U+25CC,U+A8E0-A8FF}
+@font-face{font-family:"Mukta";font-weight:500;font-display:swap;src:url(fonts/ui-mukta-500-latin.woff2) format("woff2")}
+@font-face{font-family:"Mukta";font-weight:500;font-display:swap;src:url(fonts/ui-mukta-500.woff2) format("woff2");unicode-range:U+0,U+D,U+20,U+A0,U+900-977,U+979-97F,U+1CD0-1CF4,U+200C-200D,U+2044,U+20A8,U+20B9,U+25CC,U+A8E0-A8FF}
+@font-face{font-family:"Mukta";font-weight:600;font-display:swap;src:url(fonts/ui-mukta-600-latin.woff2) format("woff2")}
+@font-face{font-family:"Mukta";font-weight:600;font-display:swap;src:url(fonts/ui-mukta-600.woff2) format("woff2");unicode-range:U+0,U+D,U+20,U+A0,U+900-977,U+979-97F,U+1CD0-1CF4,U+200C-200D,U+2044,U+20A8,U+20B9,U+25CC,U+A8E0-A8FF}
+@font-face{font-family:"Mukta";font-weight:700;font-display:swap;src:url(fonts/ui-mukta-700-latin.woff2) format("woff2")}
+@font-face{font-family:"Mukta";font-weight:700;font-display:swap;src:url(fonts/ui-mukta-700.woff2) format("woff2");unicode-range:U+0,U+D,U+20,U+A0,U+900-977,U+979-97F,U+1CD0-1CF4,U+200C-200D,U+2044,U+20A8,U+20B9,U+25CC,U+A8E0-A8FF}
+@font-face{font-family:"Noto Sans Devanagari";font-weight:100 900;font-display:swap;src:url(fonts/ui-noto-sans-latin.woff2) format("woff2")}
+@font-face{font-family:"Noto Sans Devanagari";font-weight:100 900;font-display:swap;src:url(fonts/ui-noto-sans.woff2) format("woff2");unicode-range:U+0,U+D,U+20,U+A0,U+900-977,U+979-97F,U+1CD0-1CF4,U+200C-200D,U+2044,U+20A8,U+20B9,U+25CC,U+A8E0-A8FF}
+@font-face{font-family:"Noto Serif Devanagari";font-weight:100 900;font-display:swap;src:url(fonts/ui-noto-serif-latin.woff2) format("woff2")}
+@font-face{font-family:"Noto Serif Devanagari";font-weight:100 900;font-display:swap;src:url(fonts/ui-noto-serif.woff2) format("woff2");unicode-range:U+0,U+D,U+20,U+A0,U+900-977,U+979-97F,U+1CD0-1CF4,U+200C-200D,U+2044,U+20A8,U+20B9,U+25CC,U+A8E0-A8FF}

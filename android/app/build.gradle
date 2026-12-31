@@ -7,7 +7,7 @@ android {
     namespace "np.merodiary.app"
     compileSdk 36
     buildToolsVersion "36.0.0"
-    defaultConfig { applicationId "np.merodiary.app"; minSdk 26; targetSdk 36; versionCode 39; versionName "3.9" }
+    defaultConfig { applicationId "np.merodiary.app"; minSdk 26; targetSdk 36; versionCode 40; versionName "4.0" }
     // "sms" asks for READ_SMS; "plain" does not hold the permission at all and can go to Google Play on its own
     flavorDimensions = ["money"]
     productFlavors { sms { dimension "money" }; plain { dimension "money" } }
@@ -16,6 +16,7 @@ android {
         release { minifyEnabled false; if (sf.exists()) signingConfig signingConfigs.own }
         trial { initWith release; applicationIdSuffix ".test"; versionNameSuffix "-test"; matchingFallbacks = ["release"] }   // lives beside the real app
     }
+    buildFeatures { buildConfig true }
     compileOptions { sourceCompatibility JavaVersion.VERSION_11; targetCompatibility JavaVersion.VERSION_11 }
     androidResources { ignoreAssetsPattern "!.git:!.*:!*~" }
 }

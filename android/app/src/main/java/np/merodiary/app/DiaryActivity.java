@@ -98,7 +98,8 @@ public class DiaryActivity extends ComponentActivity {
     @SuppressLint({"SetJavaScriptEnabled", "RequiresFeature"})
     private void start() {
         web = new WebView(this); web.setBackgroundColor(Color.parseColor("#080b10")); root.addView(web, new FrameLayout.LayoutParams(-1, -1));
-        WebSettings s = web.getSettings(); s.setJavaScriptEnabled(true); s.setDomStorageEnabled(true); s.setAllowFileAccess(false); s.setAllowContentAccess(false); s.setMediaPlaybackRequiresUserGesture(false); s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW); s.setTextZoom(100); s.setGeolocationEnabled(true);
+        WebSettings s = web.getSettings(); s.setUserAgentString(s.getUserAgentString() + " MeroDiary/" + BuildConfig.VERSION_NAME + " (+https://kabijwe.github.io/PersonalDiary-/; kabijwe@gmail.com)");   // the free map and weather services ask apps to say who they are
+        s.setJavaScriptEnabled(true); s.setDomStorageEnabled(true); s.setAllowFileAccess(false); s.setAllowContentAccess(false); s.setMediaPlaybackRequiresUserGesture(false); s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW); s.setTextZoom(100); s.setGeolocationEnabled(true);
         Set<String> only = Collections.singleton(ORIGIN);
         WebViewCompat.addWebMessageListener(web, "MeroPort", only, (v, m, from, main, reply) -> { if (main && ORIGIN.equals(from.toString()) && m.getData() != null) ask(m.getData(), reply); });
         try (InputStream in = getAssets().open("native.js")) { WebViewCompat.addDocumentStartJavaScript(web, new String(all(in), StandardCharsets.UTF_8), only); } catch (IOException e) { throw new IllegalStateException(e); }
@@ -199,6 +200,7 @@ public class DiaryActivity extends ComponentActivity {
             case "phone.all": Phone.all(this, v -> ok(reply, id, v)); break;
             case "steps.state": ok(reply, id, stepState()); break;
             case "steps.allow": need(r -> { if (Steps.allowed(this)) { Steps.want(this); steps.stop(); steps.listen(); } ok(reply, id, stepState()); }, Build.VERSION.SDK_INT >= 29 ? new String[]{Manifest.permission.ACTIVITY_RECOGNITION} : new String[0]); break;
+            case "wipe": ok(reply, id, true); web.postDelayed(() -> getSystemService(android.app.ActivityManager.class).clearApplicationUserData(), 400); break;   // the person asked, twice, for everything to go
             case "icon.state": ok(reply, id, Face.state(this)); break;
             case "icon.set": ok(reply, id, Face.want(this, q.optString("name"))); break;
             case "icon.pin": ok(reply, id, Face.pin(this, q.optString("png"), q.optString("label"))); break;

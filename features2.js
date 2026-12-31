@@ -255,7 +255,7 @@
   /* ───── 44 · error लग, 33 · साथीको सूचना ───── */
   function bootErrorLog() {
     let sent = 0;
-    const send = (msg, src, stack) => { if (sent++ > 20) return; try { fetch("/api/log", { method: "POST", headers: { "Content-Type": "application/json", ...(localStorage.getItem("mero.server.token") ? { Authorization: "Bearer " + localStorage.getItem("mero.server.token") } : {}) }, body: JSON.stringify({ msg, src, stack, ua: navigator.userAgent }), keepalive: true }).catch(() => {}); } catch {} };
+    const send = (msg, src, stack) => { if (sent++ > 20 || /\.github\.io$/.test(location.hostname)) return; try { fetch("/api/log", { method: "POST", headers: { "Content-Type": "application/json", ...(localStorage.getItem("mero.server.token") ? { Authorization: "Bearer " + localStorage.getItem("mero.server.token") } : {}) }, body: JSON.stringify({ msg, src, stack, ua: navigator.userAgent }), keepalive: true }).catch(() => {}); } catch {} };
     window.addEventListener("error", e => send(e.message, `${e.filename}:${e.lineno}`, e.error?.stack || ""));
     window.addEventListener("unhandledrejection", e => send(String(e.reason?.message || e.reason), "promise", e.reason?.stack || ""));
   }

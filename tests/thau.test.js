@@ -15,8 +15,8 @@ const parts = {
   async auto(b) {
     const p = await open(b, { rows: [["a", 5, 27.7151, 85.3123, ""], ["b", 4, 27.7152, 85.3124, "GPS स्थान"], ["c", 3, 28.2, 83.99, ""], ["d", 2, 27.7105, 85.3487, "वडा नं. ८, गौशाला, काठमाडौँ"], ["e", 1, 28.7, 82.2, ""]] });
     p.off = true; ok("without a name: the nearest known town", /नजिक/.test(await line(p)), await line(p)); p.off = false; await p.evaluate(() => MeroThau.fill()); const n = await S(p, 's.locationHistory.map(r=>MeroRecords.nameOf(r))');
-    ok("records without a name get one by themselves", n[0] === "ठमेल, काठमाडौँ महानगरपालिका, काठमाडौँ" && n[1] === n[0], n); ok("a ward number is no name", /^पोखरा/.test(n[2]), n[2]); ok("a known place comes first", /^पशुपतिनाथ, गौशाला/.test(n[3]), n[3]);
-    ok("one question for one neighbourhood, rounded", p.asked.length === 3 && p.asked.every(u => /latitude=\d+\.\d{3}&/.test(u)), p.asked); const k = p.asked.length; await p.evaluate(() => MeroThau.fill()); ok("nothing is asked twice", p.asked.length === k); ok("and it is seen in the line of the day", /ठमेल/.test(await line(p))); clean(p);
+    ok("records without a name get one by themselves", n[0] === "काठमाडौँ महानगरपालिका, काठमाडौँ" && n[1] === n[0], n); ok("a ward number is no name", /^पोखरा/.test(n[2]), n[2]); ok("a known place comes first", /^पशुपतिनाथ, गौशाला/.test(n[3]), n[3]);
+    ok("old places are asked of nobody: the map in the app names them", p.asked.length === 0, p.asked); const k = p.asked.length; await p.evaluate(() => MeroThau.fill()); ok("nothing is asked twice", p.asked.length === k); ok("and it is seen in the line of the day", /महानगरपालिका|नगरपालिका/.test(await line(p)), await line(p)); clean(p);
   },
   async own(b) {
     const p = await open(b, { rows: [["a", 300, 27.7151, 85.3123, "ठमेल, काठमाडौँ"], ["b", 200, 27.7159, 85.3123, "ठमेल, काठमाडौँ"], ["c", 100, 27.6, 85.5, "बनेपा"]] });

@@ -24,6 +24,13 @@ async function open(b, o) {
 const sms = async p => { await p.evaluate(() => MeroApp.showPage("expenses")); await p.click('[data-mn-tab="sms"]'); }, shot = (p, n) => process.env.SHOTS ? p.screenshot({ path: `${process.env.SHOTS}/app-${n}.png` }) : null, log = p => p.evaluate(() => phone.log);
 
 const parts = {
+  async alone(b) {
+    const p = await open(b), one = p.evaluate.bind(p); await p.evaluate(() => { MeroNative.sms = { built: false, allowed: false }; document.querySelector("#page-expenses").append(""); document.querySelector("#page-expenses").appendChild(document.createElement("i")); });
+    const seen = [], look = async n => { const l = await one(() => { const out = [], w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); while (w.nextNode()) { const e = w.currentNode.parentElement, t = w.currentNode.textContent.trim(); if (!t || !/साथीहरू|अनलाइन खाता|सर्भर|सिंक|SMS/.test(t) || /SCRIPT|STYLE/.test(e.tagName)) continue; if (e.checkVisibility?.({ visibilityProperty: true }) && e.getClientRects().length) out.push(t.slice(0, 50)); } return out; }); l.forEach(t => seen.push(n + ": " + t)); };
+    for (const n of ["home", "feed", "expenses", "mind", "records", "people"]) { await one(n => MeroApp.showPage(n), n); await p.waitForTimeout(500); await look(n); }
+    await one(() => MeroApp.showPage("settings")); for (const k of await one(() => [...document.querySelectorAll(".st-sec")].map(d => d.dataset.sec))) { await one(k => { document.querySelectorAll(".st-sec").forEach(d => { d.open = d.dataset.sec === k; }); }, k); await p.waitForTimeout(350); await look("settings " + k); } await p.click("#menuToggle"); await p.waitForTimeout(500); await look("menu"); await one(() => MeroApp.openEditor()); await p.waitForTimeout(500); await look("editor");
+    ok("nothing in the app points to a server it does not have", !seen.length, seen.join(" || ")); ok("no errors", !p.errors.length, p.errors.join()); await p.context().close();
+  },
   async icon(b) {
     const p = await open(b), one = p.evaluate.bind(p);
     await p.waitForFunction(() => phone.face, null, { timeout: 4000 }).catch(() => {}); ok("after the first opening the icon takes the letter of the name", await one(() => phone.face) === "L_303e", await one(() => phone.face));
@@ -58,7 +65,7 @@ const man = fs.readFileSync(path.join(__dirname, "../android/app/src/main/Androi
   },
   async denied(b) {
     const p = await open(b, { answer: false }); await sms(p); await p.click("#smYes"); await p.waitForSelector("#smSet"); ok("refused: said how to allow, writing by hand stays", /Permissions/.test(await p.innerText("#smAsk"))); await shot(p, "denied"); await p.click("#smNo"); ok("not now leads home", await p.evaluate(() => document.querySelector("#page-home").classList.contains("active")));
-    const q = await open(b, { built: false }); await sms(q); await q.waitForSelector("#smCard"); ok("the edition without the permission never asks", await q.locator("#smAsk").count() === 0); ok("no errors", !p.errors.concat(q.errors).length, p.errors.concat(q.errors).join(" | "));
+    const q = await open(b, { built: false }); await q.evaluate(() => MeroApp.showPage("expenses")); await q.waitForTimeout(700); ok("the edition without the permission does not speak of SMS", await q.locator("#smAsk").count() === 0 && !await q.locator("[data-mn-tab=sms]").isVisible()); ok("no errors", !p.errors.concat(q.errors).length, p.errors.concat(q.errors).join(" | "));
   },
   async files(b) {
     const p = await open(b); const big = 900 * 1024;

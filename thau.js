@@ -66,17 +66,14 @@
 
   /* ── names found by themselves ── */
   const cell = r => (Math.round(r.latitude * 200) / 200).toFixed(3) + "," + (Math.round(r.longitude * 200) / 200).toFixed(3), got = new Map(); let busy = false;
-  const cleanD = d => String(d || "").replace(/\s*(District|जिल्ला)\s*$/i, "").trim();
   async function fill() {
-    if (busy || !app()?.state || navigator.onLine === false) return 0; const todo = rows().filter(r => !parts(r).length && !(got.has(cell(r)) && !got.get(cell(r)))).sort((a, b) => b.timestamp - a.timestamp); if (!todo.length) { tripNames(); return 0; }
-    busy = true; let calls = 0, n = 0;
+    if (busy || !app()?.state) return 0; const todo = rows().filter(r => !parts(r).length && !(got.has(cell(r)) && !got.get(cell(r)))).sort((a, b) => b.timestamp - a.timestamp); if (!todo.length) { tripNames(); return 0; }
+    busy = true; let n = 0;
     try {
+      const N = window.MeroNepal; if (!N?.load) return 0; await N.load();   // the map of Nepal inside the app: old points are never sent anywhere
       for (const r of todo) {
         const k = cell(r); let i = got.get(k);
-        if (i === undefined) {
-          if (calls >= 25) break; if (calls++) await new Promise(ok => setTimeout(ok, 400)); const [la, lo] = [r.latitude.toFixed(3), r.longitude.toFixed(3)]; let g; try { const x = await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${la}&longitude=${lo}&localityLanguage=ne`); if (!x.ok) break; g = await x.json(); } catch { break; }   // no network: later
-          const A = g.localityInfo?.administrative || [], by = (l, re) => (A.find(x => x.adminLevel === l) || A.find(x => re.test((x.description || "") + " " + (x.name || ""))))?.name || "", d = cleanD(by(6, /district|जिल्ला/i)), m = by(7, /municipal|पालिका/i) || g.city || ""; i = { name: [...new Set([g.locality, m, d].map(s => String(s || "").trim()).filter(s => s && !isWard(s)))].join(", "), d, m, p: g.principalSubdivision || "" }; if (!i.name) i = null; got.set(k, i);
-        }
+        if (i === undefined) { if (!(got.size % 150) && got.size) await new Promise(ok => setTimeout(ok, 0)); const D = N.district(r.latitude, r.longitude), M = D && N.palika(r.latitude, r.longitude), d = D?.n || "", m = M && M.t < 4 ? N.fullName(M) : M?.n || ""; i = D ? { name: [...new Set([m, d].filter(Boolean))].join(", "), d, m, p: "" } : null; got.set(k, i); }
         if (!i || !st().locationHistory.includes(r)) continue; r.place = i.name; const c = r.context ||= {}, a = c.address || {}; c.address = { ...a, district: a.district || i.d, municipality: a.municipality || i.m, province: a.province || i.p }; n++;
       }
     } finally { busy = false; }

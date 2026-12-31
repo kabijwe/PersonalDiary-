@@ -76,6 +76,14 @@
     d.innerHTML = '<b style="font-size:22px">डायरी पढ्न सकिएन</b><span>फोनमा खाली ठाउँ कम भएको हुन सक्छ। डायरी मेटिएको छैन।<br>एप बन्द गरेर फेरि खोल्नुहोस्।</span><button type="button" style="min-height:48px;border:0;border-radius:24px;background:#C40014;color:#fff;font:inherit">फेरि प्रयास</button>'; d.querySelector("button").onclick = () => location.reload(); document.body.appendChild(d);
   }
   document.addEventListener("visibilitychange", () => { if (document.hidden) { tail(); flush(); } }); addEventListener("pagehide", () => { tail(); flush(); });
+  /** Everything this diary keeps on the phone: pages, photos and voices, account, settings. Only names that are ours: other pages may share the address. */
+  async function wipe() {
+    await clear(); const ours = k => /^(mero|kabijwe)[.:_-]/i.test(k);
+    for (const s of [localStorage, sessionStorage]) Object.keys(s).filter(ours).forEach(k => s.removeItem(k));
+    for (const n of ["mero-diary-media", "mero-details", "mero-font"]) await new Promise(ok => { const r = indexedDB.open(n); r.onerror = ok; r.onsuccess = () => { const d = r.result, all = [...d.objectStoreNames]; if (!all.length) { d.close(); return ok(); } const t = d.transaction(all, "readwrite"); all.forEach(x => t.objectStore(x).clear()); t.oncomplete = t.onabort = () => { d.close(); ok(); }; }; });
+    try { for (const k of await caches.keys()) if (/^mero-/.test(k)) await caches.delete(k); } catch {}
+    try { await window.MeroNative?.call("wipe"); } catch {}   // the Android app: the phone clears its storage and closes it
+  }
   setTimeout(async () => { try { if (!await navigator.storage.persisted()) await navigator.storage.persist(); } catch {} }, 6000);   // ask the browser not to clear it when space is short
-  const api = window.MeroStore = { boot, load, save, flush, snapshot, settled, clear, room, big: () => big, get rev() { return rev; }, onError: null };
+  const api = window.MeroStore = { boot, load, save, flush, snapshot, settled, clear, wipe, room, big: () => big, get rev() { return rev; }, onError: null };
 })();

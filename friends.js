@@ -509,7 +509,7 @@
 
   /* कार्डको रङ: कुनै पुरानो cache वा अरू CSS ले जे भने पनि, थिमअनुसार (dark = कालो, light = सेतो) सिधै लगाउने */
   function sendCheck(box, dark, paper, fixed) {
-    if (sendCheck.sent || !box.classList.contains("active")) return;
+    if (/\.github\.io$/.test(location.hostname) || sendCheck.sent || !box.classList.contains("active")) return;
     const c = box.querySelector(".fx-card"); if (!c) return;
     sendCheck.sent = 1; const cs = getComputedStyle(c);
     fetch("/api/log", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ msg: `ui-check v43 dark=${dark} card=${cs.backgroundColor} text=${cs.color} ${fixed ? "(JS ले मिलायो)" : "(CSS ठिक)"} url=${location.host} ua=${navigator.userAgent.slice(0, 120)}` }) }).catch(() => {});
