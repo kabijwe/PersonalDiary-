@@ -220,7 +220,7 @@
   function accounts() {
     const A = (S().moneyAccounts ||= DEF_ACC.map(a => ({ ...a })));
     // SMS बाट आएका पठाउने (बैंक/वालेट) लाई आफैँ खाता बनाउने
-    list().forEach(x => { if (x.fromSms && x.smsSender && !A.some(a => a.sender === x.smsSender)) A.push({ id: "sms-" + x.smsSender, name: x.smsSender, kind: /esewa|khalti|ime|pay/i.test(x.smsSender) ? "wallet" : "bank", sender: x.smsSender }); });
+    list().forEach(x => { if (x.fromSms && x.smsSender && !A.some(a => a.sender === x.smsSender)) A.push({ id: "sms-" + x.smsSender, name: x.smsSender, kind: /esewa|khalti|ime|pay/i.test(x.smsSender) ? "wallet" : "bank", sender: x.smsSender }); if (x.smsTo && !A.some(a => a.sender === x.smsTo)) A.push({ id: "sms-" + x.smsTo, name: x.smsTo, kind: /esewa|khalti|ime|pay/i.test(x.smsTo) ? "wallet" : "bank", sender: x.smsTo }); });
     return A;
   }
   const accOf = x => x.acc || (x.fromSms && x.smsSender ? "sms-" + x.smsSender : PAY2ACC[x.pay] || "cash");

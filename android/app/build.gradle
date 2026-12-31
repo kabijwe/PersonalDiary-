@@ -7,7 +7,7 @@ android {
     namespace "np.merodiary.app"
     compileSdk 36
     buildToolsVersion "36.0.0"
-    defaultConfig { applicationId "np.merodiary.app"; minSdk 26; targetSdk 36; versionCode 43; versionName "4.3" }
+    defaultConfig { applicationId "np.merodiary.app"; minSdk 26; targetSdk 36; versionCode 44; versionName "4.4" }
     // "sms" reads bank messages when allowed; "plain" cannot. Both are given out on GitHub and can bring their own new versions.
     // "play" is "plain" without that: Google Play brings new versions itself and lets no app there do it.
     flavorDimensions = ["money"]

@@ -17,7 +17,7 @@ import java.util.Locale;
 
 /** Reads the inbox on this phone, only after the user allowed it. Nothing is written down or sent from here. */
 final class SmsInbox {
-    static final int MOST = 5000;
+    static final int MOST = 20000;
     /** false in the "plain" edition, which does not hold the permission */
     static boolean built(Context c) {
         try { PackageInfo p = c.getPackageManager().getPackageInfo(c.getPackageName(), PackageManager.GET_PERMISSIONS); return p.requestedPermissions != null && Arrays.asList(p.requestedPermissions).contains(Manifest.permission.READ_SMS); }

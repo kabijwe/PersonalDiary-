@@ -287,7 +287,7 @@ Key नराखे पनि एप चल्छ; AI बिनाको "पू
 - **सर्भर**: processor, memory, disk, तापक्रम, battery, internet (`mero_ops.py`), हरेक ५ सेकेन्डमा।
 
 ## बैंकको SMS बाट खर्च
-साधारण एपमा SMS अनुमति छैन, त्यसैले Play Protect ले SMS कै कारण रोक्दैन: Messages → Share → Mero Diary, वा copy गरेर टाँस्ने, वा “SMS Backup & Restore” को `.xml` (`sms-read.js`)। `sms` संस्करणले मात्र inbox आफैँ पढ्छ।
+साधारण एपमा SMS अनुमति छैन, त्यसैले Play Protect ले SMS कै कारण रोक्दैन: Messages → Share → Mero Diary, वा copy गरेर टाँस्ने, वा “SMS Backup & Restore” को `.xml` (`sms-read.js`)। `sms` संस्करणले मात्र inbox आफैँ पढ्छ: एक पटक अनुमति दिएपछि बैंक र वालेटका सबै SMS बाट खर्च लेख्छ, पक्का नभएको सोध्छ, वालेटमा सारेको पैसा खर्च गन्दैन। आफ्नै फोनमा केबलबाट राख्न: `bash kali/phone.sh`।
 
 ## Kali मा live सर्भर
 

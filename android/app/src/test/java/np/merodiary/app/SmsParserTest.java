@@ -15,6 +15,11 @@ import java.util.List;
 
 /** The answers in sms.json are written by server.py (tests/sms_cases.py), so the app and the server can never drift apart. */
 public class SmsParserTest {
+    @Test public void doubtfulOnesAreMarked() throws Exception {
+        assertTrue(SmsParser.parse(new SmsParser.Msg("NIC", "2026-12-20 10:00:00", "Get cash back up to Rs 500 on every payment of bills")).optBoolean("ask"));
+        assertTrue(SmsParser.parse(new SmsParser.Msg("NIC", "2026-12-20 10:00:00", "Your payment of NPR 900 failed")).optBoolean("ask"));
+        assertTrue(!SmsParser.parse(new SmsParser.Msg("NIC", "2026-12-20 10:00:00", "Your A/C is debited by NPR 900 for tea. Bal NPR 10")).has("ask"));
+    }
     @Test public void sameAsServer() throws Exception {
         JSONObject f = new JSONObject(new String(Files.readAllBytes(Paths.get("src/test/sms.json")), "UTF-8")); JSONArray in = f.getJSONArray("messages"), out = f.getJSONArray("answers"); List<SmsParser.Msg> all = new ArrayList<>(); int found = 0;
         for (int i = 0; i < in.length(); i++) {

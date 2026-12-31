@@ -9,6 +9,7 @@
       DR: r("debit(?:ed)?|withdra(?:wn|wal)|deducted|\\bpaid\\b|payment\\s+(?:of|to|for)|purchase|spent|sent\\s+to|transferred\\s+to|\\bdr\\b|खर्च|डेबिट|भुक्तानी"), CR: r("credit(?:ed)?|deposit(?:ed)?|received|refund|cash\\s*back|\\bcr\\b|जम्मा|क्रेडिट|प्राप्त"),
       BAL: r("(?:avl\\.?|available|avail\\.?|current|total|ledger|a\\/c)?\\s*bal(?:ance)?\\.?\\s*(?:is|:|of)?\\s*$"), REM: r("\\b(?:remarks?|rmks?|narration|desc(?:ription)?|purpose|particulars?)\\b\\s*[:\\-]?\\s*([^.;\\n]{2,40})"),
       KW: r("\\b(?:for|to|at|from)\\b\\s*[:\\-]?\\s*", "giu"), TXT: /[A-Za-z\u0900-\u097F][^.;()\n]{1,40}/y, BAD: r("^(?:your|you|the|a\\/c|ac\\b|account|npr|rs\\b|nrs|xx|#|\\d|login|ref)"), ON: r("\\s+(?:on|dated?)\\s+\\d.*$"), WALLET: r("esewa|khalti|ime\\s*pay|namaste\\s*pay|prabhu\\s*pay"),
+      ASK: r("\\b(?:offer|win|won|up\\s?to|discount|apply|eligible|failed|declined|unsuccessful|cancell?ed|will\\s+be|due|overdue|requested|request\\s+(?:of|for)|reminder|get|earn|lucky)\\b|\\d\\s*%|असफल|छुट|अफर|उपहार|तिर्न\\s*बाँकी"),
       OUT: [["util", "\\bnea\\b|electric|बिजुली|khanepani|water"], ["net", "ntc|ncell|worldlink|vianet|internet|recharge|topup|top-up|data\\s*pack"], ["fuel", "fuel|petrol|diesel|\\bnoc\\b"], ["food", "restaurant|cafe|food|foodmandu|bhoj"], ["health", "hospital|pharma|clinic|medic"], ["edu", "school|college|tuition|fee"], ["insurance", "insurance|बीमा"], ["tax", "\\btax\\b|\\btds\\b|कर"], ["travel", "bus|airlines|flight|ticket|pathao|indrive|taxi"]].map(x => [x[0], r(x[1])]),
       IN: [["salary", "salary|\\bsal\\b|तलब|payroll"], ["interest", "interest|ब्याज"], ["commission", "commission|कमिसन"], ["bonus", "bonus|बोनस"]].map(x => [x[0], r(x[1])]) };
   };
@@ -22,7 +23,7 @@
     if (amt == null) return null; let note = ""; const e = r.REM.exec(b);
     if (e) note = e[1].trim(); else for (const k of b.matchAll(r.KW)) { r.TXT.lastIndex = k.index + k[0].length; const t = r.TXT.exec(b); if (t && !r.BAD.test(t[0])) { note = t[0].trim(); break; } }
     note = cut(note.replace(r.ON, "").replace(/\d{4,}/g, x => "••" + x.slice(-2)).replace(/\s+/g, " "), 40).replace(/^[ ,:-]+|[ ,:-]+$/g, "");
-    return { id: await id(m), sender: m.sender, received: m.when, type: out ? "expense" : "income", amount: Math.round(amt * 100) / 100, balance: bal, note, cat: ((out ? r.OUT : r.IN).find(x => x[1].test(b)) || ["other"])[0], pay: r.WALLET.test(m.sender) ? "eSewa / Khalti" : "बैंक" };
+    return { ...(r.ASK.test(b) ? { ask: true } : {}), id: await id(m), sender: m.sender, received: m.when, type: out ? "expense" : "income", amount: Math.round(amt * 100) / 100, balance: bal, note, cat: ((out ? r.OUT : r.IN).find(x => x[1].test(b)) || ["other"])[0], pay: r.WALLET.test(m.sender) ? "eSewa / Khalti" : "बैंक" };
   }
 
   // whose message it is, when only its words came

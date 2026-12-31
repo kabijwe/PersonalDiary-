@@ -30,6 +30,8 @@ final class SmsParser {
         REM = p("\\b(?:remarks?|rmks?|narration|desc(?:ription)?|purpose|particulars?)\\b\\s*[:\\-]?\\s*([^.;\\n]{2,40})"),
         KW = p("\\b(?:for|to|at|from)\\b\\s*[:\\-]?\\s*"), TXT = Pattern.compile("[A-Za-z\\u0900-\\u097F][^.;()\\n]{1,40}"),
         BAD = p("^(?:your|you|the|a/c|ac\\b|account|npr|rs\\b|nrs|xx|#|\\d|login|ref)"), ON = p("\\s+(?:on|dated?)\\s+\\d.*$"), LONG = Pattern.compile("\\d{4,}"), LONG6 = Pattern.compile("\\d{6,}"),
+        // a promise, a warning or a payment that did not happen: shown to the person, never written down by itself
+        ASK = p("\\b(?:offer|win|won|up\\s?to|discount|apply|eligible|failed|declined|unsuccessful|cancell?ed|will\\s+be|due|overdue|requested|request\\s+(?:of|for)|reminder|get|earn|lucky)\\b|\\d\\s*%|असफल|छुट|अफर|उपहार|तिर्न\\s*बाँकी"),
         WALLET = p("esewa|khalti|ime\\s*pay|namaste\\s*pay|prabhu\\s*pay");
     private static final Object[][] OUT = {{"util", p("\\bnea\\b|electric|बिजुली|khanepani|water")}, {"net", p("ntc|ncell|worldlink|vianet|internet|recharge|topup|top-up|data\\s*pack")},
         {"fuel", p("fuel|petrol|diesel|\\bnoc\\b")}, {"food", p("restaurant|cafe|food|foodmandu|bhoj")}, {"health", p("hospital|pharma|clinic|medic")}, {"edu", p("school|college|tuition|fee")},
@@ -56,7 +58,8 @@ final class SmsParser {
         else for (Matcher k = KW.matcher(b); k.find(); ) { Matcher t = TXT.matcher(b).region(k.end(), b.length()); if (t.lookingAt() && !BAD.matcher(t.group()).find()) { note = t.group().trim(); break; } }
         note = cut(mask(ON.matcher(note).replaceFirst(""), LONG).replaceAll("\\s+", " "), 40).replaceAll("^[ ,:-]+|[ ,:-]+$", "");
         String cat = "other"; for (Object[] x : out ? OUT : IN) if (((Pattern) x[1]).matcher(b).find()) { cat = (String) x[0]; break; }
-        return new JSONObject().put("id", id(m)).put("sender", m.sender).put("received", m.when).put("type", out ? "expense" : "income").put("amount", BigDecimal.valueOf(amt).setScale(2, RoundingMode.HALF_EVEN).doubleValue())
+        JSONObject o = new JSONObject(); if (ASK.matcher(b).find()) o.put("ask", true);
+        return o.put("id", id(m)).put("sender", m.sender).put("received", m.when).put("type", out ? "expense" : "income").put("amount", BigDecimal.valueOf(amt).setScale(2, RoundingMode.HALF_EVEN).doubleValue())
             .put("balance", bal == null ? JSONObject.NULL : bal).put("note", note).put("cat", cat).put("pay", WALLET.matcher(m.sender).find() ? "eSewa / Khalti" : "बैंक");
     }
     private static String id(Msg m) {

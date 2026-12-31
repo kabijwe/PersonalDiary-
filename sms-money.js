@@ -28,7 +28,7 @@
 
   // the Android app reads this phone's own inbox, after the user allowed it here; no server takes part
   const nat = () => window.MeroNative?.sms, mine = () => !!nat()?.built, open = () => mine() && nat().allowed && opt("on", false);
-  let refused = "";
+  let refused = "", wantAll = false;
   async function api(path, body) {
     if (mine()) { const N = window.MeroNative; if (!open()) throw new Error("SMS हेर्ने अनुमति छैन।"); return body ? N.call("sms.scan", body) : N.call("sms.senders", { days: +new URL(path, location.href).searchParams.get("days") }); }
     const h = { "Content-Type": "application/json" }; if (token()) h.Authorization = "Bearer " + token();
@@ -38,7 +38,26 @@
     if (!r.ok) throw new Error(j.error || "सर्भर उत्तर दिएन (" + r.status + ")");
     return j;
   }
-  const known = id => seen().includes(id) || (S().expenses || []).some(x => x.id === "s-" + id);
+  let have = null;   // what is already written down, made once for a long run
+  const written = () => { const s = new Set(seen()); (S().expenses || []).forEach(x => { if (x.fromSms) { s.add(String(x.id).slice(2)); if (x.smsTwin) s.add(x.smsTwin); } }); return s; };
+  const known = id => (have || written()).has(id);
+  // money moved from a bank to one's own wallet comes as two messages: one out, one in, the same amount within ten minutes
+  function pairs(tx) {
+    const at = t => Date.parse(String(t.received).replace(" ", "T") + "+05:45"), l = tx.filter(t => /\d:\d\d/.test(t.received || "") && !t.ask).map(t => [at(t), t]).sort((a, b) => a[0] - b[0]), m = new Map();
+    l.forEach(([a, t], i) => { if (m.has(t.id)) return; for (let j = i + 1; j < l.length && l[j][0] - a <= 6e5; j++) { const o = l[j][1]; if (m.has(o.id) || o.sender === t.sender || o.amount !== t.amount || txType(o) === txType(t) || (/khalti/i.test(o.pay) === /khalti/i.test(t.pay))) continue; m.set(t.id, o); m.set(o.id, t); break; } }); return m;
+  }
+  function addPair(a, b) {
+    const [out, inn] = txType(a) === "expense" ? [a, b] : [b, a], L = (S().expenses ||= []), old = L.filter(x => x.id === "s-" + out.id || x.id === "s-" + inn.id); if (old.length > 1 || old.some(x => x.type === "transfer" || x.memo || x.mine)) return false;
+    const move = { type: "transfer", from: "sms-" + out.sender, to: "sms-" + inn.sender, smsTo: inn.sender, smsSender: out.sender, note: "SMS · " + out.sender + " → " + inn.sender, smsTwin: (old[0]?.id === "s-" + inn.id ? out : inn).id, updated: Date.now() };
+    if (old[0]) { Object.assign(old[0], move); delete old[0].acc; delete old[0].cat; } else L.push({ id: "s-" + out.id, amount: +out.amount, date: dateOf(out), at: Date.parse(String(out.received).replace(" ", "T") + "+05:45") || undefined, fromSms: true, created: Date.now(), ...move });
+    [a, b].forEach(t => { seen().push(t.id); have?.add(t.id); }); return true;
+  }
+  // everything that is sure is written down; the doubtful ones wait for a look
+  function write(items) {
+    have = written(); let n = 0; const wait = [], P = pairs(allTx);
+    try { items.forEach(t => { const o = P.get(t.id); if (known(t.id)) return; if (o && addPair(t, o)) { n++; return; } if (t.ask) { wait.push(t); return; } if (addOne(t)) n++; }); } finally { have = null; }
+    if (n) app().persist(); return { n, wait };
+  }
   const dateOf = t => { const m = String(t.received || "").match(/(\d{4})-(\d{2})-(\d{2})/); return m ? m[0] : new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kathmandu" }).format(new Date()); };
   const timeOf = t => { const m = String(t.received || "").match(/(\d{2}):(\d{2})/); return m ? np(m[1] + ":" + m[2]) : ""; };
   const catName = (type, k) => { const c = (type === "income" ? [["salary", "तलब"], ["interest", "ब्याज आम्दानी"], ["commission", "कमिसन"], ["bonus", "बोनस"]] : (EX()?.CATS || [])).find(c => c[0] === k); return c ? c[1] : "अन्य"; };
@@ -47,28 +66,35 @@
   function addOne(t, memo) {
     if (known(t.id)) return false; const g = guess(t); if (g.why === "learn") AI().agree(t.type, t.note);
     const rec = { id: "s-" + t.id, type: t.type, amount: +t.amount, cat: g.cat || "other", ...(t.picked ? { mine: 1 } : {}), ...(memo ? { memo } : {}), note: ("SMS · " + t.sender + (t.note ? " · " + t.note : "")).slice(0, 80), date: dateOf(t), pay: t.pay || "बैंक", fromSms: true, smsSender: t.sender, acc: "sms-" + t.sender, at: Date.parse(String(t.received).replace(" ", "T") + "+05:45") || undefined, created: Date.now(), updated: Date.now() };
-    (S().expenses ||= []).push(rec); seen().push(t.id); return true;
+    (S().expenses ||= []).push(rec); seen().push(t.id); have?.add(t.id); return true;
   }
-  function savePending() { setOpt("pending", pending.slice(0, 200)); }
-  function done(ids) { pending = pending.filter(t => !ids.includes(t.id)); savePending(); if (seen().length > 4000) S().smsSeen = seen().slice(-3000); app().persist(); EX()?.render?.(); }
+  function savePending() { setOpt("pending", pending.slice(0, 2000)); }
+  function done(ids) { pending = pending.filter(t => !ids.includes(t.id)); savePending(); if (seen().length > 20000) S().smsSeen = seen().slice(-16000); app().persist(); EX()?.render?.(); }
 
-  async function check(silent) {
+  async function check(silent, whole) {
     if (mine() && !open()) return;
     const want = opt("senders", []);
     if (!want.length) { showPick = true; if (!silent) await loadSenders(); return; }
     if (busy) return; busy = true; msg = "SMS जाँच्दै…"; if (!silent) EX()?.render?.();
     try {
-      const { items, unread: un = [], total = 0 } = await api("/api/sms/scan", { senders: want, days: opt("days", 90) });
+      const { items, unread: un = [], total = 0 } = await api("/api/sms/scan", { senders: want, days: silent ? Math.min(opt("days", 90) || 30, 30) : opt("days", 90) });
       const map = new Map(allTx.map(t => [t.id, t])); items.forEach(t => map.set(t.id, t));
       allTx = [...map.values()].sort((a, b) => (b.received > a.received ? 1 : -1)).slice(0, 5000); setOpt("all", allTx);
       unread = un; setOpt("unread", unread);
-      const fresh = items.filter(t => !known(t.id) && !pending.some(p => p.id === t.id));
-      if (opt("autoAdd", false)) { let n = 0; fresh.forEach(t => { if (addOne(t)) n++; }); if (n) { app().persist(); toast(np(n) + " वटा SMS कारोबार थपियो।"); } }
+      const W0 = written(), P0 = new Set(pending.map(p => p.id)), fresh = items.filter(t => !W0.has(t.id) && !P0.has(t.id)); let put = 0;
+      if (opt("autoAdd", false)) { const r = write(fresh.concat(pending.filter(t => !t.ask && whole))); put = r.n; const w = written(); pending = pending.filter(t => !w.has(t.id)).concat(r.wait).sort((a, b) => (b.received > a.received ? 1 : -1)); if (put) toast(np(put) + " वटा SMS कारोबार थपियो।"); }
       else pending = pending.concat(fresh).sort((a, b) => (b.received > a.received ? 1 : -1));
       savePending(); lastCheck = Date.now(); setOpt("last", lastCheck);
-      msg = np(total) + " SMS पढियो · " + np(items.length) + " कारोबार" + (fresh.length ? " · " + np(fresh.length) + " नयाँ" : " · नयाँ छैन") + (un.length ? " · " + np(un.length) + " पढ्न नसकिएका" : "") + "।";
+      msg = np(total) + " SMS पढियो · " + np(items.length) + " कारोबार" + (put ? " · " + np(put) + " लेखियो" : "") + (opt("autoAdd", false) && pending.length ? " · " + np(pending.length) + " जाँच्न बाँकी" : fresh.length && !put ? " · " + np(fresh.length) + " नयाँ" : put ? "" : " · नयाँ छैन") + (un.length ? " · " + np(un.length) + " पढ्न नसकिएका" : "") + "।";
     } catch (e) { msg = e.message; }
     busy = false; EX()?.render?.();
+  }
+  // one touch: banks and wallets are found by themselves (people write from a number, shops and phone companies only repeat what the bank said), the whole inbox is read and written down
+  const SHOP = /ntc|ncell|telecom|smart|daraz|worldlink|vianet|classic|subisu|dish|pathao|indrive|foodmandu|\bnea\b|sarkar|gov/i, person = s => /^\+?[\d\s-]{5,}$/.test(s);
+  async function everything() {
+    setOpt("days", 0); await loadSenders(); if (!senders) return; const l = senders.filter(s => s.money > 0 && !person(s.sender) && !SHOP.test(s.sender)).map(s => s.sender);
+    if (!l.length) { showPick = true; msg = "बैंक वा वालेटको SMS भेटिएन। तलबाट आफैँ छान्न सकिन्छ।"; EX()?.render?.(); return; }
+    setOpt("senders", l); setOpt("autoAdd", true); setOpt("auto", true); showPick = false; ovPeriod = "all"; await _check(false, true); schedule();
   }
   async function loadSenders() {
     busy = true; msg = "पठाउनेहरू खोज्दै…"; EX()?.render?.();
@@ -80,8 +106,14 @@
   const ymNow = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kathmandu" }).format(new Date()).slice(0, 7);
   const ymAdd = (ym, k) => { const [y, m] = ym.split("-").map(Number), d = new Date(Date.UTC(y, m - 1 + k, 1)); return d.toISOString().slice(0, 7); };
   const bsMonth = ym => { try { const r = window.MeroPatro.adToBs(Date.parse(ym + "-15T00:00:00Z")); return r.monthName; } catch { return np(ym.slice(5)); } };
+  // every entry of the time, month by month; a month is drawn when it is opened
+  let monthOpen = "";
+  function detail(l) {
+    const by = {}, name = {}, key = d => { try { const r = window.MeroPatro.adToBs(Date.parse(d + "T00:00:00Z")), y = r.year ?? r.y, m = r.month ?? r.m; if (!y || !m) throw 0; const k = y + "-" + String(m).padStart(2, "0"); name[k] = r.monthName + " " + np(y); return k; } catch { const k = d.slice(0, 7); name[k] = np(k); return k; } }; l.forEach(t => (by[key(dateOf(t))] ||= []).push(t)); const d1 = t => { try { const r = window.MeroPatro.adToBs(Date.parse(dateOf(t) + "T00:00:00Z")); return np(r.day) + " " + r.monthName; } catch { return np(dateOf(t)); } }, sum = (x, k) => x.filter(t => txType(t) === k).reduce((s, t) => s + +t.amount, 0);
+    return Object.keys(by).sort().reverse().map(ym => { const x = by[ym], on = ym === monthOpen; return `<div class="sm-mon"><button type="button" data-sm-mon="${ym}" aria-expanded="${on}"><b>${esc(name[ym])}</b><span>खर्च ${rs(sum(x, "expense"))}<small>आम्दानी ${rs(sum(x, "income"))}, ${np(x.length)} कारोबार</small></span></button>${on ? x.map(t => `<div class="sm-one"><span>${esc(t.note || catName(txType(t), t.cat))}<small>${d1(t)} ${timeOf(t)} · ${esc(t.sender)}</small></span><b class="${txType(t) === "income" ? "ov-pos" : "ov-neg"}">${txType(t) === "income" ? "+" : "−"}${rs(t.amount)}</b></div>`).join("") : ""}</div>`; }).join("");
+  }
   function overview() {
-    const ig = new Set(ignored()), tx = allTx.filter(t => !ig.has(t.id) && t.amount > 0);
+    const ig = new Set(ignored()), wait = new Set(pending.filter(t => t.ask).map(t => t.id)), mv0 = pairs(allTx), tx = allTx.filter(t => !ig.has(t.id) && !wait.has(t.id) && !mv0.has(t.id) && t.amount > 0);
     if (!tx.length) return "";
     const now = ymNow();
     const inP = t => { const ym = dateOf(t).slice(0, 7); return ovPeriod === "month" ? ym === now : ovPeriod === "last" ? ym === ymAdd(now, -1) : ovPeriod === "3m" ? ym >= ymAdd(now, -2) : true; };
@@ -110,6 +142,7 @@
       <h4 class="ov-h">पछिल्ला ६ महिना</h4>${bars}
       ${accRows ? `<h4 class="ov-h">खाता / वालेटअनुसार</h4>${accRows}` : ""}
       ${catRows ? `<h4 class="ov-h">खर्च कहाँ गयो</h4>${catRows}` : ""}
+      ${cur.length ? `<h4 class="ov-h">सबै विवरण</h4>${detail(cur)}` : ""}
       <p class="sm-note">SMS मा आएका सबै कारोबारबाट (थपे पनि नथपे पनि; “बेवास्ता” गरेका बाहेक)। SMS नआउने नगद कारोबार यसमा पर्दैनन्।</p>
     </div>`;
   }
@@ -147,28 +180,28 @@
   // first said what is read and what is not; the phone's own question comes only after "yes"
   function ask() {
     const li = (h, l) => `<h4 class="sm-ah">${h}</h4><ul class="sm-al">${l.map(x => `<li>${x}</li>`).join("")}</ul>`;
-    return `<div class="ex-card sm-card" id="smAsk"><h3 class="sm-aq">बैंकका SMS बाट खर्च आफैँ लेख्ने?</h3><p class="sm-note">तपाईंले हुन्छ भनेपछि मात्र सुरु हुन्छ।</p>${li("एपले के गर्छ", ["तपाईंले छानेको बैंक र वालेटका SMS हेर्छ", "रकम, मिति, पठाउनेको नाम र छोटो विवरण राख्छ"])}${li("एपले के गर्दैन", ["OTP, कोड र व्यक्तिगत सन्देश देखाउँदैन, राख्दैन", "SMS फोनबाट बाहिर पठाउँदैन"])}
+    return `<div class="ex-card sm-card" id="smAsk"><h3 class="sm-aq">बैंकका SMS बाट खर्च आफैँ लेख्ने?</h3><p class="sm-note">तपाईंले हुन्छ भनेपछि मात्र सुरु हुन्छ।</p>${li("एपले के गर्छ", ["बैंक र वालेटका सबै SMS आफैँ खोजेर खर्च र आम्दानी लेख्छ", "बैंकबाट आफ्नै वालेटमा सारेको पैसालाई खर्च गन्दैन", "नयाँ SMS एप खोल्दा आफैँ थप्छ", "पक्का नभएको कारोबार तपाईंलाई सोध्छ"])}${li("एपले के गर्दैन", ["OTP, कोड र व्यक्तिगत सन्देश देखाउँदैन, राख्दैन", "SMS फोनबाट बाहिर पठाउँदैन"])}
       <p class="sm-note">Android को अनुमति सबै SMS का लागि हुन्छ। छान्ने काम एपले यही फोनभित्र गर्छ।</p>${refused ? `<p class="sm-msg" role="alert">${refused}</p>` : ""}
-      <button type="button" class="btn primary" id="smYes">अनुमति दिन्छु</button>${refused ? '<button type="button" class="btn secondary" id="smSet">फोनको सेटिङ खोल्नुहोस्</button>' : ""}<button type="button" class="btn secondary" id="smNo">अहिले होइन, आफैँ लेख्छु</button></div>`;
+      <button type="button" class="btn primary" id="smYes">अनुमति दिने र सबै खर्च लेख्ने</button><button type="button" class="btn secondary" id="smOne">कुन बैंक हेर्ने, आफैँ छान्छु</button>${refused ? '<button type="button" class="btn secondary" id="smSet">फोनको सेटिङ खोल्नुहोस्</button>' : ""}<button type="button" class="btn secondary" id="smNo">अहिले होइन, आफैँ लेख्छु</button></div>`;
   }
   function rule() { return `<div class="ex-card sm-card" id="smRule"><h3 class="ex-h">SMS अनुमति</h3><p class="sm-note">यी सेटिङ यही फोनका लागि मात्र हुन्।</p><button type="button" class="btn secondary" id="smWipe">SMS बाट आएको सबै मेटाउने</button><button type="button" class="btn secondary" id="smStop">अनुमति फिर्ता लिने</button></div>`; }
-  async function allow() {
+  async function allow(all) {
     const s = await window.MeroNative.call("sms.allow"); window.MeroNative.sms = s;
-    if (s.allowed) { refused = ""; setOpt("on", true); showPick = true; schedule(); return loadSenders(); }
+    if (s.allowed) { refused = ""; setOpt("on", true); if (all) return everything(); showPick = true; schedule(); return loadSenders(); }
     refused = s.blocked ? "फोनले अनुमति रोकेको छ। सेटिङमा ⋮ → Allow restricted settings (देखिए मात्र), अनि Permissions → SMS → Allow गर्नुहोस्।" : "अनुमति दिइएन। खर्च आफैँ लेख्न सधैँ मिल्छ।"; EX()?.render?.();
   }
   const forget = () => { ["senders", "pending", "all", "unread", "last", "flip", "ignored"].forEach(k => localStorage.removeItem("mero.sms." + k)); pending = []; allTx = []; unread = []; senders = null; lastCheck = 0; msg = ""; };
   function bindOwn(page) {
     const on = (id, f) => $("#" + id, page)?.addEventListener("click", f);
-    on("smYes", allow); on("smSet", () => window.MeroNative.call("settings")); on("smNo", () => { toast("ठिक छ। जहिले पनि यहीँबाट सुरु गर्न मिल्छ।"); app().showPage("home"); });
+    on("smYes", () => allow(wantAll = true)); on("smOne", () => allow(wantAll = false)); on("smSet", () => window.MeroNative.call("settings")); on("smNo", () => { toast("ठिक छ। जहिले पनि यहीँबाट सुरु गर्न मिल्छ।"); app().showPage("home"); });
     on("smWipe", async () => { const n = (S().expenses || []).filter(x => x.fromSms).length; if (!await MeroAsk.yes("SMS बाट आएका " + np(n) + " कारोबार र पढिएको सूची मेटाउने? आफैँले लेखेको खर्च रहन्छ।")) return; S().expenses = (S().expenses || []).filter(x => !x.fromSms); S().smsSeen = []; forget(); app().persist(); toast("SMS बाट आएको सबै मेटियो।"); EX()?.render?.(); });
     on("smStop", () => { setOpt("on", false); setOpt("auto", false); schedule(); EX()?.render?.(); toast("एपले अब SMS हेर्दैन। फोनबाट पनि हटाउन Permissions → SMS → Don't allow।"); window.MeroNative.call("settings"); });
   }
   // the permission can be taken away in the phone's settings at any time
-  document.addEventListener("visibilitychange", async () => { if (document.hidden || !mine()) return; const was = nat().allowed; window.MeroNative.sms = await window.MeroNative.call("sms.state"); if (was !== nat().allowed) { if (nat().allowed && refused) return allow(); EX()?.render?.(); } });
+  document.addEventListener("visibilitychange", async () => { if (document.hidden || !mine()) return; const was = nat().allowed; window.MeroNative.sms = await window.MeroNative.call("sms.state"); if (was !== nat().allowed) { if (nat().allowed && refused) return allow(wantAll); EX()?.render?.(); } });
   function found() {
     const rows = pending.map(t => `<div class="sm-tx" data-sm="${esc(t.id)}"><div class="sm-top"><b class="${t.type === "income" ? "sm-inc" : "sm-exp"}">${t.type === "income" ? "+" : "−"} ${rs(t.amount)}</b><small>${esc(window.MeroPatro?.adToBs ? (() => { try { const r = window.MeroPatro.adToBs(Date.parse(dateOf(t) + "T00:00:00Z")); return np(r.day) + " " + r.monthName; } catch { return np(dateOf(t)); } })() : np(dateOf(t)))} ${timeOf(t)}</small></div>
-        <small class="sm-meta">${esc(t.sender)} · ${t.type === "income" ? "आम्दानी" : "खर्च"} · ${esc(EX()?.catName?.(t.type, guess(t).cat || "other") || catName(t.type, t.cat))}${t.note ? " · " + esc(t.note) : ""}${t.balance != null ? " · बाँकी " + rs(t.balance) : ""}</small>
+        ${t.ask ? `<p class="sm-ask">पक्का छैन: सूचना, अफर वा असफल कारोबार पनि हुन सक्छ।</p>` : ""}<small class="sm-meta">${esc(t.sender)} · ${t.type === "income" ? "आम्दानी" : "खर्च"} · ${esc(EX()?.catName?.(t.type, guess(t).cat || "other") || catName(t.type, t.cat))}${t.note ? " · " + esc(t.note) : ""}${t.balance != null ? " · बाँकी " + rs(t.balance) : ""}</small>
         <div class="sm-acts"><button type="button" class="btn primary sm" data-sm-add>${t.type === "income" ? "आम्दानीमा थप्नुहोस्" : "खर्चमा थप्नुहोस्"}</button><button type="button" class="btn secondary sm" data-sm-cat>वर्ग बदल्नुहोस्</button><button type="button" class="btn secondary sm" data-sm-flip>${t.type === "income" ? "खर्च हो" : "आम्दानी हो"}</button><button type="button" class="btn secondary sm" data-sm-skip>बेवास्ता</button></div></div>`).join("");
     return pending.length ? `<div class="sm-listhead"><span>भेटिएका कारोबार · जाँचेर थप्नुहोस् (${np(pending.length)})</span>${pending.length > 1 ? `<button type="button" class="sm-link" id="smAll">सबै थप्नुहोस्</button>` : ""}</div>${rows}` : "";
   }
@@ -179,6 +212,7 @@
         <button type="button" class="btn primary sm" id="smSave">छानेका पठाउनेका SMS हेर्नुहोस्</button></div>` : "";
     return `<div class="ex-card sm-card" id="smCard">
       <div class="ex-listhead"><h3 class="ex-h">SMS बाट आम्दानी / खर्च</h3><button type="button" class="btn secondary sm" id="smCheck"${busy ? " disabled" : ""}>${busy ? "जाँच्दै…" : "SMS जाँच्नुहोस्"}</button></div>
+      ${mine() && !(opt("autoAdd", false) && opt("days", 90) === 0 && want.length) ? `<button type="button" class="btn primary" id="smEvery"${busy ? " disabled" : ""}>सबै SMS बाट खर्च आफैँ लेख्ने</button>` : ""}
       <p class="sm-note">छानेका पठाउनेका SMS मात्र पढिन्छ · OTP र अरू SMS पढिँदैन · पूरा SMS सुरक्षित हुँदैन</p>
       ${want.length && !pick ? `<p class="sm-who">हेर्ने: ${want.map(esc).join(", ")} <button type="button" class="sm-link" id="smPick">बदल्नुहोस्</button></p>` : ""}
       <div class="sm-days"><span>कति पुराना SMS</span>${DAYS.map(([d, l]) => `<button type="button" data-sm-days="${d}" class="${opt("days", 90) === d ? "on" : ""}">${l}</button>`).join("")}</div>
@@ -196,8 +230,9 @@
   function teach(id) { const t = pending.find(x => x.id === id); if (t) AI()?.teach(t, (cat, memo) => { addOne(t, memo); done([t.id]); }, { skip: () => skip(t), flip: () => flip(t) }); }
   function add(ids) { let n = 0; pending.filter(t => ids.includes(t.id)).forEach(t => { if (addOne(t)) n++; }); toast(np(n) + " वटा थपियो।"); done(ids); }
   function bind(page) {
-    bindOwn(page); bindGive(page); bindFound(page); page.querySelectorAll("[data-ov]").forEach(b => b.onclick = () => { ovPeriod = b.dataset.ov; EX()?.render?.(); }); const card = $("#smCard", page); if (!card) return;
+    bindOwn(page); bindGive(page); bindFound(page); page.querySelectorAll("[data-sm-mon]").forEach(b => b.onclick = () => { monthOpen = monthOpen === b.dataset.smMon ? "" : b.dataset.smMon; EX()?.render?.(); }); page.querySelectorAll("[data-ov]").forEach(b => b.onclick = () => { ovPeriod = b.dataset.ov; EX()?.render?.(); }); const card = $("#smCard", page); if (!card) return;
     $("#smLogin", card)?.addEventListener("click", () => app().showPage("friends"));
+    $("#smEvery", card)?.addEventListener("click", everything);
     $("#smCheck", card).onclick = () => { if (!opt("senders", []).length) { showPick = true; loadSenders(); } else check(false); };
     $("#smPick", card)?.addEventListener("click", () => { showPick = true; senders ? EX()?.render?.() : loadSenders(); });
     $("#smSave", card)?.addEventListener("click", () => {
@@ -211,7 +246,7 @@
     $("#smAutoAdd", card).onchange = e => setOpt("autoAdd", e.target.checked);
   }
   function bindFound(card) {
-    $("#smAll", card)?.addEventListener("click", () => { let n = 0; pending.forEach(t => { if (addOne(t)) n++; }); toast(np(n) + " वटा थपियो।"); done(pending.map(t => t.id)); });
+    $("#smAll", card)?.addEventListener("click", () => { const l = pending.some(t => !t.ask) ? pending.filter(t => !t.ask) : pending.slice(), r = write(l.map(t => ({ ...t, ask: false }))); toast(np(r.n) + " वटा थपियो।"); done(l.map(t => t.id)); });
     card.querySelectorAll("[data-sm]").forEach(row => {
       const t = pending.find(x => x.id === row.dataset.sm); if (!t) return;
       row.querySelector("[data-sm-add]").onclick = () => { if (addOne(t)) toast((t.type === "income" ? "आम्दानी " : "खर्च ") + rs(t.amount) + " थपियो।"); done([t.id]); };
@@ -228,7 +263,7 @@
     if (Date.now() - lastCheck > CHECK_MS) setTimeout(() => check(true), 4000);
   }
   // हरेक ५ मिनेटमा हेर्छ, तर १५ मिनेट नपुगी फेरि सर्भर सोध्दैन
-  const _check = check; check = async s => { if (s && Date.now() - lastCheck < CHECK_MS) return; return _check(s); };
+  const _check = check; check = async (s, w) => { if (s && Date.now() - lastCheck < CHECK_MS) return; return _check(s, w); };
   window.MeroSms = { shared, html, bind, check: () => _check(false), pending: () => pending, add, teach, guess, day: dateOf, time: timeOf };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", schedule); else schedule();
   shared();
