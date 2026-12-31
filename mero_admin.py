@@ -3,7 +3,7 @@
 It answers only a browser on that very machine (a tunnel or another phone gets "not found"), and only after the admin password,
 which is set in the terminal:  python server.py admin
 What people write is never read here: the page knows how many things a person keeps and how much room they take, not what they say."""
-import collections, getpass, glob, hmac, json, os, re, secrets, shutil, subprocess, sys, threading, time
+import collections, getpass, glob, hmac, json, os, re, secrets, shutil, subprocess, sys, threading, time, urllib.request
 
 S = None                                   # server.py itself, given at start
 STARTED = time.time()
@@ -14,13 +14,14 @@ SCHEMA = [
     "ALTER TABLE users ADD COLUMN IF NOT EXISTS last_seen TIMESTAMPTZ",
     "ALTER TABLE users ADD COLUMN IF NOT EXISTS blocked_at TIMESTAMPTZ",
     "ALTER TABLE users ADD COLUMN IF NOT EXISTS blocked_why TEXT NOT NULL DEFAULT ''",
+    "ALTER TABLE users ADD COLUMN IF NOT EXISTS app TEXT NOT NULL DEFAULT ''",
     "CREATE INDEX IF NOT EXISTS users_created ON users(created_at DESC)",
     "CREATE TABLE IF NOT EXISTS daily_active (day DATE NOT NULL, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, PRIMARY KEY (day, user_id))",
     "CREATE TABLE IF NOT EXISTS app_settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)",
     "CREATE TABLE IF NOT EXISTS admin_log (id SERIAL PRIMARY KEY, at TIMESTAMPTZ NOT NULL DEFAULT now(), what TEXT NOT NULL, who TEXT NOT NULL DEFAULT '')",
 ]
 TODAY = "(now() AT TIME ZONE 'Asia/Kathmandu')::date"
-DEFAULTS = {"signup": "open", "limit": "0", "notice": "", "notice_until": "", "notice_id": ""}
+DEFAULTS = {"signup": "open", "members": "closed", "limit": "0", "notice": "", "notice_until": "", "notice_id": ""}
 
 
 def init(server):
@@ -43,18 +44,20 @@ def may_join():
     n = int(s["limit"] or 0)
     if n and S.q1("SELECT count(*)::int AS n FROM users WHERE email<>$1", S.DEMO_EMAIL)["n"] >= n: raise S.ApiError(403, "अहिलेलाई खाताको संख्या पुग्यो। पछि प्रयास गर्नुहोस्।")
 
+def members_open(): return settings()["members"] == "open"      # may members leaf through the list of everybody? else only by code, e-mail or phone
+
 def notice():
     s = settings(); u = s["notice_until"]
     return {"id": s["notice_id"], "text": s["notice"]} if s["notice"] and (not u or u >= time.strftime("%Y-%m-%d")) else {"id": "", "text": ""}
 
 # ── who was here: one line a day for each person, and the hour of the last visit ──
 _seen = {}
-def here(uid):
-    t = time.time()
-    if t - _seen.get(uid, 0) < 600: return
+def here(uid, app=""):
+    t = time.time(); app = app if re.match(r"^(android|page) [\d.]{1,12}$", app) else "web"
+    if t - _seen.get(uid, (0, ""))[0] < 600 and _seen[uid][1] == app: return
     if len(_seen) > 200000: _seen.clear()
-    _seen[uid] = t
-    S.q("UPDATE users SET last_seen=now() WHERE id=$1", uid); S.q(f"INSERT INTO daily_active(day,user_id) VALUES({TODAY},$1) ON CONFLICT DO NOTHING", uid)
+    _seen[uid] = (t, app)
+    S.q("UPDATE users SET last_seen=now(), app=$2 WHERE id=$1", uid, app); S.q(f"INSERT INTO daily_active(day,user_id) VALUES({TODAY},$1) ON CONFLICT DO NOTHING", uid)
 
 def measured(ms, status): SEEN.append((time.time(), ms, status))
 
@@ -98,8 +101,9 @@ def overview():
     days = S.q(f"""SELECT to_char(d,'YYYY-MM-DD') AS day, coalesce(j.n,0)::int AS joined, coalesce(a.n,0)::int AS active FROM generate_series({TODAY}-29,{TODAY},interval '1 day') d
         LEFT JOIN (SELECT (created_at AT TIME ZONE 'Asia/Kathmandu')::date AS x, count(*) AS n FROM users WHERE email<>$1 AND created_at>now()-interval '31 days' GROUP BY 1) j ON j.x=d::date
         LEFT JOIN (SELECT day AS x, count(*) AS n FROM daily_active GROUP BY 1) a ON a.x=d::date ORDER BY 1""", D)
+    kinds = {r["k"]: r["n"] for r in S.q("SELECT CASE WHEN app LIKE 'android%' THEN 'android' WHEN app LIKE 'page%' THEN 'page' WHEN app='web' THEN 'web' ELSE 'none' END AS k, count(*)::int AS n FROM users WHERE email<>$1 GROUP BY 1", D)}
     c = lambda t: S.q1(f"SELECT count(*)::int AS n FROM {t}")["n"]
-    r = {"users": u, "today": days[-1]["active"], "days": days, "items": S.q1("SELECT count(*)::int AS n FROM diary_items WHERE NOT deleted")["n"], "posts": c("shared_posts"), "messages": c("messages"), "friends": S.q1("SELECT count(*)::int AS n FROM friendships WHERE status='accepted'")["n"],
+    r = {"users": u, "today": days[-1]["active"], "days": days, "kinds": kinds, "last": users({"sort": ["new"]})["rows"][:5], "items": S.q1("SELECT count(*)::int AS n FROM diary_items WHERE NOT deleted")["n"], "posts": c("shared_posts"), "messages": c("messages"), "friends": S.q1("SELECT count(*)::int AS n FROM friendships WHERE status='accepted'")["n"],
          "db": int(S.q1("SELECT pg_database_size(current_database())::text AS b")["b"]), "uploads": folder(S.UPLOADS)}
     _over[:] = [time.time(), r]; return r
 
@@ -142,9 +146,10 @@ def users(qs):
     g = lambda k, d="": (qs.get(k) or [d])[0]; text = g("q").strip()[:80]; page = max(0, int(g("page", "0") or 0)); W, P = ["u.email<>$1"], [S.DEMO_EMAIL]
     if text: P.append("%" + re.sub(r"([\\%_])", r"\\\1", text) + "%"); W.append(f"(u.name ILIKE $2 OR u.email ILIKE $2 OR u.friend_code ILIKE $2)")
     if g("only") == "blocked": W.append("u.blocked_at IS NOT NULL")
+    if g("only") in ("android", "page", "web"): P.append(g("only") + "%"); W.append(f"u.app LIKE ${len(P)}")
     if g("only") == "away": W.append("(u.last_seen IS NULL OR u.last_seen<now()-interval '30 days')")
     w = " AND ".join(W); n = S.q1(f"SELECT count(*)::int AS n FROM users u WHERE {w}", *P)["n"]
-    rows = S.q(f"SELECT u.id,u.name,u.email,u.friend_code AS code,to_char(u.created_at AT TIME ZONE 'Asia/Kathmandu','YYYY-MM-DD') AS joined,extract(epoch FROM u.last_seen)::bigint::text AS seen,(u.blocked_at IS NOT NULL)::int AS blocked FROM users u WHERE {w} ORDER BY {SORT.get(g('sort'), SORT['new'])}, u.id DESC LIMIT {PAGE} OFFSET {page * PAGE}", *P)
+    rows = S.q(f"SELECT u.id,u.name,u.email,u.friend_code AS code,to_char(u.created_at AT TIME ZONE 'Asia/Kathmandu','YYYY-MM-DD') AS joined,extract(epoch FROM u.last_seen)::bigint::text AS seen,(u.blocked_at IS NOT NULL)::int AS blocked,u.app FROM users u WHERE {w} ORDER BY {SORT.get(g('sort'), SORT['new'])}, u.id DESC LIMIT {PAGE} OFFSET {page * PAGE}", *P)
     for r in rows: r["email"] = mask(r["email"]); r["seen"] = int(r["seen"]) if r["seen"] else None
     return {"n": n, "page": page, "size": PAGE, "rows": rows}
 def _one(uid):
@@ -153,10 +158,12 @@ def _one(uid):
     return u
 def user(qs):
     u = _one((qs.get("id") or ["0"])[0]); i = u["id"]; one = lambda sql: S.q1(sql, i)
-    a = one("""SELECT to_char(created_at AT TIME ZONE 'Asia/Kathmandu','YYYY-MM-DD') AS joined, extract(epoch FROM last_seen)::bigint::text AS seen, (blocked_at IS NOT NULL)::int AS blocked, blocked_why AS why FROM users WHERE id=$1""")
+    a = one("""SELECT to_char(created_at AT TIME ZONE 'Asia/Kathmandu','YYYY-MM-DD') AS joined, extract(epoch FROM last_seen)::bigint::text AS seen, (blocked_at IS NOT NULL)::int AS blocked, blocked_why AS why, app FROM users WHERE id=$1""")
     d = one("SELECT count(*)::int AS n, coalesce(sum(pg_column_size(data)),0)::bigint::text AS b FROM diary_items WHERE user_id=$1 AND NOT deleted"); m = one("SELECT count(*)::int AS n, coalesce(sum(m.size),0)::bigint::text AS b FROM post_media m JOIN shared_posts p ON p.id=m.post_id WHERE p.user_id=$1"); b = one("SELECT coalesce(sum(size),0)::bigint::text AS b FROM backup_versions WHERE user_id=$1")
     return {"id": i, "name": u["name"], "email": u["email"], "code": u["friend_code"], **a, "seen": int(a["seen"]) if a["seen"] else None, "items": d["n"], "items_b": int(d["b"]), "files": m["n"], "files_b": int(m["b"]), "backup_b": int(b["b"]),
             "phones": one("SELECT count(*)::int AS n FROM sessions WHERE user_id=$1 AND expires_at>now()")["n"], "friends": one("SELECT count(*)::int AS n FROM friendships WHERE status='accepted' AND (requester=$1 OR addressee=$1)")["n"], "days30": one(f"SELECT count(*)::int AS n FROM daily_active WHERE user_id=$1 AND day>{TODAY}-30")["n"]}
+def remove(i):
+    files = S.q("SELECT m.path FROM post_media m JOIN shared_posts p ON p.id=m.post_id WHERE p.user_id=$1", i); S.q("DELETE FROM users WHERE id=$1", i); S.drop_media_files(files); _seen.pop(i, None); _over[1] = None
 def act(body):
     u = _one(body.get("id")); i, a, who = u["id"], body.get("act"), f"{u['name']} · {u['friend_code']}"
     if a == "block":
@@ -166,7 +173,7 @@ def act(body):
     elif a == "reset": S.api_reset_request({"email": u["email"]}, None); note("पासवर्ड कोड पठाइयो", who)
     elif a == "delete":
         if str(body.get("confirm") or "").strip().upper() != u["friend_code"]: raise S.ApiError(400, "कोड मिलेन, केही मेटाइएन।")
-        files = S.q("SELECT m.path FROM post_media m JOIN shared_posts p ON p.id=m.post_id WHERE p.user_id=$1", i); S.q("DELETE FROM users WHERE id=$1", i); S.drop_media_files(files); note("खाता मेटाइयो", who)
+        remove(i); note("खाता मेटाइयो", who)
     else: raise S.ApiError(400, "अनुरोध मिलेन।")
     _seen.pop(i, None); _over[1] = None; return {"ok": True}
 
@@ -174,6 +181,7 @@ def act(body):
 def save(body):
     s = settings(True)
     if "signup" in body: put("signup", "open" if body["signup"] == "open" else "closed"); note("नयाँ खाता: " + ("खुला" if body["signup"] == "open" else "बन्द"))
+    if "members" in body: put("members", "open" if body["members"] == "open" else "closed"); note("सदस्यको सूची: " + ("खुला" if body["members"] == "open" else "बन्द"))
     if "limit" in body:
         n = int(body["limit"] or 0)
         if not 0 <= n <= 10_000_000: raise S.ApiError(400, "संख्या मिलेन।")
@@ -184,6 +192,31 @@ def save(body):
         if t != s["notice"]: put("notice_id", secrets.token_hex(4) if t else ""); note("सूचना राखियो" if t else "सूचना हटाइयो", t[:80])
         put("notice", t); put("notice_until", until)
     return settings(True)
+
+# ── where others open it, and whether the app knows of it ──
+ADDRESS = os.environ.get("MERO_ADDRESS_FILE") or "/etc/merodiary.url"
+PAGE_URL = "https://kabijwe.github.io/PersonalDiary-/server.json"; RELEASES = "https://api.github.com/repos/kabijwe/PersonalDiary-/releases?per_page=30"
+_addr = {"t": 0.0, "on": False, "r": None}
+def _get(url, limit=400_000):
+    with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "MeroDiary-server", "Accept": "application/json"}), timeout=9) as r: return json.loads(r.read(limit))
+def address(qs=None):
+    """The public link (kali/link.sh writes it down), tried from here every minute; asked in the background, so the page never waits."""
+    try:
+        with open(ADDRESS, encoding="utf-8") as f: url = f.read(300).strip()
+    except OSError: url = ""
+    if not re.match(r"^https://[a-z0-9.-]+(:\d+)?$", url): url = ""
+    def look():
+        r = {"works": None, "why": "", "app": None, "downloads": None}
+        if url:
+            try: _get(url + "/api/notice"); r["works"] = True
+            except Exception as e: r["works"] = False; r["why"] = str(getattr(e, "reason", e))[:160]
+        try: r["app"] = str(_get(PAGE_URL).get("url") or "")
+        except Exception: pass
+        try: r["downloads"] = sum(a.get("download_count", 0) for x in _get(RELEASES, 3_000_000) for a in x.get("assets", []) if a.get("name", "").endswith(".apk"))
+        except Exception: pass
+        _addr.update(t=time.time(), on=False, r=r, url=url)
+    if not _addr["on"] and (time.time() - _addr["t"] > 60 or _addr.get("url") != url): _addr["on"] = True; threading.Thread(target=look, daemon=True).start()
+    return {"url": url, "asking": _addr["r"] is None or _addr.get("url") != url, **(_addr["r"] or {}), "apk": "https://github.com/kabijwe/PersonalDiary-/releases/latest/download/MeroDiary.apk", "page": PAGE_URL[:-len("server.json")]}
 
 # ── a copy of the whole database, kept beside the server ──
 DUMPS = lambda: os.path.join(S.HERE, "backups")
@@ -215,7 +248,7 @@ def backup():
             if os.path.exists(tmp): os.remove(tmp)
     note("डाटाबेसको प्रति बनाइयो"); threading.Thread(target=work, daemon=True).start(); return backups()
 
-GET = {"overview": lambda qs: overview(), "server": lambda qs: server(), "users": users, "user": user, "settings": lambda qs: settings(True), "log": lambda qs: {"rows": S.q("SELECT extract(epoch FROM at)::bigint::int AS t, what, who FROM admin_log ORDER BY id DESC LIMIT 60")}}
+GET = {"overview": lambda qs: overview(), "server": lambda qs: server(), "users": users, "user": user, "settings": lambda qs: settings(True), "address": address, "log": lambda qs: {"rows": S.q("SELECT extract(epoch FROM at)::bigint::int AS t, what, who FROM admin_log ORDER BY id DESC LIMIT 60")}}
 POST = {"user": act, "settings": save, "backup": lambda b: backup()}
 def api(handler, method, name, qs, body):
     if not allowed(handler): raise S.ApiError(404, "API भेटिएन।")

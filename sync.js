@@ -11,7 +11,7 @@
   const app = () => window.MeroApp, st = () => app()?.state;
   const tok = () => localStorage.getItem("mero.server.token") || "";
   const ls = { get(k, d) { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
-  const on = () => localStorage.getItem(ON_KEY) !== "0";
+  const on = () => window.MeroNet ? localStorage.getItem(ON_KEY) === "1" : localStorage.getItem(ON_KEY) !== "0";   // in the app private pages go nowhere until the person turns this on
   function device() {
     let d = localStorage.getItem(DEV_KEY);
     if (!d) { d = (/Android|iPhone/i.test(navigator.userAgent) ? "phone-" : "pc-") + Math.random().toString(36).slice(2, 8); localStorage.setItem(DEV_KEY, d); }

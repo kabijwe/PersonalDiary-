@@ -202,7 +202,7 @@ window.meroFit=function(c,on,want,dark){
       ${pw("ol-pass", "पासवर्ड", "current-password")}
       <p class="auth-err" role="alert"></p>
       <button class="auth-btn" type="submit">लगइन गर्नुहोस्</button>
-      <p class="auth-note">लगइन server.py चलिरहेको फोनमार्फत हुन्छ। खाता बनाउँदा इमेल राखेको भए मात्र अनलाइन खाता बनेको हुन्छ। सर्भरमा ब्याकअप छ भने डायरीका पाना पनि यहाँ फर्किन्छन्।</p>
+      <p class="auth-note">खाता बनाउँदा इमेल राखेको भए मात्र अनलाइन खाता बनेको हुन्छ। सर्भरमा ब्याकअप छ भने डायरीका पाना पनि यहाँ फर्किन्छन्।</p>
       <button class="auth-link" type="button" id="ol-back">‹ नयाँ खाता बनाउनुहोस्</button>
     </form>`);
     b.querySelector("#ol-back").onclick = showSignup;
@@ -214,7 +214,7 @@ window.meroFit=function(c,on,want,dark){
       try {
         let r, d;
         try { r = await fetch("/api/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: id, password }) }); d = await r.json(); }
-        catch { throw new Error("सर्भर भेटिएन। server.py चलिरहेको फोनको ठेगाना (https://IP:8443) बाट खोल्नुहोस्।"); }
+        catch { throw new Error("सर्भर भेटिएन। इन्टरनेट हेरेर फेरि प्रयास गर्नुहोस्।"); }
         if (!r.ok) throw new Error(d.error || "लगइन भएन।");
         const u = d.user || {};
         localStorage.setItem("mero.server.token", d.token); localStorage.setItem("mero.server.user", JSON.stringify(u));

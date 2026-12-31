@@ -38,6 +38,18 @@ try:
         time.sleep(.3)
     ok("a copy of the database is kept", len(b["list"]) >= 1 and b["list"][0]["size"] > 1000 and not b["error"], b); f = os.path.join(ROOT, "backups", b["list"][0]["name"]) if b["list"] else ""; ok("only its owner can read it, nobody can fetch it", f and os.stat(f).st_mode & 0o77 == 0 and call("GET", "/backups/" + os.path.basename(f))[0] == 404)
     if f: os.remove(f)
+    # the app calls from its own origin
+    def head(m, u, o, h=None):
+        c = http.client.HTTPConnection("127.0.0.1", PORT, timeout=30); c.request(m, u, None, {"Origin": o, **(h or {})}); r = c.getresponse(); r.read(); return r.status, dict(r.getheaders())
+    APP = "https://appassets.androidplatform.net"; x = head("OPTIONS", "/api/sync", APP); ok("the app may call", x[0] == 204 and x[1].get("Access-Control-Allow-Origin") == APP and "X-Mero-App" in x[1]["Access-Control-Allow-Headers"], x)
+    ok("other pages may not", "Access-Control-Allow-Origin" not in head("GET", "/api/notice", "https://evil.example")[1] and head("OPTIONS", "/api/sync", "https://evil.example")[0] == 403)
+    ok("admin and phone doors stay shut to the app", all("Access-Control-Allow-Origin" not in head("GET", u, APP)[1] and head("OPTIONS", u, APP)[0] == 403 for u in ("/api/admin/users", "/api/phone/all", "/api/sms/scan", "/api/track/points", "/api/server/info")))
+    T = up("ram@x.np", "राम"); U = up("rita@x.np", "रीता"); call("GET", "/api/me", t=T["token"], h={"X-Mero-App": "android 339"}); ok("known by what it came with", [r["app"] for r in G("users?q=ram%40")["rows"]] == ["android 339"] and G("users?only=android")["n"] == 1, G("users?q=ram%40"))
+    call("GET", "/api/me", t=U["token"], h={"X-Mero-App": "<script>"}); ok("a made-up name of an app is not kept", G("users?q=rita%40")["rows"][0]["app"] == "web")
+    ok("members are not a list for everyone", call("GET", "/api/users", t=T["token"])[1] == {"users": [], "more": False, "closed": True} and call("GET", "/api/users/search?q=%E0%A4%B0%E0%A5%80%E0%A4%A4%E0%A4%BE", t=T["token"])[1]["results"] == []); ok("a full e-mail or code still finds", len(call("GET", "/api/users/search?q=rita%40x.np", t=T["token"])[1]["results"]) == 1 and len(call("GET", "/api/users/search?q=" + U["user"]["code"], t=T["token"])[1]["results"]) == 1)
+    D("settings", {"members": "open"}); ok("the keeper can open the list", len(call("GET", "/api/users", t=T["token"])[1]["users"]) >= 2); D("settings", {"members": "closed"})
+    ok("own account: a wrong password deletes nothing", call("POST", "/api/account/delete", {"password": "nope"}, T["token"])[0] == 403 and call("GET", "/api/me", t=T["token"])[0] == 200); ok("the right one deletes it", call("POST", "/api/account/delete", {"password": "abc12345"}, T["token"])[0] == 200 and call("GET", "/api/me", t=T["token"])[0] == 401 and G("users?q=ram%40")["n"] == 0); ok("guessing there is stopped too", [call("POST", "/api/account/delete", {"password": "x"}, U["token"])[0] for _ in range(6)][-1] == 429)
+    ok("the address is told, or that there is none", "url" in G("address") and G("overview")["kinds"], G("address"))
     ok("what was done is written down", {"खाता मेटाइयो", "प्रवेश"} <= {r["what"] for r in G("log")["rows"]}); ok("no answer broke", G("server")["bad"] == 0, G("server")); D("logout", {}); ok("after leaving, the key is dead", call("GET", "/api/admin/users", t=K)[0] == 401)
     ok("guessing is stopped", [call("POST", "/api/admin/login", {"password": "x"})[0] for _ in range(7)][-1] == 429 and call("POST", "/api/admin/login", {"password": "raamro-pass"})[0] == 429)
 finally: P.terminate(); out = P.communicate()[0].decode("utf-8", "replace")

@@ -101,7 +101,7 @@
   /* ── friends' pages ── */
   const HELP = '<p>साथीहरूले साझा गरेका र अरूले सार्वजनिक गरेका पाना यहाँ देखिन्छन्। लक गरिएका पाना कहिल्यै देखिँदैनन्।</p>';
   function friendCard(p, people) {
-    const src = m => `/api/media/${+m.id}?t=${encodeURIComponent(friends().token)}`, imgs = p.media.filter(m => m.kind === "image"), late = window.MeroTripMode?.data;
+    const src = m => `${window.MeroNet?.base || ""}/api/media/${+m.id}?t=${encodeURIComponent(friends().token)}`, imgs = p.media.filter(m => m.kind === "image"), late = window.MeroTripMode?.data;
     const media = (imgs.length ? `<div class="fd-pics${late ? " late" : ""} n${Math.min(4, imgs.length)}">${imgs.slice(0, 4).map(m => `<img loading="lazy" alt="" ${late ? "data-src" : "src"}="${src(m)}" data-full>`).join("")}${late ? `<button type="button" data-fdlate>${np(imgs.length)} फोटो हेर्नुहोस्</button>` : ""}${imgs.length > 4 ? `<em>+${np(imgs.length - 4)}</em>` : ""}</div>` : "")
       + p.media.filter(m => m.kind !== "image").map(m => m.kind === "video" ? `<video class="fr-video" controls preload="metadata" playsinline src="${src(m)}"></video>` : `<audio class="fr-audio" controls preload="none" src="${src(m)}"></audio>`).join("");
     return card({ id: p.id, name: p.author, me: p.mine, avatar: people?.[p.code]?.avatar, when: when(p.date, p.time), where: p.place, mood: p.mood, title: p.title, body: p.content, media,

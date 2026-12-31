@@ -47,7 +47,7 @@
   }
   // one password for both: the diary's sign-up / login also signs in to the online account when an e-mail is saved
   async function autoConnect(password, create) {
-    const a = acct(); if (token || !a.email || !password) return;
+    const a = acct(); if (token || !a.email || !password || window.MeroNet) return;   // in the app nothing goes before the person has said yes (net.js)
     try {
       if (create) {
         try { return afterConnect(await api("POST", "/api/signup", { name: a.name, email: a.email, password, phone: a.phone, birthday: a.dob ? a.dob.slice(5) : "" })); }
@@ -56,6 +56,10 @@
       afterConnect(await api("POST", "/api/login", { email: a.email, password }));
       if ($("#page-friends")?.classList.contains("active")) render();
     } catch {}
+  }
+  async function join(o) {
+    let r; try { r = await api("POST", "/api/signup", o); } catch (e) { if (e.status !== 409) throw e; r = await api("POST", "/api/login", { email: o.email, password: o.password }); }
+    afterConnect(r); if ($("#page-friends")?.classList.contains("active")) render(); window.dispatchEvent(new CustomEvent("mero:online"));
   }
   window.addEventListener("mero:auth-signup", e => setTimeout(() => autoConnect(e.detail?.password, true), 600));
   window.addEventListener("mero:auth-login", e => autoConnect(e.detail?.password, false));
@@ -80,6 +84,9 @@
   }
 
   function renderNoServer(dbDown) {
+    if (window.MeroNet) {
+      root().innerHTML = `<div class="fx-card fr-warn"><h3>सर्भर अहिले भेटिएन</h3><p>इन्टरनेट हेर्नुहोस्, वा केही बेरपछि फेरि प्रयास गर्नुहोस्। तपाईंको डायरी फोनमै सुरक्षित छ।</p><button class="btn secondary" type="button" id="frRetry">फेरि जाँच्नुहोस्</button></div>`; $("#frRetry").onclick = render; return;
+    }
     root().innerHTML = `<div class="fx-card fr-warn">
       <h3>${dbDown ? "PostgreSQL चलेको छैन" : "सर्भर चलेको छैन"}</h3>
       <p>साथी खोज्न, थप्न र इमेलबाट पासवर्ड रिसेट गर्न एप <b>सर्भर</b> बाट खोल्नुपर्छ।</p>
@@ -166,7 +173,7 @@
   }
 
   function renderHome() {
-    const link = `${location.origin}${location.pathname}?add=${encodeURIComponent(me.code)}`;
+    const link = `${window.MeroNet?.base ? window.MeroNet.base + "/" : location.origin + location.pathname}?add=${encodeURIComponent(me.code)}`;
     root().innerHTML = `
       <div class="fx-card fr-me${safeImg(me.cover) ? " has-cover" : ""}"${safeImg(me.cover) ? ` style="--fr-cover:url('${safeImg(me.cover)}')"` : ""}>
         ${avatar(me, "")}
@@ -179,14 +186,15 @@
         </div>
         <div class="fr-extra">
           <label class="fr-bday"><span>मेरो जन्मदिन (साथीहरूलाई सम्झाउन)</span><input type="date" id="frBday" value="${me.birthday ? "2000-" + esc(me.birthday) : ""}"></label>
-          <a class="fr-public" href="/u/${encodeURIComponent(me.code)}" target="_blank" rel="noopener">मेरो सार्वजनिक प्रोफाइल हेर्नुहोस् ↗</a>
+          <a class="fr-public" href="${window.MeroNet?.base || ""}/u/${encodeURIComponent(me.code)}" target="_blank" rel="noopener">मेरो सार्वजनिक प्रोफाइल हेर्नुहोस् ↗</a>
+          <button type="button" class="st-linkbtn" id="frBye">अनलाइन खाता मेटाउनुहोस्</button>
         </div>
       </div>
       <div class="fx-card fr-bdays" id="frBdays" hidden></div>
       <div class="fx-card" id="frIncomingCard" hidden><h3>साथी अनुरोधहरू</h3><div id="frIncoming" class="fr-list"></div></div>
       <div class="fx-card fr-search-card">
-        <h3>सबै सदस्य</h3>
-        <p class="muted small">यो सर्भरमा खाता बनाएका सबै जना। “＋ साथी” थिचे अनुरोध जान्छ।</p>
+        <h3 id="frAllHead">सबै सदस्य</h3>
+        <p class="muted small" id="frAllNote">यो सर्भरमा खाता बनाएका सबै जना। “＋ साथी” थिचे अनुरोध जान्छ।</p>
         <div class="fr-searchbox"><span aria-hidden="true">⌕</span><input type="search" id="frSearch" placeholder="नाम, फोन, इमेल वा साथी कोड" autocomplete="off"></div>
         <div id="frResults" class="fr-list"></div>
         <div id="frPeople" class="fr-list"><p class="muted small">लोड हुँदै छ…</p></div>
@@ -197,6 +205,13 @@
         <div id="frFeed" class="fr-feed"><p class="muted small">लोड हुँदै छ…</p></div></div>
 `;
     $("#frLogout").onclick = async () => { try { await api("POST", "/api/logout"); } catch {} setSession("", null); authTab = "login"; render(); };
+    $("#frBye").onclick = async () => {
+      if (!await MeroAsk.yes("अनलाइन खाता, साथीलाई देखाएका पाना, सन्देश, सिंक र सर्भरको ब्याकअप सर्भरबाट मेटिन्छ। यो फोनको डायरी रहन्छ। मेटाउने?")) return;
+      const d = document.createElement("dialog"); d.className = "sy net-bye"; d.style.cssText = "width:min(400px,calc(100vw - 28px));padding:20px;border:1px solid var(--line);border-radius:20px;background:var(--paper);color:var(--ink)";
+      d.innerHTML = `<form style="display:grid;gap:12px" novalidate><h2 style="margin:0;font-size:1.2rem">अनलाइन खाताको पासवर्ड</h2><input type="password" name="p" autocomplete="current-password" aria-label="पासवर्ड" style="min-height:46px;width:100%;box-sizing:border-box"><p role="alert" style="margin:0;min-height:1.4em"></p><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><button type="button" class="btn secondary" data-x>रद्द</button><button class="btn primary">मेटाउने</button></div></form>`;
+      document.body.append(d); d.addEventListener("close", () => d.remove()); d.showModal(); d.querySelector("[data-x]").onclick = () => d.close();
+      d.querySelector("form").onsubmit = async e => { e.preventDefault(); const f = e.target, b = f.querySelector(".primary"); b.disabled = true; try { await api("POST", "/api/account/delete", { password: f.p.value }); d.close(); setSession("", null); localStorage.removeItem("mero.server.email"); localStorage.removeItem("mero.sync.on"); authTab = "signup"; toast("अनलाइन खाता मेटियो।"); render(); } catch (x) { f.querySelector("p").textContent = x.message; b.disabled = false; } };
+    };
     $("#frCopy").onclick = () => copy(me.code, "साथी कोड कपी भयो।");
     $("#frShare").onclick = async () => {
       const text = `Mero Diary मा मलाई साथी बनाउनुहोस् · कोड ${me.code}`;
@@ -254,6 +269,7 @@
     const box = $("#frPeople"); if (!box) return;
     try {
       const r = await api("GET", "/api/users?offset=" + offset);
+      if (r.closed) { $("#frAllHead").textContent = "साथी खोज्ने"; $("#frAllNote").textContent = "साथीको कोड, इमेल वा फोन नम्बर पूरै लेख्नुहोस्।"; $("#frSearch").placeholder = "साथी कोड, इमेल वा फोन"; box.innerHTML = ""; return; }
       const rows = r.users.map(p => personRow(p, relationButton(p))).join("");
       box.querySelector("[data-fr-more]")?.remove();
       if (offset) box.insertAdjacentHTML("beforeend", rows); else box.innerHTML = rows || `<p class="muted small">अहिलेसम्म अरू कसैले खाता बनाएको छैन। आफ्नो लिङ्क सेयर गर्नुहोस्।</p>`;
@@ -545,6 +561,6 @@
     paintCards();
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", bootPaint); else bootPaint();
-  window.MeroFriends = { render, syncAll, noMoney, api, comments, openFull, get token() { return token; }, get user() { return me; } };
+  window.MeroFriends = { render, join, syncAll, noMoney, api, comments, openFull, get token() { return token; }, get user() { return me; } };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot); else boot();
 })();

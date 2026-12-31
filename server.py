@@ -868,6 +868,16 @@ def api_change_password(body, user):
     q("UPDATE users SET pass_hash=$1, pass_salt=$2 WHERE id=$3", h, salt, user["id"])
     return {"ok": True}
 
+_bye = {}
+def api_account_delete(body, user):
+    """The person's own wish: the account and everything of it on this server goes, after the password once more."""
+    t = [x for x in _bye.get(user["id"], []) if x > time.time() - 900]
+    if len(t) >= 5: raise ApiError(429, "धेरै पटक गलत भयो। १५ मिनेटपछि प्रयास गर्नुहोस्।")
+    if not hmac.compare_digest(hash_password(str(body.get("password") or ""), user["pass_salt"])[0], user["pass_hash"]):
+        _bye[user["id"]] = t + [time.time()]; raise ApiError(403, "पासवर्ड मिलेन।")
+    if user["email"] == DEMO_EMAIL: raise ApiError(400, "अनुरोध मिलेन।")
+    _bye.pop(user["id"], None); mero_admin.remove(user["id"]); mero_admin.note("प्रयोगकर्ताले आफैँ खाता मेटाए"); return {"ok": True}
+
 def api_reset_request(body, user):
     email = (body.get("email") or "").strip().lower()
     u = q1("SELECT * FROM users WHERE email=$1", email)
@@ -917,7 +927,7 @@ def api_search(body, user, qs=None):
     digits = re.sub(r"[\s\-()]", "", term)
     if not rows and user and PHONE_RE.match(digits):
         rows = q("SELECT * FROM users WHERE phone<>'' AND (phone=$1 OR right(phone,10)=right($1,10)) AND id<>$2", digits, uid)
-    if not rows:
+    if not rows and mero_admin.members_open():
         like = "%" + term.lower().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
         rows = q("SELECT * FROM users WHERE lower(name) LIKE $1 AND id<>$2 ORDER BY name LIMIT 20", like, uid)
     out = []
@@ -932,6 +942,7 @@ def api_users(body, user, qs=None):
     try: offset = max(0, int((qs or {}).get("offset", ["0"])[0]))
     except ValueError: offset = 0
     size = 50
+    if not mero_admin.members_open(): return {"users": [], "more": False, "closed": True}
     rows = q("""SELECT u.id, u.name, u.friend_code, u.bio, u.avatar, f.id AS fid, f.status, f.requester FROM users u
                 LEFT JOIN friendships f ON (f.requester=$1 AND f.addressee=u.id) OR (f.addressee=$1 AND f.requester=u.id)
                 WHERE u.id<>$1 ORDER BY (u.email=$2), u.created_at DESC, u.id DESC LIMIT $3 OFFSET $4""", user["id"], DEMO_EMAIL, size + 1, offset)
@@ -1263,6 +1274,7 @@ ROUTES = {
     ("GET", "/api/me"): (api_me, True),
     ("POST", "/api/profile"): (api_profile, True),
     ("POST", "/api/password"): (api_change_password, True),
+    ("POST", "/api/account/delete"): (api_account_delete, True),
     ("POST", "/api/reset/request"): (api_reset_request, False),
     ("POST", "/api/reset/confirm"): (api_reset_confirm, False),
     ("GET", "/api/users/search"): (api_search, False),
@@ -1322,7 +1334,20 @@ class Handler(SimpleHTTPRequestHandler):
         if getattr(self, "path", "").startswith("/api/"):
             sys.stderr.write("%s %s\n" % (self.log_date_time_string(), fmt % args))
 
+    APP_ORIGINS = {"https://appassets.androidplatform.net", "https://kabijwe.github.io"} | {o.strip() for o in (os.environ.get("MERO_APP_ORIGINS") or "").split(",") if o.strip()}
+    def _app(self):
+        """The origin of the Android app or of our page on GitHub, for the calls they may make. Sign-in is a token in a header, never a cookie."""
+        o = self.headers.get("Origin") if getattr(self, "headers", None) else None
+        return o if o in self.APP_ORIGINS and getattr(self, "path", "").startswith("/api/") and not re.match(r"/api/(admin|phone|track|sms|ai|log|server)\b", self.path) else None
+
+    def do_OPTIONS(self):
+        ok = self._app(); self.send_response(204 if ok else 403)
+        if ok: self.send_header("Access-Control-Allow-Methods", "GET, POST"); self.send_header("Access-Control-Allow-Headers", "Authorization, Content-Type, X-Mero-App"); self.send_header("Access-Control-Max-Age", "86400")
+        self.send_header("Content-Length", "0"); self.end_headers()
+
     def end_headers(self):
+        o = self._app()
+        if o: self.send_header("Access-Control-Allow-Origin", o); self.send_header("Vary", "Origin")
         if getattr(self, "path", "").startswith("/api/"):
             self.send_header("Cache-Control", "no-store")
         else:
@@ -1350,7 +1375,7 @@ class Handler(SimpleHTTPRequestHandler):
             return None, None
         u = q1("""SELECT u.* FROM sessions s JOIN users u ON u.id=s.user_id
                      WHERE s.token_hash=$1 AND s.expires_at > now() AND u.blocked_at IS NULL""", sha(token))
-        if u: mero_admin.here(u["id"])
+        if u: mero_admin.here(u["id"], self.headers.get("X-Mero-App") or "")
         return u, token
 
     def _media(self, media_id):
@@ -1527,6 +1552,7 @@ class Handler(SimpleHTTPRequestHandler):
     def _admin_page(self):
         if not mero_admin.allowed(self): return self._json(404, {"error": "भेटिएन।"})
         with open(os.path.join(HERE, "admin", "index.html"), "rb") as f: raw = f.read()
+        with open(os.path.join(HERE, "admin", "qr.js"), "rb") as f: raw = raw.replace(b"/*QR*/", f.read(), 1)
         self.send_response(200); self.send_header("Content-Type", "text/html; charset=utf-8"); self.send_header("Content-Length", str(len(raw)))
         self.send_header("Content-Security-Policy", "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'")
         self.send_header("X-Frame-Options", "DENY"); self.send_header("Referrer-Policy", "no-referrer"); self.end_headers(); self.wfile.write(raw)
