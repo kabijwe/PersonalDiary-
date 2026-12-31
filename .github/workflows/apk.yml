@@ -8,7 +8,7 @@ on:
     paths: ["android/**", "index.html", ".github/workflows/apk.yml"]
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write          # to put the finished app on the releases page
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -31,11 +31,11 @@ jobs:
           store="$RUNNER_TEMP/sign.jks"
           if [ -n "$KEY_FILE" ]; then
             echo "$KEY_FILE" | base64 -d > "$store"; sp="$KEY_STORE_PASSWORD"; al="$KEY_ALIAS"; kp="$KEY_PASSWORD"
-            echo "TASKS=testSmsTrialUnitTest assembleSmsTrial assembleSmsRelease assemblePlainRelease bundlePlainRelease" >> "$GITHUB_ENV"
+            echo "TASKS=testSmsTrialUnitTest assembleSmsTrial assembleSmsRelease assemblePlainRelease bundlePlayRelease" >> "$GITHUB_ENV"
           else
             sp=$(openssl rand -hex 16); kp="$sp"; al=trial; echo "::add-mask::$sp"
             keytool -genkeypair -keystore "$store" -storepass "$sp" -keypass "$kp" -alias "$al" -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Mero Diary trial"
-            echo "TASKS=testSmsTrialUnitTest assembleSmsTrial assemblePlainTrial lintVitalSmsRelease lintVitalPlainRelease" >> "$GITHUB_ENV"
+            echo "TASKS=testSmsTrialUnitTest assembleSmsTrial assemblePlainTrial assemblePlayTrial lintVitalSmsRelease lintVitalPlainRelease lintVitalPlayRelease" >> "$GITHUB_ENV"
           fi
           printf 'storeFile=%s\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n' "$store" "$sp" "$al" "$kp" > signing.properties
       - name: Build
@@ -52,10 +52,18 @@ jobs:
         if: env.KEY_FILE != ''
         with:
           name: mero-diary-play
-          path: android/app/build/outputs/bundle/plainRelease/*.aab
+          path: android/app/build/outputs/bundle/playRelease/*.aab
           if-no-files-found: error
           retention-days: 30
           overwrite: true
+      - name: Release                            # phones that have the app look here for a new version
+        if: env.KEY_FILE != '' && github.ref == 'refs/heads/main'
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          tag="v$(sed -n 's/.*mero-version" content="\([0-9]*\)".*/\1/p' index.html | head -1)"; [ "$tag" != v ] || exit 1
+          mkdir -p "$RUNNER_TEMP/rel"; cp android/app/build/outputs/apk/plain/release/*.apk "$RUNNER_TEMP/rel/MeroDiary.apk"; cp android/app/build/outputs/apk/sms/release/*.apk "$RUNNER_TEMP/rel/MeroDiary-sms.apk"
+          if gh release view "$tag" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then gh release upload "$tag" "$RUNNER_TEMP"/rel/*.apk -R "$GITHUB_REPOSITORY" --clobber
+          else gh release create "$tag" "$RUNNER_TEMP"/rel/*.apk -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest -t "Mero Diary $tag" -n "Android: MeroDiary.apk"; fi
       - name: Remove the key
         if: always()
         run: rm -f "$RUNNER_TEMP/sign.jks" android/signing.properties

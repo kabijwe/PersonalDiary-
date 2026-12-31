@@ -102,8 +102,9 @@ def overview():
         LEFT JOIN (SELECT (created_at AT TIME ZONE 'Asia/Kathmandu')::date AS x, count(*) AS n FROM users WHERE email<>$1 AND created_at>now()-interval '31 days' GROUP BY 1) j ON j.x=d::date
         LEFT JOIN (SELECT day AS x, count(*) AS n FROM daily_active GROUP BY 1) a ON a.x=d::date ORDER BY 1""", D)
     kinds = {r["k"]: r["n"] for r in S.q("SELECT CASE WHEN app LIKE 'android%' THEN 'android' WHEN app LIKE 'page%' THEN 'page' WHEN app='web' THEN 'web' ELSE 'none' END AS k, count(*)::int AS n FROM users WHERE email<>$1 GROUP BY 1", D)}
+    vers = S.q("SELECT app, count(*)::int AS n FROM users WHERE email<>$1 AND app ~ '^(android|page) ' AND last_seen>now()-interval '30 days' GROUP BY 1", D)
     c = lambda t: S.q1(f"SELECT count(*)::int AS n FROM {t}")["n"]
-    r = {"users": u, "today": days[-1]["active"], "days": days, "kinds": kinds, "last": users({"sort": ["new"]})["rows"][:5], "items": S.q1("SELECT count(*)::int AS n FROM diary_items WHERE NOT deleted")["n"], "posts": c("shared_posts"), "messages": c("messages"), "friends": S.q1("SELECT count(*)::int AS n FROM friendships WHERE status='accepted'")["n"],
+    r = {"users": u, "today": days[-1]["active"], "days": days, "kinds": kinds, "vers": vers, "version": _version(), "last": users({"sort": ["new"]})["rows"][:5], "items": S.q1("SELECT count(*)::int AS n FROM diary_items WHERE NOT deleted")["n"], "posts": c("shared_posts"), "messages": c("messages"), "friends": S.q1("SELECT count(*)::int AS n FROM friendships WHERE status='accepted'")["n"],
          "db": int(S.q1("SELECT pg_database_size(current_database())::text AS b")["b"]), "uploads": folder(S.UPLOADS)}
     _over[:] = [time.time(), r]; return r
 
@@ -119,7 +120,12 @@ def server():
     try:
         with open("/proc/meminfo") as f: m = {l.split(":")[0]: int(l.split()[1]) * 1024 for l in f if ":" in l}; mem = {"all": m["MemTotal"], "free": m.get("MemAvailable", m["MemFree"])}
     except (OSError, KeyError, ValueError, IndexError): pass
-    return {"up": int(now - STARTED), "version": _version(), "git": _git(), "requests": len(last), "ms": round(ms[len(ms) // 2]) if ms else None, "slow": round(ms[int(len(ms) * .95)]) if ms else None, "bad": sum(x[2] >= 500 for x in last),
+    hours = [0] * 24
+    for x in list(SEEN):
+        h = int((now - x[0]) // 3600)
+        if 0 <= h < 24: hours[23 - h] += 1
+    place = {"db": S.CFG["db_name"], "db_b": int(S.q1("SELECT pg_database_size(current_database())::text AS b")["b"]), "files": S.UPLOADS, "files_b": folder(S.UPLOADS), "copies": DUMPS(), "copies_b": folder(DUMPS())}
+    return {"hours": hours, "whole": now - STARTED > 86400 and len(SEEN) < (SEEN.maxlen or 1e9), "place": place, "up": int(now - STARTED), "version": _version(), "git": _git(), "requests": len(last), "ms": round(ms[len(ms) // 2]) if ms else None, "slow": round(ms[int(len(ms) * .95)]) if ms else None, "bad": sum(x[2] >= 500 for x in last),
             "disk": {"all": disk.total, "free": disk.free}, "mem": mem, "pool": {"max": S._POOL_MAX, "idle": len(S._idle)}, "db_version": S.q1("SHOW server_version")["server_version"], "mail": bool(S.CFG["smtp_user"] and S.CFG["smtp_pass"]), "backups": backups(), "errors": errors()}
 
 def errors():
@@ -161,7 +167,7 @@ def user(qs):
     a = one("""SELECT to_char(created_at AT TIME ZONE 'Asia/Kathmandu','YYYY-MM-DD') AS joined, extract(epoch FROM last_seen)::bigint::text AS seen, (blocked_at IS NOT NULL)::int AS blocked, blocked_why AS why, app FROM users WHERE id=$1""")
     d = one("SELECT count(*)::int AS n, coalesce(sum(pg_column_size(data)),0)::bigint::text AS b FROM diary_items WHERE user_id=$1 AND NOT deleted"); m = one("SELECT count(*)::int AS n, coalesce(sum(m.size),0)::bigint::text AS b FROM post_media m JOIN shared_posts p ON p.id=m.post_id WHERE p.user_id=$1"); b = one("SELECT coalesce(sum(size),0)::bigint::text AS b FROM backup_versions WHERE user_id=$1")
     return {"id": i, "name": u["name"], "email": u["email"], "code": u["friend_code"], **a, "seen": int(a["seen"]) if a["seen"] else None, "items": d["n"], "items_b": int(d["b"]), "files": m["n"], "files_b": int(m["b"]), "backup_b": int(b["b"]),
-            "phones": one("SELECT count(*)::int AS n FROM sessions WHERE user_id=$1 AND expires_at>now()")["n"], "friends": one("SELECT count(*)::int AS n FROM friendships WHERE status='accepted' AND (requester=$1 OR addressee=$1)")["n"], "days30": one(f"SELECT count(*)::int AS n FROM daily_active WHERE user_id=$1 AND day>{TODAY}-30")["n"]}
+            "phones": one("SELECT count(*)::int AS n FROM sessions WHERE user_id=$1 AND expires_at>now()")["n"], "friends": one("SELECT count(*)::int AS n FROM friendships WHERE status='accepted' AND (requester=$1 OR addressee=$1)")["n"], "on": [r["d"] for r in S.q(f"SELECT ({TODAY}-day)::int AS d FROM daily_active WHERE user_id=$1 AND day>{TODAY}-30", i)], "days30": one(f"SELECT count(*)::int AS n FROM daily_active WHERE user_id=$1 AND day>{TODAY}-30")["n"]}
 def remove(i):
     files = S.q("SELECT m.path FROM post_media m JOIN shared_posts p ON p.id=m.post_id WHERE p.user_id=$1", i); S.q("DELETE FROM users WHERE id=$1", i); S.drop_media_files(files); _seen.pop(i, None); _over[1] = None
 def act(body):
@@ -226,7 +232,11 @@ def backups():
     for f in sorted(glob.glob(os.path.join(DUMPS(), "mero-*.dump")), reverse=True):
         try: l.append({"name": os.path.basename(f), "size": os.path.getsize(f), "t": int(os.path.getmtime(f))})
         except OSError: pass
-    return {"on": _dump["on"], "error": _dump["error"], "list": l}
+    night = []
+    for f in glob.glob(os.path.join(DUMPS(), "daily-*.dump")):      # made by kali/update.sh every night
+        try: night.append((int(os.path.getmtime(f)), os.path.getsize(f)))
+        except OSError: pass
+    return {"on": _dump["on"], "error": _dump["error"], "list": l, "night": {"n": len(night), "t": max(night)[0], "size": max(night)[1]} if night else None}
 def _tool():
     t = shutil.which("pg_dump"); return t or next(iter(sorted(glob.glob("/usr/lib/postgresql/*/bin/pg_dump"), reverse=True)), None)
 def backup():

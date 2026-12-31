@@ -7,10 +7,15 @@ android {
     namespace "np.merodiary.app"
     compileSdk 36
     buildToolsVersion "36.0.0"
-    defaultConfig { applicationId "np.merodiary.app"; minSdk 26; targetSdk 36; versionCode 41; versionName "4.1" }
-    // "sms" asks for READ_SMS; "plain" does not hold the permission at all and can go to Google Play on its own
+    defaultConfig { applicationId "np.merodiary.app"; minSdk 26; targetSdk 36; versionCode 42; versionName "4.2" }
+    // "sms" reads bank messages when allowed; "plain" cannot. Both are given out on GitHub and can bring their own new versions.
+    // "play" is "plain" without that: Google Play brings new versions itself and lets no app there do it.
     flavorDimensions = ["money"]
-    productFlavors { sms { dimension "money" }; plain { dimension "money" } }
+    productFlavors {
+        sms { dimension "money"; buildConfigField "boolean", "SELF_UPDATE", "true"; buildConfigField "String", "UPDATE_FILE", '"MeroDiary-sms.apk"' }
+        plain { dimension "money"; buildConfigField "boolean", "SELF_UPDATE", "true"; buildConfigField "String", "UPDATE_FILE", '"MeroDiary.apk"' }
+        play { dimension "money"; buildConfigField "boolean", "SELF_UPDATE", "false"; buildConfigField "String", "UPDATE_FILE", '""' }
+    }
     signingConfigs { own { if (sf.exists()) { storeFile file(signing.storeFile); storePassword signing.storePassword; keyAlias signing.keyAlias; keyPassword signing.keyPassword } } }
     buildTypes {
         release { minifyEnabled false; if (sf.exists()) signingConfig signingConfigs.own }

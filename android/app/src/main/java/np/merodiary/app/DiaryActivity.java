@@ -200,6 +200,9 @@ public class DiaryActivity extends ComponentActivity {
             case "phone.all": Phone.all(this, v -> ok(reply, id, v)); break;
             case "steps.state": ok(reply, id, stepState()); break;
             case "steps.allow": need(r -> { if (Steps.allowed(this)) { Steps.want(this); steps.stop(); steps.listen(); } ok(reply, id, stepState()); }, Build.VERSION.SDK_INT >= 29 ? new String[]{Manifest.permission.ACTIVITY_RECOGNITION} : new String[0]); break;
+            case "update.look": new Thread(() -> { try { ok(reply, id, Fresh.look()); } catch (Exception e) { no(reply, id, "net", "NetworkError"); } }).start(); break;
+            case "update.get": new Thread(() -> { try { String r = Fresh.bring(this, p -> runOnUiThread(() -> { if (web != null) web.evaluateJavascript("dispatchEvent(new CustomEvent('mero:update',{detail:" + p + "}))", null); }));
+                runOnUiThread(() -> { try { if ("ready".equals(r)) startActivity(Fresh.install(this)); if ("ask".equals(r)) startActivity(Fresh.allow(this)); ok(reply, id, r); } catch (ActivityNotFoundException e) { no(reply, id, "install", "NotSupportedError"); } }); } catch (Exception e) { no(reply, id, "net", "NetworkError"); } }).start(); break;
             case "wipe": ok(reply, id, true); web.postDelayed(() -> getSystemService(android.app.ActivityManager.class).clearApplicationUserData(), 400); break;   // the person asked, twice, for everything to go
             case "icon.state": ok(reply, id, Face.state(this)); break;
             case "icon.set": ok(reply, id, Face.want(this, q.optString("name"))); break;
