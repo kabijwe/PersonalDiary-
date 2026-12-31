@@ -11,4 +11,4 @@ until [ "$(adb devices | awk 'NR>1 && $2=="device"' | wc -l)" = 1 ]; do n=$((n +
 T=$(mktemp -d); trap 'rm -rf -- "$T"' EXIT
 echo "नयाँ एप ल्याउँदै…"; curl -fL --proto '=https' --progress-bar -o "$T/MeroDiary-sms.apk" https://github.com/kabijwe/PersonalDiary-/releases/latest/download/MeroDiary-sms.apk || stop "एप ल्याउन सकिएन, इन्टरनेट हेर्नुहोस्।"
 adb install -r "$T/MeroDiary-sms.apk" || stop "फोनले लिएन। माथिको अन्तिम लाइन हेर्नुहोस्। पुरानो एप नहटाउनुहोस्, हटाए डायरी मेटिन्छ।"
-printf '\nतयार। भएको डायरी जस्ताको तस्तै छ।\nएप → खर्च → SMS → “अनुमति दिने र सबै खर्च लेख्ने” थिच्नुहोस्।\nअन्त्यमा USB debugging बन्द गर्नुहोस्।\n'
+printf '\nतयार। भएको डायरी जस्ताको तस्तै छ।\nएप → खर्च → SMS → “अनुमति दिनुहोस् र सबै खर्च लेख्नुहोस्” थिच्नुहोस्।\nअन्त्यमा USB debugging बन्द गर्नुहोस्।\n'
