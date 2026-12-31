@@ -4,7 +4,7 @@
 # It makes its own system user, its own database (merodiary_live) and its own folder (/opt/merodiary).
 # Other programs, their databases and any older copy of the diary on this machine are not touched.
 set -euo pipefail
-REPO=${MERO_REPO:-https://github.com/kabijwe/PersonalDiary-.git}; APP=/opt/merodiary; WHO=merodiary; DB=merodiary_live; PORT=${MERO_PORT:-8090}
+REPO=${MERO_REPO:-https://github.com/kabijwe/PersonalDiary-.git}; APP=/opt/merodiary; WHO=merodiary; DB=merodiary_live; ROLE=merodiary_live; PORT=${MERO_PORT:-8090}
 say() { printf '\n%s\n' "$*"; }; stop() { say "रोकियो: $*"; exit 1; }
 [ "$(id -u)" = 0 ] || stop "sudo चाहिन्छ:  sudo bash kali/setup.sh"
 
@@ -19,9 +19,20 @@ PGP=$(online); if [ -z "$PGP" ]; then systemctl start postgresql; sleep 3; PGP=$
 [ -n "$PGP" ] || stop "PostgreSQL चलेको छैन। हेर्नुहोस्: pg_lsclusters"
 id "$WHO" >/dev/null 2>&1 || useradd --system --home-dir /var/lib/merodiary --shell /usr/sbin/nologin "$WHO"
 pg() { (cd / && runuser -u postgres -- psql -p "$PGP" -v ON_ERROR_STOP=1 -Atqc "$1"); }
-[ "$(pg "SELECT 1 FROM pg_roles WHERE rolname='$WHO'")" = 1 ] || pg "CREATE ROLE $WHO LOGIN"
-[ "$(pg "SELECT 1 FROM pg_database WHERE datname='$DB'")" = 1 ] || pg "CREATE DATABASE $DB OWNER $WHO"
-(cd / && runuser -u "$WHO" -- psql -h /var/run/postgresql -p "$PGP" -d "$DB" -Atqc 'SELECT 1' >/dev/null) || stop "डाटाबेस खुलेन (pg_hba.conf मा 'local all all peer' चाहिन्छ)।"
+# A database user of its own with a made-up password, over 127.0.0.1: works however this machine lets local programs in,
+# and a "merodiary" user or database that an older diary may have here is left as it is.
+SECRET=/etc/merodiary.env
+[ -s "$SECRET" ] || (umask 077; printf 'MERO_DB_HOST=127.0.0.1\nMERO_DB_PORT=%s\nMERO_DB_USER=%s\nMERO_DB_PASSWORD=%s\nMERO_DB_NAME=%s\n' "$PGP" "$ROLE" "$(od -An -N24 -tx1 /dev/urandom | tr -d ' \n')" "$DB" > "$SECRET")
+sed -i "s/^MERO_DB_PORT=.*/MERO_DB_PORT=$PGP/" "$SECRET"; . "$SECRET"
+[ "$(pg "SELECT 1 FROM pg_roles WHERE rolname='$ROLE'")" = 1 ] || pg "CREATE ROLE $ROLE LOGIN"
+printf "ALTER ROLE %s PASSWORD '%s';\n" "$ROLE" "$MERO_DB_PASSWORD" | (cd / && runuser -u postgres -- psql -p "$PGP" -v ON_ERROR_STOP=1 -q)   # through a pipe, so it never shows in the list of programs
+[ "$(pg "SELECT 1 FROM pg_database WHERE datname='$DB'")" = 1 ] || pg "CREATE DATABASE $DB OWNER $ROLE"
+if [ "$(pg "SELECT pg_get_userbyid(datdba) FROM pg_database WHERE datname='$DB'")" != "$ROLE" ]; then
+  # an earlier try of this script made it for another user; it is only taken over while it is still empty
+  [ "$(cd / && runuser -u postgres -- psql -p "$PGP" -d "$DB" -Atqc "SELECT count(*) FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname = 'public'")" = 0 ] || stop "$DB मा पहिल्यै अरूको डाटा छ, त्यसैले छोइएन।"
+  pg "ALTER DATABASE $DB OWNER TO $ROLE"
+fi
+(cd / && PGPASSWORD="$MERO_DB_PASSWORD" psql -w -h 127.0.0.1 -p "$PGP" -U "$ROLE" -d "$DB" -Atqc 'SELECT 1' >/dev/null) || stop "डाटाबेस खुलेन। माथिको error पठाउनुहोस्।"
 
 say "३. एप"
 if [ -d "$APP/.git" ]; then git -C "$APP" fetch -q origin main && git -C "$APP" merge -q --ff-only origin/main
@@ -41,7 +52,7 @@ User=$WHO
 WorkingDirectory=$APP
 ExecStart=/usr/bin/python3 -u $APP/server.py
 Environment=MERO_HOST=127.0.0.1 MERO_PORT=$PORT MERO_HTTPS=0 PYTHONDONTWRITEBYTECODE=1
-Environment=MERO_DB_HOST=/var/run/postgresql MERO_DB_PORT=$PGP MERO_DB_USER=$WHO MERO_DB_NAME=$DB
+EnvironmentFile=$SECRET
 Environment=GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=safe.directory GIT_CONFIG_VALUE_0=$APP
 Restart=always
 RestartSec=3

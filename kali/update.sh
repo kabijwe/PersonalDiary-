@@ -3,11 +3,11 @@
 #   merodiary-update          look for a new version (a timer does this every 3 minutes)
 #   merodiary-update copy     only a copy of the database
 set -euo pipefail
-. /etc/merodiary.conf; BAD=/var/lib/merodiary/bad-version; HOLD=/etc/merodiary.hold
+. /etc/merodiary.conf; . /etc/merodiary.env; BAD=/var/lib/merodiary/bad-version; HOLD=/etc/merodiary.hold
 exec 9>/run/merodiary-update.lock; flock -n 9 || exit 0
 copy() {
   local tmp="$APP/backups/.daily" name; name="$APP/backups/$1-$(date +%Y%m%d-%H%M%S).dump"
-  (cd / && runuser -u merodiary -- pg_dump -Fc -h /var/run/postgresql -p "$PGP" -f "$tmp" "$DB") && mv "$tmp" "$name" && chmod 600 "$name"
+  (cd / && PGPASSWORD="$MERO_DB_PASSWORD" runuser -u merodiary -- pg_dump -w -Fc -h 127.0.0.1 -p "$MERO_DB_PORT" -U "$MERO_DB_USER" -f "$tmp" "$DB") && mv "$tmp" "$name" && chmod 600 "$name"
   ls -1t "$APP/backups/$1"-*.dump | tail -n +"$2" | xargs -r rm --
 }
 up() { local n=0; until curl -fsS -m 5 -o /dev/null "http://127.0.0.1:$PORT/api/notice" 2>/dev/null; do n=$((n + 1)); [ $n -lt 30 ] || return 1; sleep 1; done; }
