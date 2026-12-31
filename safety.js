@@ -7,7 +7,7 @@
   function box(html) { const d = document.createElement("dialog"); d.className = "sf"; d.innerHTML = html; document.body.append(d); d.addEventListener("close", () => d.remove()); d.addEventListener("click", e => { if (e.target === d) d.close(); }); d.querySelector("[data-x]").onclick = () => d.close(); d.showModal(); return d; }
   /* o: { id | code, name, kind: post|comment|user, ref, after } */
   function menu(o) {
-    const d = box(`<h2 data-no-i18n>${esc(o.name)}</h2><button type="button" class="btn secondary" data-r>${WHAT[o.kind]} रिपोर्ट गर्नुहोस्</button><button type="button" class="btn secondary" data-b>यो मान्छेलाई ब्लक गर्नुहोस्</button><button type="button" class="btn secondary" data-x>बन्द गर्नुहोस्</button>`);
+    const d = box(`<h2 data-no-i18n>${esc(o.name)}</h2><button type="button" class="btn secondary" data-r>${WHAT[o.kind]} रिपोर्ट गर्नुहोस्</button><button type="button" class="btn secondary" data-b>यो मान्छेलाई ब्लक गर्नुहोस्</button>${o.extra ? `<button type="button" class="btn secondary" data-e>${o.extra[0]}</button>` : ""}<button type="button" class="btn secondary" data-x>बन्द गर्नुहोस्</button>`); if (o.extra) d.querySelector("[data-e]").onclick = () => { d.close(); o.extra[1](); };
     d.querySelector("[data-r]").onclick = () => { d.close(); report(o); }; d.querySelector("[data-b]").onclick = () => { d.close(); block(o); };
   }
   async function block(o) {

@@ -58,7 +58,7 @@
     if (w.brisk) u = p[1][2]; for (const q of p) { const n = x + q[1] / all * (W - 6), m = (x + n) / 2; path += `C${m.toFixed(1)} ${y(u)} ${m.toFixed(1)} ${y(q[2])} ${n.toFixed(1)} ${y(q[2])}`; x = n; u = q[2]; }
     return `<svg class="brth-v" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><path d="${path}L${W - 3} ${H}L3 ${H}Z" class="f"/><path d="${path}" class="l"/></svg>`;
   }
-  const KW = { in: ["लिने", "In"], out: ["छोड्ने", "Out"], hold: ["रोक्ने", "Hold"] };
+  const KW = { in: ["लिनुहोस्", "In"], out: ["छोड्नुहोस्", "Out"], hold: ["रोक्नुहोस्", "Hold"] };
   // the parts of a round, each as wide as it is long; "a little more in" belongs to the breath before it
   function parts(w) {
     if (w.brisk) return `<div class="brth-r"><span class="in" style="flex:3"><b>${np(12)}×</b>${T("छिटो", "brisk")}</span><span class="hold" style="flex:3"><b>${np(15)}</b>${T("आराम", "rest")}</span></div>`;
@@ -79,7 +79,7 @@
     const w = WAYS[k], min = w.brisk ? [1] : [1, 3, 5];
     face(top(T(...w.n), true) + `<div class="brth-hero">${wave(w, 320, 84)}${parts(w)}</div>${w.stop ? `<p class="brth-w" role="note">${T(...w.stop)}</p>` : ""}
       <ol class="brth-o">${w.how.map((x, i) => `<li><i>${np(i + 1)}</i><span>${T(...x)}</span></li>`).join("")}</ol>${vibBox()}
-      <details class="brth-more"><summary>${T("सकेपछि के गर्ने", "What to do afterwards")}</summary><ul>${w.after.map(x => `<li>${T(...x)}</li>`).join("")}</ul></details>${w.brisk ? `<button type="button" class="brth-alt" data-way="lift">${T("यसको सट्टा बिस्तारै गर्ने", "Do a gentle one instead")}</button>` : ""}<small class="brth-n">${T("यो आराम दिने अभ्यास हो, उपचार होइन। असजिलो लागे रोकेर सामान्य सास फेर्नुहोस्।", "This is practice for ease, not treatment. If it feels wrong, stop and breathe normally.")}</small>
+      <details class="brth-more"><summary>${T("सकेपछि के गर्ने", "What to do afterwards")}</summary><ul>${w.after.map(x => `<li>${T(...x)}</li>`).join("")}</ul></details>${w.brisk ? `<button type="button" class="brth-alt" data-way="lift">${T("यसको सट्टा बिस्तारै गर्नुहोस्", "Do a gentle one instead")}</button>` : ""}<small class="brth-n">${T("यो आराम दिने अभ्यास हो, उपचार होइन। असजिलो लागे रोकेर सामान्य सास फेर्नुहोस्।", "This is practice for ease, not treatment. If it feels wrong, stop and breathe normally.")}</small>
       <div class="brth-go">${min.length > 1 ? `<div class="brth-seg" role="group" aria-label="${T("कति बेर", "How long")}">${min.map(x => `<button type="button" data-m="${x}" aria-pressed="${x === 1}">${np(x)} ${T("मिनेट", "min")}</button>`).join("")}</div>` : ""}<button type="button" class="main" data-go="${k}" data-min="1">${T("सुरु गर्नुहोस्", "Start")}</button></div>`); d.style.setProperty("--c", w.c);
   }
   async function run(k, min) {
@@ -101,7 +101,7 @@
   }
   function done(k, min) {
     const w = WAYS[k], s = app().state; (s.breath ||= []).push({ t: Date.now(), k, m: min }); if (s.breath.length > 400) s.breath.splice(0, s.breath.length - 400); app().persist(); if (vib() !== "off") buzz([60, 120, 160]);
-    face(top(T("राम्रो भयो", "Well done")) + `<div class="brth-ok" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M13 25l8 8 15-17"/></svg></div><p class="brth-p mid">${T("एकछिन त्यसै बस्नुहोस्। अनि यी मध्ये एउटा:", "Stay a moment. Then one of these:")}</p><ul class="brth-o">${w.after.map(x => `<li><i>•</i><span>${T(...x)}</span></li>`).join("")}</ul><div class="brth-go"><button type="button" class="main" data-mood>${T("अहिलेको मन राख्ने", "Note how I feel now")}</button><div class="brth-two"><button type="button" data-write>${T("डायरी लेख्ने", "Write")}</button>${w.brisk ? "" : `<button type="button" data-go="${k}" data-min="1">${T("अझै १ मिनेट", "One more minute")}</button>`}</div></div>`); d.style.setProperty("--c", w.c);
+    face(top(T("राम्रो भयो", "Well done")) + `<div class="brth-ok" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M13 25l8 8 15-17"/></svg></div><p class="brth-p mid">${T("एकछिन त्यसै बस्नुहोस्। अनि यी मध्ये एउटा:", "Stay a moment. Then one of these:")}</p><ul class="brth-o">${w.after.map(x => `<li><i>•</i><span>${T(...x)}</span></li>`).join("")}</ul><div class="brth-go"><button type="button" class="main" data-mood>${T("अहिलेको मन राख्नुहोस्", "Note how I feel now")}</button><div class="brth-two"><button type="button" data-write>${T("डायरी लेख्नुहोस्", "Write")}</button>${w.brisk ? "" : `<button type="button" data-go="${k}" data-min="1">${T("अझै १ मिनेट", "One more minute")}</button>`}</div></div>`); d.style.setProperty("--c", w.c);
   }
   window.MeroBreath = { open, fit, WAYS, beats, kinds };
 })();

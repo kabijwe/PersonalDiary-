@@ -32,7 +32,7 @@
   const about = r => { const n = nearTown(r); return n ? T(`${n} नजिक`, `Near ${n}`) : ""; };
   const inner = r => { const o = own(r), g = gpsName(r); return `<b>${o && !r.label ? icon(ownPlace(r)?.k || kindOf(o)) : ""}${esc(o || g.split(",")[0] || about(r) || T("नाम नभएको ठाउँ", "Unnamed place"))}</b>${o ? (g ? `<small>${esc(g)}</small>` : "") : g.includes(",") ? `<small>${esc(g.split(",").slice(1).join(",").trim())}</small>` : ""}`; };
   /* a name that can be touched: own name with the GPS name under it */
-  const tag = r => `<button type="button" class="th-tag" data-th="${esc(r.id)}" data-no-i18n aria-label="${esc((own(r) || gpsName(r) || T("नाम नभएको ठाउँ", "Unnamed place")) + ", " + T("नाम राख्ने वा फेर्ने", "name this place"))}"><span data-thn="${esc(r.id)}">${inner(r)}</span><i>${own(r) ? "✎" : T("+ नाम", "+ Name")}</i></button>`;
+  const tag = r => `<button type="button" class="th-tag" data-th="${esc(r.id)}" data-no-i18n aria-label="${esc((own(r) || gpsName(r) || T("नाम नभएको ठाउँ", "Unnamed place")) + ", " + T("नाम राख्नुहोस् वा फेर्नुहोस्", "name this place"))}"><span data-thn="${esc(r.id)}">${inner(r)}</span><i>${own(r) ? "✎" : T("+ नाम", "+ Name")}</i></button>`;
 
   /* ── giving a name: one touch ── */
   function put(r, name, k) {
@@ -54,7 +54,7 @@
     const o = own(r), g = gpsName(r) || about(r), S = window.MeroTools.sheet, B = S(T("यो ठाउँको नाम", "Name of this place"), `<p class="th-g"><small>${T("GPS ले दिएको", "Found by GPS")}</small><b>${esc(g || T("अझै आएको छैन", "Not found yet"))}</b></p>
       <div class="th-grid" role="group" aria-label="${T("आफ्नो नाम", "Your own name")}">${NAMES.slice(0, 12).map(n => `<button type="button" data-k="${n[0]}" aria-pressed="${o === n[1] || o === n[2]}">${icon(n[0])}<span>${T(n[1], n[2])}</span></button>`).join("")}</div>
       <form class="tt-form th-form"><input name="n" maxlength="40" autocomplete="off" enterkeyhint="done" value="${esc(o)}" placeholder="${T("जस्तै: रामको चिया पसल", "e.g. Ram's tea shop")}" aria-label="${T("आफ्नो नाम", "Your own name")}"><button type="submit" class="mt-b mt-main">${T("राख्नुहोस्", "Keep")}</button></form>
-      <div data-near><button type="button" class="mt-b mt-wide" data-find>${T("वरिपरिका पसल र ठाउँको नाम खोज्ने", "Find names of shops and places around")}</button></div>${o ? `<button type="button" class="mt-b mt-wide th-no" data-no>${T("आफ्नो नाम हटाउने", "Remove my name")}</button>` : ""}`), close = () => B.closest("dialog").close();
+      <div data-near><button type="button" class="mt-b mt-wide" data-find>${T("वरिपरिका पसल र ठाउँको नाम खोज्नुहोस्", "Find names of shops and places around")}</button></div>${o ? `<button type="button" class="mt-b mt-wide th-no" data-no>${T("आफ्नो नाम हटाउनुहोस्", "Remove my name")}</button>` : ""}`), close = () => B.closest("dialog").close();
     const F = $("form", B); F.onsubmit = e => { e.preventDefault(); const n = F.n.value.trim(); if (!n) return F.n.focus(); close(); put(r, n); };
     B.onclick = async e => {
       const b = e.target.closest("button"); if (!b) return; const d = b.dataset, N = $("[data-near]", B);

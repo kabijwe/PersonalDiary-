@@ -67,13 +67,13 @@
   const iso = t => new Date(t + 207e5).toISOString().slice(0, 10), dayStart = s => Date.parse(s + "T00:00:00Z") - 207e5;
 
   function open() {
-    const have = brought().length, B = window.MeroTools.sheet(T("Google को GPS ल्याउने", "Bring GPS from Google"), `
+    const have = brought().length, B = window.MeroTools.sheet(T("Google को GPS ल्याउनुहोस्", "Bring GPS from Google"), `
       <p class="gg-p">${T("Google ले तपाईं पुगेका ठाउँ फोनमै राख्छ। त्यो फाइल निकालेर यहाँ हाल्नुहोस्।", "Google keeps the places you went on your phone. Export that file and pick it here.")}</p>
       <b class="gg-h">Android</b><ol class="gg-o"><li>${T("फोनको Settings → Location → Location services → Timeline", "Phone Settings → Location → Location services → Timeline")}</li><li>${T("Export Timeline data थिचेर फाइल सेभ गर्नुहोस्", "Press Export Timeline data and save the file")}</li><li>${T("तलको बटनबाट त्यही फाइल छान्नुहोस्", "Pick that file with the button below")}</li></ol>
       <details class="km"><summary>iPhone</summary><p class="gg-p">${T("Google Maps → आफ्नो फोटो → Settings → Personal content → Export Timeline data", "Google Maps → your picture → Settings → Personal content → Export Timeline data")}</p></details>
       <label class="gg-f">${T("फाइल छान्नुहोस्", "Choose the file")}<input type="file" accept=".json,.gpx,.kml,application/json,application/gpx+xml,application/vnd.google-earth.kml+xml,application/octet-stream,text/xml"></label>
       <p class="mt-mu">${T("फाइल यही फोनमा पढिन्छ। Timeline.json, पुरानो Takeout, GPX र KML चल्छ।", "The file is read on this phone. Timeline.json, old Takeout files, GPX and KML work.")}</p>
-      <div data-out role="status"></div>${have ? `<button type="button" class="mt-b gg-x" data-undo>${T(`पहिले ल्याएका ${num(have)} रेकर्ड हटाउने`, `Remove the ${num(have)} records brought before`)}</button>` : ""}`), out = B.querySelector("[data-out]"); B.classList.add("theme");
+      <div data-out role="status"></div>${have ? `<button type="button" class="mt-b gg-x" data-undo>${T(`पहिले ल्याएका ${num(have)} रेकर्ड हटाउनुहोस्`, `Remove the ${num(have)} records brought before`)}</button>` : ""}`), out = B.querySelector("[data-out]"); B.classList.add("theme");
     B.querySelector("[data-undo]")?.addEventListener("click", async () => { if (!await window.MeroAsk.yes(T(`Google बाट ल्याएका ${num(have)} रेकर्ड हटाउने? आफैँ राखेका रेकर्ड रहन्छन्।`, `Remove the ${num(have)} records from Google? Your own records stay.`))) return; app().state.locationHistory = own().filter(r => r.imported !== "google"); app().persist(); redraw(); B.closest("dialog").close(); app().toast(T("हटाइयो।", "Removed.")); });
     B.querySelector("input[type=file]").addEventListener("change", async e => {
       const f = e.target.files[0]; if (!f) return; out.innerHTML = `<p class="gg-p">${T("फाइल पढ्दै…", "Reading the file…")}</p>`; await new Promise(r => setTimeout(r, 30)); let L = [];

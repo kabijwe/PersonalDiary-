@@ -93,7 +93,7 @@
           <button type="button" class="small-btn" id="rcSelect">छान्नुहोस्</button>
           <button type="button" class="small-btn rc-danger" id="rcDeleteSel" hidden>छानिएका मेटाउनुहोस्</button>
           <span class="rc-spacer"></span>
-          <button type="button" class="small-btn" id="rcGoogle">Google बाट ल्याउने</button><button type="button" class="small-btn" id="rcGpx">GPX</button><button type="button" class="small-btn" id="rcCsv">CSV</button>
+          <button type="button" class="small-btn" id="rcGoogle">Google बाट ल्याउनुहोस्</button><button type="button" class="small-btn" id="rcGpx">GPX</button><button type="button" class="small-btn" id="rcCsv">CSV</button>
         </div>
         <details class="rc-saved"><summary>सुरक्षित ठाउँहरू <b id="rcSavedCount"></b></summary><div id="rcSavedList"></div><p class="rc-hint">कुनै रेकर्ड “सम्पादन” गरेर “यो ठाउँ सुरक्षित गर्नुहोस्” छान्दा त्यहाँ वरिपरि (१५० मिटरभित्र) का सबै रेकर्डमा त्यही नाम आफैँ देखिन्छ।</p></details>
         <button type="button" class="rc-clear" id="rcClearAll">सबै GPS रेकर्ड मेटाउनुहोस्</button></div>

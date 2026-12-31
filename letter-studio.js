@@ -51,7 +51,7 @@
   }
   function build() {
     const box = $("#page-letterpad");
-    box.innerHTML = `<div class="lp-head"><button type="button" class="lp-x" id="lpClose" aria-label="बन्द, गृहपृष्ठमा जाने"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button><h1>Letterpad</h1><span id="lpTitleNow"></span><div class="lpg-acts" id="lpActs"></div></div>
+    box.innerHTML = `<div class="lp-head"><button type="button" class="lp-x" id="lpClose" aria-label="बन्द, गृहपृष्ठमा जानुहोस्"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button><h1>Letterpad</h1><span id="lpTitleNow"></span><div class="lpg-acts" id="lpActs"></div></div>
       <div class="lp-view"><div class="lpg-stage" id="lpStage"></div></div>
       <section class="lpg-panel" id="lpPanel" aria-label="लेटरप्याड डिजाइन"></section>
       <section class="lp-desk"><input id="lpTitle" placeholder="शीर्षक" aria-label="शीर्षक" maxlength="120"><textarea id="lpBody" rows="5" placeholder="यहाँ आफ्ना पङ्क्तिहरू लेख्नुहोस्..." aria-label="लेख"></textarea>

@@ -13,7 +13,7 @@
     document.body.classList.toggle("trip-calm", on && o.battery); if (on && o.big) root.dataset.fontScale = "xlarge"; else if (calm) root.dataset.fontScale = st().settings.fontScale || "normal"; calm = on && o.big;
     const show = on && !onTrip() && !window.MeroTripFull?.on, m = show && window.MeroTrips?.metrics((st().locationHistory || []).filter(h => h.source === "gps" && Number.isFinite(h.latitude) && h.timestamp >= t.start)).dist || 0;
     const key = [show, t?.name, m.toFixed(1), en()].join("|"); if (key === was) return; was = key; const flip = bar.hidden === show; bar.hidden = !show;
-    if (show) bar.innerHTML = `<button type="button" data-m="open"><b>${esc(t.name)}</b><small>${T("दिन " + np(window.MeroTripNow?.dayNo(t) || 1), "Day " + (window.MeroTripNow?.dayNo(t) || 1))} · ${np(m.toFixed(1))} ${T("कि.मि.", "km")}</small></button><button type="button" data-m="rec">${T("रेकर्ड", "Record")}</button><button type="button" data-m="say">${T("लेख्ने", "Write")}</button>`;
+    if (show) bar.innerHTML = `<button type="button" data-m="open"><b>${esc(t.name)}</b><small>${T("दिन " + np(window.MeroTripNow?.dayNo(t) || 1), "Day " + (window.MeroTripNow?.dayNo(t) || 1))} · ${np(m.toFixed(1))} ${T("कि.मि.", "km")}</small></button><button type="button" data-m="rec">${T("रेकर्ड", "Record")}</button><button type="button" data-m="say">${T("लेख्नुहोस्", "Write")}</button>`;
     if (flip) window.dispatchEvent(new Event("resize"));
   }
   bar.addEventListener("click", e => { const m = e.target.closest("[data-m]")?.dataset.m; if (m === "rec") window.MeroTrips.captureNow(); else if (m === "say") window.MeroTripNow.open(); else if (m) window.MeroTripFull.open(); });

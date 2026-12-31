@@ -46,7 +46,7 @@
   let tab = "today", histAnchor = null, histDay = null, more = false, ring = null, pick = null, late = null, span = 7, spot = null, face = "mood", only = null;   // pick: chosen, not kept yet
   function render() {
     const page = $("#page-mind"); if (!page || !app()) return; ring?.stop(); ring = null; const main = tab === "today" || tab === "track", t = (k, w) => `<button type="button" role="tab" data-mt="${k}" aria-selected="${tab === k}">${w}</button>`;
-    page.innerHTML = `<div class="mind">${main ? `<div class="mr-tabs" role="tablist" data-no-i18n>${t("today", T("राख्ने", "Record"))}${t("track", T("ट्र्याक", "Track"))}</div>${tab === "today" ? recordHTML() : trackHTML()}` : `<div class="mn-back"><button type="button" data-mt="track" aria-label="पछाडि">‹</button><b>विश्लेषण</b></div><div class="mi-body">${anaHTML()}</div>`}</div>`;
+    page.innerHTML = `<div class="mind">${main ? `<div class="mr-tabs" role="tablist" data-no-i18n>${t("today", T("राख्नुहोस्", "Record"))}${t("track", T("ट्र्याक", "Track"))}</div>${tab === "today" ? recordHTML() : trackHTML()}` : `<div class="mn-back"><button type="button" data-mt="track" aria-label="पछाडि">‹</button><b>विश्लेषण</b></div><div class="mi-body">${anaHTML()}</div>`}</div>`;
     if (tab === "today") bindRecord(page); else if (tab === "track") bindTrack(page); bind(page);
   }
   const place = r => Array.isArray(r?.pos) ? r.pos : POS[r?.mood];
@@ -64,7 +64,7 @@
   function tip(m) {
     if (m === "चिन्तित" || m === "रिसाएको" || m === "सोचमग्न") return ["१ मिनेट सास फेरौँ?", "सुरु", "breath"];
     if (m === "थकित") return window.MeroDin?.left?.() ? ["आजको बाँकी काम भोलि सारौँ?", "सारौँ", "rest"] : ["१ मिनेट सास फेरौँ?", "सुरु", "breath"];
-    if (m === "उदास") return ["मन पर्ने मान्छेलाई फोन गर्ने कि?", "सम्झाऊ", "call"];
+    if (m === "उदास") return ["मन पर्ने मान्छेलाई फोन गर्ने कि?", "सम्झाउनुहोस्", "call"];
     return ["यो क्षण डायरीमा राखौँ?", "लेखौँ", "write"];
   }
   /* ---------- records: as many a day as wanted ---------- */
@@ -88,11 +88,11 @@
   let all = false, again = false;
   function recordHTML() {
     const d = late || today(), l = records(d), r = M().days[d] || {}, chip = (a, on, w) => `<button type="button" ${a} aria-pressed="${on}">${w}</button>`;
-    let h; if (pick) h = `<p class="mr-ask" data-no-i18n>${T(...ASK[pick.mood])}</p><div class="mr-ch" data-no-i18n>${WHY.map(w => chip(`data-why="${w}"`, pick.why.has(w), esc(tr(w)))).join("")}</div><input id="mrNote" maxlength="200" data-no-i18n autocomplete="off" enterkeyhint="done" aria-label="${T("एक लाइन", "One line")}" placeholder="${T("एक लाइन, मन लागे", "One line, if you like")}" value="${esc(pick.note)}"><button type="button" class="mr-keep" id="mrKeep" data-no-i18n>${T("राख्नुहोस्", "Save")}</button><button type="button" class="mr-less" data-back data-no-i18n>${T("‹ अर्को मन छान्ने", "‹ Another mood")}</button>`;
+    let h; if (pick) h = `<p class="mr-ask" data-no-i18n>${T(...ASK[pick.mood])}</p><div class="mr-ch" data-no-i18n>${WHY.map(w => chip(`data-why="${w}"`, pick.why.has(w), esc(tr(w)))).join("")}</div><input id="mrNote" maxlength="200" data-no-i18n autocomplete="off" enterkeyhint="done" aria-label="${T("एक लाइन", "One line")}" placeholder="${T("एक लाइन, मन लागे", "One line, if you like")}" value="${esc(pick.note)}"><button type="button" class="mr-keep" id="mrKeep" data-no-i18n>${T("राख्नुहोस्", "Save")}</button><button type="button" class="mr-less" data-back data-no-i18n>${T("‹ अर्को मन छान्नुहोस्", "‹ Another mood")}</button>`;
     else if (l.length && !again && !late) {
       const hs = window.MeroDin?.habits?.().list || [], left = hs.filter(x => R().count(x, d) < R().goal(x)).length;
-      h = `<p class="mr-ask" data-no-i18n>${T("राखियो ✓", "Saved ✓")}</p>${listHTML(l, d)}<div class="mr-two" data-no-i18n><button type="button" class="mr-add" data-again>${T("+ फेरि राख्ने", "+ Record again")}</button><button type="button" class="mr-add" ${left ? 'data-hab' : 'data-mt="track"'}>${left ? T(`अब बानी ›`, "Now habits ›") : T("ट्र्याक हेर्ने ›", "See the track ›")}</button></div><div class="mn-tip" id="mnTip"></div>
-        <div class="dr-rows" data-no-i18n>${(window.MeroDay?.rows() || []).filter(x => x.k !== "mood").map(x => `<button type="button" data-dr="${x.k}"><span>${x.n}</span><b${x.v ? "" : ' class="no"'}>${esc(x.v || T("राख्ने", "Add"))}</b><i aria-hidden="true">›</i></button>`).join("")}</div>`;
+      h = `<p class="mr-ask" data-no-i18n>${T("राखियो ✓", "Saved ✓")}</p>${listHTML(l, d)}<div class="mr-two" data-no-i18n><button type="button" class="mr-add" data-again>${T("+ फेरि राख्नुहोस्", "+ Record again")}</button><button type="button" class="mr-add" ${left ? 'data-hab' : 'data-mt="track"'}>${left ? T(`अब बानी ›`, "Now habits ›") : T("ट्र्याक हेर्ने ›", "See the track ›")}</button></div><div class="mn-tip" id="mnTip"></div>
+        <div class="dr-rows" data-no-i18n>${(window.MeroDay?.rows() || []).filter(x => x.k !== "mood").map(x => `<button type="button" data-dr="${x.k}"><span>${x.n}</span><b${x.v ? "" : ' class="no"'}>${esc(x.v || T("राख्नुहोस्", "Add"))}</b><i aria-hidden="true">›</i></button>`).join("")}</div>`;
     } else h = `<p class="mr-ask" data-no-i18n>${late ? T(`${np(-Math.round((dms(today()) - dms(late)) / -864e5))} दिनअघि मन कस्तो थियो?`, `How did you feel ${Math.round((dms(today()) - dms(late)) / 864e5)} days ago?`) : l.length ? T("अहिले मन कस्तो छ?", "How do you feel now?") : T("आज मन कस्तो छ?", "How do you feel today?")}</p><div class="mr-ch" data-no-i18n>${(all ? R().ORDER : MAIN).map(m => chip(`data-mm="${m}"`, false, esc(tr(m)))).join("")}${all ? "" : `<button type="button" data-all>${T("अरू ›", "More ›")}</button>`}</div>${again || late ? `<button type="button" class="mr-less" data-back>${T("‹ फर्कनुहोस्", "‹ Back")}</button>` : ""}`;
     return `<div class="mr-ring${pick ? " sm" : ""}" id="mrRing" tabindex="0" role="slider" aria-valuemin="0" aria-valuemax="8" aria-valuenow="0" aria-label="${T("मनको घेरा। घुमाउनुहोस् वा तीर बटन थिच्नुहोस्।", "Mood ring. Turn it or use the arrow keys.")}" data-no-i18n><div class="mr-mid" aria-live="polite"><b id="mrWord"></b><span id="mrSub"></span></div></div><div class="mr-foot${pick ? " pk" : ""}">${h}</div>`;
   }

@@ -41,9 +41,9 @@
       <div class="ai-grid" role="radiogroup" aria-label="${T("तयार आइकन", "Ready icons")}">${FACES.map(f => `<button type="button" role="radio" data-face="${f[0]}" aria-checked="${f[0] === (auto() ? "auto" : st.now)}">${art(f)}<span>${T(f[1], f[2])}</span></button>`).join("")}</div>
       ${st.pin || st.pinned ? `<h5>${T("आफ्नै अक्षर वा फोटो", "Your own letter or photo")}</h5><div class="ai-own"><canvas id="aiSee" width="192" height="192" role="img" aria-label="${T("आइकनको नमुना", "Preview")}"></canvas><div>
         <label>${T("अक्षर", "Letter")}<input id="aiLetter" maxlength="8" autocomplete="off" value="${letter().replace(/[&"<]/g, "")}"></label>
-        <button type="button" class="btn sm" id="aiPhoto">${own.photo ? T("अर्को फोटो", "Another photo") : T("फोटो राख्ने", "Use a photo")}</button><input type="file" accept="image/*" id="aiFile" hidden></div></div>
+        <button type="button" class="btn sm" id="aiPhoto">${own.photo ? T("अर्को फोटो", "Another photo") : T("फोटो राख्नुहोस्", "Use a photo")}</button><input type="file" accept="image/*" id="aiFile" hidden></div></div>
         <div class="ai-bg" role="radiogroup" aria-label="${T("पृष्ठभूमिको रङ", "Background")}">${BG.map((c, i) => `<button type="button" role="radio" data-bg="${c}" aria-label="${T("रङ", "Colour")} ${i + 1}" aria-checked="${c === own.bg && !own.photo}" style="background:${c}"></button>`).join("")}</div>
-        <button type="button" class="btn primary" id="aiPin">${st.pinned ? T("होम स्क्रिनको आइकन फेर्ने", "Change the icon on the home screen") : T("होम स्क्रिनमा राख्ने", "Put it on the home screen")}</button>
+        <button type="button" class="btn primary" id="aiPin">${st.pinned ? T("होम स्क्रिनको आइकन फेर्नुहोस्", "Change the icon on the home screen") : T("होम स्क्रिनमा राख्नुहोस्", "Put it on the home screen")}</button>
         <p class="st-note">${T("यो थप आइकन हो, थिच्दा यही डायरी खुल्छ। एपको सूचीमा माथि छानेकै आइकन रहन्छ। कुनै फोनले कुनामा सानो मूल चिह्न थप्छ।", "This is an extra icon that opens this same diary. The list of apps keeps the icon chosen above. Some phones add a small badge in the corner.")}</p>` : ""}`;
     if (body.querySelector("#aiSee")) show();
   }

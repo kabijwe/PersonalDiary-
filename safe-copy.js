@@ -68,7 +68,7 @@
   }
 
   function restore(file) {
-    sheet(); draw("फाइलबाट फर्काउने", '<form><label>यो फाइलको ब्याकअप पासवर्ड<input type="password" name="a" autocomplete="current-password" required></label><p class="sc-err" role="alert"></p><button class="btn primary">फर्काउनुहोस्</button></form><p class="sc-small">अहिले यो फोनमा भएको डायरीको ठाउँमा फाइलको डायरी आउँछ। त्यसअघि एक चोटि सोधिन्छ।</p>');
+    sheet(); draw("फाइलबाट फर्काउनुहोस्", '<form><label>यो फाइलको ब्याकअप पासवर्ड<input type="password" name="a" autocomplete="current-password" required></label><p class="sc-err" role="alert"></p><button class="btn primary">फर्काउनुहोस्</button></form><p class="sc-small">अहिले यो फोनमा भएको डायरीको ठाउँमा फाइलको डायरी आउँछ। त्यसअघि एक चोटि सोधिन्छ।</p>');
     const f = box.querySelector("form"); f.a.focus();
     f.onsubmit = async e => {
       e.preventDefault(); const b = f.querySelector("button"), err = f.querySelector(".sc-err"); b.disabled = true; err.textContent = "";

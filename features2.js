@@ -259,22 +259,6 @@
     window.addEventListener("error", e => send(e.message, `${e.filename}:${e.lineno}`, e.error?.stack || ""));
     window.addEventListener("unhandledrejection", e => send(String(e.reason?.message || e.reason), "promise", e.reason?.stack || ""));
   }
-  let polled = 0;
-  async function pollFriends() {
-    if (window.MeroTripMode?.data && Date.now() - polled < 15 * 6e4) return; polled = Date.now();
-    const tok = localStorage.getItem("mero.server.token"); if (!tok || document.hidden) return;
-    try {
-      const h = { Authorization: "Bearer " + tok };
-      const [u, f] = await Promise.all([fetch("/api/messages/unread", { headers: h }).then(r => r.ok ? r.json() : null), fetch("/api/friends", { headers: h }).then(r => r.ok ? r.json() : null)]);
-      const unread = u?.total || 0, req = f?.incoming?.length || 0, last = JSON.parse(localStorage.getItem("mero.f2.notif") || "{}");
-      if (unread > (last.unread || 0)) notify("नयाँ सन्देश", `${np(unread)} नपढेको सन्देश`, "mero-msg");
-      if (req > (last.req || 0)) notify("साथी अनुरोध", `${np(req)} नयाँ अनुरोध`, "mero-req");
-      const pals = (f?.friends || []).map(x => x.id), fresh = last.pals ? (f?.friends || []).filter(x => !last.pals.includes(x.id)) : []; if (fresh.length) notify("नयाँ साथी", `${fresh[0].name} अब तपाईंको साथी`, "mero-pal");
-      localStorage.setItem("mero.f2.notif", JSON.stringify({ unread, req, pals: f ? pals : last.pals }));
-      $$("[data-fr-badge]").forEach(b => { const n = unread + req; b.textContent = n ? np(n) : ""; b.hidden = !n; });
-    } catch {}
-  }
-
   function onPage(id, fn) { const p = $("#page-" + id); if (p) new MutationObserver(() => { if (p.classList.contains("active")) fn(); }).observe(p, { attributes: true, attributeFilter: ["class"] }); }
   function boot() {
     if (!app() || !window.MeroFeatures) return setTimeout(boot, 300);
@@ -284,7 +268,6 @@
     const list = $("#diaryList"); if (list) { new MutationObserver(() => decorateDiary()).observe(list, { childList: true }); decorateDiary(); window.MeroFeatures.refresh?.(); }
     onPage("album", renderAlbum); onPage("people", renderPeople);
     setTimeout(() => { try { renderPeople(); } catch {} }, 4000);
-    setTimeout(pollFriends, 5000); setInterval(pollFriends, 120000);
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot); else boot();
 })();

@@ -414,7 +414,7 @@
     const typing = box.querySelector(".mn-sheet.typing") && document.activeElement?.id === "shNote" ? " typing" : "";
     box.innerHTML = `<div class="mn-sheet${typing}${box.firstElementChild ? "" : " in"}" role="dialog" aria-modal="true" aria-label="कारोबार थप्नुहोस्">
       <div class="mn-grab"></div>
-      <div class="mn-seg">${[["expense", "खर्च"], ["income", "आम्दानी"], ["transfer", "सार्ने"]].map(([k, l]) => `<button type="button" data-sh-type="${k}" class="${sh.type === k ? "on " + k : ""}">${l}</button>`).join("")}</div>
+      <div class="mn-seg">${[["expense", "खर्च"], ["income", "आम्दानी"], ["transfer", "सार्नुहोस्"]].map(([k, l]) => `<button type="button" data-sh-type="${k}" class="${sh.type === k ? "on " + k : ""}">${l}</button>`).join("")}</div>
       <div class="mn-amtd ${sh.type}">${amtText()}</div>
       <p class="mn-hint">${sh.type === "transfer" ? "बैंकबाट नगद झिक्दा वा वालेटमा हाल्दा — आम्दानी/खर्चमा गनिँदैन" : last ? `पछिल्लो पटक “${esc(AI().told(last) || catInfo(last.type, last.cat)[1])}” · ${rs(last.amount)} <button type="button" class="mn-link" data-sh-repeat>दोहोर्‍याउनुहोस्</button>` : "&nbsp;"}</p>
       ${sh.type === "transfer" ? `<div class="mn-tr"><label>बाट<select id="shFrom">${accs.map(a => `<option value="${esc(a.id)}"${a.id === sh.acc ? " selected" : ""}>${esc(a.name)}</option>`).join("")}</select></label><span>→</span><label>मा<select id="shTo">${accs.map(a => `<option value="${esc(a.id)}"${a.id === sh.to ? " selected" : ""}>${esc(a.name)}</option>`).join("")}</select></label></div>`
@@ -506,7 +506,7 @@
       <nav class="mn-tabs" role="tablist">${TABS.map(([k, l]) => `<button type="button" role="tab" aria-selected="${tab === k}" data-mn-tab="${k}" class="${tab === k ? "on" : ""}">${l}</button>`).join("")}</nav>
       ${tab === "cal" ? `<div class="mn-sub"><button type="button" data-mn-lm="cal" class="${listMode === "cal" ? "on" : ""}">पात्रो</button><button type="button" data-mn-lm="list" class="${listMode === "list" ? "on" : ""}">सूची</button></div>` : ""}
       <div class="mn-body ex-wrap">${tab === "home" || tab === "cal" ? twinHTML() : ""}${body}</div>
-      ${["home", "cal", "ana"].includes(tab) ? `<div class="mn-dock"><button type="button" class="d-exp" data-mn-add="expense">− खर्च</button><button type="button" class="d-tr" data-mn-add="transfer" aria-label="खाताबीच सार्ने">⇄</button><button type="button" class="d-inc" data-mn-add="income">+ आम्दानी</button></div>` : ""}`;
+      ${["home", "cal", "ana"].includes(tab) ? `<div class="mn-dock"><button type="button" class="d-exp" data-mn-add="expense">− खर्च</button><button type="button" class="d-tr" data-mn-add="transfer" aria-label="खाताबीच सार्नुहोस्">⇄</button><button type="button" class="d-inc" data-mn-add="income">+ आम्दानी</button></div>` : ""}`;
     const tb = page.querySelector(".mn-tabs"); if (tb) tb.scrollLeft = sy;
     bindAll(page, items, m);
   }

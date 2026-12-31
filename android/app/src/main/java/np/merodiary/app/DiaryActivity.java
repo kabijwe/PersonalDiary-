@@ -123,10 +123,11 @@ public class DiaryActivity extends ComponentActivity {
         if (t == null || t.length() == 0) return false; given = SmsParser.cut(t.toString(), 100000); return true;
     }
     @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); if (gave(i)) { tell("text.in"); return; } if (i.getBooleanExtra("trip", false)) tell("trip.open"); if (i.getBooleanExtra("rec", false)) tell("track.rec"); String g = goOf(i); if (!g.isEmpty()) tell("home." + g); }
-    private static String goOf(Intent i) { String g = i.getStringExtra("go"); return g != null && g.matches("exp|txt|trip|mind|baro|compass") ? g : ""; }
+    private static String goOf(Intent i) { String g = i.getStringExtra("go"); return g != null && g.matches("exp|txt|trip|mind|baro|compass|news") ? g : ""; }
     // a trip that Android had stopped recording goes on as soon as the diary is in sight again
-    @Override protected void onStart() { super.onStart(); steps.listen(); if (TrackService.box(this).getBoolean("on", false) && TrackService.allowed(this)) try { startForegroundService(new Intent(this, TrackService.class)); } catch (IllegalStateException ignored) { } }
+    @Override protected void onStart() { super.onStart(); News.seen = true; steps.listen(); if (TrackService.box(this).getBoolean("on", false) && TrackService.allowed(this)) try { startForegroundService(new Intent(this, TrackService.class)); } catch (IllegalStateException ignored) { } }
     @Override protected void onStop() {
+        News.seen = false;
         steps.stop(); super.onStop();
         if (then == null && chosen == null && saved == null && spoken == null && !isChangingConfigurations()) Face.wear(getApplicationContext());   // really left, not only gone to choose a photo or answer a question
     }
@@ -196,6 +197,8 @@ public class DiaryActivity extends ComponentActivity {
                 } catch (Exception e) { no(reply, id, "SMS पढ्न सकिएन।", "Error"); } }); break;
             case "trip.show": TripNote.show(this, q); ok(reply, id, TripNote.allowed(this)); break;
             case "trip.hide": TripNote.hide(this); ok(reply, id, true); break;
+            case "news.set": News.set(this, q); ok(reply, id, true); break;
+            case "news.state": ok(reply, id, TripNote.allowed(this)); break;
             case "trip.take": ok(reply, id, TripNote.take(this)); break;
             case "trip.allow": if (Build.VERSION.SDK_INT < 33) { ok(reply, id, TripNote.allowed(this)); break; } need(r -> ok(reply, id, TripNote.allowed(this)), Manifest.permission.POST_NOTIFICATIONS); break;
             case "track.start": need(r -> { if (!TrackService.allowed(this)) { no(reply, id, "लोकेसन अनुमति छैन।", "NotAllowedError"); return; } try { TrackService.start(this, q); ok(reply, id, TrackService.state(this)); } catch (IllegalStateException e) { no(reply, id, "track", "Error"); } }, TrackService.allowed(this) ? new String[0] : new String[]{Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION}); break;

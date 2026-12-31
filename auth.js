@@ -60,8 +60,8 @@ window.meroFit=function(c,on,want,dark){
   .auth-card label small{font-size:14px;line-height:1.5;font-weight:400}.auth-card label{font-size:15px}.auth-note a{color:inherit}
   .auth-note{font-size:14px;color:var(--am);line-height:1.6;margin:0;text-align:center}
   .auth-code{font-family:ui-monospace,monospace;font-size:22px;letter-spacing:.08em;text-align:center;padding:16px;border-radius:14px;background:var(--af);border:1px dashed var(--aa);color:var(--ai);user-select:all}
-  .auth-eye{position:relative}.auth-eye input{width:100%;padding-right:56px;box-sizing:border-box}
-  .auth-eye button{position:absolute;right:4px;bottom:3px;width:44px;height:44px;border:0;background:none;color:var(--am);font-size:13px;font-family:inherit;cursor:pointer}
+  .auth-eye{position:relative}.auth-eye input{width:100%;padding-right:104px;box-sizing:border-box}
+  .auth-eye button{position:absolute;right:4px;bottom:3px;min-width:44px;padding:0 8px;height:44px;border:0;background:none;color:var(--am);font-size:14px;font-family:inherit;cursor:pointer}
   .auth-strength{height:4px;border-radius:2px;background:var(--al);overflow:hidden}.auth-strength i{display:block;height:100%;width:0;background:var(--aa);transition:width .2s}
   .auth-req{color:var(--at);font-style:normal;font-weight:700}
   .auth-opt{font-size:11px;color:var(--am);font-weight:500;margin-left:4px}
@@ -91,11 +91,11 @@ window.meroFit=function(c,on,want,dark){
   body.auth-locked{overflow:hidden}`;
 
   function el(html) { const d = document.createElement("div"); d.innerHTML = html.trim(); return d.firstChild; }
-  function pw(id, label, ac) { return `<label class="auth-eye">${label}<input id="${id}" type="password" autocomplete="${ac}" required><button type="button" data-eye="${id}" aria-label="पासवर्ड देखाउनुहोस्">देखाउ</button></label>`; }
+  function pw(id, label, ac) { return `<label class="auth-eye">${label}<input id="${id}" type="password" autocomplete="${ac}" required><button type="button" data-eye="${id}" aria-label="पासवर्ड देखाउनुहोस्">देखाउनुहोस्</button></label>`; }
   let box = null;
   // the look of the diary, kept aside by theme-bridge.js, so the lock has the same colours before the diary itself is read
   function look() {
-    let v = null; try { v = JSON.parse(localStorage.getItem("mero.look")); } catch {} if (!box || !v) return;
+    let v = null; try { v = JSON.parse(localStorage.getItem("mero.look")); } catch {} if (!box) return; if (!v?.t) v = { t: "light", a: "#2e7d32", lb: "#f1f6f0", lc: "#ffffff" };
     const hex = x => /^#[0-9a-f]{6}$/i.test(x || ""), dark = v.t === "system" ? matchMedia("(prefers-color-scheme: dark)").matches : v.t !== "light", L = h => { const [r, g, b] = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255); return .299 * r + .587 * g + .114 * b; };
     const bg = hex(dark ? v.db : v.lb) ? (dark ? v.db : v.lb) : dark ? "#000000" : "#f5f5f3", card = hex(dark ? v.dc : v.lc) ? (dark ? v.dc : v.lc) : dark ? "#0d0d0d" : "#ffffff", a = hex(v.a) ? v.a : "#C40014";
     const set = { "--ab": bg, "--af": card, "--ai": dark ? "#f2f2f2" : "#1a1a1a", "--am": dark ? "#a8a8a8" : "#5a5a5a", "--al": dark ? "#ffffff26" : "#0000002e", "--aa": a, "--ao": L(a) > .62 ? "#111" : "#fff", "--at": window.meroFit(a, bg, 4.8, dark) };
@@ -108,7 +108,7 @@ window.meroFit=function(c,on,want,dark){
     box = el(`<div class="auth-wrap" role="dialog" aria-modal="true">${html}</div>`);
     document.body.appendChild(box); document.body.classList.add("auth-locked");
     look();
-    box.querySelectorAll("[data-eye]").forEach(b => b.onclick = () => { const i = box.querySelector("#" + b.dataset.eye); const show = i.type === "password"; i.type = show ? "text" : "password"; b.textContent = show ? "लुकाउ" : "देखाउ"; });
+    box.querySelectorAll("[data-eye]").forEach(b => b.onclick = () => { const i = box.querySelector("#" + b.dataset.eye); const show = i.type === "password"; i.type = show ? "text" : "password"; b.textContent = show ? "लुकाउनुहोस्" : "देखाउनुहोस्"; });
     const first = box.querySelector("input"); if (first) setTimeout(() => first.focus(), 50);
     return box;
   }

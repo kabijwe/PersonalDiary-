@@ -152,13 +152,13 @@
   function html() { return mine() && !open() ? ask() + give() + overview() : handed() ? give() + overview() : card() + give() + overview() + (open() ? rule() : ""); }
   let gave = "";
   function give() {
-    return `<div class="ex-card sm-card" id="smGive"><h3 class="ex-h">बैंकको SMS बाट खर्च थप्ने</h3><p class="sm-note">SMS को अनुमति चाहिँदैन। तपाईंले दिएको SMS मात्र पढिन्छ, यही फोनमै।</p>
+    return `<div class="ex-card sm-card" id="smGive"><h3 class="ex-h">बैंकको SMS बाट खर्च थप्नुहोस्</h3><p class="sm-note">SMS को अनुमति चाहिँदैन। तपाईंले दिएको SMS मात्र पढिन्छ, यही फोनमै।</p>
       ${window.MeroNative ? `<p class="sm-how"><b>सजिलो तरिका:</b> Messages मा बैंकको SMS थिचिराख्नुहोस् → <b>Share</b> → <b>Mero Diary</b>।</p>` : ""}
       <label class="sm-lab" for="smText">वा copy गरेर यहाँ टाँस्नुहोस्</label><textarea id="smText" rows="4" placeholder="एक वा धेरै SMS। बीचमा एक लाइन खाली छोड्नुहोस्।"></textarea>
       <button type="button" class="btn primary" id="smRead">कारोबार खोज्नुहोस्</button>
       ${gave ? `<p class="sm-msg" role="status">${esc(gave)}</p>` : ""}
       ${handed() ? found() : ""}
-      <details class="sm-old"><summary>पुराना सबै SMS एकैचोटि ल्याउने</summary><p class="sm-note">Play Store को “SMS Backup &amp; Restore” एपले बनाएको <b>.xml</b> file यहाँ छान्नुहोस्। नामबाट आएका बैंक र वालेटका SMS मात्र पढिन्छ, OTP र साथीका SMS छोडिन्छ। File कतै पठाइँदैन।</p><button type="button" class="btn secondary" id="smFile">File छान्नुहोस्</button><input type="file" id="smXml" accept=".xml,text/xml,application/xml" hidden></details></div>`;
+      <details class="sm-old"><summary>पुराना सबै SMS एकैचोटि ल्याउनुहोस्</summary><p class="sm-note">Play Store को “SMS Backup &amp; Restore” एपले बनाएको <b>.xml</b> file यहाँ छान्नुहोस्। नामबाट आएका बैंक र वालेटका SMS मात्र पढिन्छ, OTP र साथीका SMS छोडिन्छ। File कतै पठाइँदैन।</p><button type="button" class="btn secondary" id="smFile">File छान्नुहोस्</button><input type="file" id="smXml" accept=".xml,text/xml,application/xml" hidden></details></div>`;
   }
   async function take(r) {
     const fresh = r.items.filter((t, i) => !known(t.id) && !pending.some(p => p.id === t.id) && r.items.findIndex(x => x.id === t.id) === i), map = new Map(allTx.map(t => [t.id, t])); r.items.forEach(t => map.set(t.id, t));
@@ -183,9 +183,9 @@
     const li = (h, l) => `<h4 class="sm-ah">${h}</h4><ul class="sm-al">${l.map(x => `<li>${x}</li>`).join("")}</ul>`;
     return `<div class="ex-card sm-card" id="smAsk"><h3 class="sm-aq">बैंकका SMS बाट खर्च आफैँ लेख्ने?</h3><p class="sm-note">तपाईंले हुन्छ भनेपछि मात्र सुरु हुन्छ।</p>${li("एपले के गर्छ", ["बैंक र वालेटका सबै SMS आफैँ खोजेर खर्च र आम्दानी लेख्छ", "बैंकबाट आफ्नै वालेटमा सारेको पैसालाई खर्च गन्दैन", "नयाँ SMS एप खोल्दा आफैँ थप्छ", "पक्का नभएको कारोबार तपाईंलाई सोध्छ"])}${li("एपले के गर्दैन", ["OTP, कोड र व्यक्तिगत सन्देश देखाउँदैन, राख्दैन", "SMS फोनबाट बाहिर पठाउँदैन"])}
       <p class="sm-note">Android को अनुमति सबै SMS का लागि हुन्छ। छान्ने काम एपले यही फोनभित्र गर्छ।</p>${refused ? `<p class="sm-msg" role="alert">${refused}</p>` : ""}
-      <button type="button" class="btn primary" id="smYes">अनुमति दिने र सबै खर्च लेख्ने</button><button type="button" class="btn secondary" id="smOne">कुन बैंक हेर्ने, आफैँ छान्छु</button>${refused ? '<button type="button" class="btn secondary" id="smSet">फोनको सेटिङ खोल्नुहोस्</button>' : ""}<button type="button" class="btn secondary" id="smNo">अहिले होइन, आफैँ लेख्छु</button></div>`;
+      <button type="button" class="btn primary" id="smYes">अनुमति दिनुहोस् र सबै खर्च लेख्नुहोस्</button><button type="button" class="btn secondary" id="smOne">कुन बैंक हेर्ने, आफैँ छान्छु</button>${refused ? '<button type="button" class="btn secondary" id="smSet">फोनको सेटिङ खोल्नुहोस्</button>' : ""}<button type="button" class="btn secondary" id="smNo">अहिले होइन, आफैँ लेख्छु</button></div>`;
   }
-  function rule() { return `<div class="ex-card sm-card" id="smRule"><h3 class="ex-h">SMS अनुमति</h3><p class="sm-note">यी सेटिङ यही फोनका लागि मात्र हुन्।</p><button type="button" class="btn secondary" id="smWipe">SMS बाट आएको सबै मेटाउने</button><button type="button" class="btn secondary" id="smStop">अनुमति फिर्ता लिने</button></div>`; }
+  function rule() { return `<div class="ex-card sm-card" id="smRule"><h3 class="ex-h">SMS अनुमति</h3><p class="sm-note">यी सेटिङ यही फोनका लागि मात्र हुन्।</p><button type="button" class="btn secondary" id="smWipe">SMS बाट आएको सबै मेटाउनुहोस्</button><button type="button" class="btn secondary" id="smStop">अनुमति फिर्ता लिनुहोस्</button></div>`; }
   async function allow(all) {
     const s = await window.MeroNative.call("sms.allow"); window.MeroNative.sms = s;
     if (s.allowed) { refused = ""; setOpt("on", true); if (all) return everything(); showPick = true; schedule(); return loadSenders(); }
@@ -213,7 +213,7 @@
         <button type="button" class="btn primary sm" id="smSave">छानेका पठाउनेका SMS हेर्नुहोस्</button></div>` : "";
     return `<div class="ex-card sm-card" id="smCard">
       <div class="ex-listhead"><h3 class="ex-h">SMS बाट आम्दानी / खर्च</h3><button type="button" class="btn secondary sm" id="smCheck"${busy ? " disabled" : ""}>${busy ? "जाँच्दै…" : "SMS जाँच्नुहोस्"}</button></div>
-      ${mine() && !(opt("autoAdd", false) && opt("days", 90) === 0 && want.length) ? `<button type="button" class="btn primary" id="smEvery"${busy ? " disabled" : ""}>सबै SMS बाट खर्च आफैँ लेख्ने</button>` : ""}
+      ${mine() && !(opt("autoAdd", false) && opt("days", 90) === 0 && want.length) ? `<button type="button" class="btn primary" id="smEvery"${busy ? " disabled" : ""}>सबै SMS बाट खर्च आफैँ लेख्नुहोस्</button>` : ""}
       <p class="sm-note">छानेका पठाउनेका SMS मात्र पढिन्छ · OTP र अरू SMS पढिँदैन · पूरा SMS सुरक्षित हुँदैन</p>
       ${want.length && !pick ? `<p class="sm-who">हेर्ने: ${want.map(esc).join(", ")} <button type="button" class="sm-link" id="smPick">बदल्नुहोस्</button></p>` : ""}
       <div class="sm-days"><span>कति पुराना SMS</span>${DAYS.map(([d, l]) => `<button type="button" data-sm-days="${d}" class="${opt("days", 90) === d ? "on" : ""}">${l}</button>`).join("")}</div>

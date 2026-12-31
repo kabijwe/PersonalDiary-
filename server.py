@@ -16,7 +16,7 @@ from email.message import EmailMessage
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse, parse_qs
 import mero_admin
-import mero_people
+import mero_people, mero_talk
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
@@ -990,7 +990,7 @@ def api_friend_request(body, user):
     if rel == "friends": return {"status": "friends", "message": f"{target['name']} पहिल्यै साथी हुनुहुन्छ।"}
     if rel == "outgoing": return {"status": "outgoing", "message": "अनुरोध पहिल्यै पठाइसकिएको छ।"}
     if rel == "incoming":
-        q("UPDATE friendships SET status='accepted' WHERE id=$1", fid)
+        q("UPDATE friendships SET status='accepted', accepted_at=now() WHERE id=$1", fid)
         return {"status": "friends", "message": f"{target['name']} अब तपाईंको साथी।"}
     if is_demo(target):
         q("INSERT INTO friendships(requester,addressee,status) VALUES($1,$2,'accepted')", user["id"], target["id"])
@@ -1004,7 +1004,7 @@ def api_friend_respond(body, user):
     r = q1("SELECT * FROM friendships WHERE id=$1 AND addressee=$2 AND status='pending'", fid, user["id"])
     if not r: raise ApiError(404, "अनुरोध भेटिएन।")
     if body.get("accept"):
-        q("UPDATE friendships SET status='accepted' WHERE id=$1", fid)
+        q("UPDATE friendships SET status='accepted', accepted_at=now() WHERE id=$1", fid)
         return {"status": "friends"}
     q("DELETE FROM friendships WHERE id=$1", fid)
     return {"status": "none"}
@@ -1121,19 +1121,7 @@ def api_like(body, user):
     n = q1("SELECT count(*)::int AS n FROM reactions WHERE post_id=$1", p["id"])["n"]
     return {"liked": liked, "likes": n}
 
-def api_comments(body, user, qs=None):
-    p = visible_post((qs or {}).get("post_id", ["0"])[0], user)
-    rows = q("""SELECT c.id, c.body, c.created_at, c.user_id, u.name FROM comments c JOIN users u ON u.id=c.user_id
-                WHERE c.post_id=$1 AND """ + mero_people.free("$2", "c.user_id") + " ORDER BY c.created_at", p["id"], user["id"])
-    return {"comments": [{"id": r["id"], "body": r["body"], "name": r["name"], "uid": r["user_id"], "mine": r["user_id"] == user["id"],
-                          "can_delete": r["user_id"] == user["id"] or p["user_id"] == user["id"], "created": r["created_at"]} for r in rows]}
-
-def api_comment_add(body, user):
-    p = visible_post(body.get("post_id"), user)
-    text = str(body.get("body") or "").strip()[:1000]
-    if not text: raise ApiError(400, "कमेन्ट खाली छ।")
-    q("INSERT INTO comments(post_id,user_id,body) VALUES($1,$2,$3)", p["id"], user["id"], text)
-    return api_comments({}, user, {"post_id": [str(p["id"])]})
+def api_comments(body, user, qs=None): return mero_talk.comments(visible_post((qs or {}).get("post_id", ["0"])[0], user), user)
 
 def api_comment_delete(body, user):
     c = q1("SELECT c.id, c.post_id, c.user_id, p.user_id AS owner FROM comments c JOIN shared_posts p ON p.id=c.post_id WHERE c.id=$1", int(body.get("id") or 0))
@@ -1268,33 +1256,31 @@ def api_feed(body, user, qs=None):
     day, last = (m.group(1) or "", int(m.group(2))) if m else ("9999-99-99", 0)
     try: who = int(((qs or {}).get("who") or ["0"])[0])      # only one friend's pages
     except ValueError: who = 0
-    rows = q("""SELECT p.*, u.name, u.friend_code, u.avatar,
-                  (SELECT count(*)::int FROM reactions r WHERE r.post_id=p.id) AS likes,
-                  EXISTS (SELECT 1 FROM reactions r WHERE r.post_id=p.id AND r.user_id=$1) AS liked,
-                  (SELECT count(*)::int FROM comments c WHERE c.post_id=p.id) AS ncomments
+    one = int(((qs or {}).get("post") or ["0"])[0])
+    rows = q("""SELECT p.*, u.name, u.friend_code, u.avatar
                 FROM shared_posts p JOIN users u ON u.id=p.user_id
                 WHERE (p.entry_date < $2 OR (p.entry_date = $2 AND p.id < $3)) AND (p.user_id = $1 OR p.visibility='public' OR (p.visibility='friends' AND EXISTS (
                   SELECT 1 FROM friendships f WHERE f.status='accepted' AND
                   ((f.requester=$1 AND f.addressee=p.user_id) OR (f.addressee=$1 AND f.requester=p.user_id)))))
-                AND ($5::int=0 OR p.user_id=$5::int) AND """ + mero_people.free("$1", "p.user_id") + """
-                ORDER BY p.entry_date DESC, p.id DESC LIMIT $4""", user["id"], day, last, FEED_PAGE + 1, who)
+                AND ($5::int=0 OR p.user_id=$5::int) AND ($6::int=0 OR p.id=$6::int) AND """ + mero_people.free("$1", "p.user_id") + """
+                ORDER BY p.entry_date DESC, p.id DESC LIMIT $4""", user["id"], day, last, FEED_PAGE + 1, who, one)
     more, rows = len(rows) > FEED_PAGE, rows[:FEED_PAGE]
-    out, people = [], {}
+    out, people = [], {}; ids = [r["id"] for r in rows]; num, tail = mero_talk.tally(ids, user["id"]), mero_talk.lasts(ids, user["id"])
     for r in rows:
-        media = q("SELECT id, kind, mime FROM post_media WHERE post_id=$1 ORDER BY position, id", r["id"])
+        t = num[r["id"]]; media = q("SELECT id, kind, mime FROM post_media WHERE post_id=$1 ORDER BY position, id", r["id"])
         people[r["friend_code"]] = {"name": r["name"], "avatar": r["avatar"]}   # once per person, not once per page
         out.append({"id": r["id"], "author": r["name"], "code": r["friend_code"], "uid": r["user_id"], "mine": r["user_id"] == user["id"],
                     "title": r["title"], "content": r["content"], "mood": r["mood"], "visibility": r["visibility"],
-                    "date": r["entry_date"], "time": r["entry_time"], "place": r["place"], "updated": r["updated_at"], "likes": r["likes"],
-                    "liked": r["liked"], "comments": r["ncomments"], "media": media})
-    return {"posts": out, "people": people, "next": f'{rows[-1]["entry_date"]}|{rows[-1]["id"]}' if more else None}
+                    "date": r["entry_date"], "time": r["entry_time"], "place": r["place"], "updated": r["updated_at"], "likes": t["likes"], "liked": bool(t["mine"]),
+                    "kinds": t["kinds"], "react": t["mine"], "comments": t["comments"], "last": tail.get(r["id"]), "media": media})
+    return {"posts": out, "people": people, "next": f'{rows[-1]["entry_date"]}|{rows[-1]["id"]}' if more else None, "now": int(time.time())}
 
 def api_post_counts(body, user):
     """How friends answered to the user's own shared pages, for the owner's list."""
     rows = q("""SELECT p.id, p.local_id, (SELECT count(*)::int FROM reactions r WHERE r.post_id=p.id) AS likes,
                   (SELECT count(*)::int FROM comments c WHERE c.post_id=p.id) AS comments
                 FROM shared_posts p WHERE p.user_id=$1""", user["id"])
-    return {"posts": {r["local_id"]: {"likes": r["likes"], "comments": r["comments"]} for r in rows}}
+    return {"posts": {r["local_id"]: {"id": r["id"], "likes": r["likes"], "comments": r["comments"]} for r in rows}}
 
 ROUTES = {
     ("POST", "/api/signup"): (api_signup, False),
@@ -1322,7 +1308,9 @@ ROUTES = {
     ("GET", "/api/posts/counts"): (api_post_counts, True),
     ("POST", "/api/posts/like"): (api_like, True),
     ("GET", "/api/posts/comments"): (api_comments, True),
-    ("POST", "/api/posts/comment"): (api_comment_add, True),
+    ("POST", "/api/posts/comment"): (mero_talk.api_add, True), ("POST", "/api/posts/comment/edit"): (mero_talk.api_edit, True),
+    ("POST", "/api/posts/react"): (mero_talk.api_react, True), ("GET", "/api/posts/reactions"): (mero_talk.api_reactions, True), ("GET", "/api/posts/one"): (mero_talk.api_one, True),
+    ("POST", "/api/feed/pulse"): (mero_talk.api_pulse, True), ("GET", "/api/news"): (mero_talk.api_news, True), ("GET", "/api/news/brief"): (mero_talk.api_brief, True), ("POST", "/api/news/seen"): (mero_talk.api_news_seen, True),
     ("POST", "/api/posts/comment/delete"): (api_comment_delete, True),
     ("GET", "/api/backup/info"): (api_backup_info, True),
     ("GET", "/api/sync/info"): (api_sync_info, True),
@@ -1552,7 +1540,7 @@ class Handler(SimpleHTTPRequestHandler):
             if fn is api_signup and not from_this_phone(self): join_limit(came_from(self))
             if raw_route:
                 result = fn(raw, user, parse_qs(url.query), self.headers)
-            elif fn in (api_feed, api_search, api_users, api_comments, api_messages, api_backup_get):
+            elif fn in (api_feed, api_search, api_users, api_comments, api_messages, api_backup_get, mero_talk.api_reactions, mero_talk.api_one, mero_talk.api_brief):
                 result = fn(body, user, parse_qs(url.query))
             elif fn is api_logout:
                 result = fn(body, user, token)
