@@ -31,7 +31,7 @@ abstract class CopyWeb extends DefaultTask {
     @Internal abstract DirectoryProperty getRoot()
     @OutputDirectory abstract DirectoryProperty getOut()
     @Inject abstract FileSystemOperations getFs()
-    @TaskAction void run() { fs.sync { from(root) { include "*.html", "*.js", "*.css", "*.webmanifest", "fonts/**", "icons/**", "img/**", "licences/**"; exclude "sw.js", "move.html" }; into out.dir("www") } }
+    @TaskAction void run() { fs.sync { from(root) { include "*.html", "*.js", "*.css", "*.webmanifest", "fonts/**", "icons/**", "img/**", "licences/**"; exclude "sw.js", "move.html", "download.html", "img/dl/**" }; into out.dir("www") } }
 }
 androidComponents { onVariants(selector().all()) { v ->
     def t = tasks.register("copyWeb${v.name.capitalize()}", CopyWeb) { root.set(web); from.from(fileTree(web) { include "*.html", "*.js", "*.css", "*.webmanifest", "fonts/**", "icons/**", "img/**", "licences/**" }) }

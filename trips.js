@@ -98,8 +98,8 @@
     const r = await fetch("/api/track/" + path, body ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : {});
     const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || "सर्भर उत्तर दिएन"); return d;
   }
-  async function bgStatus() { try { bg = await api("status"); if (phone() && bg.on && !active()) bg = await api("stop", {}); } catch { bg = { available: false, on: false, offline: true }; } renderActiveMeta(); return bg; }
-  async function importPoints() {
+  async function bgStatus() { try { bg = await api("status"); if (phone() && bg.on && !bg.trip) bg = { ...bg, on: false }; if (phone() && bg.on && !active()) bg = await api("stop", {}); } catch { bg = { available: false, on: false, offline: true }; } renderActiveMeta(); return bg; }
+  async function importPoints(quiet) {
     let since = +localStorage.getItem(IMPORT_KEY) || 0, d;
     try { d = await api("points?since=" + since); } catch { return 0; }
     const s = st(); s.locationHistory ||= []; const have = new Set(s.locationHistory.map(h => h.id)); let n = 0;
@@ -114,7 +114,7 @@
       n++;
     });
     localStorage.setItem(IMPORT_KEY, String(since));
-    window.MeroTools?.check(); if (n) { app().persist(); window.MeroRecords?.render?.(); window.MeroThau?.soon(500); toast(np(n) + " वटा पृष्ठभूमि GPS रेकर्ड थपियो।"); }
+    window.MeroTools?.check(); if (n) { app().persist(); window.MeroRecords?.render?.(); window.MeroThau?.soon(500); if (!quiet) toast(np(n) + " वटा पृष्ठभूमि GPS रेकर्ड थपियो।"); }
     return n;
   }
 

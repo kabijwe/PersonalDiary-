@@ -1645,6 +1645,8 @@ article small{{color:#999}}h2{{margin:6px 0;font-size:1.1rem}}p{{line-height:1.7
     def do_GET(self):
         if self.path.startswith("/api/"):
             return self._timed("GET")
+        if urlparse(self.path).path in ("/app", "/download"):        # the page about the app: which one for this phone, and what is new
+            self.send_response(302); self.send_header("Location", "/download.html"); self.send_header("Content-Length", "0"); self.end_headers(); return
         if urlparse(self.path).path in ("/apk", "/apk-sms"):        # a short address for the app, easy to say and to put in a QR
             self.send_response(302); self.send_header("Location", "https://github.com/kabijwe/PersonalDiary-/releases/latest/download/MeroDiary" + ("-sms" if urlparse(self.path).path == "/apk-sms" else "") + ".apk"); self.send_header("Content-Length", "0"); self.end_headers(); return
         if urlparse(self.path).path == "/admin/drive":

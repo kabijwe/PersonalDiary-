@@ -315,7 +315,11 @@
     const pts = v.dots.map(r => [r.latitude, r.longitude]), last = v.lines.length ? v.dots[v.dots.length - 1] : null;
     const many = v.dots.length > MANY; crowd = null;
     if (many) way(v); else v.lines.forEach(l => { if (l.length < 2) return; const c = l.map(r => [r.latitude, r.longitude]); L.polyline(c, { color: "#fff", weight: 7, opacity: .9 }).addTo(layer); L.polyline(c, { color: "#111", weight: v.steps ? 2.2 : 3.4, opacity: v.steps ? .75 : 1 }).addTo(layer); });
-    (v.bold || []).forEach(l => l.length > 1 && L.polyline(l.map(r => [r.latitude, r.longitude]), { color: "#111", weight: 5, opacity: 1 }).addTo(layer));   // the day open in the list
+    // the days on the page once more along the roads, as soon as there was internet to ask; until then the straight line stands
+    const roads = v.steps && !many && window.MeroGps ? groups.slice(0, 21).map(g => [g, window.MeroGps.way(g, () => { clearTimeout(renderMap.t); renderMap.t = setTimeout(() => { if ($("#page-records.active") && !picked) renderMap(); }, 900); })]).filter(x => x[1]) : [], laid = new Set(roads.map(x => x[0].date));
+    if (laid.size && groups.every(g => laid.has(g.date) || g.asc.length < 2)) layer.clearLayers();      // every day has its road: the straight lines go
+    roads.forEach(([, c]) => { L.polyline(c, { color: "#fff", weight: 8, opacity: .85, interactive: false }).addTo(layer); L.polyline(c, { className: "rc-road", color: getComputedStyle(document.body).getPropertyValue("--theme-accent").trim() || "#2e7d32", weight: 4, opacity: .95, interactive: false }).addTo(layer); });
+    (v.bold || []).forEach(l => l.length > 1 && !laid.has(groups.find(g => g.asc === l)?.date) && L.polyline(l.map(r => [r.latitude, r.longitude]), { color: "#111", weight: 5, opacity: 1 }).addTo(layer));   // the day open in the list
     glow = null; if (last) halo([last.latitude, last.longitude]).addTo(layer);   // where the way ended
     if (many) crowd = v.dots; else v.dots.forEach(r => {   // black way, the same red dot at every record
       const m = dot([r.latitude, r.longitude]).addTo(layer);

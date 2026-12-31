@@ -232,10 +232,11 @@
       </div>
       <h4 class="st-title">एप र सूचना</h4>
       <div class="st-group">
+        <a class="st-row" href="https://kabijwe.github.io/PersonalDiary-/download.html#naya" target="_blank" rel="noopener" style="text-decoration:none;color:inherit"><span>नयाँ के छ, र अरूलाई एप पठाउने पाना</span><i>↗</i></a>
         <button class="st-row" type="button" id="ftInstall" hidden><span>होम स्क्रिनमा राख्नुहोस् (install)</span><i>＋</i></button>
         <label class="st-row st-toggle"><span>बिहान आजको तिथि र मौसमको सूचना</span><input type="checkbox" id="ftMorning"><b class="st-switch" aria-hidden="true"></b></label>
         <label class="st-color"><span>सूचनाको समय</span><input type="time" id="ftMorningTime" value="06:30" class="st-time"></label>
-        <label class="st-color"><span>आफैँ GPS रेकर्ड (एप खुला हुँदा)</span><select id="ftAutoGps"><option value="0">बन्द</option><option value="15">हरेक १५ मिनेट</option><option value="30">हरेक ३० मिनेट</option><option value="60">हरेक घण्टा</option></select></label>
+        <label class="st-color"><span>आफैँ GPS रेकर्ड</span><select id="ftAutoGps"><option value="0">बन्द</option><option value="15">हरेक १५ मिनेट</option><option value="30">हरेक ३० मिनेट</option><option value="60">हरेक घण्टा</option></select></label>
       </div>
       <h4 class="st-title">किताब र फोन बदल्दा</h4>
       <div class="st-group">
@@ -272,7 +273,7 @@
     $("#ftMorning").onchange = async () => { const m = ls.get("mero.morning", mo); m.on = $("#ftMorning").checked; if (m.on && "Notification" in window && Notification.permission === "default") { try { await Notification.requestPermission(); } catch {} } ls.set("mero.morning", m); toast(m.on ? "हरेक बिहान आजको तिथि र मौसम सूचना आउनेछ।" : "बिहानको सूचना बन्द भयो।"); };
     $("#ftMorningTime").onchange = () => { const m = ls.get("mero.morning", mo); m.time = $("#ftMorningTime").value || "06:30"; m.last = ""; ls.set("mero.morning", m); };
     $("#ftAutoGps").value = String(ls.get("mero.autogps", 0));
-    $("#ftAutoGps").onchange = e => { ls.set("mero.autogps", +e.target.value); setupAutoGps(); toast(+e.target.value ? "एप खुला हुँदा आफैँ GPS रेकर्ड हुनेछ (ब्याट्री बढी खान सक्छ)।" : "आफैँ GPS बन्द भयो।"); };
+    $("#ftAutoGps").onchange = e => { return window.MeroGps ? window.MeroGps.set(+e.target.value) : toast(+e.target.value ? "एप खुला हुँदा आफैँ GPS रेकर्ड हुनेछ (ब्याट्री बढी खान सक्छ)।" : "आफैँ GPS बन्द भयो।"); };
     const by = $("#ftBye"); by.checked = localStorage.getItem("mero.bye") !== "0" && "Notification" in window && Notification.permission === "granted";
     by.onchange = async () => { localStorage.setItem("mero.bye", by.checked ? "1" : "0"); if (!by.checked) return; const p = "Notification" in window ? await Notification.requestPermission() : "denied"; if (p !== "granted") { by.checked = false; toast("ब्राउजरको सेटिङमा सूचना (notification) खोल्नुहोस्।"); } else toast("अब एप छोड्दा सम्झाउनेछु।"); };
     $("#ftBook").onclick = () => window.MeroBook.open();
@@ -327,7 +328,7 @@
   /* 1 · auto GPS while the app is open */
   let gpsTimer = 0;
   function setupAutoGps() {
-    clearInterval(gpsTimer); const min = +ls.get("mero.autogps", 0); if (!min) return;
+    clearInterval(gpsTimer); const min = +ls.get("mero.autogps", 0); if (!min || window.MeroNative && localStorage.getItem("mero.autogps.asked") === "1") return;
     gpsTimer = setInterval(() => { if (document.hidden) return; const b = $("#timeLocationBtn"); if (b && !b.disabled) b.click(); }, min * 60000);
   }
   /* 31 · morning notification */
@@ -360,6 +361,6 @@
     setTimeout(checkMorning, 5000); setInterval(checkMorning, 60000);
     document.addEventListener("visibilitychange", () => { if (!document.hidden) checkMorning(); });
   }
-  window.MeroFeatures = { renderInsights2, refresh: () => apply() };
+  window.MeroFeatures = { renderInsights2, refresh: () => apply(), autoGps: setupAutoGps };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot); else boot();
 })();

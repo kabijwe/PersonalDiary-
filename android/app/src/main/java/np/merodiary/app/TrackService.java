@@ -79,7 +79,7 @@ public class TrackService extends Service implements LocationListener {
     private Notification note(boolean on) {
         NotificationChannel ch = new NotificationChannel(QUIET, "बाटो रेकर्ड", NotificationManager.IMPORTANCE_LOW); getSystemService(NotificationManager.class).createNotificationChannel(ch);
         PendingIntent go = PendingIntent.getActivity(this, 5, new Intent(this, DiaryActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-        return new NotificationCompat.Builder(this, QUIET).setSmallIcon(R.drawable.ic_trip).setContentTitle(on ? box(this).getString("name", "यात्रा") : "Mero diary").setContentText(on ? "यात्राको बाटो रेकर्ड हुँदै छ। यात्रा सकिएपछि आफैँ रोकिन्छ।" : "यो ठाउँ राख्दै छ…").setOngoing(true).setShowWhen(false).setContentIntent(go).setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE).build();
+        return new NotificationCompat.Builder(this, QUIET).setSmallIcon(R.drawable.ic_trip).setContentTitle(on ? box(this).getString("name", "यात्रा") : "Mero diary").setContentText(on && box(this).getString("trip", "").isEmpty() ? "हरेक " + Track.digits(String.valueOf(box(this).getInt("every", 30)), true) + " मिनेटमा ठाउँ रेकर्ड हुँदै छ। एपको सेटिङबाट बन्द गर्न मिल्छ।" : on ? "यात्राको बाटो रेकर्ड हुँदै छ। यात्रा सकिएपछि आफैँ रोकिन्छ।" : "यो ठाउँ राख्दै छ…").setOngoing(true).setShowWhen(false).setContentIntent(go).setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE).build();
     }
 
     @Override public void onLocationChanged(Location l) {

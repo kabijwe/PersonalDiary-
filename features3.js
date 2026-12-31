@@ -276,19 +276,16 @@
   }
 
   /* ───── settings: गृहपृष्ठका कार्ड, साइट निर्यात, पाठ import ───── */
-  const CARDS = [["#homeSteps", "पछिल्लो पाइला"], [".solar-card, #solarCard, .sun-card", "सूर्योदय–सूर्यास्त चक्र"], ["#diaryPagesCard", "डायरीका पानाहरू"]];
-  function applyCards() { const hide = JSON.parse(localStorage.getItem("mero.hideCards") || "[]"); CARDS.forEach(([sel]) => $$(sel).forEach(el => el.classList.toggle("f3-hidden", hide.includes(sel)))); }
   function bootSettings3() {
     const host = $("#f2Settings") || $("#ftSettings"); if (!host || $("#f3Settings")) return;
     const w = document.createElement("div"); w.id = "f3Settings";
-    const hide = JSON.parse(localStorage.getItem("mero.hideCards") || "[]");
-    w.innerHTML = `<h4 class="st-title">गृहपृष्ठमा के देखाउने</h4><div class="st-group">${CARDS.map(([sel, name]) => `<label class="st-row st-toggle"><span>${name}</span><input type="checkbox" data-card="${esc(sel)}" ${hide.includes(sel) ? "" : "checked"}><b class="st-switch" aria-hidden="true"></b></label>`).join("")}</div>
+    w.innerHTML = `<h4 class="st-title">गृहपृष्ठमा के देखाउने</h4><div class="st-group" id="homeOwnSet"></div>
       <h4 class="st-title">काम र आयात</h4><div class="st-group">
         <button class="st-row" type="button" id="f3Sites"><span>FTTH साइट भ्रमण Excel (CSV) मा</span><i>↓</i></button>
         <label class="st-row import-btn"><span>पाठ फाइल (.txt) बाट पाना आयात</span><i>↑</i><input type="file" id="f3Txt" accept=".txt,text/plain"></label>
         <p class="st-note">.txt मा खाली लाइनले पाना छुट्याउनुहोस्; पानाको पहिलो लाइनमा 2026-12-07 जस्तो मिति भए त्यो मितिमा राखिन्छ।</p></div>`;
     host.appendChild(w);
-    w.querySelectorAll("[data-card]").forEach(c => c.onchange = () => { let h = JSON.parse(localStorage.getItem("mero.hideCards") || "[]"); h = c.checked ? h.filter(x => x !== c.dataset.card) : h.concat(c.dataset.card); localStorage.setItem("mero.hideCards", JSON.stringify(h)); applyCards(); });
+    window.MeroHome?.settings();
     $("#f3Sites").onclick = exportSites;
     $("#f3Txt").onchange = async e => {
       const f = e.target.files?.[0]; if (!f) return; const text = await f.text(); e.target.value = "";
@@ -321,11 +318,11 @@
   function onPage(id, fn) { const p = $("#page-" + id); if (p) new MutationObserver(() => { if (p.classList.contains("active")) fn(); }).observe(p, { attributes: true, attributeFilter: ["class"] }); }
   function boot() {
     if (!app() || !window.MeroFeatures || !$("#f2Settings")) return setTimeout(boot, 300);
-    bootLockUI(); bootBook(); bootComposer3(); bootSettings3(); bootPatroNS(); bootBackupCheck(); applyCards();
+    bootLockUI(); bootBook(); bootComposer3(); bootSettings3(); bootPatroNS(); bootBackupCheck(); 
     onPage("records", () => setTimeout(renderTrips, 50));
     onPage("calendar", () => setTimeout(decoratePatro, 80));
     if (window.MeroPatro && !window.MeroPatro.__f3) { const r = window.MeroPatro.render; window.MeroPatro.render = function (...a) { const out = r.apply(this, a); try { decoratePatro(); } catch {} return out; }; window.MeroPatro.__f3 = true; }
-    onPage("home", () => { renderExpense(); applyCards(); }); renderExpense();
+    onPage("home", () => { renderExpense(); }); renderExpense();
     window.addEventListener("mero:entry-saved", () => setTimeout(renderExpense, 200));
     setInterval(() => { try { checkRevisit(); } catch {} }, 20000); checkRevisit();
     setInterval(() => { const r = $(".f3-rahu"); if (r && $("#page-calendar")?.classList.contains("active")) { r.textContent = rahuNow(); r.classList.toggle("on", r.textContent.startsWith("⚠")); } }, 60000);

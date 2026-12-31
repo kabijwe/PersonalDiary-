@@ -156,8 +156,10 @@
       // on a trip the bar above and the note below want room as well: the boxes around give way, the wave of the sun does not
       const trip = !!$("#homeSteps.tw"), wave = Math.round(home.clientWidth * .285) + 29; trip ? home.style.setProperty("--sun-min", wave + "px") : home.style.removeProperty("--sun-min");
       // the height of the page itself, so where the page is scrolled to does not matter
-      const tall = () => ($("#homeFeatures").getBoundingClientRect().bottom - home.getBoundingClientRect().top) / zoom;
+      const tail = ["#homeFeatures", "#homeOwn", ".home-pages", "#homeSteps", ".hero-grid"].map(s => $(s)).filter(e => e && e.getBoundingClientRect().height), tall = () => (Math.max(...tail.map(e => e.getBoundingClientRect().bottom)) - home.getBoundingClientRect().top) / zoom;
       for (let n = 0; n <= (trip ? 4 : 5); n++) { home.dataset.fit = Array.from({ length: n }, (_, i) => i + 1).join(" "); if (tall() <= want + 1.5) break; }
+      // with cards added by hand it may not fit any more: then it stands at its usual size and scrolls
+      if (home.classList.contains("own") && tall() > want + 1.5) { home.dataset.fit = ""; home.style.removeProperty("--home-h"); home.style.setProperty("--sun-min", wave + "px"); }
       const sun = ($(".sun-card.sun-v2")?.getBoundingClientRect().height || 0) / zoom;
       if (sun > 134) home.style.setProperty("--sun-h", Math.round(Math.max(132, wave, sun - 40)) + "px");
     });
