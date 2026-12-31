@@ -67,12 +67,12 @@
       <h1 class="st-sr">पाइलाहरू</h1>
       <div class="rc-wrap">
         <div class="rc-tabs" role="group" aria-label="${T("पाइलाहरूका भाग", "Parts of footsteps")}" data-no-i18n>
+          <button type="button" id="rcTabWay" data-rcway aria-controls="rcOv">${T("यात्रा र पाइला", "Trips and footsteps")}</button>
           <button type="button" id="rcTabNepal" data-rctab="nepal" aria-controls="rcNepalPane">${T("मेरो नेपाल", "My Nepal")}</button>
-          <button type="button" id="rcTabWay" data-rcway aria-controls="rcOv">${T("पाइला र यात्रा", "Footsteps and trips")}</button>
         </div>
         <div class="rc-sub" id="rcSub" role="group" aria-label="${T("पाइला वा यात्रा", "Footsteps or trips")}" data-no-i18n>
-          <button type="button" id="rcTabSteps" data-rctab="steps" aria-controls="rcStepsPane">${T("दिनका पाइला", "Days")}</button>
           <button type="button" id="rcTabTrips" data-rctab="trips" aria-controls="rcTripsPane">${T("यात्रा", "Trips")}</button>
+          <button type="button" id="rcTabSteps" data-rctab="steps" aria-controls="rcStepsPane">${T("दिनका पाइला", "Days")}</button>
         </div>
         <div class="rc-ov" id="rcOv">
           <div class="rc-chips" id="rcChips">
@@ -101,8 +101,8 @@
         <div id="rcList" class="rc-list"></div>
         </div>
       </div>`;
-    // मेरो नेपाल पहिले; पाइला र यात्रा एउटै भागमा
-    let way = "steps"; const setTab = t => {
+    // यात्रा पहिले; मेरो नेपाल छेउमा
+    let way = "trips"; const setTab = t => {
       page.dataset.tab = t; if (t !== "nepal") way = t; const W = $("#rcTabWay"); W.classList.toggle("on", t !== "nepal"); W.setAttribute("aria-pressed", t !== "nepal"); $("#rcSub").hidden = t === "nepal";
       page.querySelectorAll("[data-rctab]").forEach(b => { const on = b.dataset.rctab === t; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); });
       $("#rcTripsPane").hidden = t !== "trips"; $("#rcStepsPane").hidden = t !== "steps"; $("#rcNepalPane").hidden = t !== "nepal"; $("#rcOv").hidden = t === "nepal"; window.MeroTripStart?.fab(); if (t === "nepal") return window.MeroNepal?.render();
@@ -110,9 +110,9 @@
     };
     let lastW = innerWidth; addEventListener("resize", () => { if (innerWidth !== lastW) { lastW = innerWidth; fitOverview(); } });   // किबोर्ड खुल्दा होइन, घुमाउँदा मात्र
     page.querySelectorAll("[data-rctab]").forEach(b => b.addEventListener("click", () => setTab(b.dataset.rctab)));
-    const onTrip = () => (window.MeroApp?.state?.trips || []).some(t => !t.end); way = onTrip() ? "trips" : "steps"; $("#rcTabWay").onclick = () => setTab(way);
-    setTab("nepal");
-    document.addEventListener("mero:enter", e => { if (e.detail !== "records") return; filter = "all"; query = pickDay = ""; range = null; $("#rcSearch").value = $("#rcDay").value = ""; openDays.clear(); shut = false; zoomDay = ""; limit = STEP; tripAt = null; if (selecting) { selecting = false; selected.clear(); } way = onTrip() ? "trips" : "steps"; setTab("nepal"); });
+    $("#rcTabWay").onclick = () => setTab(way);
+    setTab("trips");
+    document.addEventListener("mero:enter", e => { if (e.detail !== "records") return; filter = "all"; query = pickDay = ""; range = null; $("#rcSearch").value = $("#rcDay").value = ""; openDays.clear(); shut = false; zoomDay = ""; limit = STEP; tripAt = null; if (selecting) { selecting = false; selected.clear(); } setTab("trips"); });
     // the map starts small; ⤢ or a tap on the empty map makes it fill the screen, ⤢ again shrinks it
     $("#rcMapSize").addEventListener("click", () => bigMap(!$("#rcOv").classList.contains("map-big")));
     window.MeroRecordsTab = setTab;

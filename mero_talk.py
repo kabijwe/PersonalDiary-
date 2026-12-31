@@ -10,6 +10,7 @@ SCHEMA = [
     "ALTER TABLE comments ADD COLUMN IF NOT EXISTS edited_at TIMESTAMPTZ",
     "ALTER TABLE comments ADD COLUMN IF NOT EXISTS reply_to INTEGER REFERENCES comments(id) ON DELETE SET NULL",
     "ALTER TABLE friendships ADD COLUMN IF NOT EXISTS accepted_at TIMESTAMPTZ",
+    "CREATE TABLE IF NOT EXISTS post_views (post_id INTEGER NOT NULL REFERENCES shared_posts(id) ON DELETE CASCADE, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, at TIMESTAMPTZ NOT NULL DEFAULT now(), PRIMARY KEY (post_id, user_id))",
     "ALTER TABLE users ADD COLUMN IF NOT EXISTS news_seen TIMESTAMPTZ NOT NULL DEFAULT now()",
 ]
 def init(server):
@@ -20,11 +21,12 @@ def init(server):
 def _ids(v): return [int(x) for x in (v if isinstance(v, list) else [])[:40] if str(x).isdigit()]
 def tally(ids, me):
     """{post: {likes, kinds, mine, comments}} without those from whom one has turned away."""
-    out = {i: {"likes": 0, "kinds": {}, "mine": "", "comments": 0} for i in ids}
+    out = {i: {"likes": 0, "kinds": {}, "mine": "", "comments": 0, "views": 0} for i in ids}
     if not ids: return out
     for r in S.q(f"SELECT post_id, kind, count(*)::int AS n, (count(*) FILTER (WHERE user_id=$1))::int AS me FROM reactions WHERE post_id=ANY($2::int[]) AND {mero_people.free('$1', 'user_id')} GROUP BY 1,2", me, "{" + ",".join(map(str, ids)) + "}"):
         o = out[r["post_id"]]; o["likes"] += r["n"]; o["kinds"][r["kind"]] = r["n"]; o["mine"] = r["kind"] if r["me"] else o["mine"]
     for r in S.q(f"SELECT post_id, count(*)::int AS n FROM comments WHERE post_id=ANY($2::int[]) AND {mero_people.free('$1', 'user_id')} GROUP BY 1", me, "{" + ",".join(map(str, ids)) + "}"): out[r["post_id"]]["comments"] = r["n"]
+    for r in S.q("SELECT post_id, count(*)::int AS n FROM post_views WHERE post_id=ANY($1::int[]) GROUP BY 1", "{" + ",".join(map(str, ids)) + "}"): out[r["post_id"]]["views"] = r["n"]      # how many, never who
     return out
 def lasts(ids, me):
     """The newest comment of each page, shown under it."""
@@ -66,6 +68,10 @@ SEEN_BY = """(p.visibility='public' OR (p.visibility='friends' AND EXISTS (SELEC
 def api_pulse(body, user):
     """What changed while the feed was open: numbers of the pages on the screen, how many new pages, how much news."""
     me, ids = user["id"], _ids(body.get("ids")); mine = [r["id"] for r in S.q("SELECT * FROM shared_posts WHERE id=ANY($1::int[])", "{" + ",".join(map(str, ids)) + "}") if S.can_view(me, r)] if ids else []
+    seen = _ids(body.get("seen"))
+    if seen:
+        for r in S.q("SELECT * FROM shared_posts WHERE id=ANY($1::int[]) AND user_id<>$2", "{" + ",".join(map(str, seen)) + "}", me):
+            if S.can_view(me, r): S.q("INSERT INTO post_views(post_id,user_id) VALUES($1,$2) ON CONFLICT DO NOTHING", r["id"], me)
     since = min(max(int(body.get("since") or 0), int(time.time()) - 86400), int(time.time()) + 5) if body.get("since") else 0
     fresh = S.q1(f"SELECT count(*)::int AS n FROM shared_posts p WHERE p.user_id<>$1 AND p.first_at>to_timestamp($2::bigint) AND {SEEN_BY} AND {mero_people.free('$1', 'p.user_id')}", me, since)["n"] if since else 0
     return {"posts": tally(mine, me), "gone": [i for i in ids if i not in mine], "fresh": fresh, "now": int(time.time()), "news": unseen(me)}

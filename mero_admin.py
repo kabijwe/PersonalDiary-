@@ -4,7 +4,7 @@ It answers only a browser on that very machine (a tunnel or another phone gets "
 which is set in the terminal:  python server.py admin
 What people write is never read here: the page knows how many things a person keeps and how much room they take, not what they say."""
 import collections, getpass, glob, hmac, json, os, re, secrets, shutil, subprocess, sys, threading, time, urllib.request
-import mero_ops, mero_people
+import mero_keep, mero_ops, mero_people
 
 S = None                                   # server.py itself, given at start
 STARTED = time.time()
@@ -30,7 +30,7 @@ def init(server):
     global S
     S = server
     for s in SCHEMA: S.q(s)
-    mero_people.init(server); S.mero_talk.init(server)
+    mero_people.init(server); mero_keep.init(server); S.mero_talk.init(server)
     S.q("ALTER TABLE shared_posts ADD COLUMN IF NOT EXISTS first_at TIMESTAMPTZ NOT NULL DEFAULT now()")
     if not S.q1("SELECT 1 AS x FROM app_settings WHERE key='_members2'"): S.q("DELETE FROM app_settings WHERE key='members'"); put("_members2", 1)      # the list now holds only those who said yes themselves
     if not getattr(init, "done", 0): init.done = 1; mero_ops.init(server, sys.modules[__name__])
@@ -189,7 +189,7 @@ def user(qs):
     u = _one((qs.get("id") or ["0"])[0]); i = u["id"]; one = lambda sql: S.q1(sql, i)
     a = one("""SELECT to_char(created_at AT TIME ZONE 'Asia/Kathmandu','YYYY-MM-DD') AS joined, extract(epoch FROM last_seen)::bigint::text AS seen, (blocked_at IS NOT NULL)::int AS blocked, blocked_why AS why, app, device, phone FROM users WHERE id=$1""")
     d = one("SELECT count(*)::int AS n, coalesce(sum(pg_column_size(data)),0)::bigint::text AS b FROM diary_items WHERE user_id=$1 AND NOT deleted"); m = one("SELECT count(*)::int AS n, coalesce(sum(m.size),0)::bigint::text AS b FROM post_media m JOIN shared_posts p ON p.id=m.post_id WHERE p.user_id=$1"); b = one("SELECT coalesce(sum(size),0)::bigint::text AS b FROM backup_versions WHERE user_id=$1")
-    return {"id": i, "name": u["name"], "email": u["email"], "code": u["friend_code"], **a, "seen": int(a["seen"]) if a["seen"] else None, "items": d["n"], "items_b": int(d["b"]), "files": m["n"], "files_b": int(m["b"]), "backup_b": int(b["b"]),
+    return {"id": i, "name": u["name"], "email": u["email"], "code": u["friend_code"], **a, "seen": int(a["seen"]) if a["seen"] else None, "items": d["n"], "items_b": int(d["b"]), "files": m["n"], "files_b": int(m["b"]), "backup_b": int(b["b"]) + mero_keep.used(i)[1], "backup_t": (S.q1("SELECT extract(epoch FROM updated_at)::bigint::int AS t FROM backups WHERE user_id=$1", i) or {}).get("t"),
             "phones": one("SELECT count(*)::int AS n FROM sessions WHERE user_id=$1 AND expires_at>now()")["n"], "friends": one("SELECT count(*)::int AS n FROM friendships WHERE status='accepted' AND (requester=$1 OR addressee=$1)")["n"], "logins": [r["t"] for r in S.q("SELECT extract(epoch FROM created_at)::bigint::int AS t FROM sessions WHERE user_id=$1 AND expires_at>now() ORDER BY created_at DESC LIMIT 5", i)], "on": [r["d"] for r in S.q(f"SELECT ({TODAY}-day)::int AS d FROM daily_active WHERE user_id=$1 AND day>{TODAY}-30", i)], "days30": one(f"SELECT count(*)::int AS n FROM daily_active WHERE user_id=$1 AND day>{TODAY}-30")["n"]}
 def make(body):
     """An account made by the keeper for someone else; the password is shown once and nowhere kept."""
@@ -201,7 +201,7 @@ def make(body):
     h, salt = S.hash_password(pw); u = S.q1("INSERT INTO users(email,name,friend_code,pass_hash,pass_salt) VALUES($1,$2,$3,$4,$5) RETURNING id, friend_code", email, name, S.new_friend_code(), h, salt); _over[1] = None; note("खाता बनाइयो", f"{name} · {u['friend_code']}")
     return {"id": u["id"], "code": u["friend_code"], "name": name, "email": email, "password": pw}
 def remove(i):
-    files = S.q("SELECT m.path FROM post_media m JOIN shared_posts p ON p.id=m.post_id WHERE p.user_id=$1", i); S.q("DELETE FROM users WHERE id=$1", i); S.drop_media_files(files); _seen.pop(i, None); _over[1] = None
+    files = S.q("SELECT m.path FROM post_media m JOIN shared_posts p ON p.id=m.post_id WHERE p.user_id=$1", i); S.q("DELETE FROM users WHERE id=$1", i); S.drop_media_files(files); mero_keep.drop(i); _seen.pop(i, None); _over[1] = None
 def act(body):
     u = _one(body.get("id")); i, a, who = u["id"], body.get("act"), f"{u['name']} · {u['friend_code']}"
     if a == "block":
@@ -293,7 +293,7 @@ def backup():
             if os.path.exists(tmp): os.remove(tmp)
     note("डाटाबेसको प्रति बनाइयो"); threading.Thread(target=work, daemon=True).start(); return backups()
 
-GET = {"reports": mero_people.reports, "todo": lambda qs: mero_ops.todo(), "insight": insight, "overview": lambda qs: overview(), "server": lambda qs: server(), "users": users, "user": user, "settings": lambda qs: settings(True), "address": address, "machine": lambda qs: mero_ops.machine(), "drive": lambda qs: mero_ops.drive(), "log": lambda qs: {"rows": S.q("SELECT extract(epoch FROM at)::bigint::int AS t, what, who FROM admin_log ORDER BY id DESC LIMIT 60")}}
+GET = {"keep": lambda qs: mero_keep.state(), "reports": mero_people.reports, "todo": lambda qs: mero_ops.todo(), "insight": insight, "overview": lambda qs: overview(), "server": lambda qs: server(), "users": users, "user": user, "settings": lambda qs: settings(True), "address": address, "machine": lambda qs: mero_ops.machine(), "drive": lambda qs: mero_ops.drive(), "log": lambda qs: {"rows": S.q("SELECT extract(epoch FROM at)::bigint::int AS t, what, who FROM admin_log ORDER BY id DESC LIMIT 60")}}
 POST = {"make": make, "report": lambda b: mero_people.settle(b, sys.modules[__name__]), "todo": lambda b: mero_ops.tick(b), "user": act, "settings": save, "backup": lambda b: backup(), "mail": lambda b: mero_ops.mail(b), "drive/connect": lambda b: mero_ops.connect(b), "drive/set": lambda b: mero_ops.change(b), "drive/now": lambda b: mero_ops.upload(b), "drive/key": lambda b: mero_ops.key(b)}
 def again(pw):
     """The admin password once more, for what must not be read over a shoulder; wrong tries count as at the door."""

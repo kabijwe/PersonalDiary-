@@ -178,7 +178,7 @@ window.meroFit=function(c,on,want,dark){
       <div class="auth-strength" aria-hidden="true"><i></i></div>
       <p class="auth-err" role="alert"></p>
       <button class="auth-btn" type="submit">सुरु गर्नुहोस्</button>
-      <p class="auth-note" id="su-what">इमेल राखेर सुरु गर्दा अनलाइन खाता पनि बन्छ। नाम, इमेल, पासवर्डको जाँच्ने चिह्न, प्रोफाइल फोटो, एपको संस्करण र फोनको मोडल Mero Diary को सर्भरमा जान्छ। नाम र फोटो अरू सदस्यले साथी थप्न देख्छन्, पछि बन्द गर्न मिल्छ। निजी पाना जाँदैन। <a href="privacy.html" target="_blank" rel="noopener">गोपनीयता</a></p>
+      <p class="auth-note" id="su-what">इमेल राखेर सुरु गर्दा अनलाइन खाता पनि बन्छ। नाम, इमेल, पासवर्डको जाँच्ने चिह्न, प्रोफाइल फोटो, एपको संस्करण र फोनको मोडल Mero Diary को सर्भरमा जान्छ। नाम र फोटो अरू सदस्यले साथी थप्न देख्छन्, पछि बन्द गर्न मिल्छ। फोन हराए फर्काउन <b>डायरी हरेक दिन लक भएर सर्भरमा जोगिन्छ</b>। त्यो तपाईंको पासवर्ड वा पुनः प्राप्ति कोडले मात्र खुल्छ, सर्भर चलाउनेले पढ्न सक्दैन। सेटिङमा बन्द गर्न मिल्छ। <a href="privacy.html" target="_blank" rel="noopener">गोपनीयता</a></p>
       <button class="auth-link" type="button" id="su-login">पहिले नै खाता छ? लगइन गर्नुहोस्</button>
     </form>`);
     b.querySelector("#su-name").addEventListener("input", e => { b.querySelector(".auth-logo").textContent = letter(e.target.value); });
@@ -198,7 +198,7 @@ window.meroFit=function(c,on,want,dark){
           catch (x) { if (x.status === 409) return showOnlineLogin(email, "यो इमेलको खाता पहिल्यै छ। त्यसको पासवर्ड लेख्नुहोस्।"); if (x.status === 400 || x.status === 403 || x.status === 429) throw x; }   // no server just now: the diary starts, the email is kept and asked about again
         }
         if (on) { localStorage.setItem("mero.server.token", on.token); localStorage.setItem("mero.server.user", JSON.stringify(on.user)); }
-        const code = await keepAccount({ name, user: inner(email, name), email }, password); if (on) window.MeroFriends?.adopt?.(on);
+        const code = await keepAccount({ name, user: inner(email, name), email }, password); if (on) { window.MeroFriends?.adopt?.(on); keepSafe(password, code); }
         window.dispatchEvent(new CustomEvent("mero:auth-signup", { detail: { password } })); showRecovery(code);
       } catch (x) { err(x.message || "खाता बनाउन सकिएन।"); back(); }
     };
@@ -209,7 +209,7 @@ window.meroFit=function(c,on,want,dark){
     const u = d.user || {}; localStorage.setItem("mero.server.token", d.token); localStorage.setItem("mero.server.user", JSON.stringify(u));
     const code = await keepAccount({ name: u.name || inner(u.email), user: inner(u.email, u.name), email: u.email || "", phone: u.phone || "" }, password); window.MeroFriends?.adopt?.(d);
     let bk = null; try { const x = await fetch("/api/backup/info", { headers: { Authorization: "Bearer " + d.token } }); if (x.ok) bk = (await x.json()).backup; } catch {}
-    window.dispatchEvent(new CustomEvent("mero:auth-login", { detail: { password } })); showRecovery(code, bk ? () => restoreAfter(password) : null);
+    window.dispatchEvent(new CustomEvent("mero:auth-login", { detail: { password } })); if (!bk) keepSafe(password, code); showRecovery(code, bk ? () => restoreAfter(password) : null);
   }
   function showOnlineLogin(email = "", why = "") {
     const b = mount(`<form class="auth-card" novalidate>
@@ -248,14 +248,13 @@ window.meroFit=function(c,on,want,dark){
       const back = wait(b.querySelector(".auth-btn"), "खोल्दै छ…"); try { await enter(await post("/api/reset/confirm", { email, code, password }), password); } catch (x) { err(x.message); back(); }
     };
   }
+  // the daily locked copy begins with the account; what it is stands in the lines above the button, and the settings turn it off
+  function keepSafe(password, code) { let n = 0; (function go() { if (window.MeroBackup?.begin) return void window.MeroBackup.begin(password, code).catch(() => {}); if (++n < 80) setTimeout(go, 500); })(); }
   function restoreAfter(password) {
     let tries = 0;
     (function go() {
       if (!(window.MeroBackup && document.getElementById("importData"))) { if (++tries < 40) setTimeout(go, 250); return; }
-      window.MeroBackup.restore(password).catch(() => {
-        const t = document.getElementById("toast");
-        if (t) { t.textContent = "सर्भरमा ब्याकअप छ तर ब्याकअप पासवर्ड फरक रहेछ। सेटिङ → डाटा → ब्याकअपबाट फर्काउनुहोस्।"; t.classList.add("show"); setTimeout(() => t.classList.remove("show"), 7000); }
-      });
+      window.MeroBackup.restore(password).then(ok => { if (ok) localStorage.setItem("mero.backup.auto", "1"); }, () => window.MeroBackup.askRestore());
     })();
   }
 
@@ -446,7 +445,7 @@ window.meroFit=function(c,on,want,dark){
 
   window.MeroAuth = {
     newCode: async pass => { const a = load(); if (await hash(pass, a.salt) !== a.hash) throw new Error("पासवर्ड मिलेन।"); const code = recoveryCode(); a.rsalt = randHex(16); a.rhash = await hash(code.replace(/-/g, ""), a.rsalt); save(a); showRecovery(code, null, true); },
-    look,
+    look, right: async p => { const a = load(); return !!a && await hash(String(p || ""), a.salt) === a.hash; },
     bio: { onIp, supported: bioSupported, enabled: () => !!bioId(), register: bioRegister, disable: () => localStorage.removeItem(BIO) },
     account: () => { const a = load(); return a ? { name: a.name, user: a.user, dob: a.dob, tob: a.tob, pob: a.pob || "", phone: a.phone || "", email: a.email || "", height: a.height || "", weight: a.weight || "", blood: a.blood || "", created: a.created } : null; },
     detailFields, bindDetails, readDetails,

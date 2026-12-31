@@ -38,7 +38,7 @@
   const b = document.createElement("button"); b.type = "button"; b.id = "tripFab"; b.className = "home-diary-fab"; b.hidden = true; b.dataset.noI18n = ""; $("#homeDiaryFab").after(b);
   let look = "", clock = 0;
   function fab() {
-    const page = $("#page-records"), t = active(), hide = !page?.classList.contains("active") || !window.MeroTrips || (page.dataset.tab === "nepal" && !t) || (page.dataset.tab === "trips" && (!!t || !!$("#trForm"))); b.hidden = hide;
+    const page = $("#page-records"), t = active(), hide = !page?.classList.contains("active") || !window.MeroTrips || (page.dataset.tab === "nepal" && !t) || page.dataset.tab === "trips"; b.hidden = hide;
     const now = t ? "live" : "start"; if (look !== now + T(1, 2)) { look = now + T(1, 2); b.classList.toggle("live", !!t); b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 20c0-7 12-5 12-12M18 8a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5M6 22a1.500 1.500 0 1 0 0-3 1.500 1.500 0 0 0 0 3"/></svg>${t ? "<span></span>" : ""}`; b.title = b.ariaLabel = t ? T("चलिरहेको यात्रा हेर्नुहोस्", "See the running trip") : T("यात्रा सुरु गर्नुहोस्", "Start a trip"); }
     clearTimeout(clock); if (t && !hide) { const m = Math.max(0, Math.floor((Date.now() - t.start) / 6e4)); b.lastChild.textContent = m < 60 ? T(np(m) + " मिनेट", m + " min") : np(Math.floor(m / 60) + ":" + String(m % 60).padStart(2, "0")); clock = setTimeout(fab, 3e4); }
   }

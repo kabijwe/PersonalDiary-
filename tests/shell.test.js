@@ -112,7 +112,7 @@ const T = {
     await o.evaluate(() => { MeroApp.openEditor(); document.querySelector("#entryContent").value = "आधा लेख"; }); v = 3; await back(); await o.waitForSelector(".f2-update", { state: "attached", timeout: 8000 }); ok("while writing it only offers, nothing is lost", await num2() === 2 && await o.inputValue("#entryContent") === "आधा लेख"); await o.reload(); ok("one reload is enough", await num2() === 3); await c.close(); srv.closeAllConnections?.(); srv.close();
   },
   async map(b) {
-    const p = await open(b, 390, 780), h = () => p.evaluate(() => Math.round(document.querySelector("#locationMap").getBoundingClientRect().height)); await p.click('.mobile-nav [data-page="records"]'); await p.click('[data-rcway]'); await p.waitForTimeout(500); const a = await h(); await shot(p, "sh-map"); await p.click("#rcMapSize"); await p.waitForTimeout(300); const c = await h(); await p.click("#rcMapSize"); await p.waitForTimeout(300);
+    const p = await open(b, 390, 780), h = () => p.evaluate(() => Math.round(document.querySelector("#locationMap").getBoundingClientRect().height)); await p.click('.mobile-nav [data-page="records"]'); await p.click('[data-rctab="steps"]'); await p.waitForTimeout(500); const a = await h(); await shot(p, "sh-map"); await p.click("#rcMapSize"); await p.waitForTimeout(300); const c = await h(); await p.click("#rcMapSize"); await p.waitForTimeout(300);
     ok("map is small, grows and shrinks", a === 190 && c > 400 && await h() === 190, `${a} → ${c} → ${await h()}`); ok("no errors (map)", !p.errors.length, p.errors.join());
   }
 };

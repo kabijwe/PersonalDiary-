@@ -92,39 +92,91 @@
     localStorage.setItem(KEY_LS, JSON.stringify({ salt: b64(salt), key: b64(raw) })); return handIn(text);
   }
 
-  async function backupNow(quiet) {
+  /* ── every day, by itself ──
+     The words go as one locked text; photos, voices and videos go one by one, each only once. What the server gets has no name and cannot be read there. */
+  const call = async (m, u, body, type) => { const r = await fetch(u, { method: m, headers: { Authorization: "Bearer " + token(), ...(type ? { "Content-Type": type } : {}) }, body }), d = await r.json().catch(() => ({})); if (!r.ok) throw Object.assign(new Error(d.error || "सर्भरमा पठाउन सकिएन।"), { status: r.status }); return d; };
+  const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join(""), mark = salt => hex(unb64(salt)).slice(0, 12), nameOf = async id => hex(await crypto.subtle.digest("SHA-256", enc.encode(id))).slice(0, 32);
+  const lockBytes = async (raw, bytes) => { const iv = crypto.getRandomValues(new Uint8Array(12)); return new Blob([enc.encode("MDF1"), iv, await crypto.subtle.encrypt({ name: "AES-GCM", iv }, await aesKey(raw), bytes)]); };
+  const openBytes = async (raw, b) => new Uint8Array(await crypto.subtle.decrypt({ name: "AES-GCM", iv: b.slice(4, 16) }, await aesKey(raw), b.slice(16)));
+  const mediaOf = state => [...new Map((state.entries || []).flatMap(e => (e.media || []).filter(m => m && m.id && !m.data)).map(m => [m.id, m])).values()];
+  async function sendFiles(state, k, tell) {
+    const kk = mark(k.salt), raw = unb64(k.key), l = await call("GET", "/api/backup/files?k=" + kk), there = new Set(l.names), items = mediaOf(state), want = new Set(["recovery"]); let left = 0, n = 0;
+    for (const m of items) {
+      const name = await nameOf(m.id); want.add(name); n++; if (there.has(name)) continue;
+      const b = (await idbAll([m.id])).get(m.id); if (!b) continue; if (b.size + 4096 > l.one) { left++; continue; }
+      const head = enc.encode(JSON.stringify({ id: m.id, type: b.type || m.type || "" })), body = await lockBytes(raw, await new Blob([u32(head.length), head, b]).arrayBuffer()); tell?.(n, items.length);
+      try { await call("POST", `/api/backup/file?k=${kk}&name=${name}`, body, "application/octet-stream"); } catch (e) { if (e.status === 413 || e.status === 507) { left++; continue; } throw e; }
+    }
+    return { left, gone: l.names.filter(x => !want.has(x)), kk };
+  }
+  async function bringFiles(state, salt, raw, tell) {
+    const kk = mark(salt); let there; try { there = new Set((await call("GET", "/api/backup/files?k=" + kk)).names); } catch { return; } const items = mediaOf(state); let n = 0; if (!there.size || !items.length) return;
+    const db = await new Promise((ok, no) => { const r = indexedDB.open("mero-diary-media", 1); r.onupgradeneeded = () => r.result.createObjectStore("files"); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
+    try { for (const m of items) { const name = await nameOf(m.id); tell?.(++n, items.length); if (!there.has(name)) continue; try { const p = await openBytes(raw, unb64((await call("GET", `/api/backup/file?k=${kk}&name=${name}`)).data)), l = new DataView(p.buffer, p.byteOffset).getUint32(0), h = JSON.parse(dec.decode(p.subarray(4, 4 + l))); await new Promise((ok, no) => { const x = db.transaction("files", "readwrite"); x.objectStore("files").put(new Blob([p.subarray(4 + l)], { type: h.type }), h.id); x.oncomplete = ok; x.onerror = x.onabort = no; }); } catch (e) { console.warn("backup file", e); } } } finally { db.close(); }
+  }
+  let going = null;
+  const backupNow = quiet => going ||= doBackup(quiet).finally(() => { going = null; });
+  async function doBackup(quiet) {
     const k = storedKey();
     if (!token()) { if (!quiet) toast("पहिले “साथीहरू” पेजमा अनलाइन खातामा लगइन गर्नुहोस्।"); return false; }
-    if (!k) { if (!quiet) toast("पहिले ब्याकअप पासवर्ड राख्नुहोस्।"); return false; }
+    if (!k) { if (!quiet) offer(true); return false; }
     try {
       if (!quiet) setStatus("ब्याकअप तयार हुँदै छ…");
-      const { text, entries, skipped } = await buildPlain();
-      const body = await seal(text);
-      const res = await fetch("/api/backup?entries=" + entries, { method: "POST", headers: { "Content-Type": "text/plain", Authorization: "Bearer " + token() }, body });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error || "सर्भरमा पठाउन सकिएन।");
-      localStorage.setItem(LAST_LS, String(Date.now()));
-      if (!quiet) toast(`ब्याकअप भयो · ${np(entries)} पाना` + (skipped ? ` (${np(skipped)} ठुला मिडिया छुटे)` : ""));
-      renderStatus();
-      return true;
-    } catch (e) { if (!quiet) toast(e.message); renderStatus(); return false; }
+      const text0 = window.MeroStore.snapshot(), sum = hex(await crypto.subtle.digest("SHA-256", enc.encode(k.salt + text0)));
+      if (quiet && localStorage.getItem("mero.backup.sum") === sum) { await call("GET", "/api/backup/info").then(r => { if (!r.backup) throw 0; }); localStorage.setItem(LAST_LS, String(Date.now())); return true; }      // nothing new was written
+      const state = JSON.parse(text0), f = await sendFiles(state, k, (a, n) => { if (!quiet) setStatus(`फोटो र आवाज पठाउँदै… ${np(a)} / ${np(n)}`); }), entries = (state.entries || []).length;
+      const more = await window.MeroDetail?.all(4e6); if (more) state.recordDetails = more;
+      await call("POST", "/api/backup?entries=" + entries, await seal(JSON.stringify(state)), "text/plain"); if (f.gone.length || !quiet) call("POST", "/api/backup/tidy", JSON.stringify({ k: f.kk, gone: f.gone.slice(0, 4000) }), "application/json").catch(() => {});
+      localStorage.setItem(LAST_LS, String(Date.now())); if (!f.left) localStorage.setItem("mero.backup.sum", sum);
+      if (!quiet) toast(`ब्याकअप भयो · ${np(entries)} पाना` + (f.left ? ` (${np(f.left)} ठुला फाइल छुटे)` : ""));
+      renderStatus(); return true;
+    } catch (e) { if (!quiet) toast(e.message || "ब्याकअप भएन।"); renderStatus(); return false; }
+  }
+
+  /* The key, once more, locked with the recovery code: a forgotten password then does not lose the diary. */
+  async function keepSpare(code) {
+    const k = storedKey(); if (!k || !code) return; const clean = String(code).toUpperCase().replace(/[^A-Z0-9]/g, ""), raw = await deriveRaw(clean, unb64(k.salt)); await call("POST", `/api/backup/file?k=${mark(k.salt)}&name=recovery`, await lockBytes(raw, unb64(k.key)), "application/octet-stream");
+  }
+  // from a fresh account, or after a yes: password kept as a key on this phone, first copy at once
+  async function begin(password, code) {
+    if (!token() || !password) return false; await setPass(password); localStorage.setItem(AUTO_LS, "1"); try { await keepSpare(code); } catch {} setTimeout(() => backupNow(true), 3000); renderStatus(); return true;
   }
 
   async function restore(password, versionId) {
-    const res = await fetch("/api/backup" + (versionId ? "?id=" + versionId : ""), { headers: { Authorization: "Bearer " + token() } });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data.error || "ब्याकअप ल्याउन सकिएन।");
+    const data = await call("GET", "/api/backup" + (versionId ? "?id=" + versionId : ""));
     return restoreText(data.data, password);
   }
-  async function restoreText(sealed, password) {
+  async function restoreText(sealed, password, tell) {
     const [tag, salt, iv, ct] = sealed.split(".");
     if (tag !== "MDB1" || !ct) throw new Error("ब्याकअप मिलेन।");
-    const raw = await deriveRaw(password, unb64(salt));
-    let plain;
-    try { plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: unb64(iv) }, await aesKey(raw), unb64(ct)); }
-    catch { throw new Error("ब्याकअप पासवर्ड मिलेन।"); }
+    const read = async raw => crypto.subtle.decrypt({ name: "AES-GCM", iv: unb64(iv) }, await aesKey(raw), unb64(ct));
+    let raw = await deriveRaw(password, unb64(salt)), plain;
+    try { plain = await read(raw); }
+    catch {
+      try { const x = unb64((await call("GET", `/api/backup/file?k=${mark(salt)}&name=recovery`)).data); raw = await openBytes(await deriveRaw(String(password).toUpperCase().replace(/[^A-Z0-9]/g, ""), unb64(salt)), x); plain = await read(raw); }      // what was typed may be the recovery code
+      catch { throw new Error("ब्याकअप पासवर्ड वा पुनः प्राप्ति कोड मिलेन।"); }
+    }
+    const text = dec.decode(plain); if (token()) await bringFiles(JSON.parse(text), salt, raw, tell || ((a, n) => { if (a === 1 || a % 10 === 0) toast(`फोटो ल्याउँदै… ${np(a)} / ${np(n)}`); }));
     localStorage.setItem(KEY_LS, JSON.stringify({ salt, key: b64(raw) }));
-    return handIn(new TextDecoder().decode(plain));
+    return handIn(text);
+  }
+  // asked on a new phone when the password given does not open the copy
+  function askRestore() {
+    const d = document.createElement("dialog"); d.className = "sf"; d.innerHTML = `<form novalidate><h2>डायरी फर्काउनुहोस्</h2><p>सर्भरमा तपाईंको डायरीको ब्याकअप छ, तर त्यो अर्कै पासवर्डले लक छ। पुरानो पासवर्ड वा <b>पुनः प्राप्ति कोड</b> लेख्नुहोस्।</p><label>पुरानो पासवर्ड वा कोड<input name="p" autocomplete="off" autocapitalize="none" style="width:100%;min-height:48px;box-sizing:border-box"></label><p role="alert"></p><button class="btn primary">फर्काउनुहोस्</button><button type="button" class="btn secondary" data-x>पछि गर्छु</button></form>`;
+    document.body.append(d); d.addEventListener("close", () => { localStorage.setItem("mero.backup.later", String(Date.now() + 2 * 864e5)); d.remove(); }); d.showModal(); d.querySelector("[data-x]").onclick = () => d.close(); const f = d.querySelector("form"), er = d.querySelector("[role=alert]");
+    f.onsubmit = async e => { e.preventDefault(); const b = d.querySelector(".primary"); b.disabled = true; er.textContent = "खोल्दै छ…"; try { const p = f.p.value.trim(); if (await restore(p)) { localStorage.setItem(AUTO_LS, "1"); d.close(); } else er.textContent = ""; } catch (x) { er.textContent = x.message; } b.disabled = false; };
+  }
+  /* For those who had an account before: asked, never switched on behind the back. */
+  const LATER = "mero.backup.later"; let secret = "";
+  function offer(now) {
+    if ($("dialog.bk-offer") || !token()) return; const had = !!storedKey(), d = document.createElement("dialog"); d.className = "sf bk-offer"; d.innerHTML = `<form novalidate><h2>डायरी हरेक दिन आफैँ जोगाउनुहोस्</h2><p>फोन हराए वा बिग्रिए पनि पाना र फोटो फर्काउन मिल्छ।</p><ul><li>पाना, फोटो, आवाज, खर्च र पाइला दिनको एक पटक Mero Diary को सर्भरमा जान्छन्।</li><li>सबै <b>यही फोनमा लक भएर</b> जान्छ। सर्भर चलाउनेले पनि पढ्न सक्दैन।</li><li>खोल्न ${had ? "पहिले राखेको ब्याकअप पासवर्ड" : "यही पासवर्ड"} चाहिन्छ। बिर्सिए ब्याकअप खुल्दैन।</li></ul>${secret || had ? "" : `<label>डायरीको पासवर्ड<input type="password" name="p" autocomplete="current-password" style="width:100%;min-height:48px;box-sizing:border-box"></label>`}<p role="alert"></p><button class="btn primary">हुन्छ, जोगाउनुहोस्</button><button type="button" class="btn secondary" data-x>अहिले पर्दैन</button></form>`;
+    document.body.append(d); let done = false; d.addEventListener("close", () => { if (!done) localStorage.setItem(LATER, String(Date.now() + 7 * 864e5)); d.remove(); }); d.showModal(); d.querySelector("[data-x]").onclick = () => d.close(); const f = d.querySelector("form"), er = d.querySelector("[role=alert]");
+    f.onsubmit = async e => { e.preventDefault(); if (had) { done = true; localStorage.setItem(AUTO_LS, "1"); d.close(); renderStatus(); backupNow(true); return toast("अब हरेक दिन आफैँ ब्याकअप हुन्छ।"); } const p = secret || f.p.value; if (!secret && !await window.MeroAuth?.right?.(p)) { er.textContent = "पासवर्ड मिलेन। एप खोल्ने पासवर्ड लेख्नुहोस्।"; return; } done = true; d.close(); secret = ""; if (await begin(p)) toast("अब हरेक दिन आफैँ ब्याकअप हुन्छ।"); };
+  }
+  window.addEventListener("mero:auth-login", e => { secret = e.detail?.password || ""; });
+  async function maybeOffer() {
+    if (!token() || localStorage.getItem(AUTO_LS) !== null || +localStorage.getItem(LATER) > Date.now() || !window.MeroNet?.on) return; let n = 0, old = false; if (!storedKey()) try { old = !!(await call("GET", "/api/backup/info")).backup; } catch { return; }      // a copy from another phone is brought here first, never written over
+    const w = setInterval(() => { if (++n > 60) return clearInterval(w); if (document.hidden || $(".auth-wrap") || $("dialog[open]") || document.body.classList.contains("trip-full") || localStorage.getItem(AUTO_LS) !== null) return; clearInterval(w); old ? askRestore() : offer(); }, 3000);
   }
   // hand the decrypted backup to the app's own Import, so media go back into IndexedDB the usual way
   function handIn(text) {   // → true once the diary is in place, false when the user said no
@@ -149,7 +201,8 @@
   async function autoBackup() {
     if (localStorage.getItem(AUTO_LS) !== "1" || !token() || !storedKey()) return;
     const last = +localStorage.getItem(LAST_LS) || 0;
-    if (Date.now() - last > 20 * 3600e3) backupNow(true);
+    if (Date.now() - last < 20 * 3600e3 || navigator.onLine === false || window.MeroTripMode?.data) return; if (navigator.connection?.type === "cellular" && Date.now() - last < 68 * 3600e3) return;      // mobile data is spared for three days, then it goes anyway
+    window.MeroBackup.backupNow(true);
   }
 
   /* ---------- daily reminder ---------- */
@@ -184,7 +237,7 @@
       toast("ब्याकअप पासवर्ड राखियो। यो पासवर्ड बिर्सिए ब्याकअप खोल्न सकिँदैन।");
     };
     const now = $("#bkNow"); if (now) now.onclick = () => backupNow(false);
-    const auto = $("#bkAuto"); if (auto) auto.onchange = () => { localStorage.setItem(AUTO_LS, auto.checked ? "1" : "0"); if (auto.checked) autoBackup(); toast(auto.checked ? "हरेक दिन आफैँ ब्याकअप हुनेछ।" : "आफैँ ब्याकअप बन्द भयो।"); };
+    const auto = $("#bkAuto"); if (auto) auto.onchange = () => { localStorage.setItem(AUTO_LS, auto.checked ? "1" : "0"); if (auto.checked) { if (!storedKey()) return offer(true); autoBackup(); } toast(auto.checked ? "हरेक दिन आफैँ ब्याकअप हुनेछ।" : "आफैँ ब्याकअप बन्द भयो।"); };
     const rBtn = $("#bkRestore"), rForm = $("#bkRestoreForm");
     if (rBtn) rBtn.onclick = async () => {
       if (!token()) return toast("पहिले “साथीहरू” पेजमा लगइन गर्नुहोस्।"); rForm.hidden = !rForm.hidden; passForm.hidden = true;
@@ -218,7 +271,7 @@
     const page = $("#page-settings");
     if (page) new MutationObserver(() => { if (page.classList.contains("active")) renderStatus(); }).observe(page, { attributes: true, attributeFilter: ["class"] });
     renderStatus();
-    setTimeout(autoBackup, 8000); setInterval(autoBackup, 3600e3);
+    setTimeout(maybeOffer, 20000); setTimeout(autoBackup, 8000); setInterval(autoBackup, 3600e3);
     setTimeout(checkReminder, 4000); setInterval(checkReminder, 60000);
     document.addEventListener("visibilitychange", () => { if (!document.hidden) { checkReminder(); autoBackup(); } });
   }
@@ -227,6 +280,6 @@
     const r = rem(), perm = "Notification" in window ? Notification.permission : "unsupported";
     el.textContent = !r.on ? "बन्द छ।" : perm === "granted" ? `सक्रिय · ${np(r.time)} पछि त्यस दिन नलेखेको भए सूचना आउँछ (एप वा ब्राउजर खुला/पृष्ठभूमिमा हुँदा)।` : `सक्रिय · सूचनाको अनुमति नभएकाले एप खोल्दा सन्देश देखिन्छ।`;
   }
-  window.MeroBackup = { backupNow, restore, restoreText, checkReminder, buildPlain, sealAll, checkAll, restoreAll, seal, unseal, setPass, hasPass: () => !!storedKey()?.key };
+  window.MeroBackup = { begin, askRestore, offer, get auto() { return localStorage.getItem(AUTO_LS) === "1"; }, get last() { return +localStorage.getItem(LAST_LS) || 0; }, backupNow, restore, restoreText, checkReminder, buildPlain, sealAll, checkAll, restoreAll, seal, unseal, setPass, hasPass: () => !!storedKey()?.key };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot); else boot();
 })();

@@ -464,7 +464,7 @@
   function render() {
     const host = document.getElementById("rcTrips"); if (!host || !app()) return;
     const t = active(), F = "#trForm input[id],#trForm select[id],#trPlanMore,#tsIn", was = [...host.querySelectorAll(F)].map(x => [x.id, x.type === "checkbox" ? x.checked : x.value]), at = host.querySelector("#trForm :focus,#trPlanMore:focus,#tsIn:focus")?.id, asks = host.querySelector("[data-ts-q]")?.dataset.tsQ;   // a redraw from outside must not wipe a form being filled in
-    let html = `${t || formOpen ? `<section class="tr-card">` : ""}${t ? "" : formOpen ? `<div class="tr-head"><b>यात्रा</b><button type="button" class="btn secondary sm" id="trNew">रद्द</button></div>` : `<button type="button" class="btn secondary tr-start" id="trNew" data-no-i18n>${en() ? "Start with details" : "विवरण भरेर यात्रा सुरु"}</button>`}`;
+    let html = `${t || formOpen ? `<section class="tr-card">` : ""}${t ? "" : formOpen ? `<div class="tr-head"><b>यात्रा</b><button type="button" class="btn secondary sm" id="trNew">रद्द</button></div>` : `<button type="button" class="tr-go" id="trGo" data-no-i18n><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 20c0-7 12-5 12-12M18 8a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5M6 22a1.500 1.500 0 1 0 0-3 1.500 1.500 0 0 0 0 3"/></svg><span><b>${en() ? "Start a trip" : "यात्रा सुरु गर्नुहोस्"}</b><small>${en() ? "One touch. The way, places and money stay together." : "एक थिचाइमै। बाटो, ठाउँ र खर्च एकै ठाउँमा।"}</small></span></button><button type="button" class="btn secondary tr-start" id="trNew" data-no-i18n>${en() ? "Start with details" : "विवरण भरेर यात्रा सुरु"}</button>`}`;
     if (!t && formOpen) html += formHtml();
     if (t) {
       const s = summary(t), a = s.all, dayN = Math.floor((Date.now() - t.start) / DAY) + 1, over = t.plannedDays && Date.now() > t.start + t.plannedDays * DAY, ty = typeOf(t.type);
@@ -503,6 +503,7 @@
     host.innerHTML = html;
     tripPeriod(); window.MeroTripStart?.fab();
     if (was.length) { was.forEach(([id, v]) => { if (id === "tsIn" && asks !== host.querySelector("[data-ts-q]")?.dataset.tsQ) return; const x = host.querySelector("#" + id); if (x) x[x.type === "checkbox" ? "checked" : "value"] = v; }); if (at) host.querySelector("#" + at)?.focus({ preventScroll: true }); }
+    const goB = host.querySelector("#trGo"); if (goB) goB.onclick = () => { begin(); scrollTo(0, 0); };
     bind(host); bindUpdate(host, t || null); renderActiveMeta();
     if (t) runWatch();
     if (moved && started) window.MeroRecords?.tripMoved();

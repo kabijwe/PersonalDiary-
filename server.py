@@ -16,7 +16,7 @@ from email.message import EmailMessage
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse, parse_qs
 import mero_admin
-import mero_people, mero_talk
+import mero_keep, mero_people, mero_talk
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
@@ -967,14 +967,22 @@ def api_users(body, user, qs=None):
     except ValueError: offset = 0
     size = 50
     if not mero_admin.members_open(): return {"users": [], "more": False, "closed": True}
-    rows = q("""SELECT u.id, u.name, u.friend_code, u.bio, u.avatar, f.id AS fid, f.status, f.requester FROM users u
-                LEFT JOIN friendships f ON (f.requester=$1 AND f.addressee=u.id) OR (f.addressee=$1 AND f.requester=u.id)
-                WHERE u.id<>$1 AND u.blocked_at IS NULL AND (u.listed OR u.email=$2 OR f.id IS NOT NULL) AND """ + mero_people.free("$1", "u.id") + """ ORDER BY (u.email=$2), u.created_at DESC, u.id DESC LIMIT $3 OFFSET $4""", user["id"], DEMO_EMAIL, size + 1, offset)
+    # who might be known comes first: friends of friends, people met under the same pages, those who write for everyone, the newly come; friends themselves stand last
+    rows = q("""WITH mine AS (SELECT CASE WHEN requester=$1 THEN addressee ELSE requester END AS id FROM friendships WHERE (requester=$1 OR addressee=$1) AND status='accepted'),
+        mut AS (SELECT CASE WHEN f.requester=m.id THEN f.addressee ELSE f.requester END AS id, count(*)::int AS n FROM friendships f JOIN mine m ON m.id IN (f.requester, f.addressee) WHERE f.status='accepted' GROUP BY 1),
+        been AS (SELECT post_id FROM comments WHERE user_id=$1 UNION SELECT post_id FROM reactions WHERE user_id=$1 UNION SELECT id FROM shared_posts WHERE user_id=$1),
+        met AS (SELECT id, count(*)::int AS n FROM (SELECT c.user_id AS id, c.post_id FROM comments c JOIN been USING (post_id) UNION SELECT r.user_id, r.post_id FROM reactions r JOIN been USING (post_id)) x GROUP BY 1),
+        open AS (SELECT user_id AS id, count(*)::int AS n FROM shared_posts WHERE visibility='public' AND first_at>now()-interval '60 days' GROUP BY 1)
+        SELECT u.id, u.name, u.friend_code, u.bio, u.avatar, f.id AS fid, f.status, f.requester, coalesce(mut.n,0) AS mutual, (met.n IS NOT NULL)::int AS met, (open.n IS NOT NULL)::int AS writes, (u.created_at>now()-interval '14 days')::int AS new
+        FROM users u LEFT JOIN friendships f ON (f.requester=$1 AND f.addressee=u.id) OR (f.addressee=$1 AND f.requester=u.id) LEFT JOIN mut ON mut.id=u.id LEFT JOIN met ON met.id=u.id LEFT JOIN open ON open.id=u.id
+        WHERE u.id<>$1 AND u.blocked_at IS NULL AND (u.listed OR u.email=$2 OR f.id IS NOT NULL) AND """ + mero_people.free("$1", "u.id") + """
+        ORDER BY (f.status='accepted') IS TRUE, (u.email=$2), (f.id IS NOT NULL AND f.addressee=$1) DESC, coalesce(mut.n,0)*6 + least(coalesce(met.n,0),3)*4 + (open.n IS NOT NULL)::int*3 + (u.last_seen>now()-interval '7 days' IS TRUE)::int*2 + (u.avatar<>'' IS TRUE)::int + (u.created_at>now()-interval '14 days')::int DESC, u.created_at DESC, u.id DESC LIMIT $3 OFFSET $4""", user["id"], DEMO_EMAIL, size + 1, offset)
     out = []
     for r in rows[:size]:
         rel = "none" if not r["fid"] else "friends" if r["status"] == "accepted" else "outgoing" if r["requester"] == user["id"] else "incoming"
-        out.append({"id": r["id"], "name": r["name"], "code": r["friend_code"], "bio": r["bio"] or "", "avatar": r["avatar"] or "", "relation": rel, "friendship_id": r["fid"]})
-    return {"users": out, "more": len(rows) > size}
+        out.append({"id": r["id"], "name": r["name"], "code": r["friend_code"], "bio": r["bio"] or "", "avatar": r["avatar"] or "", "relation": rel, "friendship_id": r["fid"],
+                    "mutual": r["mutual"], "why": "mutual" if r["mutual"] else "met" if r["met"] else "writes" if r["writes"] else "new" if r["new"] else ""})
+    return {"users": out, "more": len(rows) > size, "all": q1("SELECT count(*)::int AS n FROM users WHERE id<>$1 AND listed AND blocked_at IS NULL AND email<>$2", user["id"], DEMO_EMAIL)["n"] if not offset else None}
 
 def api_friend_request(body, user):
     target = None
@@ -1132,10 +1140,10 @@ def api_comment_delete(body, user):
 def api_messages(body, user, qs=None):
     other = int((qs or {}).get("with", ["0"])[0] or 0)
     if not are_friends(user["id"], other): raise ApiError(403, "साथीसँग मात्र सन्देश।")
-    rows = q("""SELECT id, sender, body, created_at FROM messages WHERE (sender=$1 AND receiver=$2) OR (sender=$2 AND receiver=$1)
+    rows = q("""SELECT id, sender, body, created_at, extract(epoch FROM created_at)::bigint::int AS t, (read_at IS NOT NULL)::int AS seen FROM messages WHERE (sender=$1 AND receiver=$2) OR (sender=$2 AND receiver=$1)
                 ORDER BY created_at DESC LIMIT 150""", user["id"], other)
     q("UPDATE messages SET read_at=now() WHERE receiver=$1 AND sender=$2 AND read_at IS NULL", user["id"], other)
-    return {"messages": [{"id": r["id"], "mine": r["sender"] == user["id"], "body": r["body"], "created": r["created_at"]} for r in reversed(rows)]}
+    return {"messages": [{"id": r["id"], "mine": r["sender"] == user["id"], "body": r["body"], "created": r["created_at"], "t": r["t"], "seen": bool(r["seen"])} for r in reversed(rows)]}
 
 def api_message_send(body, user):
     to = int(body.get("to") or 0); text = str(body.get("body") or "").strip()[:2000]
@@ -1145,6 +1153,14 @@ def api_message_send(body, user):
     other = q1("SELECT * FROM users WHERE id=$1", to)
     if is_demo(other): q("INSERT INTO messages(sender,receiver,body) VALUES($1,$2,$3)", to, user["id"], demo_reply(text, user.get("name", "")))
     return api_messages({}, user, {"with": [str(to)]})
+
+def api_chats(body, user):
+    """One line for each friend: the last message, newest first; friends without one follow by name."""
+    rows = q("""SELECT u.id, u.name, u.avatar, m.body, m.sender, extract(epoch FROM m.created_at)::bigint::int AS t, (SELECT count(*)::int FROM messages n WHERE n.sender=u.id AND n.receiver=$1 AND n.read_at IS NULL) AS unread
+        FROM friendships f JOIN users u ON u.id=CASE WHEN f.requester=$1 THEN f.addressee ELSE f.requester END
+        LEFT JOIN LATERAL (SELECT * FROM messages x WHERE (x.sender=$1 AND x.receiver=u.id) OR (x.sender=u.id AND x.receiver=$1) ORDER BY x.created_at DESC, x.id DESC LIMIT 1) m ON true
+        WHERE (f.requester=$1 OR f.addressee=$1) AND f.status='accepted' AND """ + mero_people.free("$1", "u.id") + """ ORDER BY m.created_at DESC NULLS LAST, lower(u.name) LIMIT 300""", user["id"])
+    return {"chats": [{"id": r["id"], "name": r["name"], "avatar": r["avatar"] or "", "last": (r["body"] or "")[:120], "mine": r["sender"] == user["id"], "t": r["t"], "unread": r["unread"]} for r in rows]}
 
 def api_unread(body, user):
     rows = q("SELECT sender, count(*)::int AS n FROM messages WHERE receiver=$1 AND read_at IS NULL GROUP BY sender", user["id"])
@@ -1272,15 +1288,15 @@ def api_feed(body, user, qs=None):
         out.append({"id": r["id"], "author": r["name"], "code": r["friend_code"], "uid": r["user_id"], "mine": r["user_id"] == user["id"],
                     "title": r["title"], "content": r["content"], "mood": r["mood"], "visibility": r["visibility"],
                     "date": r["entry_date"], "time": r["entry_time"], "place": r["place"], "updated": r["updated_at"], "likes": t["likes"], "liked": bool(t["mine"]),
-                    "kinds": t["kinds"], "react": t["mine"], "comments": t["comments"], "last": tail.get(r["id"]), "media": media})
+                    "kinds": t["kinds"], "react": t["mine"], "comments": t["comments"], "views": t["views"], "last": tail.get(r["id"]), "media": media})
     return {"posts": out, "people": people, "next": f'{rows[-1]["entry_date"]}|{rows[-1]["id"]}' if more else None, "now": int(time.time())}
 
 def api_post_counts(body, user):
     """How friends answered to the user's own shared pages, for the owner's list."""
     rows = q("""SELECT p.id, p.local_id, (SELECT count(*)::int FROM reactions r WHERE r.post_id=p.id) AS likes,
-                  (SELECT count(*)::int FROM comments c WHERE c.post_id=p.id) AS comments
+                  (SELECT count(*)::int FROM comments c WHERE c.post_id=p.id) AS comments, (SELECT count(*)::int FROM post_views v WHERE v.post_id=p.id) AS views
                 FROM shared_posts p WHERE p.user_id=$1""", user["id"])
-    return {"posts": {r["local_id"]: {"id": r["id"], "likes": r["likes"], "comments": r["comments"]} for r in rows}}
+    return {"posts": {r["local_id"]: {"id": r["id"], "likes": r["likes"], "comments": r["comments"], "views": r["views"]} for r in rows}}
 
 ROUTES = {
     ("POST", "/api/signup"): (api_signup, False),
@@ -1314,7 +1330,8 @@ ROUTES = {
     ("POST", "/api/posts/comment/delete"): (api_comment_delete, True),
     ("GET", "/api/backup/info"): (api_backup_info, True),
     ("GET", "/api/sync/info"): (api_sync_info, True),
-    ("GET", "/api/backup"): (api_backup_get, True),
+    ("GET", "/api/backup"): (api_backup_get, True), ("GET", "/api/backup/files"): (mero_keep.api_files, True), ("GET", "/api/backup/file"): (mero_keep.api_file, True), ("POST", "/api/backup/tidy"): (mero_keep.api_tidy, True),
+    ("GET", "/api/chats"): (api_chats, True),
     ("GET", "/api/messages"): (api_messages, True),
     ("POST", "/api/messages"): (api_message_send, True),
     ("GET", "/api/messages/unread"): (api_unread, True),
@@ -1325,7 +1342,7 @@ ROUTES = {
 }
 RAW_ROUTES = {
     ("POST", "/api/posts/media"): (api_media_upload, MEDIA_LIMIT),
-    ("POST", "/api/backup"): (api_backup_put, BACKUP_LIMIT),
+    ("POST", "/api/backup"): (api_backup_put, BACKUP_LIMIT), ("POST", "/api/backup/file"): (mero_keep.api_put, mero_keep.FILE_LIMIT),
     ("POST", "/api/sync"): (api_sync, SYNC_LIMIT),
 }
 
@@ -1540,7 +1557,7 @@ class Handler(SimpleHTTPRequestHandler):
             if fn is api_signup and not from_this_phone(self): join_limit(came_from(self))
             if raw_route:
                 result = fn(raw, user, parse_qs(url.query), self.headers)
-            elif fn in (api_feed, api_search, api_users, api_comments, api_messages, api_backup_get, mero_talk.api_reactions, mero_talk.api_one, mero_talk.api_brief):
+            elif fn in (api_feed, api_search, api_users, api_comments, api_messages, api_backup_get, mero_talk.api_reactions, mero_talk.api_one, mero_talk.api_brief, mero_keep.api_files, mero_keep.api_file):
                 result = fn(body, user, parse_qs(url.query))
             elif fn is api_logout:
                 result = fn(body, user, token)

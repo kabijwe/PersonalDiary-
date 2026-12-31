@@ -5,7 +5,7 @@
   const $ = s => document.querySelector(s), app = () => window.MeroApp, friends = () => window.MeroFriends;
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => "&#" + c.charCodeAt() + ";");
   const np = s => String(s).replace(/\d/g, d => "०१२३४५६७८९"[d]);
-  const STEP = 10, SHORT = 150, ZONE = 20700000;
+  const STEP = 10, SHORT = 220, ZONE = 20700000;
   const DAYS = ["आइतबार", "सोमबार", "मङ्गलबार", "बुधबार", "बिहीबार", "शुक्रबार", "शनिबार"];
   const today = (back = 0) => new Date(Date.now() + ZONE - back * 864e5).toISOString().slice(0, 10);
   const words = t => String(t || "").split(/\s+/).filter(Boolean).length;
@@ -30,9 +30,10 @@
   const face = (name, src) => /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(src || "") ? `<img src="${src}" alt="">` : esc((String(name || "").trim().match(/^[\u0905-\u0939][\u093c\u093e-\u094c]*|^./u) || ["?"])[0]);
 
   function card(p) {
-    const color = window.MeroMind?.COLORS?.[p.mood] || "#8c939d", body = plain(p.body), short = cut(body);
-    return `<article class="fd-post" data-post="${esc(p.id)}"${p.open ? ' data-mine tabindex="0"' : ""}>
-      <header><span class="fd-face" data-no-i18n>${face(p.name, p.avatar)}</span><div><b data-no-i18n>${esc(p.name)}${p.me ? " · म" : ""}</b><small>${esc(p.when)}</small>${p.where ? `<small>${esc(p.where)}</small>` : ""}</div>${p.mood ? `<span class="fd-mood"><i style="background:${color}"></i>${esc(p.mood)}</span>` : ""}${p.dot || ""}</header>
+    const color = window.MeroMind?.COLORS?.[p.mood] || "#8c939d", body = plain(p.body), short = p.full ? body : cut(body);
+    const few = body && body.length < 130 && !p.media && body.split("\n").length < 5;      // a few words alone stand large, on a ground of the mood
+    return `<article class="fd-post${few ? " few" : ""}" style="--mood:${p.mood && /^#[0-9a-f]{3,8}$/i.test(color) ? color : "var(--acc)"}" data-post="${esc(p.id)}"${p.open ? ' data-mine tabindex="0"' : ""}>
+      <header><span class="fd-face" data-no-i18n>${face(p.name, p.avatar)}</span><div><b data-no-i18n>${esc(p.name)}${p.me ? " · म" : ""}</b><small>${esc([p.when, p.where].filter(Boolean).join(" · "))}</small></div>${p.mood ? `<span class="fd-mood"><i style="background:${color}"></i>${esc(p.mood)}</span>` : ""}${p.dot || ""}</header>
       ${p.title ? `<h2 data-no-i18n>${esc(p.title)}</h2>` : ""}
       ${p.note ? `<p class="fd-note">${esc(p.note)}</p>` : ""}
       ${body ? `<p class="fd-text"><span data-no-i18n>${html(short)}</span>${short !== body ? ' <button type="button" class="fd-more">पूरा पढ्नुहोस्</button>' : ""}</p>` : ""}
@@ -61,7 +62,7 @@
   /* ── my pages ── */
   const mine = () => app().state.entries.filter(e => !e.tripNote).sort((a, b) => String(b.date).localeCompare(String(a.date)) || b.created - a.created);
   const SEEN = { private: "निजी", selected: "छानिएका साथी", friends: "साथीहरूलाई", public: "सार्वजनिक", draft: "ड्राफ्ट" };
-  let myList, counts = {};
+  let myList, counts = {}; const num = n => `<span class="fd-cnt"><span>♥ ${np(n.likes)}</span><span>${np(n.comments)} कमेन्ट</span>${n.views ? `<span aria-label="${np(n.views)} जनाले हेर्नुभयो">${window.MeroTalk.EYE}${np(n.views)}</span>` : ""}</span>`;
   function stats(all) {
     const days = new Set(all.map(e => String(e.date).slice(0, 10))); let n = 0; for (let k = 0; k < 4000; k++) { if (days.has(today(k))) n++; else if (k) break; }
     const open = all.filter(e => !e.locked), num = x => np(Number(x).toLocaleString("en-IN"));
@@ -77,7 +78,7 @@
     const tags = hide ? "" : String(e.tags || "").split(/[\s,]+/).filter(Boolean).slice(0, 3).map(t => "#" + t.replace(/^#/, "")).join(" "), n = counts[e.id];
     return card({ id: e.id, open: true, name: me(), avatar: window.MeroProfile?.media?.()?.avatar, when: when(e.date, timeOf(e)), where: [place, weather].filter(Boolean).join(" · "), mood: hide ? "" : e.mood,
       title: e.locked && shut ? "" : e.title, note: shut ? "🔒 यो पाना ताल्चामा छ" : sealed ? "🔒 भविष्यमा खुल्ने पत्र" : "", body: hide ? "" : shown.content, media,
-      foot: `<span>${SEEN[e.visibility] || SEEN.private}</span>${hide ? "" : `<span>${np(words(shown.content))} शब्द</span>`}<span class="fd-r" data-counts${n ? "" : " data-no-i18n"}>${n && (n.likes || n.comments) ? `♥ ${np(n.likes)} · कमेन्ट ${np(n.comments)}` : esc(tags)}</span>` });
+      foot: `<span>${SEEN[e.visibility] || SEEN.private}</span>${hide ? "" : `<span>${np(words(shown.content))} शब्द</span>`}<span class="fd-r" data-counts${n ? "" : " data-no-i18n"}>${n && (n.likes || n.comments || n.views) ? num(n) : esc(tags)}</span>` });
   }
   const me = () => window.MeroAuth?.account?.()?.name || "म";
   function drawMine() {
@@ -89,42 +90,43 @@
       return { more: at < all.length, html: part.map(e => {
         const d = bs(String(e.date).slice(0, 10)), k = d ? d.year + "-" + d.month : "", head = k !== month ? `<div class="fd-month">${d ? d.monthName + " " + np(d.year) : "—"} · ${np(per[k])} पाना</div>` : ""; month = k; return head + myCard(e);
       }).join("") };
-    }, added => added.forEach(x => app().hydrateMedia(x)), '<p>अहिलेसम्म पाना छैन। ✎ थिचेर पहिलो पाना लेख्नुहोस्।</p>');
+    }, added => added.forEach(x => app().hydrateMedia(x)), '<p>अहिलेसम्म पाना छैन। माथि “लेख्नुहोस्” थिचेर पहिलो पाना लेख्नुहोस्।</p>');
     myList.more();
   }
   async function loadCounts() {
     if (!friends()?.token || !mine().some(e => e.visibility === "friends" || e.pub)) return;
     try { counts = (await friends().api("GET", "/api/posts/counts")).posts || {}; } catch { return; }
-    document.querySelectorAll("#feedMine [data-post]").forEach(x => { const n = counts[x.dataset.post], s = x.querySelector("[data-counts]"); if (n && (n.likes || n.comments)) { s.removeAttribute("data-no-i18n"); s.textContent = `♥ ${np(n.likes)} · कमेन्ट ${np(n.comments)}`; } });
+    document.querySelectorAll("#feedMine [data-post]").forEach(x => { const n = counts[x.dataset.post], s = x.querySelector("[data-counts]"); if (n && (n.likes || n.comments || n.views)) { s.removeAttribute("data-no-i18n"); s.innerHTML = num(n); } });
   }
 
   /* ── friends' pages ── */
-  const HELP = '<p><b>अझै पाना छैन।</b><br>माथि “साथीलाई के सुनाउने?” थिचेर पहिलो पाना देखाउनुहोस्। साथीहरूले साझा गरेका र अरूले सार्वजनिक गरेका पाना यहाँ देखिन्छन्। लक गरिएका पाना कहिल्यै देखिँदैनन्।</p>';
-  function friendCard(p, people) {
+  const HELP = '<p><b>अझै पाना छैन।</b><br>माथि “लेख्नुहोस्” थिचेर पहिलो पाना देखाउनुहोस्। साथीहरूले साझा गरेका र अरूले सार्वजनिक गरेका पाना यहाँ देखिन्छन्। लक गरिएका पाना कहिल्यै देखिँदैनन्।</p>';
+  const kept = new Map();      // pages on the screen, for opening one by itself
+  function friendCard(p, people, full) {
+    kept.set(+p.id, [p, people]);
     const src = m => `${window.MeroNet?.base || ""}/api/media/${+m.id}?t=${encodeURIComponent(friends().token)}`, imgs = p.media.filter(m => m.kind === "image"), late = window.MeroTripMode?.data;
-    const media = (imgs.length ? `<div class="fd-pics${late ? " late" : ""} n${Math.min(4, imgs.length)}">${imgs.slice(0, 4).map(m => `<img loading="lazy" alt="" ${late ? "data-src" : "src"}="${src(m)}" data-full>`).join("")}${late ? `<button type="button" data-fdlate>${np(imgs.length)} फोटो हेर्नुहोस्</button>` : ""}${imgs.length > 4 ? `<em>+${np(imgs.length - 4)}</em>` : ""}</div>` : "")
+    const media = (imgs.length ? `<div class="fd-pics${full ? " full" : ""}${late ? " late" : ""} n${Math.min(4, imgs.length)}">${imgs.slice(0, full ? 60 : 4).map(m => `<img loading="lazy" alt="" ${late ? "data-src" : "src"}="${src(m)}" data-full>`).join("")}${late ? `<button type="button" data-fdlate>${np(imgs.length)} फोटो हेर्नुहोस्</button>` : ""}${imgs.length > 4 && !full ? `<em>+${np(imgs.length - 4)}</em>` : ""}</div>` : "")
       + p.media.filter(m => m.kind !== "image").map(m => m.kind === "video" ? `<video class="fr-video" controls preload="metadata" playsinline src="${src(m)}"></video>` : `<audio class="fr-audio" controls preload="none" src="${src(m)}"></audio>`).join("");
-    return card({ id: p.id, dot: !p.mine && p.uid && window.MeroSafety ? `<span data-uid="${p.uid}" data-name="${esc(p.author)}">${window.MeroSafety.dot(p.author)}</span>` : "", name: p.author, me: p.mine, avatar: people?.[p.code]?.avatar, when: when(p.date, p.time), where: [p.place, p.visibility === "public" ? "सार्वजनिक" : ""].filter(Boolean).join(" · "), mood: p.mood, title: p.title, body: p.content, media,
-      sum: window.MeroTalk.summary(window.MeroTalk.take(p)), acts: window.MeroTalk.act(window.MeroTalk.take(p)), after: window.MeroTalk.tail(window.MeroTalk.take(p)) });
+    const st = full && window.MeroTalk.state(p.id) || window.MeroTalk.take(p);      // the open page goes on with the numbers already seen
+    return card({ id: p.id, full, dot: !p.mine && p.uid && window.MeroSafety ? `<span data-uid="${p.uid}" data-name="${esc(p.author)}">${window.MeroSafety.dot(p.author)}</span>` : "", name: p.author, me: p.mine, avatar: people?.[p.code]?.avatar, when: when(p.date, p.time), where: [p.place, p.visibility === "public" ? "सार्वजनिक" : ""].filter(Boolean).join(" · "), mood: p.mood, title: p.title, body: p.content, media,
+      sum: window.MeroTalk.summary(st), acts: window.MeroTalk.act(st), after: window.MeroTalk.tail(st) });
   }
   const lists = new Map();
   let who = 0, whose = "";
-  const ICON = { pals: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.500"/><path d="M2.500 20c.5-4 3-6 6.500-6s6 2 6.500 6M18.500 8v6M15.500 11h6"/></svg>' };
   const small = n => String(n || "").trim().split(/\s+/)[0];
   async function pals(box) {
     let l = []; try { l = (await friends().api("GET", "/api/friends")).friends; } catch { return; } const b = box.querySelector(".fd-pals"); if (!b) return; const T = window.MeroTalk;
     b.innerHTML = (l.length ? `<button type="button" class="all" data-pal="0" aria-pressed="${!who}"><span class="tk-face" aria-hidden="true">✦</span><span>सबै</span></button>` : "") + l.map(p => `<button type="button" data-pal="${p.id}" data-name="${esc(p.name)}" aria-pressed="${who === p.id}">${T.face(p.name, p.avatar)}<span data-no-i18n>${esc(small(p.name))}</span></button>`).join("") + `<button type="button" class="add" data-pal="add"><span class="tk-face" aria-hidden="true">＋</span><span>थप्नुहोस्</span></button>`;
-    b.onclick = e => { const x = e.target.closest("[data-pal]"); if (!x) return; if (x.dataset.pal === "add") return app().showPage("friends"); who = +x.dataset.pal; whose = x.dataset.name || ""; b.querySelectorAll("[data-pal]").forEach(y => y.setAttribute("aria-pressed", y === x)); pages(box); };
+    b.onclick = e => { const x = e.target.closest("[data-pal]"); if (!x) return; if (x.dataset.pal === "add") return window.MeroHub.go("meet"); who = +x.dataset.pal; whose = x.dataset.name || ""; b.querySelectorAll("[data-pal]").forEach(y => y.setAttribute("aria-pressed", y === x)); pages(box); };
   }
   function drawFriends(box) {
     if (!box) return; lists.get(box)?.stop(); lists.delete(box);
     if (!friends()?.token) { box.innerHTML = '<div class="fd-end"><p>साथीहरूका पाना हेर्न पहिले अनलाइन खाता जोड्नुहोस्।</p><button type="button" class="btn primary">साथीहरू खोल्नुहोस्</button></div>'; box.querySelector("button").onclick = () => app().showPage("friends"); return; }
-    const T = window.MeroTalk, u = friends().user || {};
-    box.innerHTML = `<div class="fd-top"><button type="button" class="fd-say">${T.face(u.name, window.MeroProfile?.media?.()?.avatar || u.avatar)}<span>साथीलाई के सुनाउने?</span></button><button type="button" class="fd-ic" data-pals aria-label="साथीहरू">${ICON.pals}<i class="tk-n" data-fr-badge hidden></i></button></div><div class="fd-pals" role="group" aria-label="कसका पाना"></div><button type="button" class="fd-new" hidden></button><div class="fd-body"></div>`;
-    box.querySelector(".fd-say").onclick = write; box.querySelector("[data-pals]").onclick = () => app().showPage("friends"); box.querySelector(".fd-new").onclick = () => { who = 0; drawFriends(box); scrollTo(0, 0); };
+    const T = window.MeroTalk;
+    box.innerHTML = `${window.MeroHub.composer(true)}<div class="fd-pals" role="group" aria-label="कसका पाना"></div><button type="button" class="fd-new" hidden></button><div class="fd-body"></div>`;
+    window.MeroHub.wireWrite(box, true); box.querySelector(".fd-new").onclick = () => { who = 0; drawFriends(box); scrollTo(0, 0); };
     T.count(T.unseen); pals(box); pages(box); setTimeout(T.pulse, 700);
   }
-  const write = () => { app().openEditor(); const v = $("#entryVisibility"); if (v) { v.value = "friends"; v.dispatchEvent(new Event("change", { bubbles: true })); } };
   function pages(outer) {
     const box = outer.querySelector(".fd-body"); lists.get(outer)?.stop();
     let before = "", before0 = 0; const text = new Map();
@@ -137,19 +139,23 @@
     lists.set(outer, l); l.more();
   }
   function wire(x, text) {
-    const id = +x.dataset.post, more = x.querySelector(".fd-more");
-    if (more) more.onclick = () => { const all = text.get(String(id)), open = more.dataset.open !== "1"; more.previousElementSibling.innerHTML = html(open ? all : cut(all)); more.dataset.open = open ? "1" : ""; more.textContent = open ? "कम देखाउनुहोस्" : "पूरा पढ्नुहोस्"; };
-    window.MeroTalk.wire(x);
+    const id = +x.dataset.post; if (!x.closest(".pv")) x.querySelectorAll(".fd-text,h2,.fd-more").forEach(b => { b.onclick = e => { e.stopPropagation(); window.MeroTalk.sheet(id); }; });
+    window.MeroTalk.wire(x); if (!x.closest(".pv")) window.MeroTalk.watch(x);
     const dot = x.querySelector("header [data-uid]"); if (dot) dot.querySelector("[data-sf]").onclick = () => window.MeroSafety.menu({ kind: "post", ref: id, id: +dot.dataset.uid, name: dot.dataset.name, after: () => document.querySelectorAll(".fd-post").forEach(y => { if (y.querySelector(`header [data-uid="${dot.dataset.uid}"]`)) y.remove(); }) });
-    x.querySelectorAll("[data-full]").forEach(i => i.onclick = () => friends().openFull(i.src));
+    x.querySelectorAll("[data-full]").forEach(i => i.onclick = () => x.closest(".pv") ? friends().openFull(i.src) : window.MeroTalk.sheet(id));
+  }
+  // one page, whole, for the window in talk.js
+  async function whole(id) {
+    let k = kept.get(+id); if (!k) { const r = await friends().api("GET", "/api/posts/one?id=" + +id); if (!r.posts[0]) throw new Error("यो पाना अब देखिँदैन।"); k = [r.posts[0], r.people]; } const own = friends().noMoney, p = { ...k[0], title: own(k[0].title), content: own(k[0].content) };
+    const t = document.createElement("template"); t.innerHTML = friendCard(p, k[1], true); const x = t.content.firstElementChild; wire(x, new Map()); return x;
   }
 
   /* ── the page ── */
-  let view = "mine", stale = true;
+  let view = "", stale = true;
   function show(v) {
     view = v; const page = $("#page-feed"); page.dataset.view = v;
     page.querySelectorAll("[data-feed-tab]").forEach(b => b.setAttribute("aria-selected", b.dataset.feedTab === (v === "sum" ? "mine" : v)));
-    if (v === "mine") { if (stale) { stale = false; drawMine(); } loadCounts(); }
+    if (v === "mine") { const w = $("#fdWrite"); if (w && window.MeroHub) { w.innerHTML = window.MeroHub.composer(); window.MeroHub.wireWrite(w); } if (stale) { stale = false; drawMine(); } loadCounts(); }
     if (v === "friends") drawFriends($("#feedFriends"));
     if (v === "sum") window.MeroFeatures?.renderInsights2?.();
     window.scrollTo(0, 0);
@@ -158,17 +164,17 @@
     const page = $("#page-feed"); if (!app() || !page) return setTimeout(boot, 200);
     page.addEventListener("click", e => {
       const t = e.target.closest("[data-feed-tab],[data-feed-view]"); if (t) return show(t.dataset.feedTab || t.dataset.feedView);
-      const k = e.target.closest("[data-counts]"), n = k && counts[k.closest("[data-post]").dataset.post]; if (n?.id && (n.likes || n.comments)) return window.MeroTalk.sheet(n.id, k.closest("[data-post]").querySelector("h2")?.textContent || "");
+      const k = e.target.closest("[data-counts]"), n = k && counts[k.closest("[data-post]").dataset.post]; if (n?.id && (n.likes || n.comments || n.views)) return window.MeroTalk.sheet(n.id, k.closest("[data-post]").querySelector("h2")?.textContent || "");
       const c = e.target.closest("[data-mine]"); if (c) app().openPostView(app().state.entries.find(x => x.id === c.dataset.post));
     });
     page.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.matches("[data-mine]")) e.target.click(); });
-    let was = false; const seen = () => { const on = page.classList.contains("active"); if (on && !was) show(view === "sum" ? "mine" : view); was = on; };
+    let was = false; const seen = () => { const on = page.classList.contains("active"); if (on && !was) show(!view ? friends()?.token && !document.documentElement.classList.contains("alone") ? "friends" : "mine" : view === "sum" ? "mine" : view); was = on; };
     new MutationObserver(seen).observe(page, { attributes: true, attributeFilter: ["class"] }); seen();
     // anything written, changed, deleted, locked or synced since the list was drawn
     let mark = ""; const look = () => { const m = app().state.entries.map(e => e.id + e.updated + e.visibility + !!e.locked).join(); if (m === mark) return; mark = m; stale = true; if (page.classList.contains("active") && view === "mine" && !$("dialog[open]")) { const y = scrollY; stale = false; drawMine(); scrollTo(0, y); } };
     look(); setInterval(() => { if (page.classList.contains("active")) look(); }, 2000);
     new MutationObserver(look).observe(page, { attributes: true, attributeFilter: ["class"] });
   }
-  window.MeroFeed = { drawFriends, show, open: (id = 0, name = "") => { who = +id || 0; whose = name; app().showPage("feed"); show("friends"); } };
+  window.MeroFeed = { drawFriends, show, open: (id = 0, name = "") => { who = +id || 0; whose = name; view = "friends"; const was = $("#page-feed").classList.contains("active"); app().showPage("feed"); if (was) show("friends"); }, whole };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot); else boot();
 })();
