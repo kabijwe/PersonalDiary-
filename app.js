@@ -1333,6 +1333,7 @@ const stripEnd=v=>v==null?"":String(v).replace(/^\s*समाप्ति\s*[:·
   function renderAccount(){const a=window.MeroAuth?.account?.(),el=$("#accountInfo");if(!el)return;el.textContent=a?a.name+" · @"+a.user+" · खाता बनेको "+new Date(a.created).toISOString().slice(0,10):"खाता छैन";}
   if($("#accLock"))$("#accLock").onclick=()=>window.MeroAuth?.lock();
   if($("#accOut"))$("#accOut").onclick=async()=>{if(await MeroAsk.yes("साइन आउट गर्ने? फेरि खोल्दा पासवर्ड चाहिन्छ।"))window.MeroAuth?.signOut()};
+  if($("#accCode")){$("#accCode").onclick=()=>{const f=$("#accCodeForm");f.hidden=!f.hidden;if(!f.hidden)$("#accCodePass").focus()};$("#accCodeForm").onsubmit=async ev=>{ev.preventDefault();try{await window.MeroAuth.newCode($("#accCodePass").value);$("#accCodeForm").reset();$("#accCodeForm").hidden=true}catch(e){toast(e.message)}}}
   if($("#accPass"))$("#accPass").onclick=()=>{const f=$("#accPassForm");f.hidden=!f.hidden;if(!f.hidden)$("#accOld").focus()};if($("#accPassForm"))$("#accPassForm").onsubmit=async ev=>{ev.preventDefault();try{await window.MeroAuth.changePassword($("#accOld").value,$("#accNew").value);$("#accPassForm").reset();$("#accPassForm").hidden=true;toast("पासवर्ड बदलियो।")}catch(e){toast(e.message)}};
   window.addEventListener("mero:unlocked",renderAccount);
   function renderAll(){renderInsights();renderAccount();updateDiaryPagesCount();renderDiary();renderPoetry();renderCalendar();renderMemories();renderTemplates();renderLocationHistory()}

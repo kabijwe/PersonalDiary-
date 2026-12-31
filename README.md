@@ -279,6 +279,16 @@ sudo service postgresql restart
 
 Key नराखे पनि एप चल्छ; AI बिनाको "पूरा दिनको विवरण (लामो)" ढाँचा र स्वतः #ट्याग सधैँ काम गर्छन्। AI यही फोन (localhost) वा लगइन भएको खाताबाट मात्र चल्छ।
 
+## Admin बाट Gmail, Google Drive र computer को अवस्था
+- **सेटिङ → पासवर्ड कोडको Gmail**: Gmail र १६ अक्षरको app password। राख्नुअघि आफैँलाई एउटा जाँचको इमेल पठाएर हेर्छ।
+- **ब्याकअप → Google Drive**: आफ्नै Google OAuth client (Desktop app) बाट, `drive.file` अनुमति मात्र। डाटाबेस र `uploads/` एउटै `.enc` file मा (openssl AES-256, PBKDF2)। हरेक रात ३ बजेपछि, पछिल्ला १४ वटा।
+- फर्काउने: `sudo bash kali/restore.sh FILE.enc` (साँचो admin को ब्याकअप पानामा देखिन्छ, computer भन्दा बाहिर राख्नुहोस्)।
+- गोप्य कुरा `/var/lib/merodiary/.merodiary-secrets.json` मा मात्र बस्छन्, डाटाबेस र ब्याकअपमा जाँदैनन्।
+- **सर्भर**: processor, memory, disk, तापक्रम, battery, internet (`mero_ops.py`), हरेक ५ सेकेन्डमा।
+
+## बैंकको SMS बाट खर्च
+साधारण एपमा SMS अनुमति छैन, त्यसैले Play Protect ले SMS कै कारण रोक्दैन: Messages → Share → Mero Diary, वा copy गरेर टाँस्ने, वा “SMS Backup & Restore” को `.xml` (`sms-read.js`)। `sms` संस्करणले मात्र inbox आफैँ पढ्छ।
+
 ## Kali मा live सर्भर
 
 ```bash

@@ -11,7 +11,7 @@ Config: server_config.json next to this file (optional) or environment variables
   MERO_SMTP_HOST, MERO_SMTP_PORT, MERO_SMTP_USER, MERO_SMTP_PASS, MERO_MAIL_FROM
 Without SMTP settings, password-reset codes are printed in this terminal instead of emailed.
 """
-import base64, getpass, hashlib, hmac, json, os, re, secrets, smtplib, socket, ssl, struct, sys, threading, time
+import base64, getpass, hashlib, hmac, html, json, os, re, secrets, smtplib, socket, ssl, struct, sys, threading, time
 from email.message import EmailMessage
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse, parse_qs
@@ -775,7 +775,7 @@ def send_reset_mail(to, name, code):
             msg["To"] = to
             msg.set_content(body)
             with smtplib.SMTP(CFG["smtp_host"], CFG["smtp_port"], timeout=20) as s:
-                s.starttls(); s.login(CFG["smtp_user"], CFG["smtp_pass"]); s.send_message(msg)
+                s.starttls(context=ssl.create_default_context()); s.login(CFG["smtp_user"], CFG["smtp_pass"]); s.send_message(msg)
             print(f"[reset] कोड इमेल पठाइयो: {to}", flush=True)
         except Exception as e:
             print(f"[reset] इमेल पठाउन सकिएन ({e}); कोड: {code}", flush=True)
@@ -878,7 +878,29 @@ def api_account_delete(body, user):
     if user["email"] == DEMO_EMAIL: raise ApiError(400, "अनुरोध मिलेन।")
     _bye.pop(user["id"], None); mero_admin.remove(user["id"]); mero_admin.note("प्रयोगकर्ताले आफैँ खाता मेटाए"); return {"ok": True}
 
+_LOCKS, _LOCKS_L = {}, threading.Lock()      # user id → (hash of the code, until, tries, sent): codes that open the lock of the diary on a phone
+def need_mail():
+    if not (CFG["smtp_user"] and CFG["smtp_pass"]) and os.environ.get("MERO_CODES_IN_LOG") != "1": raise ApiError(503, "सर्भरमा कोड पठाउने इमेल राखिएको छैन। सर्भर चलाउनेलाई भन्नुहोस्।")
+def api_lock_code(body, user):
+    """The diary's lock lives on the phone; the server only proves that whoever holds the phone also reads the email of the account."""
+    need_mail(); now = time.time()
+    with _LOCKS_L:
+        for k in [k for k, x in _LOCKS.items() if x[1] < now]: del _LOCKS[k]
+        if user["id"] in _LOCKS and now - _LOCKS[user["id"]][3] < 60: raise ApiError(429, "भर्खरै कोड पठाइयो। एक मिनेटपछि फेरि माग्नुहोस्।")
+        code = f"{secrets.randbelow(10**6):06d}"; _LOCKS[user["id"]] = [sha(code), now + 900, 0, now]
+    send_reset_mail(user["email"], user["name"], code); a, _, b = user["email"].partition("@")
+    return {"ok": True, "to": a[:2] + "…@" + b}
+def api_lock_check(body, user):
+    with _LOCKS_L:
+        x = _LOCKS.get(user["id"])
+        if not x or x[1] < time.time(): raise ApiError(400, "कोडको म्याद सकियो। नयाँ कोड माग्नुहोस्।")
+        x[2] += 1
+        if x[2] > 5: x[0] = ""; raise ApiError(429, "धेरै पटक गलत कोड। केही बेरमा नयाँ कोड माग्नुहोस्।")
+        if not hmac.compare_digest(sha(re.sub(r"\D", "", str(body.get("code") or ""))), x[0]): raise ApiError(400, "कोड मिलेन।")
+        del _LOCKS[user["id"]]
+    return {"ok": True}
 def api_reset_request(body, user):
+    need_mail()
     email = (body.get("email") or "").strip().lower()
     u = q1("SELECT * FROM users WHERE email=$1", email)
     if u:
@@ -1277,6 +1299,8 @@ ROUTES = {
     ("POST", "/api/account/delete"): (api_account_delete, True),
     ("POST", "/api/reset/request"): (api_reset_request, False),
     ("POST", "/api/reset/confirm"): (api_reset_confirm, False),
+    ("POST", "/api/lock/code"): (api_lock_code, True),
+    ("POST", "/api/lock/check"): (api_lock_check, True),
     ("GET", "/api/users/search"): (api_search, False),
     ("GET", "/api/users"): (api_users, True),
     ("GET", "/api/friends"): (api_friends, True),
@@ -1375,7 +1399,7 @@ class Handler(SimpleHTTPRequestHandler):
             return None, None
         u = q1("""SELECT u.* FROM sessions s JOIN users u ON u.id=s.user_id
                      WHERE s.token_hash=$1 AND s.expires_at > now() AND u.blocked_at IS NULL""", sha(token))
-        if u: mero_admin.here(u["id"], self.headers.get("X-Mero-App") or "")
+        if u: mero_admin.here(u["id"], self.headers.get("X-Mero-App") or "", self.headers.get("User-Agent") or "")
         return u, token
 
     def _media(self, media_id):
@@ -1590,6 +1614,12 @@ article small{{color:#999}}h2{{margin:6px 0;font-size:1.1rem}}p{{line-height:1.7
     def do_GET(self):
         if self.path.startswith("/api/"):
             return self._timed("GET")
+        if urlparse(self.path).path == "/apk":        # a short address for the app, easy to say and to put in a QR
+            self.send_response(302); self.send_header("Location", "https://github.com/kabijwe/PersonalDiary-/releases/latest/download/MeroDiary.apk"); self.send_header("Content-Length", "0"); self.end_headers(); return
+        if urlparse(self.path).path == "/admin/drive":
+            if not mero_admin.allowed(self): return self._json(404, {"error": "भेटिएन।"})
+            text, ok = mero_admin.mero_ops.back(parse_qs(urlparse(self.path).query)); raw = f'<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Mero Diary Admin</title><body style="font:20px/1.6 sans-serif;max-width:32em;margin:16vh auto;padding:0 20px"><p>{"✓ " if ok else ""}{html.escape(text)}</p>'.encode()
+            self.send_response(200); self.send_header("Content-Type", "text/html; charset=utf-8"); self.send_header("Content-Length", str(len(raw))); self.send_header("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'"); self.send_header("Referrer-Policy", "no-referrer"); self.end_headers(); self.wfile.write(raw); return
         if urlparse(self.path).path in ("/admin", "/admin/"):
             return self._admin_page()
         if self.path.startswith("/u/"):

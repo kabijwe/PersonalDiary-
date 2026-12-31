@@ -240,17 +240,37 @@ window.meroFit=function(c,on,want,dark){
     })();
   }
 
-  function showRecovery(code, after) {
+  const putText = async t => { try { await navigator.clipboard.writeText(t); return true; } catch {} const x = document.createElement("textarea"); x.value = t; x.readOnly = true; x.style.cssText = "position:fixed;top:0;left:0;opacity:0"; document.body.append(x); x.select(); x.setSelectionRange(0, t.length); let ok = false; try { ok = document.execCommand("copy"); } catch {} x.remove(); return ok; };
+  // the code as a picture: whose diary, the code, the day, and how it is used
+  async function codePicture(code, a) {
+    try { await document.fonts?.ready; } catch {}
+    const c = document.createElement("canvas"), W = c.width = 1080, H = c.height = 1080, g = c.getContext("2d"), F = getComputedStyle(document.body).fontFamily || "sans-serif", say = (t, y, font, color) => { g.font = font; g.fillStyle = color; let k = +font.match(/(\d+)px/)[1]; while (g.measureText(t).width > W - 150 && k > 20) g.font = font.replace(/\d+px/, --k + "px"); g.fillText(t, W / 2, y); };
+    g.fillStyle = "#fff"; g.fillRect(0, 0, W, H); g.fillStyle = "#c40014"; g.fillRect(0, 0, W, 190); g.textAlign = "center"; say("Mero Diary", 122, `700 72px ${F}`, "#fff");
+    say("पुनः प्राप्ति कोड", 312, `700 58px ${F}`, "#191919"); say(a.name + (a.user ? `  (${a.user})` : ""), 388, `400 42px ${F}`, "#5f5f5f");
+    g.fillStyle = "#f1f1ee"; g.beginPath(); g.roundRect ? g.roundRect(60, 450, W - 120, 210, 28) : g.rect(60, 450, W - 120, 210); g.fill(); say(code, 582, `700 78px ui-monospace, Menlo, monospace`, "#191919");
+    say("पासवर्ड बिर्सिए: “पासवर्ड बिर्सनुभयो?” थिचेर यो कोड लेख्नुहोस्।", 760, `400 38px ${F}`, "#191919"); say("यो कोड अरू कसैलाई नदेखाउनुहोस्।", 824, `400 38px ${F}`, "#191919"); say(new Date(Date.now() + 20700000).toISOString().slice(0, 10), 980, `400 36px ${F}`, "#5f5f5f");
+    return new Promise(r => c.toBlob(r, "image/png"));
+  }
+  async function keepPicture(code, a) {
+    const b = await codePicture(code, a), name = `mero-diary-code-${new Date(Date.now() + 20700000).toISOString().slice(0, 10)}.png`; if (!b) throw new Error("x");
+    if (window.MeroNative?.down) { try { await window.MeroNative.down(b, name); return true; } catch (e) { if (e.name !== "NotSupportedError") throw e; } }
+    const l = document.createElement("a"), u = URL.createObjectURL(b); l.href = u; l.download = name; document.body.append(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000); return false;
+  }
+  function showRecovery(code, after, inside) {
     const b = mount(`<div class="auth-card">
       ${logo()}
       <h1>पुनः प्राप्ति कोड</h1>
-      <p class="sub">पासवर्ड बिर्सिएमा यही कोडले मात्र नयाँ पासवर्ड राख्न सकिन्छ। कागजमा लेखेर सुरक्षित ठाउँमा राख्नुहोस्। यो फेरि देखाइँदैन।</p>
+      <p class="sub">पासवर्ड बिर्सिए यही कोडले नयाँ पासवर्ड राख्न सकिन्छ। यो कोड फेरि देखाइँदैन।</p>
       <div class="auth-code">${code}</div>
+      <p class="sub" id="rc-say" role="status">कोडको फोटो फोनमा राख्दै…</p>
       <button class="auth-btn" type="button" id="rc-copy">कोड कपी गर्नुहोस्</button>
+      <button class="auth-link" type="button" id="rc-save">फोटो फेरि राख्नुहोस्</button>
       <button class="auth-link" type="button" id="rc-done">मैले कोड राखेँ, डायरी खोल्नुहोस्</button>
-    </div>`);
-    b.querySelector("#rc-copy").onclick = async () => { try { await navigator.clipboard.writeText(code); b.querySelector("#rc-copy").textContent = "कपी भयो ✓"; } catch { b.querySelector("#rc-copy").textContent = "कपी भएन, हातले लेख्नुहोस्"; } };
-    b.querySelector("#rc-done").onclick = () => offerBio(() => { unlock(); if (after) after(); });
+    </div>`), tell = t => { b.querySelector("#rc-say").textContent = t; };
+    const keep = () => keepPicture(code, load() || { name: "" }).then(sure => tell(sure ? "✓ कोडको फोटो फोनको Downloads मा राखियो। फोन हराए काम लागोस् भनेर एक प्रति अन्त पनि राख्नुहोस्।" : "कोडको फोटो download मा पठाइयो। आयो कि आएन, एक पटक हेर्नुहोस्।"), () => tell("फोटो राख्न सकिएन। कोड कपी गर्नुहोस् वा कागजमा लेख्नुहोस्।"));
+    b.querySelector("#rc-save").onclick = keep; keep();
+    b.querySelector("#rc-copy").onclick = async () => { b.querySelector("#rc-copy").textContent = await putText(code) ? "कपी भयो ✓" : "कपी भएन, हातले लेख्नुहोस्"; };
+    b.querySelector("#rc-done").onclick = () => inside ? unlock() : offerBio(() => { unlock(); if (after) after(); });
   }
 
   let fails = 0, waitUntil = 0;
@@ -315,16 +335,24 @@ window.meroFit=function(c,on,want,dark){
       ${pw("rs-pass2", "नयाँ पासवर्ड फेरि", "new-password")}
       <p class="auth-err" role="alert"></p>
       <button class="auth-btn" type="submit">पासवर्ड बदल्नुहोस्</button>
+      ${localStorage.getItem("mero.server.token") ? `<button class="auth-link" type="button" id="rs-mail">कोड छैन? इमेलमा कोड मगाउनुहोस्</button>` : ""}
       <button class="auth-link" type="button" id="rs-back">‹ फर्कनुहोस्</button>
     </form>`);
-    b.querySelector("#rs-back").onclick = showLogin;
+    b.querySelector("#rs-back").onclick = showLogin; let mail = false;
+    const ask = async (path, body) => { let r, d = {}; try { r = await fetch("/api/lock/" + path, { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + localStorage.getItem("mero.server.token") }, body: JSON.stringify(body) }); d = await r.json(); } catch { throw new Error("सर्भर भेटिएन। इन्टरनेट हेरेर फेरि प्रयास गर्नुहोस्।"); } if (!r.ok) throw new Error(d.error || "भएन।"); return d; };
+    const m = b.querySelector("#rs-mail"); if (m) m.onclick = async () => {
+      err(""); m.disabled = true;
+      try { const d = await ask("code", {}), i = b.querySelector("#rs-code"); mail = true; b.querySelector(".sub").textContent = `${d.to} मा ६ अङ्कको कोड पठाइयो। नआए Spam पनि हेर्नुहोस्।`; i.closest("label").firstChild.textContent = "इमेलमा आएको कोड"; i.placeholder = "000000"; i.inputMode = "numeric"; i.value = ""; i.focus(); m.textContent = "फेरि कोड पठाउनुहोस्"; } catch (x) { err(x.message); }
+      m.disabled = false;
+    };
     b.querySelector("form").onsubmit = async e => {
       e.preventDefault(); err("");
       const code = b.querySelector("#rs-code").value.toUpperCase().replace(/[^A-Z0-9]/g, "");
       const p1 = b.querySelector("#rs-pass").value, p2 = b.querySelector("#rs-pass2").value;
       if (p1.length < 8) return err("पासवर्ड कम्तीमा ८ अक्षरको हुनुपर्छ।");
       if (p1 !== p2) return err("दुवै पासवर्ड मिलेनन्।");
-      if (await hash(code, a.rsalt) !== a.rhash) return err("कोड मिलेन।");
+      if (mail) { try { await ask("check", { code: b.querySelector("#rs-code").value.replace(/[०-९]/g, d => "०१२३४५६७८९".indexOf(d)) }); } catch (x) { return err(x.message); } }
+      else if (await hash(code, a.rsalt) !== a.rhash) return err("कोड मिलेन।");
       a.salt = randHex(16); a.hash = await hash(p1, a.salt); save(a); unlock();
     };
   }
@@ -398,6 +426,7 @@ window.meroFit=function(c,on,want,dark){
   }
 
   window.MeroAuth = {
+    newCode: async pass => { const a = load(); if (await hash(pass, a.salt) !== a.hash) throw new Error("पासवर्ड मिलेन।"); const code = recoveryCode(); a.rsalt = randHex(16); a.rhash = await hash(code.replace(/-/g, ""), a.rsalt); save(a); showRecovery(code, null, true); },
     look,
     bio: { onIp, supported: bioSupported, enabled: () => !!bioId(), register: bioRegister, disable: () => localStorage.removeItem(BIO) },
     account: () => { const a = load(); return a ? { name: a.name, user: a.user, dob: a.dob, tob: a.tob, pob: a.pob || "", phone: a.phone || "", email: a.email || "", height: a.height || "", weight: a.weight || "", blood: a.blood || "", created: a.created } : null; },

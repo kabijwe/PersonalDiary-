@@ -1,8 +1,37 @@
 """The admin part of the server, against a real PostgreSQL. Needs an empty database:
    MERO_DB_HOST=… MERO_DB_PORT=… MERO_DB_USER=… MERO_DB_NAME=… python3 tests/admin_cases.py"""
-import http.client, json, os, subprocess, sys, time
+import http.client, http.server, io, json, os, re, subprocess, sys, tarfile, tempfile, threading, time, urllib.parse
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); PORT = 8793; good = bad = 0
-E = dict(os.environ, MERO_PORT=str(PORT), MERO_HTTPS="0")
+# a stand-in for Google: gives a token, takes a file in pieces, sometimes only half a piece, and fails once
+G_ = {"files": {}, "bodies": {}, "n": 0, "fail": 1, "short": 1, "old": False}
+class Google(http.server.BaseHTTPRequestHandler):
+    def log_message(self, *a): pass
+    def out(self, s, d=None, h=None):
+        b = json.dumps(d or {}).encode(); self.send_response(s); [self.send_header(k, v) for k, v in (h or {}).items()]; self.send_header("Content-Length", str(len(b))); self.end_headers(); self.wfile.write(b)
+    def do_POST(self):
+        b = self.rfile.read(int(self.headers.get("Content-Length") or 0))
+        if self.path == "/token":
+            q = dict(urllib.parse.parse_qsl(b.decode())); G_["asked"] = q
+            if G_["old"]: return self.out(400, {"error": "invalid_grant", "error_description": "Token has been expired or revoked."})
+            return self.out(200, {"access_token": "at", "expires_in": 3600, **({"refresh_token": "rt", "scope": "https://www.googleapis.com/auth/drive.file"} if q["grant_type"] == "authorization_code" else {})})
+        if self.headers.get("Authorization") != "Bearer at": return self.out(401)
+        G_["n"] += 1; i = f"id{G_['n']}"; d = json.loads(b)
+        if self.path.startswith("/up"): G_["bodies"][i] = b""; G_["files"][i] = d; return self.out(200, {}, {"Location": f"http://127.0.0.1:{GP}/put/{i}"})
+        G_["files"][i] = d; self.out(200, {"id": i})
+    def do_PUT(self):
+        import hashlib
+        i = self.path.split("/")[-1]; b = self.rfile.read(int(self.headers["Content-Length"])); r = self.headers["Content-Range"]; have = G_["bodies"][i]
+        if r.startswith("bytes *"): return self.out(308, {}, {"Range": f"bytes=0-{len(have) - 1}"} if have else {})
+        if G_["fail"]: G_["fail"] = 0; G_["bodies"][i] = have + b[:1000]; return self.out(503)
+        at, end, n = map(int, re.match(r"bytes (\d+)-(\d+)/(\d+)", r).groups()); assert at == len(have), (at, len(have))
+        if G_["short"]: G_["short"] = 0; b = b[:5000]
+        G_["bodies"][i] = have = have + b
+        if len(have) < n: return self.out(308, {}, {"Range": f"bytes=0-{len(have) - 1}"})
+        self.out(200, {"id": i, "size": str(n), "md5Checksum": hashlib.md5(have).hexdigest()})
+    def do_GET(self): self.out(200, {"files": [{"id": i, "name": f["name"]} for i, f in reversed(list(G_["files"].items())) if f["name"].endswith(".enc")]} if self.path.startswith("/api/files?") else {"id": "x", "trashed": False})
+    def do_DELETE(self): i = self.path.split("/")[-1]; G_["files"].pop(i); self.out(200)
+GS = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Google); GP = GS.server_port; threading.Thread(target=GS.serve_forever, daemon=True).start(); SEC = os.path.join(tempfile.mkdtemp(), "s.json")
+E = dict(os.environ, MERO_PORT=str(PORT), MERO_HTTPS="0", MERO_SECRETS=SEC, MERO_G_TOKEN=f"http://127.0.0.1:{GP}/token", MERO_G_API=f"http://127.0.0.1:{GP}/api", MERO_G_UP=f"http://127.0.0.1:{GP}/up", MERO_CODES_IN_LOG="1", no_proxy="127.0.0.1", NO_PROXY="127.0.0.1")
 def ok(n, x, d=""):
     global good, bad
     good += bool(x); bad += not x; print("PASS" if x else "FAIL", n, "" if x else str(d)[:300])
@@ -50,7 +79,36 @@ try:
     D("settings", {"members": "open"}); ok("the keeper can open the list", len(call("GET", "/api/users", t=T["token"])[1]["users"]) >= 2); D("settings", {"members": "closed"})
     ok("own account: a wrong password deletes nothing", call("POST", "/api/account/delete", {"password": "nope"}, T["token"])[0] == 403 and call("GET", "/api/me", t=T["token"])[0] == 200); ok("the right one deletes it", call("POST", "/api/account/delete", {"password": "abc12345"}, T["token"])[0] == 200 and call("GET", "/api/me", t=T["token"])[0] == 401 and G("users?q=ram%40")["n"] == 0); ok("guessing there is stopped too", [call("POST", "/api/account/delete", {"password": "x"}, U["token"])[0] for _ in range(6)][-1] == 429)
     ok("the address is told, or that there is none", "url" in G("address") and G("overview")["kinds"], G("address"))
+    # the machine, the phone people use, the Gmail, the copies in Google Drive
+    V = up("maya@x.np", "माया"); call("GET", "/api/me", t=V["token"], h={"X-Mero-App": "android 341", "User-Agent": "Mozilla/5.0 (Linux; Android 14; SM-A155F Build/UP1A; wv) AppleWebKit/537.36"}); r = G("users?q=maya%40")["rows"][0]
+    ok("which phone, and that it is here now", r["device"] == "SM-A155F · Android 14" and time.time() - r["seen"] < 60 and G("user?id=%d" % V["user"]["id"])["logins"], r)
+    m = G("machine"); ok("how the computer is doing", m["mem"]["all"] > 0 and m["disk"]["all"] > 0 and m["cores"] >= 1 and m["db"]["n"] >= 1, m)
+    ok("Gmail: an ordinary password is not taken, and nothing is kept", D("mail", {"user": "a@gmail.com", "pass": "hello123"})[0] == 400 and G("drive")["mail"] == "")
+    x = head("GET", "/apk", "https://x.example"); ok("a short way to the app", x[0] == 302 and x[1]["Location"].endswith("MeroDiary.apk"))
+    ok("no copy to Drive before it is connected", D("drive/now", {})[0] == 409 and D("drive/connect", {"id": "nonsense", "secret": "xxxxxxxxxxxx"})[0] == 400)
+    u = D("drive/connect", {"id": "123-abc.apps.googleusercontent.com", "secret": "GOCSPX-abcdefgh"})[1]["url"]; q = dict(urllib.parse.parse_qsl(urllib.parse.urlparse(u).query)); ok("only files made here are asked for", q["scope"] == "https://www.googleapis.com/auth/drive.file" and q["redirect_uri"] == f"http://127.0.0.1:{PORT}/admin/drive" and "GOCSPX" not in u, q)
+    ok("a made-up answer connects nothing", "✓" not in call("GET", "/admin/drive?state=zzz&code=abc")[1] and not G("drive")["set"]); ok("the answer is not taken from outside", call("GET", "/admin/drive?code=c&state=" + q["state"], h={"Cf-Connecting-Ip": "1.2.3.4"})[0] == 404)
+    ok("connected", "✓" in call("GET", "/admin/drive?code=c&state=" + q["state"])[1] and G("drive")["set"] and G_["asked"]["code_verifier"] and "secret" not in json.dumps(G("drive")), G("drive")); ok("the secrets are readable by the server only", os.stat(SEC).st_mode & 0o077 == 0)
+    ok("the key is shown only for the password", D("drive/key", {"password": "x"})[0] == 403); KEY = D("drive/key", {"password": "raamro-pass"})[1]["key"]; ok("and is long", len(KEY) >= 36)
+    UP = os.path.join(ROOT, "uploads", "t-keep"); os.makedirs(UP, exist_ok=True); big = os.urandom(9_000_000); open(os.path.join(UP, "a.bin"), "wb").write(big)
+    def sent():
+        D("drive/now", {})
+        for _ in range(200):
+            d = G("drive")
+            if not d["on"]: return d
+            time.sleep(.3)
+    d = sent(); f = [b for i, b in G_["bodies"].items()]; ok("a copy reached Drive, though Google stumbled", not d["error"] and d["last"] and len(f) == 1 and len(f[0]) == d["last"]["size"] > 9_000_000, d); os.remove(os.path.join(UP, "a.bin")); os.rmdir(UP)
+    r = subprocess.run(["openssl", "enc", "-d", "-aes-256-cbc", "-pbkdf2", "-iter", "200000", "-pass", "pass:" + KEY], input=f[0], capture_output=True).stdout; T = tarfile.open(fileobj=io.BytesIO(r)); ok("and opens with the key: the database and the photos", T.extractfile("uploads/t-keep/a.bin").read() == big and T.extractfile("database.dump").read(5) == b"PGDMP"); ok("without it nothing can be read", b"PGDMP" not in f[0] and "माया".encode() not in f[0])
+    if os.environ.get("KEEP"): open(os.environ["KEEP"], "wb").write(f[0]); open(os.environ["KEEP"] + ".key", "w").write(KEY)
+    ok("nothing is left lying about", not [x for x in os.listdir(os.path.join(ROOT, "backups")) if x.startswith(".drive")])
+    for i in range(16): G_["files"][f"o{i}"] = {"name": f"mero-diary-2026{i:02d}.enc"}
+    G_["files"].update({"mine": {"name": "my own.doc"}}); d = sent(); ok("old copies go, other files stay", len([1 for x in G_["files"].values() if x["name"].endswith(".enc")]) == 14 and "mine" in G_["files"], d)
+    G_["old"] = True; s_ = json.load(open(SEC)); s_["drive"]["until"] = 0; json.dump(s_, open(SEC, "w")); d = sent(); ok("a lost permission is said", "फेरि जोड्नुहोस्" in d["error"], d)
+    # the lock of the diary, by email (the test server writes the code to its log)
+    ok("a code for the lock only with an account", call("POST", "/api/lock/code", {})[0] == 401); s, c = call("POST", "/api/lock/code", {}, V["token"]); ok("sent, and where to", s == 200 and c["to"] == "ma…@x.np", c); ok("not twice in a minute", call("POST", "/api/lock/code", {}, V["token"])[0] == 429)
+    ok("guessing the code is stopped", [call("POST", "/api/lock/check", {"code": "00000x"}, V["token"])[0] for _ in range(6)] == [400] * 5 + [429])
     ok("what was done is written down", {"खाता मेटाइयो", "प्रवेश"} <= {r["what"] for r in G("log")["rows"]}); ok("no answer broke", G("server")["bad"] == 0, G("server")); D("logout", {}); ok("after leaving, the key is dead", call("GET", "/api/admin/users", t=K)[0] == 401)
     ok("guessing is stopped", [call("POST", "/api/admin/login", {"password": "x"})[0] for _ in range(7)][-1] == 429 and call("POST", "/api/admin/login", {"password": "raamro-pass"})[0] == 429)
 finally: P.terminate(); out = P.communicate()[0].decode("utf-8", "replace")
-ok("nothing went wrong inside", "Traceback" not in out and "[db]" not in out, out[-900:]); print(f"\n{good} passed, {bad} failed"); sys.exit(bool(bad))
+CODE = re.findall(r"कोड: (\d{6})", out)
+ok("the code was only in the log", len(CODE) >= 1); ok("nothing went wrong inside", "Traceback" not in out and "[db]" not in out, out[-900:]); print(f"\n{good} passed, {bad} failed"); sys.exit(bool(bad))

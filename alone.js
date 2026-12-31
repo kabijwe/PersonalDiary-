@@ -8,7 +8,6 @@
   const tidy = () => {
     document.querySelectorAll("#page-settings h4.st-title").forEach(h => { if (h.classList.contains("no-server") || !HEADS.concat(EN).includes(h.textContent.trim())) return; const c = NEVER.concat(NEVER.map(x => window.MERO_DICT?.[x])).includes(h.textContent.trim()) ? "never" : "no-server"; h.classList.add("no-server", c); let n = h.nextElementSibling; while (n && !n.matches("h4.st-title")) { n.classList.add("no-server", c); if (n.matches(".st-group")) break; n = n.nextElementSibling; } });
     document.querySelectorAll('#page-settings option[value="friends"]').forEach(o => { o.hidden = o.disabled = document.documentElement.classList.contains("alone") && !o.selected; });
-    if (window.MeroNative && window.MeroNative.sms && !window.MeroNative.sms.built) document.querySelectorAll('#page-expenses :is(button,h4)').forEach(b => { if (/^SMS( बाट)?$|^From SMS$/.test(b.textContent.trim())) b.classList.add("never"); });
   };
   let t = 0; const soon = () => { clearTimeout(t); t = setTimeout(tidy, 120); }; for (const id of ["page-settings", "page-expenses"]) { const e = document.getElementById(id); if (e) new MutationObserver(soon).observe(e, { childList: true, subtree: true }); }
   soon();

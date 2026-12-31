@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="mero-version" content="340">
+  <meta name="mero-version" content="341">
   <meta name="color-scheme" content="light dark">
   <meta name="darkreader-lock">
   <meta name="theme-color" content="#080b10">
@@ -348,6 +348,8 @@
             <button class="st-row" type="button" id="accLock"><span>अहिले लक गर्नुहोस्</span><i>›</i></button>
             <button class="st-row" type="button" id="accPass"><span>पासवर्ड बदल्नुहोस्</span><i>›</i></button>
             <form id="accPassForm" class="acc-pass st-inline" hidden><label class="st-field"><span>पुरानो पासवर्ड</span><input type="password" id="accOld" autocomplete="current-password"></label><label class="st-field"><span>नयाँ पासवर्ड (कम्तीमा ८ अक्षर)</span><input type="password" id="accNew" autocomplete="new-password" minlength="8"></label><button class="btn primary" type="submit">बदल्नुहोस्</button></form>
+            <button class="btn secondary" type="button" id="accCode">नयाँ पुनः प्राप्ति कोड बनाउनुहोस्</button>
+            <form id="accCodeForm" class="acc-pass st-inline" hidden><label class="st-field"><span>अहिलेको पासवर्ड</span><input type="password" id="accCodePass" autocomplete="current-password"></label><button class="btn primary" type="submit">कोड बनाउनुहोस्</button></form>
             <button class="st-row" type="button" data-page="friends"><span>साथीहरू र अनलाइन खाता</span><i>›</i></button>
             <button class="st-row st-danger" type="button" id="accOut"><span>लगआउट</span><i>⎋</i></button>
           </div>
@@ -570,6 +572,6 @@
   </dialog>
   <div id="toast" class="toast" role="status"></div>
   <script src="store.js"></script>
-  <script>MeroStore.boot(["net.js", "own-dialog.js", "leaflet.js", "panchang.js", "auth.js", "extras.js", "patro.js", "sky-solar.js", "sky-stars.js", "sky-3d.js", "sky.js", "sky-ar.js", "sky-ar-ui.js", "compass.js", "sky-now.js", "sky-night.js", "letterpad.js", "page-share.js", "auto-title.js", "year-book.js", "rashifal.js", "graha.js", "nakshatra.js", "app.js", "composer.js", "friends.js", "feed.js", "photo-crop.js", "app-icon.js", "papers.js", "alone.js", "update.js", "profile.js", "backup.js", "safe-copy.js", "detail.js", "baro.js", "moment.js", "records.js", "thau.js", "paila.js", "features.js", "features2.js", "features3.js", "settings-ui.js", "patro-tabs.js", "side-menu.js", "nav-custom.js", "home-shell.js", "letter-studio.js", "voice-player.js", "gratitude.js", "writing-tools.js", "money-insights.js", "money-ai.js", "period-summary.js", "mero-ring.js", "google-gps.js", "breath.js", "mind.js", "day-ring.js", "trip-mode.js", "trip-full.js", "mic-all.js", "din.js", "sms-money.js", "expenses.js", "translit.js", "hijje.js", "sun-card.js", "theme-bridge.js", "looks.js", "film-sky.js", "nepal.js", "himal.js", "passstamps.js", "covers.js", "passphoto.js", "card-back.js", "passport.js", "trip-tools.js", "kaam.js", "trips.js", "yatra.js", "trip-now.js", "trip-start.js", "auto-kinds.js", "khoj.js", "srijana.js", "homecard.js", "day-lines.js", "story.js", "share-server.js", "notice.js", "sync.js", "i18n-dict.js", "i18n.js"]);</script>
+  <script>MeroStore.boot(["net.js", "own-dialog.js", "leaflet.js", "panchang.js", "auth.js", "extras.js", "patro.js", "sky-solar.js", "sky-stars.js", "sky-3d.js", "sky.js", "sky-ar.js", "sky-ar-ui.js", "compass.js", "sky-now.js", "sky-night.js", "letterpad.js", "page-share.js", "auto-title.js", "year-book.js", "rashifal.js", "graha.js", "nakshatra.js", "app.js", "composer.js", "friends.js", "feed.js", "photo-crop.js", "app-icon.js", "papers.js", "alone.js", "update.js", "profile.js", "backup.js", "safe-copy.js", "detail.js", "baro.js", "moment.js", "records.js", "thau.js", "paila.js", "features.js", "features2.js", "features3.js", "settings-ui.js", "patro-tabs.js", "side-menu.js", "nav-custom.js", "home-shell.js", "letter-studio.js", "voice-player.js", "gratitude.js", "writing-tools.js", "money-insights.js", "money-ai.js", "period-summary.js", "mero-ring.js", "google-gps.js", "breath.js", "mind.js", "day-ring.js", "trip-mode.js", "trip-full.js", "mic-all.js", "din.js", "sms-read.js", "sms-money.js", "expenses.js", "translit.js", "hijje.js", "sun-card.js", "theme-bridge.js", "looks.js", "film-sky.js", "nepal.js", "himal.js", "passstamps.js", "covers.js", "passphoto.js", "card-back.js", "passport.js", "trip-tools.js", "kaam.js", "trips.js", "yatra.js", "trip-now.js", "trip-start.js", "auto-kinds.js", "khoj.js", "srijana.js", "homecard.js", "day-lines.js", "story.js", "share-server.js", "notice.js", "sync.js", "i18n-dict.js", "i18n.js"]);</script>
 </body>
 </html>

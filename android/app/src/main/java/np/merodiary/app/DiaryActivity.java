@@ -4,6 +4,7 @@ import android.Manifest;
 import android.annotation.SuppressLint;
 import android.content.ActivityNotFoundException;
 import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
@@ -86,7 +87,7 @@ public class DiaryActivity extends ComponentActivity {
         picker = registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), r -> picked(r.getResultCode(), r.getData()));
         saver = registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), r -> { Runnable1 s = saved; saved = null; if (s != null) s.run(r.getResultCode() == RESULT_OK && r.getData() != null ? r.getData().getData() : null); });
         hearer = registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), r -> { Heard h = spoken; spoken = null; List<String> l = r.getResultCode() == RESULT_OK && r.getData() != null ? r.getData().getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS) : null; if (h != null) h.run(l == null || l.isEmpty() ? "" : l.get(0)); });
-        trip = old == null && getIntent().getBooleanExtra("trip", false); rec = old == null && getIntent().getBooleanExtra("rec", false); go = old == null ? goOf(getIntent()) : ""; steps = new Steps(this); TrackService.fresh = () -> runOnUiThread(() -> tell("track.new")); DayWidget.touched = () -> runOnUiThread(() -> tell("home.mood")); TripNote.heard = () -> runOnUiThread(() -> tell("trip.notes"));
+        if (old == null) gave(getIntent()); trip = old == null && getIntent().getBooleanExtra("trip", false); rec = old == null && getIntent().getBooleanExtra("rec", false); go = old == null ? goOf(getIntent()) : ""; steps = new Steps(this); TrackService.fresh = () -> runOnUiThread(() -> tell("track.new")); DayWidget.touched = () -> runOnUiThread(() -> tell("home.mood")); TripNote.heard = () -> runOnUiThread(() -> tell("trip.notes"));
         root = new FrameLayout(this); root.setBackgroundColor(Color.parseColor("#080b10")); setContentView(root);
         ViewCompat.setOnApplyWindowInsetsListener(root, (v, i) -> { Insets b = i.getInsets(WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout() | WindowInsetsCompat.Type.ime()); v.setPadding(b.left, b.top, b.right, b.bottom); return WindowInsetsCompat.CONSUMED; });
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) { @Override public void handleOnBackPressed() { if (web == null) finish(); else if (web.canGoBack()) web.goBack(); else web.evaluateJavascript("window.MeroNative&&MeroNative.back?(MeroNative.back(),1):0", v -> { if (!"1".equals(v)) finish(); }); } });
@@ -115,7 +116,13 @@ public class DiaryActivity extends ComponentActivity {
         });
         web.loadUrl(ORIGIN + "/index.html" + (rec ? "?rec=1" : trip ? "?trip=1" : go.isEmpty() ? "" : "?go=" + go)); trip = false; rec = false; go = "";
     }
-    @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); if (i.getBooleanExtra("trip", false)) tell("trip.open"); if (i.getBooleanExtra("rec", false)) tell("track.rec"); String g = goOf(i); if (!g.isEmpty()) tell("home." + g); }
+    // a bank message the person shared, or marked and sent here: kept only until the page takes it
+    private static String given = "";
+    private static boolean gave(Intent i) {
+        if (i == null || (i.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0) return false; String a = i.getAction(); CharSequence t = Intent.ACTION_SEND.equals(a) ? i.getCharSequenceExtra(Intent.EXTRA_TEXT) : Intent.ACTION_PROCESS_TEXT.equals(a) ? i.getCharSequenceExtra(Intent.EXTRA_PROCESS_TEXT) : null;
+        if (t == null || t.length() == 0) return false; given = SmsParser.cut(t.toString(), 100000); return true;
+    }
+    @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); if (gave(i)) { tell("text.in"); return; } if (i.getBooleanExtra("trip", false)) tell("trip.open"); if (i.getBooleanExtra("rec", false)) tell("track.rec"); String g = goOf(i); if (!g.isEmpty()) tell("home." + g); }
     private static String goOf(Intent i) { String g = i.getStringExtra("go"); return g != null && g.matches("exp|txt|trip|mind|baro|compass") ? g : ""; }
     // a trip that Android had stopped recording goes on as soon as the diary is in sight again
     @Override protected void onStart() { super.onStart(); steps.listen(); if (TrackService.box(this).getBoolean("on", false) && TrackService.allowed(this)) try { startForegroundService(new Intent(this, TrackService.class)); } catch (IllegalStateException ignored) { } }
@@ -216,7 +223,10 @@ public class DiaryActivity extends ComponentActivity {
             case "bio.ask": finger(q, id, reply); break;
             case "settings": startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", getPackageName(), null))); ok(reply, id, true); break;
             case "file.part": work.execute(() -> part(q, id, reply)); break;
+            case "text.take": { String t = given; given = ""; ok(reply, id, t); break; }
             case "file.save": save(q, id, reply); break;
+            case "file.down": work.execute(() -> down(q, id, reply)); break;
+            case "clip": getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("Mero Diary", q.optString("text"))); ok(reply, id, true); break;
             case "share": share(q, id, reply); break;
             case "print": print(q, id, reply); break;
             case "open": outside(Uri.parse(q.optString("url"))); ok(reply, id, true); break;
@@ -261,6 +271,17 @@ public class DiaryActivity extends ComponentActivity {
         File f = taken(q.optString("file")); if (f == null || saved != null) { no(reply, id, "file", "Error"); return; }
         saved = to -> { if (to == null) { ok(reply, id, false); return; } work.execute(() -> { try (InputStream in = new FileInputStream(f); OutputStream o = getContentResolver().openOutputStream(to, "wt")) { copy(in, o); ok(reply, id, true); } catch (Exception e) { no(reply, id, "file", "Error"); } finally { wipe(f.getParentFile()); } }); };
         String t = q.optString("type").split(";")[0]; try { saver.launch(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType(t.isEmpty() ? "application/octet-stream" : t).putExtra(Intent.EXTRA_TITLE, f.getName())); } catch (ActivityNotFoundException e) { saved = null; no(reply, id, "file", "Error"); }
+    }
+    /** Straight into the phone's Downloads, without asking where. Before Android 10 that needs a permission, so there the usual question comes. */
+    private void down(JSONObject q, int id, JavaScriptReplyProxy reply) {
+        if (Build.VERSION.SDK_INT < 29) { no(reply, id, "old", "NotSupportedError"); return; }
+        File f = taken(q.optString("file")); if (f == null) { no(reply, id, "file", "Error"); return; } Uri to = null;
+        try {
+            android.content.ContentValues v = new android.content.ContentValues(); v.put(MediaStore.MediaColumns.DISPLAY_NAME, f.getName()); v.put(MediaStore.MediaColumns.MIME_TYPE, q.optString("type", "application/octet-stream")); v.put(MediaStore.MediaColumns.RELATIVE_PATH, android.os.Environment.DIRECTORY_DOWNLOADS); v.put(MediaStore.MediaColumns.IS_PENDING, 1);
+            to = getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, v); if (to == null) throw new IOException("insert");
+            try (InputStream in = new FileInputStream(f); OutputStream o = getContentResolver().openOutputStream(to)) { copy(in, o); }
+            v.clear(); v.put(MediaStore.MediaColumns.IS_PENDING, 0); getContentResolver().update(to, v, null, null); ok(reply, id, true);
+        } catch (Exception e) { if (to != null) try { getContentResolver().delete(to, null, null); } catch (Exception ignored) { } no(reply, id, "file", "Error"); }
     }
     private void share(JSONObject q, int id, JavaScriptReplyProxy reply) {
         ArrayList<Uri> us = new ArrayList<>(); String type = null; JSONArray a = q.optJSONArray("files");

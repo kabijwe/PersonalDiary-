@@ -113,7 +113,37 @@
       <p class="sm-note">SMS मा आएका सबै कारोबारबाट (थपे पनि नथपे पनि; “बेवास्ता” गरेका बाहेक)। SMS नआउने नगद कारोबार यसमा पर्दैनन्।</p>
     </div>`;
   }
-  function html() { return mine() && !open() ? ask() + overview() : card() + overview() + (open() ? rule() : ""); }
+  // no permission here (the usual app, the page on GitHub): the person hands the message over
+  const handed = () => !mine() && (!!window.MeroNative || /\.github\.io$/.test(location.hostname));
+  function html() { return mine() && !open() ? ask() + give() + overview() : handed() ? give() + overview() : card() + give() + overview() + (open() ? rule() : ""); }
+  let gave = "";
+  function give() {
+    return `<div class="ex-card sm-card" id="smGive"><h3 class="ex-h">बैंकको SMS बाट खर्च थप्ने</h3><p class="sm-note">SMS को अनुमति चाहिँदैन। तपाईंले दिएको SMS मात्र पढिन्छ, यही फोनमै।</p>
+      ${window.MeroNative ? `<p class="sm-how"><b>सजिलो तरिका:</b> Messages मा बैंकको SMS थिचिराख्नुहोस् → <b>Share</b> → <b>Mero Diary</b>।</p>` : ""}
+      <label class="sm-lab" for="smText">वा copy गरेर यहाँ टाँस्नुहोस्</label><textarea id="smText" rows="4" placeholder="एक वा धेरै SMS। बीचमा एक लाइन खाली छोड्नुहोस्।"></textarea>
+      <button type="button" class="btn primary" id="smRead">कारोबार खोज्नुहोस्</button>
+      ${gave ? `<p class="sm-msg" role="status">${esc(gave)}</p>` : ""}
+      ${handed() ? found() : ""}
+      <details class="sm-old"><summary>पुराना सबै SMS एकैचोटि ल्याउने</summary><p class="sm-note">Play Store को “SMS Backup &amp; Restore” एपले बनाएको <b>.xml</b> file यहाँ छान्नुहोस्। नामबाट आएका बैंक र वालेटका SMS मात्र पढिन्छ, OTP र साथीका SMS छोडिन्छ। File कतै पठाइँदैन।</p><button type="button" class="btn secondary" id="smFile">File छान्नुहोस्</button><input type="file" id="smXml" accept=".xml,text/xml,application/xml" hidden></details></div>`;
+  }
+  async function take(r) {
+    const fresh = r.items.filter((t, i) => !known(t.id) && !pending.some(p => p.id === t.id) && r.items.findIndex(x => x.id === t.id) === i), map = new Map(allTx.map(t => [t.id, t])); r.items.forEach(t => map.set(t.id, t));
+    allTx = [...map.values()].sort((a, b) => (b.received > a.received ? 1 : -1)).slice(0, 5000); setOpt("all", allTx); pending = pending.concat(fresh).sort((a, b) => (b.received > a.received ? 1 : -1)); savePending();
+    gave = fresh.length ? np(fresh.length) + " कारोबार भेटियो। जाँचेर थप्नुहोस्।" + (r.miss.length ? " " + np(r.miss.length) + " SMS बुझिएन, त्यो आफैँ लेख्नुहोस्।" : "") : r.items.length ? "यी कारोबार पहिल्यै आएका छन्।" : r.codes ? "यो OTP वा कोडको SMS हो, त्यसैले पढिएन।" : r.miss.length ? "रकम देखियो तर खर्च हो कि आम्दानी छुटिएन। आफैँ लेख्नुहोस्।" : "यसमा कारोबार भेटिएन।";
+    EX()?.render?.(); return fresh.length;
+  }
+  const readText = t => window.MeroSmsRead.words(t).then(take);
+  function bindGive(page) {
+    const t = $("#smText", page); if (!t) return; const b = $("#smRead", page);
+    b.onclick = async () => { if (!t.value.trim()) return t.focus(); b.disabled = true; try { await readText(t.value); } catch { toast("यो browser मा पढ्न सकिएन।"); b.disabled = false; } };
+    $("#smFile", page).onclick = () => $("#smXml", page).click();
+    $("#smXml", page).onchange = async e => { const f = e.target.files[0]; if (!f) return; if (f.size > 200e6) return toast("File धेरै ठुलो छ।"); $("#smFile", page).disabled = true; $("#smFile", page).textContent = "पढ्दै…"; try { const s = await f.text(); if (!/<smses|<sms\s/.test(s)) { gave = "यो SMS ब्याकअपको file होइन।"; EX()?.render?.(); return; } await take(await window.MeroSmsRead.file(s)); } catch { gave = "File पढ्न सकिएन।"; EX()?.render?.(); } };
+  }
+  // a message shared to the diary from the phone's own Messages
+  async function shared() {
+    if (!window.MeroNative) return; let t; try { t = await window.MeroNative.call("text.take"); } catch { return; } if (!t || typeof t !== "string") return;
+    const w = setInterval(async () => { if (!EX() || !app()?.state || !window.MeroAuth?.account?.() || document.querySelector(".auth-wrap")) return; clearInterval(w); app().showPage("expenses"); document.querySelector('[data-mn-tab="sms"]')?.click(); try { await readText(t); } catch {} document.querySelector("#smGive")?.scrollIntoView({ block: "start" }); }, 300);
+  }
   // first said what is read and what is not; the phone's own question comes only after "yes"
   function ask() {
     const li = (h, l) => `<h4 class="sm-ah">${h}</h4><ul class="sm-al">${l.map(x => `<li>${x}</li>`).join("")}</ul>`;
@@ -136,14 +166,17 @@
   }
   // the permission can be taken away in the phone's settings at any time
   document.addEventListener("visibilitychange", async () => { if (document.hidden || !mine()) return; const was = nat().allowed; window.MeroNative.sms = await window.MeroNative.call("sms.state"); if (was !== nat().allowed) { if (nat().allowed && refused) return allow(); EX()?.render?.(); } });
+  function found() {
+    const rows = pending.map(t => `<div class="sm-tx" data-sm="${esc(t.id)}"><div class="sm-top"><b class="${t.type === "income" ? "sm-inc" : "sm-exp"}">${t.type === "income" ? "+" : "−"} ${rs(t.amount)}</b><small>${esc(window.MeroPatro?.adToBs ? (() => { try { const r = window.MeroPatro.adToBs(Date.parse(dateOf(t) + "T00:00:00Z")); return np(r.day) + " " + r.monthName; } catch { return np(dateOf(t)); } })() : np(dateOf(t)))} ${timeOf(t)}</small></div>
+        <small class="sm-meta">${esc(t.sender)} · ${t.type === "income" ? "आम्दानी" : "खर्च"} · ${esc(EX()?.catName?.(t.type, guess(t).cat || "other") || catName(t.type, t.cat))}${t.note ? " · " + esc(t.note) : ""}${t.balance != null ? " · बाँकी " + rs(t.balance) : ""}</small>
+        <div class="sm-acts"><button type="button" class="btn primary sm" data-sm-add>${t.type === "income" ? "आम्दानीमा थप्नुहोस्" : "खर्चमा थप्नुहोस्"}</button><button type="button" class="btn secondary sm" data-sm-cat>वर्ग बदल्नुहोस्</button><button type="button" class="btn secondary sm" data-sm-flip>${t.type === "income" ? "खर्च हो" : "आम्दानी हो"}</button><button type="button" class="btn secondary sm" data-sm-skip>बेवास्ता</button></div></div>`).join("");
+    return pending.length ? `<div class="sm-listhead"><span>भेटिएका कारोबार · जाँचेर थप्नुहोस् (${np(pending.length)})</span>${pending.length > 1 ? `<button type="button" class="sm-link" id="smAll">सबै थप्नुहोस्</button>` : ""}</div>${rows}` : "";
+  }
   function card() {
     const want = opt("senders", []);
     const pick = showPick || !want.length;
     const list = pick && senders ? `<div class="sm-pick">${senders.map(s => `<label class="sm-snd"><input type="checkbox" value="${esc(s.sender)}" ${want.includes(s.sender) ? "checked" : ""}><b>${esc(s.sender)}</b><small>${np(s.count)} SMS${s.money ? " · " + np(s.money) + " कारोबार" : ""}</small></label>`).join("") || "<p class=\"sm-msg\">SMS भेटिएन।</p>"}
         <button type="button" class="btn primary sm" id="smSave">छानेका पठाउनेका SMS हेर्नुहोस्</button></div>` : "";
-    const rows = pending.map(t => `<div class="sm-tx" data-sm="${esc(t.id)}"><div class="sm-top"><b class="${t.type === "income" ? "sm-inc" : "sm-exp"}">${t.type === "income" ? "+" : "−"} ${rs(t.amount)}</b><small>${esc(window.MeroPatro?.adToBs ? (() => { try { const r = window.MeroPatro.adToBs(Date.parse(dateOf(t) + "T00:00:00Z")); return np(r.day) + " " + r.monthName; } catch { return np(dateOf(t)); } })() : np(dateOf(t)))} ${timeOf(t)}</small></div>
-        <small class="sm-meta">${esc(t.sender)} · ${t.type === "income" ? "आम्दानी" : "खर्च"} · ${esc(EX()?.catName?.(t.type, guess(t).cat || "other") || catName(t.type, t.cat))}${t.note ? " · " + esc(t.note) : ""}${t.balance != null ? " · बाँकी " + rs(t.balance) : ""}</small>
-        <div class="sm-acts"><button type="button" class="btn primary sm" data-sm-add>${t.type === "income" ? "आम्दानीमा थप्नुहोस्" : "खर्चमा थप्नुहोस्"}</button><button type="button" class="btn secondary sm" data-sm-cat>वर्ग बदल्नुहोस्</button><button type="button" class="btn secondary sm" data-sm-flip>${t.type === "income" ? "खर्च हो" : "आम्दानी हो"}</button><button type="button" class="btn secondary sm" data-sm-skip>बेवास्ता</button></div></div>`).join("");
     return `<div class="ex-card sm-card" id="smCard">
       <div class="ex-listhead"><h3 class="ex-h">SMS बाट आम्दानी / खर्च</h3><button type="button" class="btn secondary sm" id="smCheck"${busy ? " disabled" : ""}>${busy ? "जाँच्दै…" : "SMS जाँच्नुहोस्"}</button></div>
       <p class="sm-note">छानेका पठाउनेका SMS मात्र पढिन्छ · OTP र अरू SMS पढिँदैन · पूरा SMS सुरक्षित हुँदैन</p>
@@ -152,7 +185,7 @@
       ${list}
       ${msg ? `<p class="sm-msg">${esc(msg)}</p>` : ""}${doors()}
       ${unread.length ? `<button type="button" class="sm-link sm-unbtn" id="smUnread">${showUnread ? "▴" : "▾"} पढ्न नसकिएका रकमवाला SMS (${np(unread.length)})</button>${showUnread ? `<div class="sm-unread"><p class="sm-note">यी SMS मा रकम छ तर आम्दानी हो कि खर्च छुट्याउन सकिएन। गलत छुटेको भए यस्तै नमुना पठाउनुहोस्, पढ्ने नियम थपिन्छ।</p>${unread.map(u => `<div class="sm-un"><small>${esc(u.sender)} · ${esc(u.received)}</small><p>${esc(u.text)}</p></div>`).join("")}</div>` : ""}` : ""}
-      ${pending.length ? `<div class="sm-listhead"><span>भेटिएका कारोबार · जाँचेर थप्नुहोस् (${np(pending.length)})</span>${pending.length > 1 ? `<button type="button" class="sm-link" id="smAll">सबै थप्नुहोस्</button>` : ""}</div>${rows}` : ""}
+      ${found()}
       <label class="st-row st-toggle ex-diary"><span>नयाँ SMS आफैँ जाँच्ने (एप खुला हुँदा हरेक १५ मिनेट)</span><input type="checkbox" id="smAuto" ${opt("auto", false) ? "checked" : ""}><b class="st-switch" aria-hidden="true"></b></label>
       <label class="st-row st-toggle ex-diary"><span>जाँच नगरी आफैँ थप्ने</span><input type="checkbox" id="smAutoAdd" ${opt("autoAdd", false) ? "checked" : ""}><b class="st-switch" aria-hidden="true"></b></label>
       ${lastCheck ? `<p class="sm-note">पछिल्लो जाँच: ${new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kathmandu", hour: "2-digit", minute: "2-digit", hour12: false }).format(new Date(lastCheck)).replace(/\d/g, d => "०१२३४५६७८९"[d])}</p>` : ""}
@@ -163,7 +196,7 @@
   function teach(id) { const t = pending.find(x => x.id === id); if (t) AI()?.teach(t, (cat, memo) => { addOne(t, memo); done([t.id]); }, { skip: () => skip(t), flip: () => flip(t) }); }
   function add(ids) { let n = 0; pending.filter(t => ids.includes(t.id)).forEach(t => { if (addOne(t)) n++; }); toast(np(n) + " वटा थपियो।"); done(ids); }
   function bind(page) {
-    bindOwn(page); const card = $("#smCard", page); if (!card) return;
+    bindOwn(page); bindGive(page); bindFound(page); page.querySelectorAll("[data-ov]").forEach(b => b.onclick = () => { ovPeriod = b.dataset.ov; EX()?.render?.(); }); const card = $("#smCard", page); if (!card) return;
     $("#smLogin", card)?.addEventListener("click", () => app().showPage("friends"));
     $("#smCheck", card).onclick = () => { if (!opt("senders", []).length) { showPick = true; loadSenders(); } else check(false); };
     $("#smPick", card)?.addEventListener("click", () => { showPick = true; senders ? EX()?.render?.() : loadSenders(); });
@@ -174,9 +207,10 @@
     });
     card.querySelectorAll("[data-sm-days]").forEach(b => b.onclick = () => { setOpt("days", +b.dataset.smDays); senders = null; if (opt("senders", []).length && !showPick) check(false); else { showPick = true; loadSenders(); } });
     $("#smUnread", card)?.addEventListener("click", () => { showUnread = !showUnread; EX()?.render?.(); });
-    page.querySelectorAll("[data-ov]").forEach(b => b.onclick = () => { ovPeriod = b.dataset.ov; EX()?.render?.(); });
     $("#smAuto", card).onchange = e => { setOpt("auto", e.target.checked); schedule(); };
     $("#smAutoAdd", card).onchange = e => setOpt("autoAdd", e.target.checked);
+  }
+  function bindFound(card) {
     $("#smAll", card)?.addEventListener("click", () => { let n = 0; pending.forEach(t => { if (addOne(t)) n++; }); toast(np(n) + " वटा थपियो।"); done(pending.map(t => t.id)); });
     card.querySelectorAll("[data-sm]").forEach(row => {
       const t = pending.find(x => x.id === row.dataset.sm); if (!t) return;
@@ -195,6 +229,7 @@
   }
   // हरेक ५ मिनेटमा हेर्छ, तर १५ मिनेट नपुगी फेरि सर्भर सोध्दैन
   const _check = check; check = async s => { if (s && Date.now() - lastCheck < CHECK_MS) return; return _check(s); };
-  window.MeroSms = { html, bind, check: () => _check(false), pending: () => pending, add, teach, guess, day: dateOf, time: timeOf };
+  window.MeroSms = { shared, html, bind, check: () => _check(false), pending: () => pending, add, teach, guess, day: dateOf, time: timeOf };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", schedule); else schedule();
+  shared();
 })();
