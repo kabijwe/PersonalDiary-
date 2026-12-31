@@ -6,13 +6,13 @@
   const KEY = "mero.home", svg = d => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
   // what belongs to the page from the beginning: [key, name, what is hidden]
   const MAIN = [["time", ["मिति, पञ्चाङ्ग र मौसम", "Date, panchang and weather"], "#timeCard"], ["sun", ["सूर्यको कार्ड", "Sun card"], "#page-home .sun-card"], ["gps", ["GPS बटन (सधैँ रहन्छ)", "GPS button (always there)"], ""], ["steps", ["पाइला र चलिरहेको यात्रा", "Footsteps and the running trip"], "#homeSteps"], ["pages", ["डायरीका पाना", "Diary pages"], "#diaryPagesCard"], ["row", ["सुविधाका साना बटन", "Small feature buttons"], "#homeFeatures"]];
-  const MORE = [["feed", ["साथीको नयाँ पाना", "Newest page of a friend"]], ["trip", ["यात्रा मोड", "Trip mode"]], ["baro", ["ब्यारोमिटर", "Barometer"]], ["compass", ["कम्पास", "Compass"]], ["radio", ["साथीको रेडियो", "Friends’ radio"]], ["money", ["आजको खर्च", "Money spent today"]]];
+  const MORE = [["feed", ["साथीको नयाँ पाना", "Newest page of a friend"]], ["trip", ["यात्रा मोड", "Trip mode"]], ["baro", ["ब्यारोमिटर", "Barometer"]], ["compass", ["कम्पास", "Compass"]], ["radio", ["रेडियो", "Radio"]], ["money", ["आजको खर्च", "Money spent today"]]];
   const net = () => !document.documentElement.classList.contains("alone");
   function load() { let c = null; try { c = JSON.parse(localStorage.getItem(KEY)); } catch {} if (c && Array.isArray(c.hide) && Array.isArray(c.add)) return c; let old = []; try { old = JSON.parse(localStorage.getItem("mero.hideCards")) || []; } catch {} return { hide: [["steps", "#homeSteps"], ["sun", ".solar-card, #solarCard, .sun-card"], ["pages", "#diaryPagesCard"]].filter(x => old.includes(x[1])).map(x => x[0]), add: [] }; }
   const save = c => { try { localStorage.setItem(KEY, JSON.stringify(c)); } catch {} };
   function apply() {
     const c = load(), home = $("#page-home"); if (!home) return; MAIN.forEach(([k, , sel]) => sel && document.querySelectorAll(sel).forEach(e => e.classList.toggle("f3-hidden", c.hide.includes(k))));
-    let box = $("#homeOwn"); const add = MORE.map(x => x[0]).filter(k => c.add.includes(k) && (net() || !["feed", "radio"].includes(k)));
+    let box = $("#homeOwn"); const add = MORE.map(x => x[0]).filter(k => c.add.includes(k) && (net() || k !== "feed"));
     if (!add.length) box?.remove(); else { if (!box) { box = document.createElement("div"); box.id = "homeOwn"; box.setAttribute("data-no-i18n", ""); box.onclick = tap; } $(".home-pages")?.after(box); const sig = add.join() + en(); if (box.dataset.sig !== sig) { box.dataset.sig = sig; box.innerHTML = add.map(k => `<button type="button" class="ho" data-ho="${k}"><span class="ho-i"></span><span class="ho-t"><b></b><small></small></span></button>`).join(""); } fill(); }
     home.classList.toggle("own", !!add.length); dispatchEvent(new Event("resize"));
   }
@@ -28,19 +28,19 @@
     const t = (s.trips || []).find(t => !t.end); put("trip", svg(I.trip), t ? t.name : T("यात्रा मोड", "Trip mode"), t ? T("चलिरहेको छ, खोल्नुहोस्", "Running, open it") : T("एक थिचाइमा सुरु", "One tap to start"), t);
     const L = window.MeroBaro?.last?.(); put("baro", svg(I.baro), L ? np(L.p.toFixed(0)) + " hPa" : T("ब्यारोमिटर", "Barometer"), window.MeroBaro?.brief?.() || T("हावाको चाप", "Air pressure"));
     put("compass", svg(I.compass), head == null ? T("कम्पास", "Compass") : np(Math.round(head) % 360) + "°", head == null ? T("दिशा हेर्नुहोस्", "See the direction") : window.MeroCompass.dir(head)); const nd = $('[data-ho="compass"] svg'); if (nd && head != null) nd.style.transform = `rotate(${-head}deg)`;
-    const R = (window.MeroRadio?.data?.friends || []).filter(r => r.live); put("radio", svg(I.radio), R.length ? R[0].radio : T("साथीको रेडियो", "Friends’ radio"), R.length ? T(`${R[0].name} बोल्दै हुनुहुन्छ`, `${R[0].name} is speaking`) : T("अहिले सबै चुप", "All silent now"), R.length);
+    const R = (window.MeroRadio?.data?.friends || []).filter(r => r.live); const M = window.MeroFm; put("radio", svg(I.radio), R.length ? R[0].radio : M?.now?.n || M?.last?.n || T("रेडियो", "Radio"), R.length ? T(`${R[0].name} बोल्दै हुनुहुन्छ`, `${R[0].name} is speaking`) : M?.now ? T("अहिले बज्दै छ", "Playing now") : M?.brief() || T("सुन्न थिच्नुहोस्", "Tap to listen"), R.length || M?.now);
     const d = new Date(Date.now() + 207e5).toISOString().slice(0, 10), sum = (s.expenses || []).filter(x => x.date === d).reduce((a, x) => a + (+x.amount || 0), 0); put("money", svg(I.money), T("रु ", "Rs ") + np(Math.round(sum).toLocaleString("en-IN")), T("आजको खर्च", "Spent today"));
   }
   function tap(e) {
     const k = e.target.closest("[data-ho]")?.dataset.ho; if (!k) return; const F = window.MeroFriends;
-    if (k === "feed") return F?.token && news?.id ? window.MeroTalk.sheet(news.id, "") : app().showPage(F?.token ? "feed" : "friends"); if (k === "baro") return window.MeroBaro.open(); if (k === "compass") return window.MeroCompass.open(); if (k === "radio") return window.MeroRadio.open(); if (k === "money") return app().showPage("expenses");
+    if (k === "feed") return F?.token && news?.id ? window.MeroTalk.sheet(news.id, "") : app().showPage(F?.token ? "feed" : "friends"); if (k === "baro") return window.MeroBaro.open(); if (k === "compass") return window.MeroCompass.open(); if (k === "radio") return (window.MeroRadio?.data?.friends || []).some(r => r.live) ? window.MeroRadio.open() : window.MeroFm.open(); if (k === "money") return app().showPage("expenses");
     if (k === "trip") { if ((app().state.trips || []).some(t => !t.end)) return window.MeroTripFull?.open() || window.MeroTripNow?.open() || app().showPage("records"); window.MeroAsk.yes(T("यात्रा सुरु गर्ने? बाटो रेकर्ड हुन थाल्छ।", "Start a trip? The way will be recorded.")).then(y => { if (y) { window.MeroTrips.begin(); setTimeout(fill, 500); } }); }
   }
   // the needle turns only while the main page is in sight
   function eye() { const want = !!$('[data-ho="compass"]') && $("#page-home")?.classList.contains("active") && !document.hidden && window.MeroCompass; if (want && !stop) { let last = 0; stop = window.MeroCompass.watch(h => { head = h; if (Date.now() - last > 180) { last = Date.now(); fill(); } }); } else if (!want && stop) { stop(); stop = null; } }
   function settings() {
     const at = $("#homeOwnSet"); if (!at) return; const c = load(), row = (k, n, on, fix) => `<label class="st-row st-toggle"><span>${n}</span><input type="checkbox" data-hs="${k}"${on ? " checked" : ""}${fix ? " disabled" : ""}><b class="st-switch" aria-hidden="true"></b></label>`; at.setAttribute("data-no-i18n", "");
-    at.innerHTML = `<p class="st-note">${T("मुख्य पानामा जे चाहिन्छ त्यही राख्नुहोस्। GPS बटन सधैँ रहन्छ।", "Keep on the main page what you need. The GPS button always stays.")}</p>${MAIN.map(([k, n]) => row(k, T(...n), k === "gps" || !c.hide.includes(k), k === "gps")).join("")}<p class="st-note nav-sub">${T("थप कार्ड", "More cards")}</p>${MORE.filter(([k]) => net() || !["feed", "radio"].includes(k)).map(([k, n]) => row(k, T(...n), c.add.includes(k))).join("")}<button type="button" class="btn secondary st-btn" data-hs-reset>${T("सुरुको जस्तै बनाउनुहोस्", "As it was at first")}</button>`;
+    at.innerHTML = `<p class="st-note">${T("मुख्य पानामा जे चाहिन्छ त्यही राख्नुहोस्। GPS बटन सधैँ रहन्छ।", "Keep on the main page what you need. The GPS button always stays.")}</p>${MAIN.map(([k, n]) => row(k, T(...n), k === "gps" || !c.hide.includes(k), k === "gps")).join("")}<p class="st-note nav-sub">${T("थप कार्ड", "More cards")}</p>${MORE.filter(([k]) => net() || k !== "feed").map(([k, n]) => row(k, T(...n), c.add.includes(k))).join("")}<button type="button" class="btn secondary st-btn" data-hs-reset>${T("सुरुको जस्तै बनाउनुहोस्", "As it was at first")}</button>`;
     at.onchange = e => { const k = e.target.dataset.hs; if (!k || k === "gps") return; const c = load(), l = MAIN.some(x => x[0] === k) ? "hide" : "add", in_ = l === "hide" ? !e.target.checked : e.target.checked; c[l] = in_ ? [...new Set([...c[l], k])] : c[l].filter(x => x !== k); save(c); apply(); feed(); eye(); }; $("[data-hs-reset]", at).onclick = () => { save({ hide: [], add: [] }); settings(); apply(); eye(); };
   }
   const css = document.createElement("style"); css.textContent = `
@@ -51,5 +51,5 @@
     apply(); settings(); eye(); setTimeout(feed, 3000); setInterval(() => { if (document.hidden || !$("#page-home.active")) return; fill(); feed(); }, 15000);
     document.addEventListener("visibilitychange", () => { eye(); if (!document.hidden) { fill(); feed(); } }); new MutationObserver(() => { eye(); if ($("#page-home.active")) fill(); }).observe($("#page-home"), { attributes: true, attributeFilter: ["class"] }); addEventListener("mero:pull", () => feed(true)); addEventListener("mero:nav", () => apply()); document.addEventListener("mero:enter", e => { if (e.detail === "settings") settings(); });
   }
-  window.MeroHome = { apply, settings, load, MAIN, MORE }; boot();
+  window.MeroHome = { apply, fill, settings, load, MAIN, MORE }; boot();
 })();

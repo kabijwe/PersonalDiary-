@@ -197,6 +197,12 @@ public class DiaryActivity extends ComponentActivity {
                 } catch (Exception e) { no(reply, id, "SMS पढ्न सकिएन।", "Error"); } }); break;
             case "trip.show": TripNote.show(this, q); ok(reply, id, TripNote.allowed(this)); break;
             case "trip.hide": TripNote.hide(this); ok(reply, id, true); break;
+            case "fm.play": ok(reply, id, Fm.play(this, q.optString("url"), q.optString("name"))); break;
+            case "fm.stop": Fm.stop(this); ok(reply, id, true); break;
+            case "fm.later": Fm.later(this); ok(reply, id, true); break;
+            case "fm.state": ok(reply, id, Fm.now()); break;
+            case "fm.sleep": Fm.sleep(Math.max(0, Math.min(12 * 3600_000L, q.optLong("ms")))); ok(reply, id, true); break;
+            case "fm.alarms": if (q.has("list")) FmBell.set(this, q.optJSONArray("list")); ok(reply, id, FmBell.state(this)); break;
             case "live.start": ok(reply, id, Live.start(this, q)); break;
             case "live.stop": Live.stop(this); ok(reply, id, true); break;
             case "news.set": News.set(this, q); ok(reply, id, true); break;
