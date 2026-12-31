@@ -62,6 +62,7 @@ final class Gauge {
         if (x != null) { a.p = x.optDouble("p"); a.t = x.optLong("t"); a.own = true; }
         if (d != null && d.optLong("t") > a.t + 3600_000L && d.optDouble("p", 0) > 200) { a.p = d.optDouble("p"); a.t = d.optLong("t"); a.own = "own".equals(d.optString("src")); }
         if (a.own) for (int i = 0; i < l.length(); i++) { JSONObject y = l.optJSONObject(i); if (y != null && Math.abs(a.t - y.optLong("t") - 3 * 3600_000L) < 50 * 60_000L) a.old = y.optDouble("p"); }
+        if (!a.own && d != null && d.has("o")) a.old = d.optDouble("o");      // no sensor here: three hours earlier by the weather service
         return a;
     }
     static String hpa(double p, boolean np) { return Track.digits(String.format(Locale.US, "%.1f", p), np) + " hPa"; }

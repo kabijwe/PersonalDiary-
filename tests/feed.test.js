@@ -22,7 +22,7 @@ async function open(b, { lang = "ne", light = false, token = true, entries = ENT
   await p.goto(URL0); await p.waitForFunction(() => window.MeroApp && window.MeroFeed); await p.waitForTimeout(500); await p.evaluate(l => { document.body.classList.toggle("dark", !l); MeroApp.showPage("feed"); }, light); await p.waitForTimeout(400); return p;
 }
 const shot = async (p, n) => { if (process.env.SHOTS) await p.screenshot({ path: `${process.env.SHOTS}/${n}.png` }); };
-const count = (p, box) => p.locator(box + " .fd-post").count();
+const count = (p, box) => p.locator(box + (box === "#feedFriends" ? " .fd-post:not([data-mine])" : " .fd-post")).count();      // my own private pages stand among the friends' (tests/chautari.test.js)
 const down = async (p, box) => { let was = -1, n = await count(p, box); const steps = [n]; while (n !== was) { was = n; await p.evaluate(() => scrollTo(0, document.documentElement.scrollHeight)); await p.waitForTimeout(350); n = await count(p, box); if (n !== was) steps.push(n); } return steps; };
 
 const PARTS = {
@@ -43,13 +43,13 @@ const PARTS = {
     ok("no sideways overflow, no errors (mine)", await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth) && !p.errors.length, p.errors.join());
   },
   async friends(b) {
-    const p = await open(b); await p.click('[data-feed-tab="friends"]'); await p.waitForTimeout(400); await shot(p, "fd-friends"); const one = p.locator("#feedFriends .fd-post").first();
+    const p = await open(b); await p.click('[data-feed-tab="friends"]'); await p.waitForTimeout(400); await shot(p, "fd-friends"); const one = p.locator("#feedFriends .fd-post:not([data-mine])").first();
     const s = await down(p, "#feedFriends"); ok("friends' pages come little by little, all of them", s[0] < 23 && s.at(-1) === 23, s.join("→")); await p.evaluate(() => scrollTo(0, 0));
-    ok("my own shared page is in the friends' feed", /बिक्रमादित्य · म/.test(await p.innerText("#feedFriends"))); ok("names are plain text", await p.locator("#feedFriends header i:not(.fd-mood i)").count() === 0);
+    ok("my own shared page is in the friends' feed", /बिक्रमादित्य · म/.test(await p.locator("#feedFriends").textContent())); ok("names are plain text", await p.locator("#feedFriends header i:not(.fd-mood i)").count() === 0);
     await one.locator(".fd-more").click(); await p.waitForSelector(".pv .fd-post"); ok("read all opens the page, whole", await p.locator(".pv .fd-more").count() === 0 && (await p.innerText(".pv .fd-text")).length > (await one.locator(".fd-text").innerText()).length + 60); await shot(p, "fd-page"); ok("once, not twice", await p.locator(".pv").count() === 1); await p.click(".tk-x");
     await one.locator("[data-like]").click(); ok("a feeling is seen before the server answers", /❤️/.test(await one.locator(".fd-act").innerText())); await p.waitForTimeout(200); ok("like", await one.locator("[data-like]").getAttribute("aria-pressed") === "true" && /६ जना/.test(await one.innerText())); await one.locator("[data-feel]").click(); ok("six feelings to choose from", await one.locator(".tk-pick [data-k]").count() === 6); await shot(p, "fd-feel"); await one.locator('[data-k="laugh"]').click(); await p.waitForTimeout(200); ok("another feeling takes its place", /हाँसो/.test(await one.locator(".fd-act").innerText()));
     await one.locator(".fd-act [data-cmt]").click(); await p.waitForSelector(".tk [data-c]"); await p.fill(".tk textarea", "धन्यवाद"); await p.click(".tk form>button"); await p.waitForFunction(() => document.querySelectorAll(".tk [data-c]").length === 2 && !document.querySelector(".tk .wait")); ok("comment", /धन्यवाद/.test(await p.innerText(".tk")) && await p.locator(".tk b b").count() === 0); await shot(p, "fd-comment"); await p.click(".tk-x"); ok("the number and the last words stand under the page", /२ कमेन्ट/.test(await one.innerText()) && /धन्यवाद/.test(await one.innerText()));
-    p.down = true; await p.click('[data-feed-tab="mine"]'); await p.click('[data-feed-tab="friends"]'); await p.waitForTimeout(200); ok("the pages read before are still there", await count(p, "#feedFriends") === 23); await p.evaluate(() => MeroFeed.again()); await p.waitForTimeout(300); ok("a failure is told, with a way to try again", /PostgreSQL/.test(await p.innerText("#feedFriends"))); p.down = false; await p.click("#feedFriends .fd-end button"); await p.waitForTimeout(300); ok("trying again works", await count(p, "#feedFriends") >= 10);
+    p.down = true; await p.click('[data-feed-tab="mine"]'); await p.click('[data-feed-tab="friends"]'); await p.waitForTimeout(200); ok("the pages read before are still there", await count(p, "#feedFriends") === 23); await p.evaluate(() => MeroFeed.again()); await p.waitForTimeout(300); ok("a failure is told, with a way to try again", /आएनन्/.test(await p.innerText("#feedFriends"))); p.down = false; await p.click("#feedFriends .fd-end button"); await p.waitForTimeout(300); ok("trying again works", await count(p, "#feedFriends") >= 10);
     ok("no errors (friends)", !p.errors.length, p.errors.join());
   },
   async money(b) {   // friends never get an amount

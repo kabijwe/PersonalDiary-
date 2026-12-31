@@ -4,9 +4,9 @@
 (function () {
   "use strict";
   const MAIN_KEY = "mero.side.main";
-  const DEFAULT_MAIN = ["home", "poetry", "calendar", "expenses", "reminders", "friends", "records", "tasks"];
+  const DEFAULT_MAIN = ["home", "poetry", "calendar", "expenses", "reminders", "feed", "records", "tasks"];
   const np = n => String(n).replace(/\d/g, d => "०१२३४५६७८९"[d]);
-  const load = () => { try { const v = JSON.parse(localStorage.getItem(MAIN_KEY) || "null"); return Array.isArray(v) && v.length === 8 && !v.includes("memories") ? v : DEFAULT_MAIN.slice(); } catch { return DEFAULT_MAIN.slice(); } };
+  const load = () => { try { const v = JSON.parse(localStorage.getItem(MAIN_KEY) || "null"); return Array.isArray(v) && v.length === 8 && !v.includes("memories") && !v.includes("friends") && !v.includes("people") ? v : DEFAULT_MAIN.slice(); } catch { return DEFAULT_MAIN.slice(); } };
   let side, grid, moreList, more;
 
   function caption(el) {

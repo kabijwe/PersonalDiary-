@@ -198,13 +198,13 @@ const stripEnd=v=>v==null?"":String(v).replace(/^\s*समाप्ति\s*[:·
   function toast(msg){const el=$("#toast");el.textContent=msg;el.classList.add("show");setTimeout(()=>el.classList.remove("show"),2400)}
   // every page starts from its own beginning when it is opened; only the back button returns to how it was left
   function showPage(name,back){
-    if(name==="diary")name="poetry";
+    if(name==="diary")name="poetry";const menu=name==="friends"||name==="people"?"feed":name;
     const target=$("#page-"+name);
     if(!target){toast("यो मेनु उपलब्ध छैन।");return}
     if(!target.classList.contains("active")&&!back)document.dispatchEvent(new CustomEvent("mero:enter",{detail:name}));
     const diaryFab=$("#homeDiaryFab");if(diaryFab)diaryFab.hidden=name!=="poetry";
     $$(".page").forEach(p=>p.classList.toggle("active",p===target));
-    $$("[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===name));
+    $$("[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===menu));
     if(name==="calendar"){renderCalendar();renderCalendarDetails();}
     if(name==="records"){renderLocationHistory();setTimeout(()=>historyMap?.invalidateSize(),180)}
     if(name==="poetry")renderDiary();
@@ -1468,7 +1468,7 @@ const stripEnd=v=>v==null?"":String(v).replace(/^\s*समाप्ति\s*[:·
   window.setInterval(renderReminders,60000);
   document.addEventListener("visibilitychange",()=>{if(!document.hidden){checkDueReminders();renderReminders()}});
 
-  window.MeroApp={hydrateMedia,mediaSrcAttr,solarInfo:()=>{try{if(!solar||solar.polar)return null;const g=solarWaveGeometry();return {sunriseMins:g.sunriseMins,sunsetMins:g.sunsetMins}}catch{return null}},introText:c=>autoIntroText(c||curEditorCtx||getContextSnapshot()),get editorContext(){return curEditorCtx||getContextSnapshot()},state,persist,toast,showPage:(n,back)=>showPage(n,back),openEditor:e=>openEditor(e),renderBookPage:()=>renderBookPage(),bookEntry:()=>activeBookEntries[activeBookIndex],bookPages:()=>activeBookEntries.map(x=>x.locked&&window.MeroLock?window.MeroLock.display(x):x),bookIndex:()=>activeBookIndex,bookPageHTML:i=>bookPageHTML(i,false),letterPage,get pendingMedia(){return pendingEntryMedia},updateMediaPreview:()=>updateMediaPreview(),storeMediaBlob:(b,n,t)=>storeMediaBlob(b,n,t),openDaySheet:e=>openDaySheet(e),openPostView:e=>openPostView(e),renderAll:()=>renderAll(),renderLocationHistory,
+  window.MeroApp={refresh:p=>{if(p==="home"){refreshPanchang();renderLocation()}else if(p==="calendar"){renderCalendar();renderCalendarDetails()}else if(p==="records")renderLocationHistory();else if(p==="poetry")renderDiary();return navigator.onLine===false?null:loadWeather()},hydrateMedia,mediaSrcAttr,solarInfo:()=>{try{if(!solar||solar.polar)return null;const g=solarWaveGeometry();return {sunriseMins:g.sunriseMins,sunsetMins:g.sunsetMins}}catch{return null}},introText:c=>autoIntroText(c||curEditorCtx||getContextSnapshot()),get editorContext(){return curEditorCtx||getContextSnapshot()},state,persist,toast,showPage:(n,back)=>showPage(n,back),openEditor:e=>openEditor(e),renderBookPage:()=>renderBookPage(),bookEntry:()=>activeBookEntries[activeBookIndex],bookPages:()=>activeBookEntries.map(x=>x.locked&&window.MeroLock?window.MeroLock.display(x):x),bookIndex:()=>activeBookIndex,bookPageHTML:i=>bookPageHTML(i,false),letterPage,get pendingMedia(){return pendingEntryMedia},updateMediaPreview:()=>updateMediaPreview(),storeMediaBlob:(b,n,t)=>storeMediaBlob(b,n,t),openDaySheet:e=>openDaySheet(e),openPostView:e=>openPostView(e),renderAll:()=>renderAll(),renderLocationHistory,
     renderReminders,reminderDone:id=>{const r=state.reminders.find(x=>x.id===id);if(r)remMarkDone(r,true)},reminderSnooze:(id,min)=>{const r=state.reminders.find(x=>x.id===id);if(r){remSnooze(r,min);persist();renderReminders()}},
     addReminder:({title,dueAt,repeat="none",category="other",note=""})=>{let ctx=null;try{ctx=getContextSnapshot()}catch{}state.reminders.push({id:uid(),title,dueAt,repeat,category,note,createdAt:new Date().toISOString(),context:ctx,fired:false,dismissed:false,done:false});persist();renderReminders();checkDueReminders();toast("रिमाइन्डर राखियो · "+remWhen(new Date(dueAt).getTime()))}};
   window.setInterval(updateSolarPosition,1000);

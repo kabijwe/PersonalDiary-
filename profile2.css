@@ -649,7 +649,7 @@ body:not(.dark) .home-pages :is(.diary-pages-card,.diary-pages-copy *,.diary-pag
 .fd-tabs button{min-height:44px;border:0;background:none;color:inherit;font:inherit;font-size:16px;opacity:.6}.fd-tabs button[aria-selected=true]{font-weight:700;opacity:1;box-shadow:inset 0 -2px var(--theme-accent,#C40014)}
 .fd-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));text-align:center;padding:10px 0 2px}.fd-stats b{display:block;font-size:20px;line-height:1.25}.fd-stats small{font-size:12px;opacity:.65}
 .fd-link{min-height:44px;border:0;background:none;padding:0;font:inherit;font-size:14px;color:var(--fd-red);text-align:right}
-.fd-mine{position:relative}.fd-mine .fd-link{position:absolute;right:0;top:53px;z-index:1}.fd-back{align-self:flex-start;min-height:32px}
+.fd-mine{position:relative}.fd-mine .fd-link{position:absolute;right:0;top:53px;z-index:1}#page-feed .fd-ppl{left:0;right:auto;text-align:left}.fd-back{align-self:flex-start;min-height:32px}
 #page-feed,.fr-feed{--fd-red:var(--theme-accent,#C40014)}body.dark :is(#page-feed,.fr-feed){--fd-red:color-mix(in srgb,var(--theme-accent,#C40014) 70%,#fff)}
 .fd-list{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
 .fd-month{min-height:44px;display:flex;align-items:center;margin-bottom:-12px;font-size:13.5px;opacity:.7}

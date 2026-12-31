@@ -61,6 +61,8 @@
 
   /* ── my pages ── */
   const mine = () => app().state.entries.filter(e => !e.tripNote).sort((a, b) => String(b.date).localeCompare(String(a.date)) || b.created - a.created);
+  // pages of mine that no friend sees; they stay on this phone, also when they stand among the others
+  const hidden = () => mine().filter(e => (e.visibility || "private") === "private" && !e.pub && !e.locked && !(e.openOn && e.openOn > today()));
   const SEEN = { private: "निजी", selected: "छानिएका साथी", friends: "साथीहरूलाई", public: "सार्वजनिक", draft: "ड्राफ्ट" };
   let myList, counts = {}; const num = n => `<span class="fd-cnt"><span>♥ ${np(n.likes)}</span><span>${np(n.comments)} कमेन्ट</span>${n.views ? `<span aria-label="${np(n.views)} जनाले हेर्नुभयो">${window.MeroTalk.EYE}${np(n.views)}</span>` : ""}</span>`;
   function stats(all) {
@@ -122,7 +124,7 @@
     b.onclick = e => { const x = e.target.closest("[data-pal]"); if (!x) return; if (x.dataset.pal === "add") return window.MeroHub.go("meet"); who = +x.dataset.pal; whose = x.dataset.name || ""; b.querySelectorAll("[data-pal]").forEach(y => y.setAttribute("aria-pressed", y === x)); box.dataset.who = who; b.__h = ""; pages(box); };
   }
   function drawFriends(box, again) {
-    if (!box) return; const sig = (friends()?.token || "") + (localStorage.getItem("mero.lang") || "");
+    if (!box) return; const sig = (friends()?.token || "") + (localStorage.getItem("mero.lang") || "") + hidden().map(e => e.id + e.updated).join();
     if (!again && box.dataset.sig === sig && +box.dataset.who === who && Date.now() - box.dataset.at < 9e5 && box.querySelector(".hb-w") && !box.querySelector(".fd-end button")) { window.MeroTalk.pulse(); return; }      // the same pages are still here: they only learn their new numbers
     box.dataset.sig = sig; box.dataset.who = who; box.dataset.at = Date.now(); lists.get(box)?.stop(); lists.delete(box);
     if (!friends()?.token) { box.innerHTML = '<div class="fd-end"><p>साथीहरूका पाना हेर्न पहिले अनलाइन खाता जोड्नुहोस्।</p><button type="button" class="btn primary">साथीहरू खोल्नुहोस्</button></div>'; box.querySelector("button").onclick = () => app().showPage("friends"); return; }
@@ -133,13 +135,15 @@
   }
   function pages(outer) {
     const box = outer.querySelector(".fd-body"); lists.get(outer)?.stop();
-    let before = "", before0 = 0; const text = new Map();
+    let before = "", before0 = 0, over = false, own0 = who ? [] : hidden(); const text = new Map(), take = d => { const n = d ? own0.findIndex(e => String(e.date).slice(0, 10) < d) : STEP, part = own0.splice(0, n < 0 ? own0.length : n); return part.map(e => [String(e.date).slice(0, 10), myCard(e)]); };
     const l = endless(box, async () => {
-      const r = await friends().api("GET", "/api/feed?who=" + who + (before ? "&before=" + encodeURIComponent(before) : "")); before = r.next || "";
+      if (over) { const a = take(""); return { more: own0.length > 0, html: a.map(x => x[1]).join("") }; }
+      let r; try { r = await friends().api("GET", "/api/feed?who=" + who + (before ? "&before=" + encodeURIComponent(before) : "")); } catch (e) { if (before0 || !own0.length || e.status === 401) throw e; over = true; const a = take(""); return { more: own0.length > 0, html: `<div class="fd-end" role="status"><p>साथीका पाना अहिले आएनन्। तलतिर तानेर फेरि प्रयास गर्नुहोस्।</p><button type="button" class="btn secondary" data-more>फेरि प्रयास गर्नुहोस्</button></div>` + a.map(x => x[1]).join("") }; } before = r.next || "";
       const own = friends().noMoney; r.posts = r.posts.map(p => ({ ...p, title: own(p.title), content: own(p.content) })).filter(p => p.title || p.content || p.media.length);   // pages of friends whose app is older
       if (!before0) { before0 = 1; window.MeroTalk.since(r.now); } r.posts.forEach(p => text.set(String(p.id), plain(p.content)));
-      return { more: !!r.next, html: r.posts.map(p => friendCard(p, r.people)).join("") };
-    }, added => added.forEach(x => wire(x, text)), who ? `<p><span data-no-i18n>${esc(whose)}</span> ले अझै पाना देखाउनुभएको छैन।</p>` : HELP);
+      if (!r.next) over = true; const last = r.posts.at(-1)?.date || "", a = r.next ? take(last) : take(""), all = [...r.posts.map(p => [p.date, friendCard(p, r.people)]), ...a].sort((x, y) => x[0] < y[0] ? 1 : x[0] > y[0] ? -1 : 0);
+      return { more: !!r.next || own0.length > 0, html: all.map(x => x[1]).join("") };
+    }, added => added.forEach(x => x.matches(".fd-end") ? x.querySelector("button").onclick = () => drawFriends(outer, true) : x.matches("[data-mine]") ? app().hydrateMedia(x) : x.matches(".fd-post") && wire(x, text)), who ? `<p><span data-no-i18n>${esc(whose)}</span> ले अझै पाना देखाउनुभएको छैन।</p>` : HELP);
     lists.set(outer, l); l.more();
   }
   function wire(x, text) {
@@ -175,6 +179,8 @@
       const c = e.target.closest("[data-mine]"); if (c) app().openPostView(app().state.entries.find(x => x.id === c.dataset.post));
     });
     page.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.matches("[data-mine]")) e.target.click(); });
+    document.addEventListener("mero:enter", e => { if (e.detail === "feed") view = ""; });      // the menu opens it on everything
+    page.querySelector("[data-go-people]").onclick = () => app().showPage("people");
     let was = false; const seen = () => { const on = page.classList.contains("active"); if (on && !was) show(!view ? friends()?.token && !document.documentElement.classList.contains("alone") ? "friends" : "mine" : view === "sum" ? "mine" : view); was = on; };
     new MutationObserver(seen).observe(page, { attributes: true, attributeFilter: ["class"] }); seen();
     // anything written, changed, deleted, locked or synced since the list was drawn

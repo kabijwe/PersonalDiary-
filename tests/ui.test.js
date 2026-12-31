@@ -92,7 +92,7 @@ const go = (page, n) => page.evaluate(n => document.querySelector(`.nav-item[dat
   ok("graha table has 10 rows (lagna + 9)", await page.locator("#skyTable tbody tr").count() === 10);
 
   // friends page without server.py
-  await go(page, "friends"); await page.waitForTimeout(800);
+  await page.evaluate(() => MeroApp.showPage("friends")); await page.waitForTimeout(800);
   ok("friends page explains how to start the server when it is not running", /naya\.sh/.test(await page.locator("#friendsRoot").innerText()));
 
   // settings

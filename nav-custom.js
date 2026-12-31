@@ -7,15 +7,18 @@
   // page, icon, short label for the bottom bar, full name
   const FEATURES = [
     ["reminders", "⏰", "रिमाइन्डर", "रिमाइन्डर"], ["tasks", "☑", "काम", "काम र लक्ष्य"], ["habits", "◎", "बानी", "बानी"], ["mind", "◔", "मेरो मन", "मेरो मन"],
-    ["album", "▣", "एल्बम", "एल्बम"], ["people", "☺", "मान्छे", "मान्छेहरू"], ["friends", "♧", "साथी", "साथीहरू"],
+    ["album", "▣", "एल्बम", "एल्बम"], ["feed", "♧", "चौतारी", "चौतारी"],
     ["records", "⌖", "पाइलाहरू", "पाइलाहरू"], ["calendar", "▦", "पात्रो", "नेपाली पात्रो"], ["expenses", "रु", "खर्च", "खर्च"], ["sky", "✦", "आकाश", "आकाश"],
-    ["poetry", "✎", "सिर्जना", "सिर्जना"], ["letterpad", "▧", "लेटरप्याड", "लेटरप्याड"], ["feed", "▤", "मेरो फिड", "मेरो फिड"]
+    ["poetry", "✎", "सिर्जना", "सिर्जना"], ["letterpad", "▧", "लेटरप्याड", "लेटरप्याड"]
   ];
   const F = p => FEATURES.find(f => f[0] === p);
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   function load() {
     let c = {}; try { c = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch {}
     if (Array.isArray(c.bottom) && c.bottom.includes("memories")) c.bottom = c.bottom.map(p => p === "memories" ? ["album", "poetry", "mind", "tasks"].find(x => !c.bottom.includes(x)) : p);   // no longer in the menu
+    // friends, my feed and people became one: "चौतारी"
+    const one = p => p === "friends" || p === "people" ? "feed" : p, alone = (l, spare) => l.map(one).reduce((a, p) => [...a, a.includes(p) ? spare.find(x => !a.includes(x) && !l.includes(x)) : p], []);
+    if (Array.isArray(c.bottom)) c.bottom = alone(c.bottom, ["records", "calendar", "poetry", "expenses"]); if (Array.isArray(c.quicks)) c.quicks = alone(c.quicks, ["expenses", "mind", "tasks"]); if (Array.isArray(c.hidden)) c.hidden = c.hidden.filter(p => p !== "friends" && p !== "people" && p !== "feed");
     const bottom = Array.isArray(c.bottom) && c.bottom.length === 3 && c.bottom.every(F) ? c.bottom : DEFAULT_BOTTOM.slice();
     return { bottom, hidden: Array.isArray(c.hidden) ? c.hidden.filter(F) : [], quicks: Array.isArray(c.quicks) && c.quicks.length === 2 && c.quicks.every(F) ? c.quicks : ["expenses", "mind"] };
   }
@@ -47,7 +50,7 @@
   }
 
   // गृहपृष्ठको अन्त्यमा एक लहर: तलको पट्टीमा नभएका पहिलो ५ सुविधा + "सबै" (☰ मेनु)
-  const HOME_ORDER = ["expenses", "reminders", "tasks", "habits", "mind", "friends", "album", "people", "sky", "letterpad", "records", "calendar", "poetry", "feed"];
+  const HOME_ORDER = ["expenses", "reminders", "tasks", "habits", "mind", "feed", "album", "sky", "letterpad", "records", "calendar", "poetry"];
   const svg = d => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
   const HOME_ICONS = {
     poetry: svg('<path d="m4.5 19.5.9-4L16.2 4.7a2.2 2.2 0 0 1 3.1 3.1L8.5 18.6zM14 7l3 3"/>'),
@@ -60,7 +63,8 @@
     sky: svg('<path d="m11 4 2 5.500 5.500 2-5.500 2-2 5.500-2-5.500-5.500-2 5.500-2zM18.500 16v4M16.500 18h4M18.500 4v2.600"/>'),
     baro: svg('<path d="M4.500 17.500a9 9 0 1 1 15 0M12 13.500l4-5M7 12h.01M9 8.300h.01M12.500 7h.01M17 12h.01"/><circle cx="12" cy="14" r="1.300"/>'),
     letterpad: svg('<path d="M6 3.500h8l4.500 4.500v12.500H6zM14 3.500V8h4.500M9 12.500h6M9 16h6"/>'),
-    feed: svg('<path d="M5 20v-8M12 20V4M19 20v-5"/>'),
+    feed: svg('<path d="M12 20.500V13M12 14c-4.500 0-7.500-2-7.500-5S7 4 9 4.500C10 3 14 3 15 4.500c2-.5 4.500 1.500 4.500 4.500s-3 5-7.500 5zM5 20.500h14"/>'),
+    chat: svg('<path d="M4 5.500h16v11H11l-4.500 4v-4H4z"/><path d="M8.500 9.500h7M8.500 12.500h4.500"/>'),
     settings: svg('<path d="M4 7.500h8.500M17.500 7.500H20M4 16.500h2.500M11.500 16.500H20"/><circle cx="15" cy="7.500" r="2.500"/><circle cx="9" cy="16.500" r="2.500"/>'),
     theme: svg('<path d="M19.800 14.300A8 8 0 0 1 9.700 4.200a8.200 8.200 0 1 0 10.100 10.100z"/>'),
     lang: svg('<circle cx="12" cy="12" r="8.500"/><path d="M3.500 12h17M12 3.500c3.300 3.200 3.300 13.800 0 17M12 3.500c-3.300 3.200-3.300 13.800 0 17"/>'),

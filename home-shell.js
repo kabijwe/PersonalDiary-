@@ -20,23 +20,23 @@
   }
 
   /* ───── menu drawer ───── */
-  const ORDER = ["poetry", "calendar", "expenses", "reminders", "friends", "records", "tasks", "habits", "mind", "album", "people", "sky", "letterpad", "feed"];
+  const ORDER = ["poetry", "calendar", "expenses", "reminders", "feed", "records", "tasks", "habits", "mind", "album", "sky", "letterpad"];
   /* The menu never grows: the chosen favourites (any number), everything else under "सबै सुविधा" by group.
      A new feature only needs a line in GROUPS (or none: then it lands in the last group). */
-  const GROUPS = [["लेखन", ["poetry", "letterpad", "album", "book", "story", "week", "khoj"]], ["दिनचर्या", ["tasks", "habits", "reminders", "calendar"]], ["म र मेरा मान्छे", ["mind", "breath", "friends", "people", "feed"]], ["ठाउँ, रुपैयाँ, आकाश", ["records", "passport", "himal", "compass", "expenses", "sky", "baro"]]];
-  const TOOL = { book: ["वर्षको किताब", "Year book", () => window.MeroBook.open()], baro: ["ब्यारोमिटर", "Barometer", () => window.MeroBaro.open()], khoj: ["सबैतिर खोज", "Search everything", () => window.MeroKhoj.open()], story: ["दिनको कथा", "Story of the day", () => window.MeroStory.open()], week: ["साताको कथा", "Story of the week", () => window.MeroWeek.open()] , himal: ["हिमाल चिन्ने", "Name peaks", () => window.MeroHimal.open()], compass: ["कम्पास", "Compass", () => window.MeroCompass.open()], breath: ["सास", "Breathing", () => window.MeroBreath.open()], passport: ["यात्रा पासपोर्ट", "Travel passport", () => window.MeroPassport.open()] }, NEW = ["passport", "breath", "himal", "compass", "baro", "khoj", "story", "week", "sky"], FAV = ["poetry", "calendar", "expenses", "reminders", "friends", "records", "passport", "mind", "breath", "himal", "compass", "baro"];
+  const GROUPS = [["लेखन", ["poetry", "letterpad", "album", "book", "story", "week", "khoj"]], ["दिनचर्या", ["tasks", "habits", "reminders", "calendar"]], ["म र मेरा मान्छे", ["feed", "chat", "mind", "breath"]], ["ठाउँ, रुपैयाँ, आकाश", ["records", "passport", "himal", "compass", "expenses", "sky", "baro"]]];
+  const TOOL = { chat: ["च्याट", "Chat", () => window.MeroHub.go("chat")], book: ["वर्षको किताब", "Year book", () => window.MeroBook.open()], baro: ["ब्यारोमिटर", "Barometer", () => window.MeroBaro.open()], khoj: ["सबैतिर खोज", "Search everything", () => window.MeroKhoj.open()], story: ["दिनको कथा", "Story of the day", () => window.MeroStory.open()], week: ["साताको कथा", "Story of the week", () => window.MeroWeek.open()] , himal: ["हिमाल चिन्ने", "Name peaks", () => window.MeroHimal.open()], compass: ["कम्पास", "Compass", () => window.MeroCompass.open()], breath: ["सास", "Breathing", () => window.MeroBreath.open()], passport: ["यात्रा पासपोर्ट", "Travel passport", () => window.MeroPassport.open()] }, NEW = ["passport", "breath", "himal", "compass", "baro", "khoj", "story", "week", "sky", "chat"], FAV = ["feed", "chat", "poetry", "calendar", "expenses", "reminders", "records", "passport", "mind", "breath", "himal", "compass", "baro"];
   const read = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return Array.isArray(v) ? v : d; } catch { return d; } };
   // how often each feature is opened; older use counts for less (half after three weeks)
   const USE = "mero.menu.use", uses = () => { try { const v = JSON.parse(localStorage.getItem(USE)); return v && typeof v === "object" ? v : {}; } catch { return {}; } }, worth = u => u ? u.n * Math.pow(.5, (Date.now() - u.t) / 18e8) : 0;
   function used(p) { if (!p || ["home", "settings", "all"].includes(p)) return; const u = uses(); u[p] = { n: Math.round((worth(u[p]) + 1) * 100) / 100, t: Date.now() }; try { localStorage.setItem(USE, JSON.stringify(u)); } catch {} }
   const byUse = l => { const u = uses(); return l.map((p, i) => [p, i, Math.round(worth(u[p]))]).sort((a, b) => b[2] - a[2] || a[1] - b[1]).map(x => x[0]); };
-  const every = () => { const c = nav().config(), show = p => TOOL[p] || !c.hidden.includes(p) || c.bottom.includes(p), known = GROUPS.flatMap(g => g[1]), rest = nav().features.map(f => f[0]).filter(p => !known.includes(p)); return [...GROUPS, ["अरू", rest]].map(([t, l]) => [t, byUse(l.filter(show))]).filter(g => g[1].length); };
+  const every = () => { const c = nav().config(), show = p => p === "chat" ? !document.documentElement.classList.contains("alone") : TOOL[p] || !c.hidden.includes(p) || c.bottom.includes(p), known = GROUPS.flatMap(g => g[1]), rest = nav().features.map(f => f[0]).filter(p => !known.includes(p)); return [...GROUPS, ["अरू", rest]].map(([t, l]) => [t, byUse(l.filter(show))]).filter(g => g[1].length); };
   const favs = () => { const ok = every().flatMap(g => g[1]); let own = localStorage.getItem("mero.menu.fav"); if (own && !localStorage.getItem("mero.menu.baro")) { const l = read("mero.menu.fav", FAV); if (!l.includes("baro")) localStorage.setItem("mero.menu.fav", own = JSON.stringify([...l, "baro"])); } localStorage.setItem("mero.menu.baro", "1"); if (own) return byUse(read("mero.menu.fav", FAV).filter(p => ok.includes(p)));
     // nothing chosen by hand: the most used come in and push out what is never opened
     const u = uses(), top = ok.filter(p => worth(u[p]) >= 2 && !FAV.includes(p)), base = FAV.filter(p => ok.includes(p)), idle = base.filter(p => worth(u[p]) < 1).reverse(), out = new Set(idle.slice(0, top.length)); return byUse([...base.filter(p => !out.has(p)), ...byUse(top)]).slice(0, Math.max(7, base.length)); };
   const fresh = p => NEW.includes(p) && !read("mero.menu.seen", []).includes(p);
   const label = p => { const en = document.documentElement.lang === "en"; return TOOL[p] ? TOOL[p][0] : nav().feature(p)[en && !["letterpad", "calendar", "records"].includes(p) ? 3 : 2]; };
-  const badge = p => { const b = $(`#sidebar [data-page="${p}"] .fr-badge`); return b && !b.hidden ? `<i class="fr-badge">${esc(b.textContent)}</i>` : ""; };
+  const badge = p => { const b = p === "chat" ? $("[data-hub-msgs]") : $(`#sidebar [data-page="${p}"] .fr-badge`); return b && !b.hidden ? `<i class="fr-badge">${esc(b.textContent)}</i>` : ""; };
   let drawer, view = "fav", first = "fav", editing = false;
   function drawMenu() {
     const here = page(), all = every(), list = favs(), news = all.flatMap(g => g[1]).filter(fresh).length, count = all.reduce((n, g) => n + g[1].length, 0);
@@ -62,8 +62,10 @@
   // a menu chosen by hand gets the new tools once; taking them out again stays
   function addPassport() { try { if (localStorage.getItem("mero.menu.add329")) return; localStorage.setItem("mero.menu.add329", "1"); const l = read("mero.menu.fav", null); if (!localStorage.getItem("mero.menu.fav") || !Array.isArray(l) || l.includes("passport")) return; const i = l.indexOf("records"); l.splice(i < 0 ? l.length : i + 1, 0, "passport"); localStorage.setItem("mero.menu.fav", JSON.stringify(l)); } catch {} }   // once, beside the footsteps
   function addOnce() { try { if (localStorage.getItem("mero.menu.add324")) return; localStorage.setItem("mero.menu.add324", "1"); if (localStorage.getItem("mero.menu.fav")) localStorage.setItem("mero.menu.fav", JSON.stringify([...new Set([...read("mero.menu.fav", FAV), "himal", "compass", "breath"])])); } catch {} }
+  // the three old lines of a menu chosen by hand become one, with the talks beside it
+  function joinThree() { try { if (localStorage.getItem("mero.menu.add353")) return; localStorage.setItem("mero.menu.add353", "1"); const l = read("mero.menu.fav", null); if (!localStorage.getItem("mero.menu.fav") || !Array.isArray(l)) return; const old = ["friends", "people", "feed"], i = l.findIndex(p => old.includes(p)), k = l.filter(p => !old.includes(p) && p !== "chat"); k.splice(i < 0 ? 0 : Math.min(i, k.length), 0, "feed", "chat"); localStorage.setItem("mero.menu.fav", JSON.stringify(k)); } catch {} }
   function bootMenu() {
-    addOnce(); addPassport();
+    addOnce(); addPassport(); joinThree();
     drawer = dialog("menuDrawer", "menu-drawer", "मेनु"); window.MeroMenu = { all: () => openMenu("all") };
     drawer.addEventListener("close", () => $("#menuToggle").setAttribute("aria-expanded", "false"));
     let timer = 0, held = false; const stop = () => clearTimeout(timer);
@@ -147,7 +149,9 @@
     fitting = requestAnimationFrame(() => {
       const home = $("#page-home"), bar = $(".mobile-nav"); if (!home.classList.contains("active")) return;
       if (!bar || getComputedStyle(bar).display === "none") return home.removeAttribute("data-fit");
-      const zoom = parseFloat(getComputedStyle(document.body).zoom) || 1, want = Math.floor((innerHeight - bar.getBoundingClientRect().height - $(".topbar").getBoundingClientRect().height - ($("#tripBar")?.getBoundingClientRect().height || 0)) / zoom - 16);
+      // whatever stands between the top line and the page (a trip, a place shown, the radio, an update) takes its room from the page
+      const above = Math.max(0, $(".app-shell").getBoundingClientRect().top + scrollY - $(".topbar").getBoundingClientRect().height);
+      const zoom = parseFloat(getComputedStyle(document.body).zoom) || 1, want = Math.floor((innerHeight - bar.getBoundingClientRect().height - $(".topbar").getBoundingClientRect().height - above) / zoom - 16);
       home.style.setProperty("--home-h", want + "px"); home.style.removeProperty("--sun-h");
       // on a trip the bar above and the note below want room as well: the boxes around give way, the wave of the sun does not
       const trip = !!$("#homeSteps.tw"), wave = Math.round(home.clientWidth * .285) + 29; trip ? home.style.setProperty("--sun-min", wave + "px") : home.style.removeProperty("--sun-min");
@@ -257,7 +261,7 @@
     bootMenu(); bootQuick(); bootKeys(); bootBack(); bootBye();
     $("#homeWrite").addEventListener("click", () => $("#homeDiaryFab").click());
     $("#homeSteps").addEventListener("click", e => { const box = $("#homeSteps"); if (box.classList.contains("tw") && !e.target.closest(".tw-l") && window.MeroTripFull?.open()) return; if (!window.MeroTripNow?.open()) app().showPage("records"); });
-    paintSteps(); setInterval(() => { paintSteps(); fitHome(); }, 3000);
+    paintSteps(); setInterval(() => { paintSteps(); fitHome(); }, 3000); new MutationObserver(fitHome).observe($(".topbar").parentElement, { childList: true });
     new MutationObserver(paintSteps).observe($("#page-home"), { attributes: true, attributeFilter: ["class"] });
     window.addEventListener("mero:nav", paintQuick);
     fitHome(); ["resize", "pageshow", "focus"].forEach(n => window.addEventListener(n, fitHome)); document.fonts?.ready.then(fitHome);

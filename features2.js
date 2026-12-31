@@ -156,10 +156,11 @@
   function renderPeople() {
     const page = $("#page-people"); if (!page) return;
     const P = people(), info = st().peopleInfo ||= {};
-    page.innerHTML = `<div class="page-heading"><div><p class="eyebrow">सम्बन्ध</p><h1>मान्छेहरू</h1><p class="muted">पानामा <b>@नाम</b> लेख्दा (जस्तै @आमा, @राम) ती मान्छेसँगका सबै पाना यहाँ जम्मा हुन्छन्।</p></div></div>
+    page.innerHTML = `<div class="page-heading"><div><button type="button" class="fd-link" data-page-back>‹ चौतारी</button><h1>डायरीका मान्छे</h1><p class="muted">पानामा <b>@नाम</b> लेख्दा (जस्तै @आमा, @राम) ती मान्छेसँगका सबै पाना यहाँ जम्मा हुन्छन्।</p></div></div>
       ${P.length ? P.map(([n, list]) => `<details class="f2-person"><summary><span class="f2-av">${esc(n.charAt(0))}</span><b>${esc(n)}</b><small>${np(list.length)} पाना${info[n]?.bday ? " · 🎂 " + esc(info[n].bday) : ""}</small></summary>
         <label class="f2-pinfo"><span>जन्मदिन</span><input type="date" data-pbday="${esc(n)}" value="${info[n]?.bday ? "2000-" + esc(info[n].bday) : ""}"></label>
         ${list.sort((a, b) => (b.date || "").localeCompare(a.date || "")).map(e => `<button type="button" class="f2-pentry" data-eid="${esc(e.id)}"><small>${esc(bs(isoMs(e.date)))} ${np((e.date || "").slice(0, 4))}</small><b>${esc(e.title || "पाना")}</b></button>`).join("")}</details>`).join("") : `<div class="f2-empty">अझै कुनै @नाम लेखिएको छैन।</div>`}`;
+    page.querySelector("[data-page-back]").onclick = () => window.MeroHub.go("mine");
     page.querySelectorAll("[data-eid]").forEach(b => b.onclick = () => app().openPostView(st().entries.find(e => e.id === b.dataset.eid)));
     page.querySelectorAll("[data-pbday]").forEach(i => i.onchange = () => { info[i.dataset.pbday] = { ...(info[i.dataset.pbday] || {}), bday: i.value ? i.value.slice(5) : "" }; save(); toast("सुरक्षित भयो।"); });
     const md = today().slice(5), key = "mero.people.bday." + today();

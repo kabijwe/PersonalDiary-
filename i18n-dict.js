@@ -670,5 +670,11 @@ window.MERO_EN = {
 "कागजको गुलाब":"Paper rose",
 "फूल र धर्का":"Flowers and lines",
 "अक्षरको दाब":"Pressed letters",
-"स्पाइरल तार":"Spiral wire"
+"स्पाइरल तार":"Spiral wire",
+"चौतारी":"Chautari",
+"च्याट":"Chat",
+"‹ चौतारी":"‹ Chautari",
+"डायरीका मान्छे ›":"People in my diary ›",
+"डायरीका मान्छे":"People in my diary",
+"साथीका पाना अहिले आएनन्। तलतिर तानेर फेरि प्रयास गर्नुहोस्।":"Friends’ pages did not come. Pull down to try again."
 };
