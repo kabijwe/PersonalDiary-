@@ -1,0 +1,22 @@
+/* Mero Diary · away from people one does not want to meet: block a person, report a page, a comment or a person to the keeper of the server. */
+(() => {
+  "use strict";
+  const esc = s => String(s ?? "").replace(/[&<>"']/g, c => "&#" + c.charCodeAt() + ";"), F = () => window.MeroFriends, toast = m => window.MeroApp?.toast(m);
+  const WHY = [["abuse", "गाली वा धम्की"], ["sexual", "अश्लील"], ["child", "बालबालिकामाथि हानि"], ["fake", "नक्कली मान्छे वा ठगी"], ["spam", "अनावश्यक प्रचार"], ["other", "अरू"]], WHAT = { post: "यो पाना", comment: "यो कमेन्ट", user: "यो मान्छे" };
+  const css = document.createElement("style"); css.textContent = `.sf{width:min(420px,calc(100vw - 28px));padding:20px;border:1px solid var(--line);border-radius:22px;background:var(--paper);color:var(--ink)}.sf::backdrop{background:#000a}.sf h2{margin:0 0 12px;font-size:1.25rem;line-height:1.35;overflow-wrap:anywhere}.sf p{margin:0 0 12px;line-height:1.6}.sf label{color:var(--ink);font-size:1rem}.sf .btn{width:100%;font-size:1rem;min-height:50px;margin:0 0 10px;justify-content:center}.sf fieldset{margin:0 0 12px;padding:0;border:0}.sf fieldset label{display:flex;flex-direction:row;justify-content:flex-start;align-items:center;gap:12px;min-height:44px;text-align:left;font-weight:500;font-size:1rem;color:var(--ink)}.sf input[type=radio]{width:22px;height:22px;flex:none;accent-color:#c40014}.sf textarea{width:100%;box-sizing:border-box;min-height:74px;font-size:1rem;color:var(--ink)}.sf [role=alert]{min-height:1.4em;font-weight:600}.sf-dot{min-width:44px;min-height:44px;border:0;background:none;color:inherit;font-size:22px;line-height:1;cursor:pointer;border-radius:12px}`; document.head.append(css);
+  function box(html) { const d = document.createElement("dialog"); d.className = "sf"; d.innerHTML = html; document.body.append(d); d.addEventListener("close", () => d.remove()); d.addEventListener("click", e => { if (e.target === d) d.close(); }); d.querySelector("[data-x]").onclick = () => d.close(); d.showModal(); return d; }
+  /* o: { id | code, name, kind: post|comment|user, ref, after } */
+  function menu(o) {
+    const d = box(`<h2 data-no-i18n>${esc(o.name)}</h2><button type="button" class="btn secondary" data-r>${WHAT[o.kind]} रिपोर्ट गर्नुहोस्</button><button type="button" class="btn secondary" data-b>यो मान्छेलाई ब्लक गर्नुहोस्</button><button type="button" class="btn secondary" data-x>बन्द गर्नुहोस्</button>`);
+    d.querySelector("[data-r]").onclick = () => { d.close(); report(o); }; d.querySelector("[data-b]").onclick = () => { d.close(); block(o); };
+  }
+  async function block(o) {
+    if (!await window.MeroAsk.yes(`${o.name} लाई ब्लक गर्ने? साथी सम्बन्ध हट्छ। तपाईंहरू एकअर्काको पाना, कमेन्ट र नाम देख्नुहुन्न, सन्देश पठाउन मिल्दैन। पछि खुलाउन सकिन्छ।`)) return;
+    try { const r = await F().api("POST", "/api/block", { id: o.id, code: o.code }); toast(r.message); o.after?.(); window.dispatchEvent(new CustomEvent("mero:people-changed")); } catch (e) { toast(e.message); }
+  }
+  function report(o) {
+    const d = box(`<form novalidate><h2>${WHAT[o.kind]} किन रिपोर्ट गर्ने?</h2><fieldset>${WHY.map((w, i) => `<label><input type="radio" name="why" value="${w[0]}">${w[1]}</label>`).join("")}</fieldset><label>थप केही भए<textarea name="note" maxlength="300"></textarea></label><p>${o.kind === "user" ? "यो रिपोर्ट सर्भर चलाउनेले हेर्छन्।" : "रिपोर्ट गरेको लेखाइ सर्भर चलाउनेले पढ्छन्।"} ${esc(o.name)} लाई कसले रिपोर्ट गर्‍यो भनिँदैन।</p><p role="alert"></p><button class="btn primary">रिपोर्ट पठाउनुहोस्</button><button type="button" class="btn secondary" data-x>रद्द</button></form>`), f = d.querySelector("form"), er = d.querySelector("[role=alert]");
+    f.onsubmit = async e => { e.preventDefault(); if (!f.why.value) { er.textContent = "कारण छान्नुहोस्।"; return; } const b = f.querySelector(".primary"); b.disabled = true; try { const r = await F().api("POST", "/api/report", { kind: o.kind, ref: o.ref, id: o.id, code: o.code, reason: f.why.value, note: f.note.value }); d.close(); toast(r.message); if (await window.MeroAsk.yes(`${o.name} लाई ब्लक पनि गर्ने?`)) { await F().api("POST", "/api/block", { id: o.id, code: o.code }); o.after?.(); window.dispatchEvent(new CustomEvent("mero:people-changed")); } } catch (x) { er.textContent = x.message; b.disabled = false; } };
+  }
+  window.MeroSafety = { menu, dot: name => `<button type="button" class="sf-dot" data-sf aria-label="${esc(name)}: रिपोर्ट वा ब्लक">⋯</button>` };
+})();

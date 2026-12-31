@@ -91,7 +91,7 @@ def todo(qs=None):
     yes = lambda x: 1 if x else 0
     auto = {"link": 0 if not a["url"] else 2 if a.get("works") is None else yes(a["works"]), "app": 2 if a.get("app") is None else yes(a["url"] and a["app"] == a["url"]), "boot": yes(u.get("boot") == "enabled") if u.get("boot") else 2, "sleep": yes(u.get("sleep") == "masked") if u.get("sleep") else 2,
             "mail": yes(S.CFG["smtp_user"] and S.CFG["smtp_pass"]), "alerts": yes(b.get("alerts")), "drive": yes(d.get("refresh")), "first": yes(L and now - L["t"] < 2 * 86400) if d.get("refresh") else 0, "key": yes(b.get("kept")), "night": yes(night and now - night < 2 * 86400), "disk": yes(du.free > 5e9),
-            "new": 2 if not tag or not own else yes(int(own) >= int(tag)), "one": yes(q["n"] >= 1), "five": yes(q["n"] >= 5)}
+            "new": 2 if not tag or not own else yes(int(own) >= int(tag)), "one": yes(q["n"] >= 1), "five": yes(q["n"] >= 5), "report": yes(not A.mero_people.waiting())}
     hand = json.loads((S.q1("SELECT value FROM app_settings WHERE key='_todo'") or {"value": "{}"})["value"])
     return {"auto": auto, "hand": {k: hand.get(k) for k in HAND}, "n": q["n"], "alerts": bool(b.get("alerts")), "weekly": bool(b.get("weekly")), "to": S.CFG["smtp_user"]}
 def tick(body):
@@ -112,6 +112,8 @@ def wrong():
     if len(LINE) > 60 and min(x[2] for x in list(LINE)[-60:]) > 94: out.append(("mem", "दस मिनेटदेखि memory भरिएको छ।"))
     if d.get("refresh") and d.get("night") and (not L or now - L["t"] > 2 * 86400): out.append(("drive", "दुई दिनदेखि Google Drive मा ब्याकअप गएको छैन। " + (DO["error"] or "")))
     if a["url"] and a.get("works") is False: out.append(("link", "बाहिरको लिङ्क खुलेको छैन: " + a["url"]))
+    n = A.mero_people.waiting()
+    if n: out.append(("report", f"{n} वटा रिपोर्ट हेर्न बाँकी छ।"))
     b = A.server()["bad"]
     if b >= 20: out.append(("bad", f"एक घण्टामा {b} वटा अनुरोध बिग्रिए।"))
     return out

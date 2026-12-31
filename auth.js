@@ -163,6 +163,11 @@ window.meroFit=function(c,on,want,dark){
   async function keepAccount(o, password) { const salt = randHex(16), code = recoveryCode(), rsalt = randHex(16); save({ v: 1, salt, hash: await hash(password, salt), rsalt, rhash: await hash(code.replace(/-/g, ""), rsalt), created: Date.now(), ...o }); return code; }
   const wait = (btn, t) => { const was = btn.textContent; btn.disabled = true; btn.textContent = t; return () => { btn.disabled = false; btn.textContent = was; }; };
 
+  // opened from a friend's link: who is calling, and the code for those who write in the app instead
+  async function invited(b) {
+    const code = window.MeroFriends?.pending?.() || new URLSearchParams(location.search).get("add"); if (!code || !/^[A-Z0-9-]{4,12}$/i.test(code)) return; let n = ""; try { const r = await fetch("/api/users/search?q=" + encodeURIComponent(code)); n = (await r.json()).results?.[0]?.name || ""; } catch {}
+    if (!b.isConnected) return; const p = document.createElement("p"); p.className = "sub"; p.id = "su-call"; p.textContent = (n ? `${n} ले तपाईंलाई साथी बनाउन बोलाउनुभएको छ। ` : "साथीको निम्तो आएको छ। ") + `खाता बनाएपछि अनुरोध आफैँ जान्छ। एप छ भने एपको साथीहरू मा यो कोड लेख्नुहोस्: ${code.toUpperCase()}`; b.querySelector("h1").after(p);
+  }
   function showSignup() {
     const b = mount(`<form class="auth-card" novalidate>
       <div class="auth-logo" aria-hidden="true">मे</div>
@@ -173,10 +178,11 @@ window.meroFit=function(c,on,want,dark){
       <div class="auth-strength" aria-hidden="true"><i></i></div>
       <p class="auth-err" role="alert"></p>
       <button class="auth-btn" type="submit">सुरु गर्नुहोस्</button>
-      <p class="auth-note" id="su-what">इमेल राखेर सुरु गर्दा अनलाइन खाता पनि बन्छ। नाम, इमेल, पासवर्डको जाँच्ने चिह्न, प्रोफाइल फोटो, एपको संस्करण र फोनको मोडल Mero Diary को सर्भरमा जान्छ। निजी पाना जाँदैन। <a href="privacy.html" target="_blank" rel="noopener">गोपनीयता</a></p>
+      <p class="auth-note" id="su-what">इमेल राखेर सुरु गर्दा अनलाइन खाता पनि बन्छ। नाम, इमेल, पासवर्डको जाँच्ने चिह्न, प्रोफाइल फोटो, एपको संस्करण र फोनको मोडल Mero Diary को सर्भरमा जान्छ। नाम र फोटो अरू सदस्यले साथी थप्न देख्छन्, पछि बन्द गर्न मिल्छ। निजी पाना जाँदैन। <a href="privacy.html" target="_blank" rel="noopener">गोपनीयता</a></p>
       <button class="auth-link" type="button" id="su-login">पहिले नै खाता छ? लगइन गर्नुहोस्</button>
     </form>`);
     b.querySelector("#su-name").addEventListener("input", e => { b.querySelector(".auth-logo").textContent = letter(e.target.value); });
+    invited(b);
     b.querySelector("#su-login").onclick = () => showOnlineLogin(b.querySelector("#su-email").value.trim());
     b.querySelector("#su-pass").addEventListener("input", e => b.querySelector(".auth-strength i").style.width = strength(e.target.value) + "%");
     b.querySelector("form").onsubmit = async e => {
@@ -188,7 +194,7 @@ window.meroFit=function(c,on,want,dark){
       const back = wait(b.querySelector(".auth-btn"), "बनाउँदै छ…"); let on = null;
       try {
         if (email) {
-          try { on = await post("/api/signup", { name, email, password }); }
+          try { on = await post("/api/signup", { name, email, password, listed: true }); }
           catch (x) { if (x.status === 409) return showOnlineLogin(email, "यो इमेलको खाता पहिल्यै छ। त्यसको पासवर्ड लेख्नुहोस्।"); if (x.status === 400 || x.status === 403 || x.status === 429) throw x; }   // no server just now: the diary starts, the email is kept and asked about again
         }
         if (on) { localStorage.setItem("mero.server.token", on.token); localStorage.setItem("mero.server.user", JSON.stringify(on.user)); }

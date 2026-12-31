@@ -16,6 +16,7 @@ from email.message import EmailMessage
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse, parse_qs
 import mero_admin
+import mero_people
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
@@ -738,7 +739,7 @@ def public_user(u):
             "avatar": u.get("avatar", "") or ""}
 
 def me_payload(u):
-    d = public_user(u); d["email"] = u["email"]; d["phone"] = u.get("phone", "") or ""; d["cover"] = u.get("cover", "") or ""; return d
+    d = public_user(u); d["email"] = u["email"]; d["phone"] = u.get("phone", "") or ""; d["cover"] = u.get("cover", "") or ""; d["listed"] = bool(u.get("listed")); return d
 
 PHONE_RE = re.compile(r"^\+?[0-9]{7,15}$")
 def norm_phone(p):
@@ -818,7 +819,7 @@ def api_signup(body, user):
     if bday and not re.match(r"^\d{2}-\d{2}$", bday): bday = ""
     if q1("SELECT 1 AS x FROM users WHERE email=$1", email): raise ApiError(409, "यो इमेलमा खाता पहिल्यै छ। लगइन गर्नुहोस्।")
     h, salt = hash_password(pw)
-    u = q1("INSERT INTO users(email,name,friend_code,pass_hash,pass_salt,phone,birthday) VALUES($1,$2,$3,$4,$5,$6,$7) RETURNING *", email, name, new_friend_code(), h, salt, phone, bday)
+    u = q1("INSERT INTO users(email,name,friend_code,pass_hash,pass_salt,phone,birthday,listed) VALUES($1,$2,$3,$4,$5,$6,$7,$8) RETURNING *", email, name, new_friend_code(), h, salt, phone, bday, body.get("listed") is True)
     return {"token": new_session(u["id"]), "user": me_payload(u)}
 
 _fails = {}
@@ -951,9 +952,10 @@ def api_search(body, user, qs=None):
         rows = q("SELECT * FROM users WHERE phone<>'' AND (phone=$1 OR right(phone,10)=right($1,10)) AND id<>$2", digits, uid)
     if not rows and mero_admin.members_open():
         like = "%" + term.lower().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
-        rows = q("SELECT * FROM users WHERE lower(name) LIKE $1 AND id<>$2 ORDER BY name LIMIT 20", like, uid)
+        rows = q("SELECT * FROM users WHERE lower(name) LIKE $1 AND id<>$2 AND listed AND blocked_at IS NULL ORDER BY name LIMIT 20", like, uid)
     out = []
     for u in rows:
+        if uid and mero_people.apart(uid, u["id"]): continue
         d = public_user(u)
         d["relation"], d["friendship_id"] = relation(uid, u["id"]) if user else ("none", None)
         out.append(d)
@@ -967,7 +969,7 @@ def api_users(body, user, qs=None):
     if not mero_admin.members_open(): return {"users": [], "more": False, "closed": True}
     rows = q("""SELECT u.id, u.name, u.friend_code, u.bio, u.avatar, f.id AS fid, f.status, f.requester FROM users u
                 LEFT JOIN friendships f ON (f.requester=$1 AND f.addressee=u.id) OR (f.addressee=$1 AND f.requester=u.id)
-                WHERE u.id<>$1 ORDER BY (u.email=$2), u.created_at DESC, u.id DESC LIMIT $3 OFFSET $4""", user["id"], DEMO_EMAIL, size + 1, offset)
+                WHERE u.id<>$1 AND u.blocked_at IS NULL AND (u.listed OR u.email=$2 OR f.id IS NOT NULL) AND """ + mero_people.free("$1", "u.id") + """ ORDER BY (u.email=$2), u.created_at DESC, u.id DESC LIMIT $3 OFFSET $4""", user["id"], DEMO_EMAIL, size + 1, offset)
     out = []
     for r in rows[:size]:
         rel = "none" if not r["fid"] else "friends" if r["status"] == "accepted" else "outgoing" if r["requester"] == user["id"] else "incoming"
@@ -983,6 +985,7 @@ def api_friend_request(body, user):
         target = q1("SELECT * FROM users WHERE id=$1", int(body["user_id"]))
     if not target: raise ApiError(404, "यो कोड भएको प्रयोगकर्ता भेटिएन।")
     if target["id"] == user["id"]: raise ApiError(400, "यो तपाईंकै कोड हो।")
+    if mero_people.apart(user["id"], target["id"]): raise ApiError(404, "यो कोड भएको प्रयोगकर्ता भेटिएन।")
     rel, fid = relation(user["id"], target["id"])
     if rel == "friends": return {"status": "friends", "message": f"{target['name']} पहिल्यै साथी हुनुहुन्छ।"}
     if rel == "outgoing": return {"status": "outgoing", "message": "अनुरोध पहिल्यै पठाइसकिएको छ।"}
@@ -1027,8 +1030,9 @@ def are_friends(a, b):
                     ((requester=$1 AND addressee=$2) OR (requester=$2 AND addressee=$1))""", a, b))
 
 def can_view(viewer_id, post):
-    if post["user_id"] == viewer_id or post["visibility"] == "public":
-        return True
+    if post["user_id"] == viewer_id: return True
+    if mero_people.apart(viewer_id, post["user_id"]): return False
+    if post["visibility"] == "public": return True
     if not are_friends(viewer_id, post["user_id"]):
         return False
     if post["visibility"] == "friends":
@@ -1120,8 +1124,8 @@ def api_like(body, user):
 def api_comments(body, user, qs=None):
     p = visible_post((qs or {}).get("post_id", ["0"])[0], user)
     rows = q("""SELECT c.id, c.body, c.created_at, c.user_id, u.name FROM comments c JOIN users u ON u.id=c.user_id
-                WHERE c.post_id=$1 ORDER BY c.created_at""", p["id"])
-    return {"comments": [{"id": r["id"], "body": r["body"], "name": r["name"], "mine": r["user_id"] == user["id"],
+                WHERE c.post_id=$1 AND """ + mero_people.free("$2", "c.user_id") + " ORDER BY c.created_at", p["id"], user["id"])
+    return {"comments": [{"id": r["id"], "body": r["body"], "name": r["name"], "uid": r["user_id"], "mine": r["user_id"] == user["id"],
                           "can_delete": r["user_id"] == user["id"] or p["user_id"] == user["id"], "created": r["created_at"]} for r in rows]}
 
 def api_comment_add(body, user):
@@ -1262,6 +1266,8 @@ def api_feed(body, user, qs=None):
     """Own shared pages and friends' pages, newest day first, a few at a time: ?before=<cursor of the last answer>."""
     m = re.fullmatch(r"(\d{4}-\d\d-\d\d)?\|(\d{1,9})", ((qs or {}).get("before") or [""])[0])
     day, last = (m.group(1) or "", int(m.group(2))) if m else ("9999-99-99", 0)
+    try: who = int(((qs or {}).get("who") or ["0"])[0])      # only one friend's pages
+    except ValueError: who = 0
     rows = q("""SELECT p.*, u.name, u.friend_code, u.avatar,
                   (SELECT count(*)::int FROM reactions r WHERE r.post_id=p.id) AS likes,
                   EXISTS (SELECT 1 FROM reactions r WHERE r.post_id=p.id AND r.user_id=$1) AS liked,
@@ -1270,13 +1276,14 @@ def api_feed(body, user, qs=None):
                 WHERE (p.entry_date < $2 OR (p.entry_date = $2 AND p.id < $3)) AND (p.user_id = $1 OR p.visibility='public' OR (p.visibility='friends' AND EXISTS (
                   SELECT 1 FROM friendships f WHERE f.status='accepted' AND
                   ((f.requester=$1 AND f.addressee=p.user_id) OR (f.addressee=$1 AND f.requester=p.user_id)))))
-                ORDER BY p.entry_date DESC, p.id DESC LIMIT $4""", user["id"], day, last, FEED_PAGE + 1)
+                AND ($5::int=0 OR p.user_id=$5::int) AND """ + mero_people.free("$1", "p.user_id") + """
+                ORDER BY p.entry_date DESC, p.id DESC LIMIT $4""", user["id"], day, last, FEED_PAGE + 1, who)
     more, rows = len(rows) > FEED_PAGE, rows[:FEED_PAGE]
     out, people = [], {}
     for r in rows:
         media = q("SELECT id, kind, mime FROM post_media WHERE post_id=$1 ORDER BY position, id", r["id"])
         people[r["friend_code"]] = {"name": r["name"], "avatar": r["avatar"]}   # once per person, not once per page
-        out.append({"id": r["id"], "author": r["name"], "code": r["friend_code"], "mine": r["user_id"] == user["id"],
+        out.append({"id": r["id"], "author": r["name"], "code": r["friend_code"], "uid": r["user_id"], "mine": r["user_id"] == user["id"],
                     "title": r["title"], "content": r["content"], "mood": r["mood"], "visibility": r["visibility"],
                     "date": r["entry_date"], "time": r["entry_time"], "place": r["place"], "updated": r["updated_at"], "likes": r["likes"],
                     "liked": r["liked"], "comments": r["ncomments"], "media": media})
@@ -1307,6 +1314,8 @@ ROUTES = {
     ("POST", "/api/friends/request"): (api_friend_request, True),
     ("POST", "/api/friends/respond"): (api_friend_respond, True),
     ("POST", "/api/friends/remove"): (api_friend_remove, True),
+    ("POST", "/api/block"): (mero_people.api_block, True), ("POST", "/api/unblock"): (mero_people.api_unblock, True), ("GET", "/api/blocked"): (mero_people.api_blocked, True),
+    ("POST", "/api/report"): (mero_people.api_report, True), ("POST", "/api/listed"): (mero_people.api_listed, True),
     ("POST", "/api/posts/sync"): (api_post_sync, True),
     ("POST", "/api/posts/delete"): (api_post_delete, True),
     ("GET", "/api/feed"): (api_feed, True),

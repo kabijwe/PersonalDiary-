@@ -269,7 +269,8 @@
       const unread = u?.total || 0, req = f?.incoming?.length || 0, last = JSON.parse(localStorage.getItem("mero.f2.notif") || "{}");
       if (unread > (last.unread || 0)) notify("नयाँ सन्देश", `${np(unread)} नपढेको सन्देश`, "mero-msg");
       if (req > (last.req || 0)) notify("साथी अनुरोध", `${np(req)} नयाँ अनुरोध`, "mero-req");
-      localStorage.setItem("mero.f2.notif", JSON.stringify({ unread, req }));
+      const pals = (f?.friends || []).map(x => x.id), fresh = last.pals ? (f?.friends || []).filter(x => !last.pals.includes(x.id)) : []; if (fresh.length) notify("नयाँ साथी", `${fresh[0].name} अब तपाईंको साथी`, "mero-pal");
+      localStorage.setItem("mero.f2.notif", JSON.stringify({ unread, req, pals: f ? pals : last.pals }));
       $$("[data-fr-badge]").forEach(b => { const n = unread + req; b.textContent = n ? np(n) : ""; b.hidden = !n; });
     } catch {}
   }

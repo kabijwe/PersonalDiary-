@@ -32,7 +32,7 @@
   function card(p) {
     const color = window.MeroMind?.COLORS?.[p.mood] || "#8c939d", body = plain(p.body), short = cut(body);
     return `<article class="fd-post" data-post="${esc(p.id)}"${p.open ? ' data-mine tabindex="0"' : ""}>
-      <header><span class="fd-face" data-no-i18n>${face(p.name, p.avatar)}</span><div><b data-no-i18n>${esc(p.name)}${p.me ? " · म" : ""}</b><small>${esc(p.when)}</small>${p.where ? `<small>${esc(p.where)}</small>` : ""}</div>${p.mood ? `<span class="fd-mood"><i style="background:${color}"></i>${esc(p.mood)}</span>` : ""}</header>
+      <header><span class="fd-face" data-no-i18n>${face(p.name, p.avatar)}</span><div><b data-no-i18n>${esc(p.name)}${p.me ? " · म" : ""}</b><small>${esc(p.when)}</small>${p.where ? `<small>${esc(p.where)}</small>` : ""}</div>${p.mood ? `<span class="fd-mood"><i style="background:${color}"></i>${esc(p.mood)}</span>` : ""}${p.dot || ""}</header>
       ${p.title ? `<h2 data-no-i18n>${esc(p.title)}</h2>` : ""}
       ${p.note ? `<p class="fd-note">${esc(p.note)}</p>` : ""}
       ${body ? `<p class="fd-text"><span data-no-i18n>${html(short)}</span>${short !== body ? ' <button type="button" class="fd-more">पूरा पढ्नुहोस्</button>' : ""}</p>` : ""}
@@ -104,17 +104,17 @@
     const src = m => `${window.MeroNet?.base || ""}/api/media/${+m.id}?t=${encodeURIComponent(friends().token)}`, imgs = p.media.filter(m => m.kind === "image"), late = window.MeroTripMode?.data;
     const media = (imgs.length ? `<div class="fd-pics${late ? " late" : ""} n${Math.min(4, imgs.length)}">${imgs.slice(0, 4).map(m => `<img loading="lazy" alt="" ${late ? "data-src" : "src"}="${src(m)}" data-full>`).join("")}${late ? `<button type="button" data-fdlate>${np(imgs.length)} फोटो हेर्नुहोस्</button>` : ""}${imgs.length > 4 ? `<em>+${np(imgs.length - 4)}</em>` : ""}</div>` : "")
       + p.media.filter(m => m.kind !== "image").map(m => m.kind === "video" ? `<video class="fr-video" controls preload="metadata" playsinline src="${src(m)}"></video>` : `<audio class="fr-audio" controls preload="none" src="${src(m)}"></audio>`).join("");
-    return card({ id: p.id, name: p.author, me: p.mine, avatar: people?.[p.code]?.avatar, when: when(p.date, p.time), where: p.place, mood: p.mood, title: p.title, body: p.content, media,
+    return card({ id: p.id, dot: !p.mine && p.uid && window.MeroSafety ? `<span data-uid="${p.uid}" data-name="${esc(p.author)}">${window.MeroSafety.dot(p.author)}</span>` : "", name: p.author, me: p.mine, avatar: people?.[p.code]?.avatar, when: when(p.date, p.time), where: p.place, mood: p.mood, title: p.title, body: p.content, media,
       foot: `<button type="button" data-like aria-pressed="${!!p.liked}">${heart(p)}</button><button type="button" data-cmt>${talk(p.comments)}</button><span class="fd-r">${p.visibility === "public" ? "सार्वजनिक · " : ""}${np(words(p.content))} शब्द</span>`, after: '<div class="fr-comments" hidden></div>' });
   }
   const heart = x => `${x.liked ? "♥" : "♡"} मन पर्‍यो${x.likes ? " " + np(x.likes) : ""}`, talk = n => "कमेन्ट" + (n ? " " + np(n) : "");
   const lists = new Map();
-  function drawFriends(box) {
+  function drawFriends(box, who = 0) {
     if (!box) return; lists.get(box)?.stop(); lists.delete(box);
     if (!friends()?.token) { box.innerHTML = '<div class="fd-end"><p>साथीहरूका पाना हेर्न पहिले अनलाइन खाता जोड्नुहोस्।</p><button type="button" class="btn primary">साथीहरू खोल्नुहोस्</button></div>'; box.querySelector("button").onclick = () => app().showPage("friends"); return; }
     let before = ""; const text = new Map();
     const l = endless(box, async () => {
-      const r = await friends().api("GET", "/api/feed" + (before ? "?before=" + encodeURIComponent(before) : "")); before = r.next || "";
+      const r = await friends().api("GET", "/api/feed?who=" + who + (before ? "&before=" + encodeURIComponent(before) : "")); before = r.next || "";
       const own = friends().noMoney; r.posts = r.posts.map(p => ({ ...p, title: own(p.title), content: own(p.content) })).filter(p => p.title || p.content || p.media.length);   // pages of friends whose app is older
       r.posts.forEach(p => text.set(String(p.id), plain(p.content)));
       return { more: !!r.next, html: r.posts.map(p => friendCard(p, r.people)).join("") };
@@ -125,6 +125,7 @@
     const id = +x.dataset.post, more = x.querySelector(".fd-more"), note = m => app().toast(m);
     if (more) more.onclick = () => { const all = text.get(String(id)), open = more.dataset.open !== "1"; more.previousElementSibling.innerHTML = html(open ? all : cut(all)); more.dataset.open = open ? "1" : ""; more.textContent = open ? "कम देखाउनुहोस्" : "पूरा पढ्नुहोस्"; };
     x.querySelector("[data-like]").onclick = async e => { const b = e.currentTarget; try { const r = await friends().api("POST", "/api/posts/like", { post_id: id }); b.setAttribute("aria-pressed", !!r.liked); b.textContent = heart(r); } catch (err) { note(err.message); } };
+    const dot = x.querySelector("header [data-uid]"); if (dot) dot.querySelector("[data-sf]").onclick = () => window.MeroSafety.menu({ kind: "post", ref: id, id: +dot.dataset.uid, name: dot.dataset.name, after: () => document.querySelectorAll(".fd-post").forEach(y => { if (y.querySelector(`header [data-uid="${dot.dataset.uid}"]`)) y.remove(); }) });
     const box = x.querySelector(".fr-comments"), cb = x.querySelector("[data-cmt]");
     cb.onclick = () => friends().comments(box, id, n => { cb.textContent = talk(n); });
     x.querySelectorAll("[data-full]").forEach(i => i.onclick = () => friends().openFull(i.src));
