@@ -34,10 +34,10 @@
   const favs = () => { const ok = every().flatMap(g => g[1]); let own = localStorage.getItem("mero.menu.fav"); if (own && !localStorage.getItem("mero.menu.baro")) { const l = read("mero.menu.fav", FAV); if (!l.includes("baro")) localStorage.setItem("mero.menu.fav", own = JSON.stringify([...l, "baro"])); } localStorage.setItem("mero.menu.baro", "1"); if (own) return byUse(read("mero.menu.fav", FAV).filter(p => ok.includes(p)));
     // nothing chosen by hand: the most used come in and push out what is never opened
     const u = uses(), top = ok.filter(p => worth(u[p]) >= 2 && !FAV.includes(p)), base = FAV.filter(p => ok.includes(p)), idle = base.filter(p => worth(u[p]) < 1).reverse(), out = new Set(idle.slice(0, top.length)); return byUse([...base.filter(p => !out.has(p)), ...byUse(top)]).slice(0, Math.max(7, base.length)); };
-  // the list fills the drawer: what is used most stands on top; where room is left, the next most used features come in below, never an empty space
+  // two features in each row, the most used on top; where room is left, the next most used come in below, never an empty space
   function laid() {
-    const scale = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--font-scale")) || 1, room = innerHeight / scale - (innerHeight <= 700 ? 176 : 212), l = favs(), two = l.length > 11 && room / l.length < (innerWidth / scale >= 350 ? 36 : 28), cols = two ? 2 : 1, rows = Math.ceil(l.length / cols);
-    const want = room / rows > 60 ? Math.floor(room / 50) * cols : rows * cols, more = byUse(every().flatMap(g => g[1]).filter(p => !l.includes(p))).slice(0, Math.max(0, want - l.length)), all = [...l, ...more]; return { l: all, two, n: Math.ceil(all.length / cols) };
+    const scale = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--font-scale")) || 1, room = innerHeight / scale - (innerHeight <= 720 ? 176 : 212), l = favs(), rows = Math.max(Math.ceil(l.length / 2), Math.floor(room / 54));
+    const off = read("mero.menu.off", []), all = [...l, ...byUse(every().flatMap(g => g[1]).filter(p => !l.includes(p) && !off.includes(p))).slice(0, rows * 2 - l.length)]; return { l: all, n: Math.ceil(all.length / 2) };
   }
   const fresh = p => NEW.includes(p) && !read("mero.menu.seen", []).includes(p);
   const label = p => { const en = document.documentElement.lang === "en"; return TOOL[p] ? TOOL[p][0] : nav().feature(p)[en && !["letterpad", "calendar", "records"].includes(p) ? 3 : 2]; };
@@ -52,7 +52,7 @@
       ${editing ? `<p class="md-tip">मेनुमा राख्न वा हटाउन थिच्नुहोस्</p>` : '<input type="search" class="md-find" placeholder="सुविधा खोज्नुहोस्…" aria-label="सुविधा खोज्नुहोस्">'}
       <button type="button" class="md-wide" data-menu-khoj data-no-i18n hidden></button><div class="md-all">${all.map(([t, l]) => `<section><h3>${t}</h3><div class="md-grid">${l.map(p => `<button type="button" data-menu-page="${p}"${p === here ? ' class="on" aria-current="page"' : ""}${editing ? ` aria-pressed="${list.includes(p)}"` : ""}><span aria-hidden="true">${nav().icon(p)}</span><b>${esc(label(p))}</b>${editing ? `<em aria-hidden="true">${list.includes(p) ? "★" : "☆"}</em>` : fresh(p) ? '<em class="new">नयाँ</em>' : badge(p)}</button>`).join("")}</div></section>`).join("")}</div>`
       : `<button type="button" class="md-me" data-menu-tool="profile"><i aria-hidden="true">${photo ? `<img src="${esc(photo)}" alt="">` : esc(window.meroInitial(name))}</i><span><b data-no-i18n>${esc(name)}</b><small>प्रोफाइल हेर्नुहोस्</small></span><em aria-hidden="true">›</em></button><button type="button" class="md-khoj" data-menu-khoj aria-label="सबैतिर खोज">${nav().icon("khoj")}</button>
-      <div class="md-list${lay.two ? " two" : ""}" style="--n:${lay.n}">${lay.l.map(p => `<button type="button" data-menu-page="${p}"${p === here ? ' class="on" aria-current="page"' : ""}><span aria-hidden="true">${nav().icon(p)}</span><b>${esc(label(p))}</b>${badge(p)}</button>`).join("")}</div>
+      <div class="md-list two" style="--n:${lay.n}">${lay.l.map(p => `<button type="button" data-menu-page="${p}"${p === here ? ' class="on" aria-current="page"' : ""}><span aria-hidden="true">${nav().icon(p)}</span><b>${esc(label(p))}</b>${badge(p)}</button>`).join("")}</div>
       <button type="button" class="md-more" data-menu-all><span aria-hidden="true">${nav().icon("all")}</span><b>सबै सुविधा<small>${np(count)} वटा${news ? " · " + np(news) + " नयाँ" : ""}</small></b><em aria-hidden="true">›</em></button>
       <div class="md-foot">${[["settings", "सेटिङ"], ["theme", document.body.classList.contains("dark") ? "उज्यालो" : "अँध्यारो"], ["lang", document.documentElement.lang === "en" ? "नेपाली" : "English"], ["lock", "लक"], ["out", "लगआउट"]].map(([k, t]) => `<button type="button" data-menu-tool="${k}"><span aria-hidden="true">${nav().icon(k)}</span><b${k === "lang" ? " data-no-i18n" : ""}>${t}</b>${k === "settings" && $("#insBackup") ? '<i class="fr-badge" aria-label="ब्याकअप बाँकी">!</i>' : ""}</button>`).join("")}</div>`;
   }
@@ -62,7 +62,7 @@
   }
   function toggleFav(p) {
     const l = favs(), on = l.includes(p); if (on && l.length === 1) return app().toast("कम्तीमा एउटा राख्नुहोस्।");
-    localStorage.setItem("mero.menu.fav", JSON.stringify(on ? l.filter(x => x !== p) : [...l, p])); return true;
+    localStorage.setItem("mero.menu.fav", JSON.stringify(on ? l.filter(x => x !== p) : [...l, p])); const off = read("mero.menu.off", []).filter(x => x !== p); localStorage.setItem("mero.menu.off", JSON.stringify(on ? [...off, p] : off)); return true;
   }
   // a menu chosen by hand gets the new tools once; taking them out again stays
   function addPassport() { try { if (localStorage.getItem("mero.menu.add329")) return; localStorage.setItem("mero.menu.add329", "1"); const l = read("mero.menu.fav", null); if (!localStorage.getItem("mero.menu.fav") || !Array.isArray(l) || l.includes("passport")) return; const i = l.indexOf("records"); l.splice(i < 0 ? l.length : i + 1, 0, "passport"); localStorage.setItem("mero.menu.fav", JSON.stringify(l)); } catch {} }   // once, beside the footsteps
@@ -159,6 +159,9 @@
       const above = Math.max(0, $(".app-shell").getBoundingClientRect().top + scrollY - $(".topbar").getBoundingClientRect().height);
       const zoom = parseFloat(getComputedStyle(document.body).zoom) || 1, want = Math.floor((innerHeight - bar.getBoundingClientRect().height - $(".topbar").getBoundingClientRect().height - above) / zoom - 16);
       home.style.setProperty("--home-h", want + "px"); home.style.removeProperty("--sun-h");
+      // cards put in one's own order and size: nothing is squeezed; the sun takes what is left of the screen, and beyond that the page scrolls
+      if (home.classList.contains("arr")) { home.dataset.fit = ""; home.style.setProperty("--home-h", want + "px"); home.style.removeProperty("--sun-min"); const w = home.clientWidth, z = home.dataset.sun || "m", base = Math.round(z === "l" ? w * .5 + 30 : z === "s" ? 96 : w * .285 + 29); home.style.setProperty("--sun-own", base + "px"); if (z !== "m") return; const low = Math.max(...[...home.querySelectorAll("[data-hc]")].map(e => e.getBoundingClientRect().bottom)), left = want - (low - home.getBoundingClientRect().top) / zoom; return home.style.setProperty("--sun-own", Math.round(Math.max(104, Math.min(base + 130, base + left - 2))) + "px"); }
+      home.style.removeProperty("--sun-own");
       // on a trip the bar above and the note below want room as well: the boxes around give way, the wave of the sun does not
       const trip = !!$("#homeSteps.tw"), wave = Math.round(home.clientWidth * .285) + 29; trip ? home.style.setProperty("--sun-min", wave + "px") : home.style.removeProperty("--sun-min");
       // the height of the page itself, so where the page is scrolled to does not matter
