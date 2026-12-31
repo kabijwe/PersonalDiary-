@@ -7,7 +7,7 @@ async function open(b, before) {
   await c.route(/^https?:\/\/(?!localhost)/, r => r.abort()); if (before) await p.addInitScript(before); return p;
 }
 async function signup(p) {
-  await p.goto(URL0); await p.fill("#su-name", "राम"); await p.fill("#su-pass", "gopya-1234"); await p.click(".auth-btn"); await p.click("#rc-done");
+  await p.goto(URL0 + "?login=1"); await p.waitForSelector("#ol-id"); if (new URL(p.url()).search) throw new Error("the address keeps ?login"); await p.goto(URL0 + "?signup=1"); await p.fill("#su-name", "राम"); await p.fill("#su-pass", "gopya-1234"); await p.click(".auth-btn"); await p.click("#rc-done");
 }
 const shut = p => p.waitForFunction(() => !document.querySelector(".auth-wrap")), lock = p => p.evaluate(() => MeroAuth.lock()), err = p => p.innerText(".auth-err");
 const part = {

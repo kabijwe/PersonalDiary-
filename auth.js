@@ -451,7 +451,9 @@ window.meroFit=function(c,on,want,dark){
   };
 
   function start() {
-    if (!load()) showSignup();
+    const door = /[?&](signup|login)=1\b/.exec(location.search)?.[1];   // the two links the keeper sends; on a phone that has its diary they only open it
+    if (door) { const u = new URL(location.href); u.searchParams.delete(door); history.replaceState(history.state, "", u.pathname + u.search + u.hash); }
+    if (!load()) door === "login" ? showOnlineLogin() : showSignup();
     else if (!sessionStorage.getItem(SESSION)) showLogin();
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
