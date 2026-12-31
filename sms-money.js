@@ -103,25 +103,26 @@
   }
 
   /* ---------- SMS अनुसार आय-व्यय सारांश ---------- */
-  const ymNow = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kathmandu" }).format(new Date()).slice(0, 7);
+  const BSM = new Map(), ymOf = d => { if (!BSM.has(d)) { let k = d.slice(0, 7); try { const r = window.MeroPatro.adToBs(Date.parse(d + "T00:00:00Z")), y = r.year ?? r.y, m = r.month ?? r.m; if (y && m) k = y + "-" + String(m).padStart(2, "0"); } catch {} BSM.set(d, k); } return BSM.get(d); };   // Bikram month of a day
+  const ymNow = () => ymOf(new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kathmandu" }).format(new Date()));
   const ymAdd = (ym, k) => { const [y, m] = ym.split("-").map(Number), d = new Date(Date.UTC(y, m - 1 + k, 1)); return d.toISOString().slice(0, 7); };
-  const bsMonth = ym => { try { const r = window.MeroPatro.adToBs(Date.parse(ym + "-15T00:00:00Z")); return r.monthName; } catch { return np(ym.slice(5)); } };
+  const bsMonth = ym => { const M = window.MeroPatro?.MONTHS, x = M?.[+ym.slice(5) - 1]; return +ym.slice(0, 4) > 2060 && x ? (Array.isArray(x) ? x[0] : x.ne || x) : np(ym.slice(5)); };
   // every entry of the time, month by month; a month is drawn when it is opened
   let monthOpen = "";
   function detail(l) {
-    const by = {}, name = {}, key = d => { try { const r = window.MeroPatro.adToBs(Date.parse(d + "T00:00:00Z")), y = r.year ?? r.y, m = r.month ?? r.m; if (!y || !m) throw 0; const k = y + "-" + String(m).padStart(2, "0"); name[k] = r.monthName + " " + np(y); return k; } catch { const k = d.slice(0, 7); name[k] = np(k); return k; } }; l.forEach(t => (by[key(dateOf(t))] ||= []).push(t)); const d1 = t => { try { const r = window.MeroPatro.adToBs(Date.parse(dateOf(t) + "T00:00:00Z")); return np(r.day) + " " + r.monthName; } catch { return np(dateOf(t)); } }, sum = (x, k) => x.filter(t => txType(t) === k).reduce((s, t) => s + +t.amount, 0);
-    return Object.keys(by).sort().reverse().map(ym => { const x = by[ym], on = ym === monthOpen; return `<div class="sm-mon"><button type="button" data-sm-mon="${ym}" aria-expanded="${on}"><b>${esc(name[ym])}</b><span>खर्च ${rs(sum(x, "expense"))}<small>आम्दानी ${rs(sum(x, "income"))}, ${np(x.length)} कारोबार</small></span></button>${on ? x.map(t => `<div class="sm-one"><span>${esc(t.note || catName(txType(t), t.cat))}<small>${d1(t)} ${timeOf(t)} · ${esc(t.sender)}</small></span><b class="${txType(t) === "income" ? "ov-pos" : "ov-neg"}">${txType(t) === "income" ? "+" : "−"}${rs(t.amount)}</b></div>`).join("") : ""}</div>`; }).join("");
+    const by = {}; l.forEach(t => (by[ymOf(dateOf(t))] ||= []).push(t)); const d1 = t => { try { const r = window.MeroPatro.adToBs(Date.parse(dateOf(t) + "T00:00:00Z")); return np(r.day) + " " + r.monthName; } catch { return np(dateOf(t)); } }, sum = (x, k) => x.filter(t => txType(t) === k).reduce((s, t) => s + +t.amount, 0);
+    return Object.keys(by).sort().reverse().map(ym => { const x = by[ym], on = ym === monthOpen; return `<div class="sm-mon"><button type="button" data-sm-mon="${ym}" aria-expanded="${on}"><b>${esc(bsMonth(ym) + " " + np(ym.slice(0, 4)))}</b><span>खर्च ${rs(sum(x, "expense"))}<small>आम्दानी ${rs(sum(x, "income"))}, ${np(x.length)} कारोबार</small></span></button>${on ? x.map(t => `<div class="sm-one"><span>${esc(t.note || catName(txType(t), t.cat))}<small>${d1(t)} ${timeOf(t)} · ${esc(t.sender)}</small></span><b class="${txType(t) === "income" ? "ov-pos" : "ov-neg"}">${txType(t) === "income" ? "+" : "−"}${rs(t.amount)}</b></div>`).join("") : ""}</div>`; }).join("");
   }
   function overview() {
     const ig = new Set(ignored()), wait = new Set(pending.filter(t => t.ask).map(t => t.id)), mv0 = pairs(allTx), tx = allTx.filter(t => !ig.has(t.id) && !wait.has(t.id) && !mv0.has(t.id) && t.amount > 0);
     if (!tx.length) return "";
     const now = ymNow();
-    const inP = t => { const ym = dateOf(t).slice(0, 7); return ovPeriod === "month" ? ym === now : ovPeriod === "last" ? ym === ymAdd(now, -1) : ovPeriod === "3m" ? ym >= ymAdd(now, -2) : true; };
+    const inP = t => { const ym = ymOf(dateOf(t)); return ovPeriod === "month" ? ym === now : ovPeriod === "last" ? ym === ymAdd(now, -1) : ovPeriod === "3m" ? ym >= ymAdd(now, -2) : true; };
     const cur = tx.filter(inP), inc = cur.filter(t => txType(t) === "income"), exp = cur.filter(t => txType(t) === "expense");
     const sumA = a => a.reduce((s, t) => s + (+t.amount || 0), 0), I = sumA(inc), E = sumA(exp), N = I - E;
     // महिनाअनुसार (पछिल्लो ६)
     const months = [...Array(6)].map((_, i) => ymAdd(now, i - 5));
-    const mv = months.map(ym => { const xs = tx.filter(t => dateOf(t).slice(0, 7) === ym); return [ym, sumA(xs.filter(t => txType(t) === "income")), sumA(xs.filter(t => txType(t) === "expense"))]; });
+    const mv = months.map(ym => { const xs = tx.filter(t => ymOf(dateOf(t)) === ym); return [ym, sumA(xs.filter(t => txType(t) === "income")), sumA(xs.filter(t => txType(t) === "expense"))]; });
     const mx = Math.max(1, ...mv.map(r => Math.max(r[1], r[2])));
     const bars = `<div class="ov-bars">${mv.map(([ym, a, b]) => `<div class="ov-bar"><div class="ov-bw"><i class="ov-in" style="height:${(a / mx * 100).toFixed(1)}%"></i><i class="ov-out" style="height:${(b / mx * 100).toFixed(1)}%"></i></div><small>${esc(bsMonth(ym))}</small></div>`).join("")}</div>
       <p class="ov-leg"><i class="ov-in"></i> आम्दानी <i class="ov-out"></i> खर्च</p>`;
