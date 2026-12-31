@@ -31,11 +31,11 @@
     const btns = [...nav.querySelectorAll(":scope > button")];
     const home = btns.find(b => b.dataset.page === "home"), me = $("#navMenu");
     if (!home || !me) return;
-    btns.forEach(b => { if (b !== home && b !== me) b.remove(); });
+    btns.forEach(b => { if (b !== home && b !== me) b.remove(); }); [[home, "home"], [me, "menu"]].forEach(([b, k]) => { const s = b.querySelector("span"); if (s && !s.firstElementChild) s.innerHTML = HOME_ICONS[k]; });
     c.bottom.forEach(p => {
       const [page, icon, short] = F(p);
       const b = document.createElement("button"); b.type = "button"; b.dataset.page = page; b.dataset.navCustom = "1";
-      b.innerHTML = `<span>${icon}</span><small>${esc(short)}</small>`;
+      b.innerHTML = `<span>${HOME_ICONS[p] || icon}</span><small>${esc(short)}</small>`;
       b.classList.toggle("active", activePage() === page);
       b.addEventListener("click", e => { e.preventDefault(); e.stopPropagation(); window.MeroApp?.showPage(page); });
       me.before(b);
@@ -81,6 +81,8 @@
     passport: svg('<path d="M6 3h11a1.500 1.500 0 011.500 1.500v15A1.500 1.500 0 0117 21H6zM6 3v18M9.500 16.500h6M12.500 13a3 3 0 100-6 3 3 0 000 6zM9.500 10h6"/>'),
     breath: svg('<path d="M3 9.500h9.500a2.700 2.700 0 1 0-2.600-3.500M3 13.500h14a2.900 2.900 0 1 1-2.800 3.700M3 17.500h6.500"/>'),
     himal: svg('<path d="M2.500 19 9 6.500l4 7 2.300-3.500L21.500 19zM6.900 10.600l2.100 1.700 2.200-1.900"/>'),
+    home: svg('<path d="M4 11.200 12 4.500l8 6.700V19a1.500 1.500 0 0 1-1.500 1.500h-13A1.500 1.500 0 0 1 4 19zM9.500 20.500V14h5v6.500"/>'),
+    menu: svg('<path d="M4.500 7h15M4.500 12h15M4.500 17h15"/>'),
     radio: svg('<rect x="3.500" y="8" width="17" height="12" rx="3"/><path d="M7 8l9-4.500M13.500 12h4M13.500 16h4"/><circle cx="8.500" cy="14" r="2.500"/>'),
     compass: svg('<circle cx="12" cy="12" r="8.500"/><path d="m15.600 8.400-2.100 5.100-5.100 2.100 2.100-5.100z"/>'),
     all: svg('<rect x="4" y="4" width="6.5" height="6.5" rx="2"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="2"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="2"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="2"/>')

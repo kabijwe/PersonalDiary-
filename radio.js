@@ -82,15 +82,16 @@
   }
 
   /* ── the window ── */
-  function open(v = "home") {
+  function open(v = "home", still) {
     if (!F()?.token) { app().showPage("friends"); return toast(T("रेडियोका लागि पहिले अनलाइन खाता चाहिन्छ।", "The radio needs an online account first.")); }
-    if (!D) { D = document.createElement("dialog"); D.className = "ch rd"; D.setAttribute("data-no-i18n", ""); document.body.append(D); D.addEventListener("close", () => { D.remove(); D = null; view = ""; clearInterval(timer); boxes(); }); D.addEventListener("cancel", e => { if (view !== "home") { e.preventDefault(); go("home"); } }); D.showModal(); timer = setInterval(() => { if (view === "home" && !document.hidden && Date.now() - at > 10000) { at = Date.now(); look(); } live(); }, 500); }
+    if (D && !D.open) { D = null; clearInterval(timer); }
+    if (!D) { D = document.createElement("dialog"); D.className = "ch rd"; D.setAttribute("data-no-i18n", ""); document.body.append(D); const d = D; D.addEventListener("close", () => { d.remove(); if (D !== d) return; D = null; view = ""; clearInterval(timer); boxes(); }); D.addEventListener("cancel", e => { if (view !== "home") { e.preventDefault(); go("home"); } }); if (still) D.style.animation = "none"; D.showModal(); timer = setInterval(() => { if (view === "home" && !document.hidden && Date.now() - at > 10000) { at = Date.now(); look(); } live(); }, 500); }
     go(v); at = Date.now(); look();
   }
   const go = v => { view = v; if (D) { D.dataset.v = ""; draw(); } };
   const head = (h, x = "") => `<header><button type="button" class="ch-x" data-a="back" aria-label="${T("फर्कनुहोस्", "Back")}">${svg(BACK)}</button><h2>${h}</h2>${x}</header>`;
   function draw() { if (!D) return; if (view === "air" && !R.mine) view = "make"; if (view === "hear" && !ear) view = "home"; ({ home, make, air: onair, hear: hearing })[view](); live(); }
-  const wire = m => { D.onclick = e => { const t = e.target.closest("[data-tab]"); if (t) { if (t.dataset.tab !== "pals") { D.close(); window.MeroFm.turn(t.dataset.tab); } return; } const b = e.target.closest("[data-a]"); if (b) (m[b.dataset.a] || (b.dataset.a === "back" ? () => go("home") : () => {}))(b, e); }; };
+  const wire = m => { D.onclick = e => { const t = e.target.closest("[data-tab]"); if (t) { if (t.dataset.tab !== "pals") window.MeroFm.turn(t.dataset.tab); return; } const b = e.target.closest("[data-a]"); if (b) (m[b.dataset.a] || (b.dataset.a === "back" ? () => go("home") : () => {}))(b, e); }; };
 
   const PX = 56; let needle = 0, drag = null;
   function home() {
