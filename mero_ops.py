@@ -13,7 +13,7 @@ def init(server, admin):
     global S, A
     S, A = server, admin; m = box().get("mail")
     if m: _mail(m)
-    threading.Thread(target=_watch, daemon=True).start(); threading.Thread(target=_night, daemon=True).start()
+    threading.Thread(target=_watch, daemon=True).start(); threading.Thread(target=_night, daemon=True).start(); threading.Thread(target=_letters, daemon=True).start()
 
 def box():
     with LOCK:
@@ -75,6 +75,64 @@ def machine(qs=None):
     return {"line": list(LINE), "cpu": last[1] if last else None, "model": cpu.group(1).strip() if cpu else platform.machine(), "cores": n, "load": load, "mem": {"all": m.get("MemTotal", 0), "free": m.get("MemAvailable", 0)}, "swap": {"all": m.get("SwapTotal", 0), "free": m.get("SwapFree", 0)},
             "disk": {"all": du.total, "free": du.free}, "heat": _heat(), "battery": bat, "net": last[3:] if last else None, "os": osn.group(1) if osn else platform.system(), "kernel": platform.release(), "name": platform.node(), "up": int(float(up[0])) if up else None,
             "own": int(me.group(1)) * 1024 if me else None, "db": db, "checked": git}
+
+# ── what is done and what is not: looked up where the machine can know it, ticked by the keeper where it cannot ──
+HAND = ("sms", "away", "invite", "dev", "video", "testers")
+def _unit(*a):
+    try: return subprocess.run(["systemctl", *a], capture_output=True, text=True, timeout=4).stdout.strip()
+    except (OSError, subprocess.SubprocessError): return ""
+_units = [0.0, {}]
+def todo(qs=None):
+    b = box(); d = b.get("drive") or {}; a = A.address(); now = time.time(); L = d.get("last"); du = shutil.disk_usage(S.HERE)
+    if now - _units[0] > 60: _units[:] = [now, {"sleep": _unit("is-enabled", "sleep.target"), "boot": _unit("is-enabled", "merodiary")}]
+    q = S.q1("SELECT count(*)::int AS n, (count(*) FILTER (WHERE app LIKE 'android%'))::int AS android FROM users WHERE email<>$1", S.DEMO_EMAIL); B = A.backups()
+    night = max([x["t"] for x in B["list"]] + ([B["night"]["t"]] if B["night"] else []) + [0])
+    r = a.get("release"); tag = re.sub(r"\D", "", (r or {}).get("tag", "")); own = A._version(); u = _units[1]
+    yes = lambda x: 1 if x else 0
+    auto = {"link": 0 if not a["url"] else 2 if a.get("works") is None else yes(a["works"]), "app": 2 if a.get("app") is None else yes(a["url"] and a["app"] == a["url"]), "boot": yes(u.get("boot") == "enabled") if u.get("boot") else 2, "sleep": yes(u.get("sleep") == "masked") if u.get("sleep") else 2,
+            "mail": yes(S.CFG["smtp_user"] and S.CFG["smtp_pass"]), "alerts": yes(b.get("alerts")), "drive": yes(d.get("refresh")), "first": yes(L and now - L["t"] < 2 * 86400) if d.get("refresh") else 0, "key": yes(b.get("kept")), "night": yes(night and now - night < 2 * 86400), "disk": yes(du.free > 5e9),
+            "new": 2 if not tag or not own else yes(int(own) >= int(tag)), "one": yes(q["n"] >= 1), "five": yes(q["n"] >= 5)}
+    hand = json.loads((S.q1("SELECT value FROM app_settings WHERE key='_todo'") or {"value": "{}"})["value"])
+    return {"auto": auto, "hand": {k: hand.get(k) for k in HAND}, "n": q["n"], "alerts": bool(b.get("alerts")), "weekly": bool(b.get("weekly")), "to": S.CFG["smtp_user"]}
+def tick(body):
+    k = str(body.get("id"))
+    if k in HAND:
+        h = json.loads((S.q1("SELECT value FROM app_settings WHERE key='_todo'") or {"value": "{}"})["value"]); h[k] = int(time.time()) if body.get("on") else None; A.put("_todo", json.dumps(h))
+    elif k in ("alerts", "weekly"):
+        if body.get("on") and not S.CFG["smtp_user"]: raise S.ApiError(409, "पहिले सेटिङमा Gmail राख्नुहोस्।")
+        keep(**{k: bool(body.get("on")) or None}); A.note({"alerts": "समस्याको इमेल", "weekly": "साप्ताहिक इमेल"}[k] + (" चालू" if body.get("on") else " बन्द"))
+    else: raise S.ApiError(400, "अनुरोध मिलेन।")
+    return todo()
+
+# ── a letter to the keeper: when something is wrong (once a day at most for each thing), and the week in numbers ──
+def wrong():
+    out = []; du = shutil.disk_usage(S.HERE); m = _mem(); h = _heat(); d = box().get("drive") or {}; now = time.time(); L = d.get("last"); a = A.address()
+    if du.free < 5e9: out.append(("disk", f"Computer मा {du.free / 1e9:.1f} GB मात्र खाली छ।"))
+    if h and h > 90: out.append(("heat", f"Computer {h}°C सम्म तातिएको छ।"))
+    if len(LINE) > 60 and min(x[2] for x in list(LINE)[-60:]) > 94: out.append(("mem", "दस मिनेटदेखि memory भरिएको छ।"))
+    if d.get("refresh") and d.get("night") and (not L or now - L["t"] > 2 * 86400): out.append(("drive", "दुई दिनदेखि Google Drive मा ब्याकअप गएको छैन। " + (DO["error"] or "")))
+    if a["url"] and a.get("works") is False: out.append(("link", "बाहिरको लिङ्क खुलेको छैन: " + a["url"]))
+    b = A.server()["bad"]
+    if b >= 20: out.append(("bad", f"एक घण्टामा {b} वटा अनुरोध बिग्रिए।"))
+    return out
+def week():
+    u = A.overview(); x = u["users"]; du = shutil.disk_usage(S.HERE); L = (box().get("drive") or {}).get("last")
+    return f"जम्मा प्रयोगकर्ता: {x['all']}\nयो हप्ता नयाँ: {x['new7']}\nयो हप्ता चलाए: {x['act7']}\nडाटाबेस: {u['db'] / 1e6:.0f} MB\nखाली ठाउँ: {du.free / 1e9:.0f} GB\nपछिल्लो Drive ब्याकअप: {time.strftime('%Y-%m-%d', time.gmtime(L['t'] + 20700)) if L else 'छैन'}"
+def tell(now=None):
+    now = now or time.time(); b = box(); m = b.get("mail"); told = b.get("told") or {}; sent = []
+    if not m: return sent
+    if b.get("alerts"):
+        bad = [(k, t) for k, t in wrong() if now - told.get(k, 0) > 86400]
+        if bad: _send(m["user"], m["pass"], m["user"], "Mero Diary · ध्यान दिनुहोस्", "\n".join("• " + t for _, t in bad) + "\n\nAdmin मा हेर्नुहोस्: http://localhost:%s/admin" % S.CFG["port"]); told.update({k: now for k, _ in bad}); sent += [k for k, _ in bad]
+    t = time.gmtime(now + 20700)
+    if b.get("weekly") and t.tm_wday == 5 and t.tm_hour >= 8 and now - told.get("_week", 0) > 3 * 86400: _send(m["user"], m["pass"], m["user"], "Mero Diary · यो हप्ता", week()); told["_week"] = now; sent.append("_week")
+    if sent: keep(told=told)
+    return sent
+def _letters():
+    while True:
+        time.sleep(600)
+        try: tell()
+        except Exception as e: print("[alert]", e, flush=True)
 
 # ── Gmail, for the codes of forgotten passwords ──
 def _mail(m): S.CFG.update(smtp_host="smtp.gmail.com", smtp_port=587, smtp_user=m["user"], smtp_pass=m["pass"], mail_from=m["user"])

@@ -284,6 +284,7 @@ Key नराखे पनि एप चल्छ; AI बिनाको "पू
 - **ब्याकअप → Google Drive**: आफ्नै Google OAuth client (Desktop app) बाट, `drive.file` अनुमति मात्र। डाटाबेस र `uploads/` एउटै `.enc` file मा (openssl AES-256, PBKDF2)। हरेक रात ३ बजेपछि, पछिल्ला १४ वटा।
 - फर्काउने: `sudo bash kali/restore.sh FILE.enc` (साँचो admin को ब्याकअप पानामा देखिन्छ, computer भन्दा बाहिर राख्नुहोस्)।
 - गोप्य कुरा `/var/lib/merodiary/.merodiary-secrets.json` मा मात्र बस्छन्, डाटाबेस र ब्याकअपमा जाँदैनन्।
+- **काम**: के तयार छ, के बाँकी छ। Computer ले जान्न सक्ने कुरा आफैँ जाँच्छ, बाँकी tick गर्ने। समस्या भए वा हरेक शनिबार Gmail मा चिठी पठाउन सक्छ। **Ctrl+K** ले पाना, मान्छे र काम खोज्छ।
 - **सर्भर**: processor, memory, disk, तापक्रम, battery, internet (`mero_ops.py`), हरेक ५ सेकेन्डमा।
 
 ## बैंकको SMS बाट खर्च

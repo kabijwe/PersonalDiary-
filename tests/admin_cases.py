@@ -104,6 +104,16 @@ try:
     for i in range(16): G_["files"][f"o{i}"] = {"name": f"mero-diary-2026{i:02d}.enc"}
     G_["files"].update({"mine": {"name": "my own.doc"}}); d = sent(); ok("old copies go, other files stay", len([1 for x in G_["files"].values() if x["name"].endswith(".enc")]) == 14 and "mine" in G_["files"], d)
     G_["old"] = True; s_ = json.load(open(SEC)); s_["drive"]["until"] = 0; json.dump(s_, open(SEC, "w")); d = sent(); ok("a lost permission is said", "फेरि जोड्नुहोस्" in d["error"], d)
+    # the list of work, the letters to the keeper, and whether people come back
+    t = G("todo"); ok("the list knows what the machine can know", t["auto"]["drive"] == 1 and t["auto"]["mail"] == 0 and t["auto"]["key"] == 0 and t["auto"]["one"] == 1 and t["auto"]["disk"] in (0, 1) and t["n"] >= 1, t)
+    ok("the rest is ticked by hand", D("todo", {"id": "sms", "on": 1})[1]["hand"]["sms"] and G("todo")["hand"]["sms"] and not D("todo", {"id": "sms"})[1]["hand"]["sms"]); ok("what the machine knows cannot be ticked", D("todo", {"id": "drive", "on": 1})[0] == 400); ok("no letters without Gmail", D("todo", {"id": "alerts", "on": 1})[0] == 409)
+    i = G("insight"); ok("weeks, weekdays and what happened", len(i["weeks"]) == 6 and i["weeks"][-1]["n"] >= 1 and len(i["dow"]) == 7 and any(x["k"] == "join" and x["name"] == "माया" for x in i["feed"]) and "गोप्य" not in json.dumps(i, ensure_ascii=False), i)
+    T2 = """import json, os, sys, time; sys.argv=['x']; import server as S, mero_admin as A, mero_ops as O
+S.init_db(); O.S, O.A = S, A; out = []; O._send = lambda *a: out.append(a[3:]); O.wrong = lambda: [('disk', 'thau thorai')]
+O.keep(mail={'user': 'a@gmail.com', 'pass': 'x'}, alerts=True, weekly=True, told=None); sat = 1798858800 + 3600 * 3
+a = O.tell(sat); b = O.tell(sat + 600); c = O.tell(sat + 90000); d = O.tell(sat + 7 * 86400); print(json.dumps([a, b, c, d, [len(x) for x in out], out[1][1]]))"""
+    r = subprocess.run([sys.executable, "-c", T2], cwd=ROOT, env=dict(E, MERO_SECRETS=SEC + "2"), capture_output=True, text=True); z = json.loads(r.stdout.strip().split("\n")[-1]) if r.stdout.strip() else r.stderr
+    ok("a trouble is written once a day, the week once a week", z[:4] == [["disk", "_week"], [], ["disk"], ["disk", "_week"]] and "जम्मा प्रयोगकर्ता" in z[5], z)
     # the lock of the diary, by email (the test server writes the code to its log)
     ok("a code for the lock only with an account", call("POST", "/api/lock/code", {})[0] == 401); s, c = call("POST", "/api/lock/code", {}, V["token"]); ok("sent, and where to", s == 200 and c["to"] == "ma…@x.np", c); ok("not twice in a minute", call("POST", "/api/lock/code", {}, V["token"])[0] == 429)
     ok("guessing the code is stopped", [call("POST", "/api/lock/check", {"code": "00000x"}, V["token"])[0] for _ in range(6)] == [400] * 5 + [429])

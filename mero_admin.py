@@ -117,6 +117,16 @@ def overview():
          "db": int(S.q1("SELECT pg_database_size(current_database())::text AS b")["b"]), "uploads": folder(S.UPLOADS)}
     _over[:] = [time.time(), r]; return r
 
+def insight(qs=None):
+    """Whether people come back, which weekdays they write, and what happened lately: names and times, never the words."""
+    D = S.DEMO_EMAIL; z = "AT TIME ZONE 'Asia/Kathmandu'"
+    weeks = S.q(f"""SELECT to_char(w,'YYYY-MM-DD') AS week, count(u.id)::int AS n, (count(u.id) FILTER (WHERE EXISTS (SELECT 1 FROM daily_active a WHERE a.user_id=u.id AND a.day>=(u.created_at {z})::date+7)))::int AS back, (w::date+13<{TODAY})::int AS whole
+        FROM generate_series(date_trunc('week',{TODAY}::timestamp)-interval '5 weeks', date_trunc('week',{TODAY}::timestamp), interval '1 week') w LEFT JOIN users u ON (u.created_at {z})>=w AND (u.created_at {z})<w+interval '1 week' AND u.email<>$1 GROUP BY w ORDER BY w""", D)
+    dow = {r["d"]: r["n"] for r in S.q(f"SELECT extract(dow FROM day)::int AS d, count(*)::int AS n FROM daily_active WHERE day>{TODAY}-28 GROUP BY 1")}
+    feed = S.q("""SELECT * FROM (SELECT u.id, u.name, 'join' AS k, extract(epoch FROM u.created_at)::bigint::int AS t FROM users u WHERE u.email<>$1 AND u.created_at>now()-interval '7 days'
+        UNION ALL SELECT u.id, u.name, 'login', extract(epoch FROM s.created_at)::bigint::int FROM sessions s JOIN users u ON u.id=s.user_id WHERE u.email<>$1 AND s.created_at>now()-interval '7 days' AND s.created_at>u.created_at+interval '1 minute'
+        UNION ALL SELECT u.id, u.name, 'post', extract(epoch FROM p.updated_at)::bigint::int FROM shared_posts p JOIN users u ON u.id=p.user_id WHERE u.email<>$1 AND p.updated_at>now()-interval '7 days') x ORDER BY t DESC LIMIT 12""", D)
+    return {"weeks": weeks, "dow": [round(dow.get(i, 0) / 4, 1) for i in range(7)], "feed": feed}
 def _git():
     try: return subprocess.run(["git", "log", "-1", "--format=%h %cs"], cwd=S.HERE, capture_output=True, text=True, timeout=4).stdout.strip()
     except Exception: return ""
@@ -271,8 +281,8 @@ def backup():
             if os.path.exists(tmp): os.remove(tmp)
     note("डाटाबेसको प्रति बनाइयो"); threading.Thread(target=work, daemon=True).start(); return backups()
 
-GET = {"overview": lambda qs: overview(), "server": lambda qs: server(), "users": users, "user": user, "settings": lambda qs: settings(True), "address": address, "machine": lambda qs: mero_ops.machine(), "drive": lambda qs: mero_ops.drive(), "log": lambda qs: {"rows": S.q("SELECT extract(epoch FROM at)::bigint::int AS t, what, who FROM admin_log ORDER BY id DESC LIMIT 60")}}
-POST = {"user": act, "settings": save, "backup": lambda b: backup(), "mail": lambda b: mero_ops.mail(b), "drive/connect": lambda b: mero_ops.connect(b), "drive/set": lambda b: mero_ops.change(b), "drive/now": lambda b: mero_ops.upload(b), "drive/key": lambda b: mero_ops.key(b)}
+GET = {"todo": lambda qs: mero_ops.todo(), "insight": insight, "overview": lambda qs: overview(), "server": lambda qs: server(), "users": users, "user": user, "settings": lambda qs: settings(True), "address": address, "machine": lambda qs: mero_ops.machine(), "drive": lambda qs: mero_ops.drive(), "log": lambda qs: {"rows": S.q("SELECT extract(epoch FROM at)::bigint::int AS t, what, who FROM admin_log ORDER BY id DESC LIMIT 60")}}
+POST = {"todo": lambda b: mero_ops.tick(b), "user": act, "settings": save, "backup": lambda b: backup(), "mail": lambda b: mero_ops.mail(b), "drive/connect": lambda b: mero_ops.connect(b), "drive/set": lambda b: mero_ops.change(b), "drive/now": lambda b: mero_ops.upload(b), "drive/key": lambda b: mero_ops.key(b)}
 def again(pw):
     """The admin password once more, for what must not be read over a shoulder; wrong tries count as at the door."""
     p = _pass()
