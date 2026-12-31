@@ -1614,8 +1614,8 @@ article small{{color:#999}}h2{{margin:6px 0;font-size:1.1rem}}p{{line-height:1.7
     def do_GET(self):
         if self.path.startswith("/api/"):
             return self._timed("GET")
-        if urlparse(self.path).path == "/apk":        # a short address for the app, easy to say and to put in a QR
-            self.send_response(302); self.send_header("Location", "https://github.com/kabijwe/PersonalDiary-/releases/latest/download/MeroDiary.apk"); self.send_header("Content-Length", "0"); self.end_headers(); return
+        if urlparse(self.path).path in ("/apk", "/apk-sms"):        # a short address for the app, easy to say and to put in a QR
+            self.send_response(302); self.send_header("Location", "https://github.com/kabijwe/PersonalDiary-/releases/latest/download/MeroDiary" + ("-sms" if urlparse(self.path).path == "/apk-sms" else "") + ".apk"); self.send_header("Content-Length", "0"); self.end_headers(); return
         if urlparse(self.path).path == "/admin/drive":
             if not mero_admin.allowed(self): return self._json(404, {"error": "भेटिएन।"})
             text, ok = mero_admin.mero_ops.back(parse_qs(urlparse(self.path).query)); raw = f'<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Mero Diary Admin</title><body style="font:20px/1.6 sans-serif;max-width:32em;margin:16vh auto;padding:0 20px"><p>{"✓ " if ok else ""}{html.escape(text)}</p>'.encode()

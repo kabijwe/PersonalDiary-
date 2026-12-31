@@ -53,6 +53,7 @@ dialog{width:min(520px,calc(100vw - 24px));max-height:calc(100dvh - 24px);paddin
 .ln{position:relative;margin-top:6px}.ln svg{display:block;width:100%;height:120px;overflow:visible}.ln line{stroke:var(--grid)}.ln text{fill:var(--mut);font-size:12px}.ln .p{fill:none;stroke:var(--bar);stroke-width:2;stroke-linejoin:round}
 .how{margin:8px 0 14px;padding-left:1.4em;display:grid;gap:6px}.how a{color:inherit;font-weight:600}.st.ing::before{background:var(--bar)}a.b{display:inline-flex;align-items:center;color:inherit;text-decoration:none}a.b.m{color:#fff}.f3{display:grid;gap:12px}.key{display:block;margin:10px 0;padding:14px;font-size:1.05rem;text-align:center;user-select:all}
 @media(max-width:900px){.tb{grid-template-columns:repeat(6,1fr)}}@media(max-width:420px){.tb button{font-size:.72rem}}
+.ap2{display:grid;grid-template-columns:104px minmax(0,1fr);gap:6px 18px;align-items:center;padding:16px 0;border-bottom:1px solid var(--grid)}.ap2 .q{width:104px;height:104px;padding:6px;border-radius:12px;background:#fff}.ap2 .q svg{display:block;width:100%;height:100%}.ap2 h3{font-size:1.05rem}.ap2 .ac{margin-top:10px}
 </style></head><body>
 <div id="app"></div><dialog id="dlg" aria-labelledby="dt"></dialog>
 <script>/*QR*/</script>
@@ -107,9 +108,8 @@ function address(a) {
 }
 /* the newest app as GitHub built it: a file to download, a link to send, a QR for the phone on the desk */
 function apk(a) {
-  const r = a?.release, f = k => r?.files.find(x => x.name === k), dl = k => a.apk.replace("MeroDiary.apk", k), m = f("MeroDiary.apk"), s = f("MeroDiary-sms.apk");
-  return `<div class="r"><h2>नयाँ एप (APK)</h2>${r ? `<span class="st">${np(esc(r.tag.replace(/^v/, "संस्करण ")))}</span>` : ""}</div><div class="ad" style="margin-top:12px"><div class="q">${qr(a.apk)}</div><div><p>फोनको क्यामेराले QR हेरेर सीधै राख्न मिल्छ।${r ? ` <span class="s">${full(r.day)} मा बनेको${m ? ", " + size(m.size) : ""}</span>` : ""}</p><div class="ac"><a class="b m" href="${esc(a.apk)}">APK download</a><button class="b" data-cp="${esc(a.apk)}">लिङ्क copy</button></div></div>
-    <p class="full s">यो लिङ्कले सधैँ सबैभन्दा नयाँ एप दिन्छ।${s || !r ? ` आफ्नै फोनमा SMS आफैँ पढ्ने संस्करण: <a href="${esc(dl("MeroDiary-sms.apk"))}" style="font-size:inherit">MeroDiary-sms.apk</a>। यसलाई Play Protect ले रोक्न सक्छ, अरूलाई माथिकै एप दिनुहोस्।` : ""}</p></div>`;
+  const r = a?.release, one = (file, name, who, note) => { const u = a.apk.replace("MeroDiary.apk", file), f = r?.files.find(x => x.name === file); return `<div class="ap2"><div class="q">${qr(u)}</div><div><h3>${name}</h3><p>${who}</p><p class="s">${note}${f ? ` ${size(f.size)}, ${n(f.n)} पटक download।` : ""}</p><div class="ac"><a class="b m" href="${esc(u)}">Download</a><button class="b" data-cp="${esc(u)}">लिङ्क copy</button></div></div></div>`; };
+  return `<div class="r"><h2>नयाँ एप (APK)</h2>${r ? `<span class="st">${np(esc(r.tag.replace(/^v/, "संस्करण ")))}</span>` : ""}</div>${one("MeroDiary.apk", "SMS बिनाको", "सबैलाई दिने एप।", "बैंकको SMS Share गरेर वा टाँसेर खर्च थपिन्छ।")}${one("MeroDiary-sms.apk", "SMS सहितको", "SMS आफैँ scan गरेर खर्च लेख्छ।", "Browser बाट राख्दा Play Protect ले रोक्न सक्छ।")}<p class="s" style="margin-top:12px">दुवैमा डायरी उस्तै हो। एउटा माथि अर्को राख्दा डायरी मेटिँदैन, पहिलेको नहटाउनुहोस्।</p>`;
 }
 function wire() { document.querySelectorAll("[data-cp]").forEach(b => { b.onclick = async () => { try { await navigator.clipboard.writeText(b.dataset.cp); toast("Copy भयो।"); } catch { toast(b.dataset.cp); } }; }); }
 function old(d) { const all = d.vers.reduce((a, v) => a + v.n, 0), o = d.vers.filter(v => +v.app.split(" ")[1] < +d.version).reduce((a, v) => a + v.n, 0); return all ? `<p style="margin:14px 0 8px">${o ? `<span class="st aw">${n(o)} जनाको एप पुरानो छ</span>` : `<span class="st">सबैको एप नयाँ छ</span>`} <span class="s">नयाँ संस्करण ${np(d.version)}</span></p>` : `<div style="height:14px"></div>`; }

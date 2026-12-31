@@ -84,7 +84,7 @@ try:
     ok("which phone, and that it is here now", r["device"] == "SM-A155F · Android 14" and time.time() - r["seen"] < 60 and G("user?id=%d" % V["user"]["id"])["logins"], r)
     m = G("machine"); ok("how the computer is doing", m["mem"]["all"] > 0 and m["disk"]["all"] > 0 and m["cores"] >= 1 and m["db"]["n"] >= 1, m)
     ok("Gmail: an ordinary password is not taken, and nothing is kept", D("mail", {"user": "a@gmail.com", "pass": "hello123"})[0] == 400 and G("drive")["mail"] == "")
-    x = head("GET", "/apk", "https://x.example"); ok("a short way to the app", x[0] == 302 and x[1]["Location"].endswith("MeroDiary.apk"))
+    x = head("GET", "/apk", "https://x.example"); ok("a short way to the app", x[0] == 302 and x[1]["Location"].endswith("MeroDiary.apk")); ok("and to the one that reads SMS", head("GET", "/apk-sms", "https://x.example")[1]["Location"].endswith("/MeroDiary-sms.apk"))
     ok("no copy to Drive before it is connected", D("drive/now", {})[0] == 409 and D("drive/connect", {"id": "nonsense", "secret": "xxxxxxxxxxxx"})[0] == 400)
     u = D("drive/connect", {"id": "123-abc.apps.googleusercontent.com", "secret": "GOCSPX-abcdefgh"})[1]["url"]; q = dict(urllib.parse.parse_qsl(urllib.parse.urlparse(u).query)); ok("only files made here are asked for", q["scope"] == "https://www.googleapis.com/auth/drive.file" and q["redirect_uri"] == f"http://127.0.0.1:{PORT}/admin/drive" and "GOCSPX" not in u, q)
     ok("a made-up answer connects nothing", "✓" not in call("GET", "/admin/drive?state=zzz&code=abc")[1] and not G("drive")["set"]); ok("the answer is not taken from outside", call("GET", "/admin/drive?code=c&state=" + q["state"], h={"Cf-Connecting-Ip": "1.2.3.4"})[0] == 404)
