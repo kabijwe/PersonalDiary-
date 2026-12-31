@@ -17,4 +17,5 @@ public class TrackTest {
         long[] r = Track.steps(-1, -1, 0, 100, 5000); assertEquals(0, r[2]); r = Track.steps(r[0], r[1], r[2], 100, 5600); assertEquals(600, r[2]); r = Track.steps(r[0], r[1], r[2], 100, 40); assertEquals("after a restart", 640, r[2]); r = Track.steps(r[0], r[1], r[2], 101, 900); assertEquals("a new day", 0, r[2]);
     }
     @Test public void digits() { assertEquals("१,२०९", Track.digits("1,209", true)); assertEquals("1,209", Track.digits("1,209", false)); }
+    @org.junit.Test public void hours() { org.junit.Assert.assertTrue(Track.within(100, 0, 0)); org.junit.Assert.assertTrue(Track.within(360, 360, 1320)); org.junit.Assert.assertFalse(Track.within(1320, 360, 1320)); org.junit.Assert.assertTrue(Track.within(30, 1320, 360)); org.junit.Assert.assertFalse(Track.within(700, 1320, 360)); }
 }

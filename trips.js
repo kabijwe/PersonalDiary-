@@ -13,7 +13,7 @@
   const esc = (s = "") => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const toast = m => app()?.toast?.(m);
   const DAY = 864e5, IMPORT_KEY = "mero.track.since";
-  const ymd = t => { const x = new Date(t); return Number.isNaN(+x) ? "" : new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kathmandu" }).format(x); };
+  const ymd = t => { const x = new Date(t); return Number.isNaN(+x) ? "" : +x > 6e11 ? new Date(+x + 207e5).toISOString().slice(0, 10) : new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kathmandu" }).format(x); };
   const hm = t => { const p = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kathmandu", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(t)).split(":").map(Number); return (p[0] < 4 ? "राति " : p[0] < 12 ? "बिहान " : p[0] < 16 ? "दिउँसो " : p[0] < 19 ? "बेलुका " : "राति ") + np((p[0] % 12 || 12) + ":" + String(p[1]).padStart(2, "0")); };
   const bs = t => { try { const b = window.KabijwePanchang.bsEstimate(t, 12); return np(b.day) + " " + b.monthName; } catch { return np(ymd(t).slice(5)); } };
   const WX = { 0: "सफा आकाश", 1: "मुख्यतः सफा", 2: "आंशिक बादल", 3: "बादल लागेको", 45: "कुहिरो", 48: "कुहिरो", 51: "हल्का झरी", 53: "झरी", 55: "बाक्लो झरी", 61: "हल्का वर्षा", 63: "वर्षा", 65: "भारी वर्षा", 71: "हल्का हिउँ", 73: "हिउँ", 75: "भारी हिउँ", 80: "बौछार", 81: "बौछार", 82: "भारी बौछार", 95: "चट्याङसहित वर्षा" };
@@ -105,7 +105,7 @@
     const s = st(); s.locationHistory ||= []; const have = new Set(s.locationHistory.map(h => h.id)); let n = 0;
     (d.points || []).forEach(p => {
       since = Math.max(since, p.t); const id = "bg-" + p.id; if (have.has(id)) return;
-      if (s.locationHistory.some(h => h.source === "gps" && !h.background && Math.abs(h.timestamp - p.t) < 10 * 60000 && km(h, { latitude: p.lat, longitude: p.lon }) < 0.3)) return;
+      if (s.locationHistory.some(h => Math.abs(h.timestamp - p.t) < 10 * 60000 && h.source === "gps" && !h.background && km(h, { latitude: p.lat, longitude: p.lon }) < 0.3)) return;
       const w = p.weather || {};
       s.locationHistory.push({ id, source: "gps", background: true, tripId: p.trip, latitude: p.lat, longitude: p.lon, altitudeM: p.alt ?? null, accuracyM: p.acc ?? null, timestamp: p.t, place: "",
         context: { capturedAt: p.t, bsDate: bs(p.t), latitude: p.lat, longitude: p.lon, altitudeM: p.alt, accuracyM: p.acc, speedKmh: Number.isFinite(p.speed) ? p.speed * 3.6 : undefined,
@@ -444,7 +444,7 @@
     const t = active(), T = (n, e) => en() ? e : n, m = t && summary(t), mood = window.MeroMind?.records(d).at(-1)?.mood || "", names = ["खुसी", "शान्त", "थकित", "उदास", "चिन्तित", "कृतज्ञ"], day = t && Math.floor((Date.parse(d) - Date.parse(ymd(t.start))) / 864e5) + 1, n = gps().filter(h => ymd(h.timestamp) === d).length, k = v => en() ? v.toFixed(1) + " km" : np(v.toFixed(1)) + " कि.मि.";
     return { ...(t ? { tripline: t.name + " · " + T(`दिन ${np(day)}`, `Day ${day}`), tripkm: k(m.all?.dist || 0) } : {}), info: [T(`आज ${np(n)} रेकर्ड`, `${n} records today`), t ? T(`खर्च रु ${np(Math.round(m.spent || 0).toLocaleString("en-IN"))}`, `Spent Rs ${Math.round(m.spent || 0).toLocaleString("en-IN")}`) : ""].filter(Boolean).join(" · "), ...(t ? { tripnext: (p => p ? (window.MeroKaam.now(t, p) ? T("आज: ", "Today: ") : T("अब: ", "Next: ")) + p.text : "")(window.MeroKaam?.sort(t).find(p => !p.done)), tripheight: m.all?.cur != null ? T(np(Math.round(m.all.cur)) + " मि.", Math.round(m.all.cur) + " m") : "" } : {}), look: colours(), exp: T("खर्च", "Expense"), txt: T("लेख्नुहोस्", "Write"), mood, moods: names.map(x => window.MeroMind?.tr?.(x) || x), ask: T("आज मन कस्तो छ?", "How do you feel today?"), moodtop: T("आजको मन", "Mood today"), baro: window.MeroBaro?.last?.() || undefined };
   }
-  function tellHome() { if (!phone()) return; const d = ymd(Date.now()), k = metrics(gps().filter(h => ymd(h.timestamp) === d)).dist, v = { day: d, km: en() ? k.toFixed(1) + " km" : np(k.toFixed(1)) + " कि.मि.", trip: active()?.name || "", ...tellMore(d), rec: en() ? "Record" : "रेकर्ड", steps: en() ? "steps" : "पाइला", today: en() ? "Today" : "आज", np: !en() }, s = JSON.stringify(v); if (s !== told) { told = s; phone()("home.set", v).catch(() => { told = ""; }); } }
+  function tellHome() { if (!phone()) return; const d = ymd(Date.now()), k = metrics(gps().filter(h => { const a = Date.parse(d + "T00:00:00Z") - 207e5; return h.timestamp >= a && h.timestamp < a + DAY; })).dist, v = { day: d, km: en() ? k.toFixed(1) + " km" : np(k.toFixed(1)) + " कि.मि.", trip: active()?.name || "", ...tellMore(d), rec: en() ? "Record" : "रेकर्ड", steps: en() ? "steps" : "पाइला", today: en() ? "Today" : "आज", np: !en() }, s = JSON.stringify(v); if (s !== told) { told = s; phone()("home.set", v).catch(() => { told = ""; }); } }
   /* a new trip like an old one: name, kind, plan, days and budget are filled in, nothing is started yet */
   function copy(id) {
     const o = trips().find(x => x.id === id); if (!o) return; if (active()) return toast("एउटा यात्रा चलिरहेको छ। त्यो सकिएपछि नयाँ सुरु गर्नुहोस्।");

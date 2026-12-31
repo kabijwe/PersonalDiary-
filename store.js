@@ -1,3 +1,5 @@
+/* Making a date formatter is slow, using one is quick. With thousands of footsteps (a Google timeline brought in) making one for each point stopped the whole app for seconds; so each kind is made once. */
+(() => { try { const F = Intl.DateTimeFormat, kept = new Map(), D = function (l, o) { if (!o || !o.timeZone) return new F(l, o); const k = l + "|" + JSON.stringify(o); let f = kept.get(k); if (!f) { f = new F(l, o); if (kept.size < 300) kept.set(k, f); } return f; }; D.prototype = F.prototype; D.supportedLocalesOf = F.supportedLocalesOf.bind(F); Intl.DateTimeFormat = D; } catch {} })();
 /* Mero Diary · where the diary text is kept. It is the first script of the page.
    A small diary stays in localStorage "kabijwe.v1", as always. Once it passes MAX letters (the browser stops near five million)
    it moves to IndexedDB "mero-diary-state", which can hold as much as the phone has room for: written, read back and

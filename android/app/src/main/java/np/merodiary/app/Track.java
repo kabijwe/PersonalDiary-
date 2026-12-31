@@ -12,6 +12,9 @@ final class Track {
     /** A new point is kept when it is good enough and the asked time has passed; the sensor may be a little early. */
     static boolean keep(long now, long last, long every, float accuracy) { return accuracy <= 150 && now - last >= every * 9 / 10; }
 
+    /** Whether this minute of the day lies in the hours that were set; the same number twice means always, and the hours may go over midnight. */
+    static boolean within(int m, int from, int to) { return from == to || (from < to ? m >= from && m < to : m >= from || m < to); }
+
     /** Reminders reached at this place; "away" must have been true once, so one written on the spot does not ring at once. */
     static JSONArray reached(JSONArray list, double lat, double lon) throws JSONException {
         JSONArray out = new JSONArray(); for (int i = 0; i < list.length(); i++) { JSONObject r = list.getJSONObject(i); if (r.optBoolean("rung")) continue; double d = metres(lat, lon, r.getDouble("lat"), r.getDouble("lon")) / 1000, near = r.optDouble("r", 1);

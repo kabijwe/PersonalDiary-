@@ -1,7 +1,7 @@
 """Mero Diary · one's own radio for one's friends: a name, a number on the dial, and a voice that is heard now or not at all.
 
 The sound is never written to the disk or the database. The last few seconds lie in memory on their way to those who listen, and go with the end of the talk."""
-import base64, binascii, threading, time
+import base64, binascii, re, threading, time
 import mero_people
 
 S = None
@@ -15,6 +15,8 @@ SCHEMA = [
     "UPDATE radios SET air=false WHERE air",        # the voices were in memory: a new start of the server finds nobody speaking
 ]
 AIR, LOCK = {}, threading.Lock()
+# which public station somebody listens to now: only the directory's number of the station, in memory, gone ten minutes after the last word of it
+NOW, FRESH = {}, 600
 # whose radio $1 may hear (r = radios): friends only, those chosen when some were chosen, nobody who is blocked
 def allowed(me="$1"): return f"""EXISTS (SELECT 1 FROM friendships f WHERE f.status='accepted' AND ((f.requester={me} AND f.addressee=r.user_id) OR (f.addressee={me} AND f.requester=r.user_id)))
     AND (r.who='friends' OR EXISTS (SELECT 1 FROM radio_to t WHERE t.user_id=r.user_id AND t.viewer={me})) AND {mero_people.free(me, 'r.user_id')}"""
@@ -53,7 +55,25 @@ def api_radio(body, user):
     for r in S.q(f"""SELECT r.user_id AS id, u.name, u.avatar, r.name AS radio, r.freq, extract(epoch FROM r.last_at)::bigint::int AS last, (q.viewer IS NOT NULL)::int AS quiet FROM radios r JOIN users u ON u.id=r.user_id AND u.blocked_at IS NULL
             LEFT JOIN radio_quiet q ON q.viewer=$1 AND q.user_id=r.user_id WHERE r.user_id<>$1 AND {allowed()} ORDER BY r.freq""", me):
         a = AIR.get(r["id"]); out.append({**r, "live": bool(a), "began": int(a.began) if a else 0, "ears": len(a.here()) if a else 0})
-    return {"now": int(time.time()), "mine": _mine(me), "friends": out}
+    return {"now": int(time.time()), "mine": _mine(me), "friends": out, "tuned": _tuned(me)}
+def _tuned(me):
+    """Friends (and others who chose "everyone") listening to a station now."""
+    t = time.time()
+    with LOCK:
+        for k in [k for k, v in NOW.items() if t - v["at"] > FRESH]: NOW.pop(k, None)
+        l = {k: v for k, v in NOW.items() if k != me}
+    if not l: return []
+    return [{"id": r["id"], "name": r["name"], "avatar": r["avatar"] if r["pal"] else None, "pal": bool(r["pal"]), "st": l[r["id"]]["st"], "since": int(l[r["id"]]["since"])} for r in S.q(f"""SELECT u.id, u.name, u.avatar,
+        (EXISTS (SELECT 1 FROM friendships f WHERE f.status='accepted' AND ((f.requester=$1 AND f.addressee=u.id) OR (f.addressee=$1 AND f.requester=u.id))))::int AS pal
+        FROM users u WHERE u.id = ANY($2::int[]) AND u.blocked_at IS NULL AND {mero_people.free('$1', 'u.id')} ORDER BY 4 DESC, u.name LIMIT 200""", me, "{" + ",".join(str(k) for k in l) + "}") if r["pal"] or l[r["id"]]["who"] == "all"][:40]
+def api_on(body, user):
+    """The phone says which station plays, or that none does."""
+    me = user["id"]; st = str(body.get("st") or "")
+    with LOCK:
+        if not st or body.get("who") not in ("friends", "all"): NOW.pop(me, None); return {"ok": True}
+        if not re.fullmatch(r"[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}", st): raise S.ApiError(400, "अनुरोध मिलेन।")
+        o = NOW.get(me); NOW[me] = {"st": st, "who": body["who"], "at": time.time(), "since": o["since"] if o and o["st"] == st else time.time()}
+    return {"ok": True}
 def api_save(body, user):
     me = user["id"]; name = " ".join(str(body.get("name") or "").split())[:24]; freq = int(body.get("freq") or 0); who = "some" if body.get("who") == "some" else "friends"
     if len(name) < 2: raise S.ApiError(400, "रेडियोको नाम लेख्नुहोस्।")

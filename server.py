@@ -1345,7 +1345,7 @@ ROUTES = {
     ("GET", "/api/sync/info"): (api_sync_info, True),
     ("GET", "/api/backup"): (api_backup_get, True), ("GET", "/api/backup/files"): (mero_keep.api_files, True), ("GET", "/api/backup/file"): (mero_keep.api_file, True), ("POST", "/api/backup/tidy"): (mero_keep.api_tidy, True),
     ("GET", "/api/chats"): (api_chats, True), ("POST", "/api/messages/feel"): (mero_near.api_feel, True), ("POST", "/api/messages/unsend"): (mero_near.api_unsend, True), ("GET", "/api/person"): (mero_near.api_person, True),
-    ("GET", "/api/radio"): (mero_radio.api_radio, True), ("POST", "/api/radio/save"): (mero_radio.api_save, True), ("POST", "/api/radio/start"): (mero_radio.api_start, True), ("POST", "/api/radio/say"): (mero_radio.api_say, True), ("POST", "/api/radio/stop"): (mero_radio.api_stop, True),
+    ("GET", "/api/radio"): (mero_radio.api_radio, True), ("POST", "/api/radio/on"): (mero_radio.api_on, True), ("POST", "/api/radio/save"): (mero_radio.api_save, True), ("POST", "/api/radio/start"): (mero_radio.api_start, True), ("POST", "/api/radio/say"): (mero_radio.api_say, True), ("POST", "/api/radio/stop"): (mero_radio.api_stop, True),
     ("POST", "/api/radio/hear"): (mero_radio.api_hear, True), ("POST", "/api/radio/tell"): (mero_radio.api_tell, True), ("POST", "/api/radio/leave"): (mero_radio.api_leave, True), ("POST", "/api/radio/quiet"): (mero_radio.api_quiet, True),
     ("GET", "/api/live"): (mero_near.api_live, True), ("POST", "/api/live/start"): (mero_near.api_live_start, True), ("POST", "/api/live/at"): (mero_near.api_live_at, True), ("POST", "/api/live/stop"): (mero_near.api_live_stop, True), ("POST", "/api/live/leave"): (mero_near.api_live_leave, True),
     ("GET", "/api/messages"): (api_messages, True),

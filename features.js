@@ -236,7 +236,7 @@
         <button class="st-row" type="button" id="ftInstall" hidden><span>होम स्क्रिनमा राख्नुहोस् (install)</span><i>＋</i></button>
         <label class="st-row st-toggle"><span>बिहान आजको तिथि र मौसमको सूचना</span><input type="checkbox" id="ftMorning"><b class="st-switch" aria-hidden="true"></b></label>
         <label class="st-color"><span>सूचनाको समय</span><input type="time" id="ftMorningTime" value="06:30" class="st-time"></label>
-        <label class="st-color"><span>आफैँ GPS रेकर्ड</span><select id="ftAutoGps"><option value="0">बन्द</option><option value="15">हरेक १५ मिनेट</option><option value="30">हरेक ३० मिनेट</option><option value="60">हरेक घण्टा</option></select></label>
+        <label class="st-color"><span>आफैँ GPS रेकर्ड</span><select id="ftAutoGps"><option value="0">बन्द</option><option value="15">हरेक १५ मिनेट</option><option value="30">हरेक ३० मिनेट</option><option value="60">हरेक घण्टा</option><option value="120">हरेक २ घण्टा</option></select></label><div id="ftGpsWhen" hidden data-no-i18n></div>
       </div>
       <h4 class="st-title">किताब र फोन बदल्दा</h4>
       <div class="st-group">
@@ -329,7 +329,7 @@
   let gpsTimer = 0;
   function setupAutoGps() {
     clearInterval(gpsTimer); const min = +ls.get("mero.autogps", 0); if (!min || window.MeroNative && localStorage.getItem("mero.autogps.asked") === "1") return;
-    gpsTimer = setInterval(() => { if (document.hidden) return; const b = $("#timeLocationBtn"); if (b && !b.disabled) b.click(); }, min * 60000);
+    gpsTimer = setInterval(() => { if (document.hidden || window.MeroGps && !window.MeroGps.awake()) return; const b = $("#timeLocationBtn"); if (b && !b.disabled) b.click(); }, min * 60000);
   }
   /* 31 · morning notification */
   async function checkMorning() {
