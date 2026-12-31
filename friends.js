@@ -184,8 +184,9 @@
   function renderHome() {
     const link = `${window.MeroNet ? "https://kabijwe.github.io/PersonalDiary-/" : location.origin + location.pathname}?add=${encodeURIComponent(me.code)}`;
     root().innerHTML = `
-      <section data-fp="chat"><div id="frChats"><p class="fr-note">लोड हुँदै छ…</p></div></section>
+      <section data-fp="chat"><div data-live-box="see"></div><div id="frChats"><p class="fr-note">लोड हुँदै छ…</p></div></section>
       <section data-fp="pals"><div class="hb-me">${avatar(me, "")}<div><b data-no-i18n>${esc(me.name)}</b><small>कोड: <button type="button" id="frCopy"><strong id="frMyCode">${esc(me.code)}</strong></button></small></div><button class="btn primary" type="button" id="frShare">बोलाउनुहोस्</button></div>
+        <div data-live-box="all"></div>
         <div id="frIncomingCard" hidden><h3 class="hb-h">साथी अनुरोध</h3><div id="frIncoming" class="fr-list2"></div></div>
         <div class="fx-card fr-bdays" id="frBdays" hidden></div>
         <h3 class="hb-h"><span>साथीहरू</span> <i id="frCount"></i></h3><div id="frFriends" class="fr-list2"></div>
@@ -197,7 +198,7 @@
         <div id="frResults" class="fr-list2"></div>
         <div id="frAllPeople"><div id="frSuggest" hidden></div><h3 class="hb-h"><span id="frAllHead">सबै मान्छे</span> <i id="frAllCount"></i></h3><p class="fr-note" id="frAllNote" hidden></p><div id="frPeople" class="fr-list2"><p class="fr-note">लोड हुँदै छ…</p></div></div></section>
 `;
-    const tabs = v => { ftab = v = v === "ask" ? "pals" : v; root().querySelectorAll("[data-fp]").forEach(x => { x.hidden = x.dataset.fp !== v; }); if (v === "chat") window.MeroHub?.chats(); window.MeroHub?.strip(); }; goTab = tabs; tabs(ftab);
+    const tabs = v => { ftab = v = v === "ask" ? "pals" : v; root().querySelectorAll("[data-fp]").forEach(x => { x.hidden = x.dataset.fp !== v; }); if (v === "chat") window.MeroHub?.chats(); window.MeroNear?.boxes(); window.MeroHub?.strip(); }; goTab = tabs; tabs(ftab);
     $("#frLogout").onclick = async () => { try { await api("POST", "/api/logout"); } catch {} setSession("", null); authTab = "login"; render(); };
     $("#frBye").onclick = async () => {
       if (!await MeroAsk.yes("अनलाइन खाता, साथीलाई देखाएका पाना, सन्देश, सिंक र सर्भरको ब्याकअप सर्भरबाट मेटिन्छ। यो फोनको डायरी रहन्छ। मेटाउने?")) return;
@@ -243,11 +244,11 @@
   /* a few who might be known, on cards; the order comes from the server */
   function suggest(l) {
     const box = $("#frSuggest"); if (!box) return; let no = []; try { no = JSON.parse(localStorage.getItem("mero.sg.no") || "[]"); } catch {} const s = l.filter(p => p.relation === "none" && p.code !== "KBJ-DEMOSA" && !no.includes(p.id)).slice(0, 10); box.hidden = s.length < 2; if (box.hidden) return void put(box, "");
-    if (!put(box, `<h3 class="hb-h">तपाईंले चिन्न सक्ने</h3><div class="hb-sg">${s.map(p => `<div data-sg="${p.id}">${window.MeroTalk.face(p.name, p.avatar)}<b data-no-i18n>${esc(p.name)}</b><small data-no-i18n>${esc(why(p) || p.bio || (en() ? "Mero Diary member" : "Mero Diary सदस्य"))}</small><button type="button" class="btn primary" data-fr-add="${p.id}">＋ साथी</button><button type="button" class="hb-no" aria-label="यो सुझाव हटाउनुहोस्">×</button></div>`).join("")}</div>`)) return;
+    if (!put(box, `<h3 class="hb-h">तपाईंले चिन्न सक्ने</h3><div class="hb-sg">${s.map(p => `<div data-sg="${p.id}"><span data-person="${p.id}" data-pn="${esc(p.name)}">${window.MeroTalk.face(p.name, p.avatar)}</span><b data-no-i18n data-person="${p.id}" data-pn="${esc(p.name)}">${esc(p.name)}</b><small data-no-i18n>${esc(why(p) || p.bio || (en() ? "Mero Diary member" : "Mero Diary सदस्य"))}</small><button type="button" class="btn primary" data-fr-add="${p.id}">＋ साथी</button><button type="button" class="hb-no" aria-label="यो सुझाव हटाउनुहोस्">×</button></div>`).join("")}</div>`)) return;
     box.querySelectorAll(".hb-no").forEach(b => { b.onclick = () => { const c = b.closest("[data-sg]"); localStorage.setItem("mero.sg.no", JSON.stringify([...no, +c.dataset.sg].slice(-300))); no.push(+c.dataset.sg); c.remove(); if (!box.querySelector("[data-sg]")) box.hidden = true; }; }); bindActions(box, () => {});
   }
   function personRow(p, actions, more = "") {
-    return `<div class="fr-p">${more ? `<button type="button" class="fr-p-m" ${more}>` : `<div class="fr-p-m">`}${avatar(p)}<span><b data-no-i18n>${esc(p.name)}</b><small data-no-i18n>${esc(why(p) || p.bio || p.code)}</small></span>${more ? "</button>" : "</div>"}
+    return `<div class="fr-p"><button type="button" class="fr-p-m" data-person="${p.id}" data-pn="${esc(p.name)}" ${more}>${avatar(p)}<span><b data-no-i18n>${esc(p.name)}</b><small data-no-i18n>${esc(why(p) || p.bio || p.code)}</small></span></button>
       <div class="fr-p-a">${actions}${token && p.code !== "KBJ-DEMOSA" && window.MeroSafety ? `<span data-who="${p.id}" data-name="${esc(p.name)}"${p.relation === "friends" || more ? ` data-fid="${p.friendship_id || ""}"` : ""}>${window.MeroSafety.dot(p.name)}</span>` : ""}</div></div>`;
   }
   function relationButton(p) {
@@ -338,7 +339,6 @@
 
   function bindActions(el, after) {
     el.querySelectorAll("[data-who] [data-sf]").forEach(b => b.onclick = () => { const w = b.closest("[data-who]"); window.MeroSafety.menu({ kind: "user", id: +w.dataset.who, name: w.dataset.name, extra: w.dataset.fid ? ["साथीबाट हटाउनुहोस्", async () => { if (await MeroAsk.yes(`${w.dataset.name} लाई साथीबाट हटाउने?`)) act(() => api("POST", "/api/friends/remove", { id: +w.dataset.fid }), after); }] : null }); });
-    el.querySelectorAll("[data-fr-see]").forEach(b => b.onclick = () => window.MeroFeed.open(+b.dataset.frSee, b.dataset.name));
     el.querySelectorAll("[data-fr-chat]").forEach(b => b.onclick = () => openChat(+b.dataset.frChat, b.dataset.name));
     el.querySelectorAll("[data-fr-add]").forEach(b => b.onclick = async () => {
       const id = +b.dataset.frAdd, all = [...document.querySelectorAll(`[data-fr-add="${id}"]`)], was = all.map(x => x.textContent); all.forEach(x => { x.disabled = true; x.textContent = "✓ पठाइयो"; }); navigator.vibrate?.(12);

@@ -30,7 +30,7 @@ def init(server):
     global S
     S = server
     for s in SCHEMA: S.q(s)
-    mero_people.init(server); mero_keep.init(server); S.mero_talk.init(server)
+    mero_people.init(server); mero_keep.init(server); S.mero_near.init(server); S.mero_talk.init(server)
     S.q("ALTER TABLE shared_posts ADD COLUMN IF NOT EXISTS first_at TIMESTAMPTZ NOT NULL DEFAULT now()")
     if not S.q1("SELECT 1 AS x FROM app_settings WHERE key='_members2'"): S.q("DELETE FROM app_settings WHERE key='members'"); put("_members2", 1)      # the list now holds only those who said yes themselves
     if not getattr(init, "done", 0): init.done = 1; mero_ops.init(server, sys.modules[__name__])
@@ -201,7 +201,7 @@ def make(body):
     h, salt = S.hash_password(pw); u = S.q1("INSERT INTO users(email,name,friend_code,pass_hash,pass_salt) VALUES($1,$2,$3,$4,$5) RETURNING id, friend_code", email, name, S.new_friend_code(), h, salt); _over[1] = None; note("खाता बनाइयो", f"{name} · {u['friend_code']}")
     return {"id": u["id"], "code": u["friend_code"], "name": name, "email": email, "password": pw}
 def remove(i):
-    files = S.q("SELECT m.path FROM post_media m JOIN shared_posts p ON p.id=m.post_id WHERE p.user_id=$1", i); S.q("DELETE FROM users WHERE id=$1", i); S.drop_media_files(files); mero_keep.drop(i); _seen.pop(i, None); _over[1] = None
+    files = S.mero_near.files(i) + S.q("SELECT m.path FROM post_media m JOIN shared_posts p ON p.id=m.post_id WHERE p.user_id=$1", i); S.q("DELETE FROM users WHERE id=$1", i); S.drop_media_files(files); mero_keep.drop(i); _seen.pop(i, None); _over[1] = None
 def act(body):
     u = _one(body.get("id")); i, a, who = u["id"], body.get("act"), f"{u['name']} · {u['friend_code']}"
     if a == "block":

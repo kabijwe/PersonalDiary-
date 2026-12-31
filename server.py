@@ -16,7 +16,7 @@ from email.message import EmailMessage
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse, parse_qs
 import mero_admin
-import mero_keep, mero_people, mero_talk
+import mero_keep, mero_near, mero_people, mero_talk
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
@@ -1140,10 +1140,11 @@ def api_comment_delete(body, user):
 def api_messages(body, user, qs=None):
     other = int((qs or {}).get("with", ["0"])[0] or 0)
     if not are_friends(user["id"], other): raise ApiError(403, "साथीसँग मात्र सन्देश।")
-    rows = q("""SELECT id, sender, body, created_at, extract(epoch FROM created_at)::bigint::int AS t, (read_at IS NOT NULL)::int AS seen FROM messages WHERE (sender=$1 AND receiver=$2) OR (sender=$2 AND receiver=$1)
+    rows = q("""SELECT id, sender, body, kind, secs, created_at, extract(epoch FROM created_at)::bigint::int AS t, (read_at IS NOT NULL)::int AS seen FROM messages WHERE (sender=$1 AND receiver=$2) OR (sender=$2 AND receiver=$1)
                 ORDER BY created_at DESC LIMIT 150""", user["id"], other)
     q("UPDATE messages SET read_at=now() WHERE receiver=$1 AND sender=$2 AND read_at IS NULL", user["id"], other)
-    return {"messages": [{"id": r["id"], "mine": r["sender"] == user["id"], "body": r["body"], "created": r["created_at"], "t": r["t"], "seen": bool(r["seen"])} for r in reversed(rows)]}
+    f = mero_near.dress(rows, user["id"])
+    return {"messages": [{"id": r["id"], **({"kind": r["kind"], "secs": r["secs"]} if r["kind"] else {}), **({"feel": f[r["id"]]} if r["id"] in f else {}), "mine": r["sender"] == user["id"], "body": r["body"], "created": r["created_at"], "t": r["t"], "seen": bool(r["seen"])} for r in reversed(rows)]}
 
 def api_message_send(body, user):
     to = int(body.get("to") or 0); text = str(body.get("body") or "").strip()[:2000]
@@ -1156,11 +1157,11 @@ def api_message_send(body, user):
 
 def api_chats(body, user):
     """One line for each friend: the last message, newest first; friends without one follow by name."""
-    rows = q("""SELECT u.id, u.name, u.avatar, m.body, m.sender, extract(epoch FROM m.created_at)::bigint::int AS t, (SELECT count(*)::int FROM messages n WHERE n.sender=u.id AND n.receiver=$1 AND n.read_at IS NULL) AS unread
+    rows = q("""SELECT u.id, u.name, u.avatar, m.body, m.kind, m.sender, extract(epoch FROM m.created_at)::bigint::int AS t, (SELECT count(*)::int FROM messages n WHERE n.sender=u.id AND n.receiver=$1 AND n.read_at IS NULL) AS unread
         FROM friendships f JOIN users u ON u.id=CASE WHEN f.requester=$1 THEN f.addressee ELSE f.requester END
         LEFT JOIN LATERAL (SELECT * FROM messages x WHERE (x.sender=$1 AND x.receiver=u.id) OR (x.sender=u.id AND x.receiver=$1) ORDER BY x.created_at DESC, x.id DESC LIMIT 1) m ON true
         WHERE (f.requester=$1 OR f.addressee=$1) AND f.status='accepted' AND """ + mero_people.free("$1", "u.id") + """ ORDER BY m.created_at DESC NULLS LAST, lower(u.name) LIMIT 300""", user["id"])
-    return {"chats": [{"id": r["id"], "name": r["name"], "avatar": r["avatar"] or "", "last": (r["body"] or "")[:120], "mine": r["sender"] == user["id"], "t": r["t"], "unread": r["unread"]} for r in rows]}
+    return {"chats": [{"id": r["id"], "name": r["name"], "avatar": r["avatar"] or "", "last": (r["body"] or "")[:120], "kind": r["kind"] or "", "mine": r["sender"] == user["id"], "t": r["t"], "unread": r["unread"]} for r in rows]}
 
 def api_unread(body, user):
     rows = q("SELECT sender, count(*)::int AS n FROM messages WHERE receiver=$1 AND read_at IS NULL GROUP BY sender", user["id"])
@@ -1331,7 +1332,8 @@ ROUTES = {
     ("GET", "/api/backup/info"): (api_backup_info, True),
     ("GET", "/api/sync/info"): (api_sync_info, True),
     ("GET", "/api/backup"): (api_backup_get, True), ("GET", "/api/backup/files"): (mero_keep.api_files, True), ("GET", "/api/backup/file"): (mero_keep.api_file, True), ("POST", "/api/backup/tidy"): (mero_keep.api_tidy, True),
-    ("GET", "/api/chats"): (api_chats, True),
+    ("GET", "/api/chats"): (api_chats, True), ("POST", "/api/messages/feel"): (mero_near.api_feel, True), ("POST", "/api/messages/unsend"): (mero_near.api_unsend, True), ("GET", "/api/person"): (mero_near.api_person, True),
+    ("GET", "/api/live"): (mero_near.api_live, True), ("POST", "/api/live/start"): (mero_near.api_live_start, True), ("POST", "/api/live/at"): (mero_near.api_live_at, True), ("POST", "/api/live/stop"): (mero_near.api_live_stop, True), ("POST", "/api/live/leave"): (mero_near.api_live_leave, True),
     ("GET", "/api/messages"): (api_messages, True),
     ("POST", "/api/messages"): (api_message_send, True),
     ("GET", "/api/messages/unread"): (api_unread, True),
@@ -1342,7 +1344,7 @@ ROUTES = {
 }
 RAW_ROUTES = {
     ("POST", "/api/posts/media"): (api_media_upload, MEDIA_LIMIT),
-    ("POST", "/api/backup"): (api_backup_put, BACKUP_LIMIT), ("POST", "/api/backup/file"): (mero_keep.api_put, mero_keep.FILE_LIMIT),
+    ("POST", "/api/messages/media"): (mero_near.api_media, mero_near.MEDIA), ("POST", "/api/backup"): (api_backup_put, BACKUP_LIMIT), ("POST", "/api/backup/file"): (mero_keep.api_put, mero_keep.FILE_LIMIT),
     ("POST", "/api/sync"): (api_sync, SYNC_LIMIT),
 }
 
@@ -1422,7 +1424,7 @@ class Handler(SimpleHTTPRequestHandler):
             tok = (parse_qs(url.query).get("t") or [None])[0]
             user, _ = self._user(tok) if tok else self._user()
             if not user: return self._json(401, {"error": "फेरि लगइन गर्नुहोस्।"})
-            m = media_for_viewer(int(media_id), user)
+            m = mero_near.media(media_id[1:], user) if media_id[:1] == "m" else media_for_viewer(int(media_id), user)
             if not m: return self._json(404, {"error": "भेटिएन।"})
             path = os.path.join(UPLOADS, m["path"])
             size = os.path.getsize(path)
@@ -1557,7 +1559,7 @@ class Handler(SimpleHTTPRequestHandler):
             if fn is api_signup and not from_this_phone(self): join_limit(came_from(self))
             if raw_route:
                 result = fn(raw, user, parse_qs(url.query), self.headers)
-            elif fn in (api_feed, api_search, api_users, api_comments, api_messages, api_backup_get, mero_talk.api_reactions, mero_talk.api_one, mero_talk.api_brief, mero_keep.api_files, mero_keep.api_file):
+            elif fn in (api_feed, api_search, api_users, api_comments, api_messages, api_backup_get, mero_talk.api_reactions, mero_talk.api_one, mero_talk.api_brief, mero_keep.api_files, mero_keep.api_file, mero_near.api_person):
                 result = fn(body, user, parse_qs(url.query))
             elif fn is api_logout:
                 result = fn(body, user, token)

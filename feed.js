@@ -33,7 +33,7 @@
     const color = window.MeroMind?.COLORS?.[p.mood] || "#8c939d", body = plain(p.body), short = p.full ? body : cut(body);
     const few = body && body.length < 130 && !p.media && body.split("\n").length < 5;      // a few words alone stand large, on a ground of the mood
     return `<article class="fd-post${few ? " few" : ""}" style="--mood:${p.mood && /^#[0-9a-f]{3,8}$/i.test(color) ? color : "var(--acc)"}" data-post="${esc(p.id)}"${p.open ? ' data-mine tabindex="0"' : ""}>
-      <header><span class="fd-face" data-no-i18n>${face(p.name, p.avatar)}</span><div><b data-no-i18n>${esc(p.name)}${p.me ? " · म" : ""}</b><small>${esc([p.when, p.where].filter(Boolean).join(" · "))}</small></div>${p.mood ? `<span class="fd-mood"><i style="background:${color}"></i>${esc(p.mood)}</span>` : ""}${p.dot || ""}</header>
+      <header><span class="fd-face" data-no-i18n${p.uid ? ` data-person="${p.uid}" data-pn="${esc(p.name)}"` : ""}>${face(p.name, p.avatar)}</span><div><b data-no-i18n${p.uid ? ` data-person="${p.uid}" data-pn="${esc(p.name)}"` : ""}>${esc(p.name)}${p.me ? " · म" : ""}</b><small>${esc([p.when, p.where].filter(Boolean).join(" · "))}</small></div>${p.mood ? `<span class="fd-mood"><i style="background:${color}"></i>${esc(p.mood)}</span>` : ""}${p.dot || ""}</header>
       ${p.title ? `<h2 data-no-i18n>${esc(p.title)}</h2>` : ""}
       ${p.note ? `<p class="fd-note">${esc(p.note)}</p>` : ""}
       ${body ? `<p class="fd-text"><span data-no-i18n>${html(short)}</span>${short !== body ? ' <button type="button" class="fd-more">पूरा पढ्नुहोस्</button>' : ""}</p>` : ""}
@@ -108,7 +108,7 @@
     const media = (imgs.length ? `<div class="fd-pics${full ? " full" : ""}${late ? " late" : ""} n${Math.min(4, imgs.length)}">${imgs.slice(0, full ? 60 : 4).map(m => `<img loading="lazy" alt="" ${late ? "data-src" : "src"}="${src(m)}" data-full>`).join("")}${late ? `<button type="button" data-fdlate>${np(imgs.length)} फोटो हेर्नुहोस्</button>` : ""}${imgs.length > 4 && !full ? `<em>+${np(imgs.length - 4)}</em>` : ""}</div>` : "")
       + p.media.filter(m => m.kind !== "image").map(m => m.kind === "video" ? `<video class="fr-video" controls preload="metadata" playsinline src="${src(m)}"></video>` : `<audio class="fr-audio" controls preload="none" src="${src(m)}"></audio>`).join("");
     const st = full && window.MeroTalk.state(p.id) || window.MeroTalk.take(p);      // the open page goes on with the numbers already seen
-    return card({ id: p.id, full, dot: !p.mine && p.uid && window.MeroSafety ? `<span data-uid="${p.uid}" data-name="${esc(p.author)}">${window.MeroSafety.dot(p.author)}</span>` : "", name: p.author, me: p.mine, avatar: people?.[p.code]?.avatar, when: when(p.date, p.time), where: [p.place, p.visibility === "public" ? "सार्वजनिक" : ""].filter(Boolean).join(" · "), mood: p.mood, title: p.title, body: p.content, media,
+    return card({ id: p.id, uid: p.uid, full, dot: !p.mine && p.uid && window.MeroSafety ? `<span data-uid="${p.uid}" data-name="${esc(p.author)}">${window.MeroSafety.dot(p.author)}</span>` : "", name: p.author, me: p.mine, avatar: people?.[p.code]?.avatar, when: when(p.date, p.time), where: [p.place, p.visibility === "public" ? "सार्वजनिक" : ""].filter(Boolean).join(" · "), mood: p.mood, title: p.title, body: p.content, media,
       sum: window.MeroTalk.summary(st), acts: window.MeroTalk.act(st), after: window.MeroTalk.tail(st) });
   }
   const lists = new Map();
@@ -148,6 +148,10 @@
     const dot = x.querySelector("header [data-uid]"); if (dot) dot.querySelector("[data-sf]").onclick = () => window.MeroSafety.menu({ kind: "post", ref: id, id: +dot.dataset.uid, name: dot.dataset.name, after: () => document.querySelectorAll(".fd-post").forEach(y => { if (y.querySelector(`header [data-uid="${dot.dataset.uid}"]`)) y.remove(); }) });
     x.querySelectorAll("[data-full]").forEach(i => i.onclick = () => x.closest(".pv") ? friends().openFull(i.src) : window.MeroTalk.sheet(id));
   }
+  // the pages of one person, for his own page (near.js)
+  function of(box, id) {
+    lists.get(box)?.stop(); let before = ""; const l = endless(box, async () => { const r = await friends().api("GET", "/api/feed?who=" + +id + (before ? "&before=" + encodeURIComponent(before) : "")), own = friends().noMoney; before = r.next || ""; r.posts = r.posts.map(p => ({ ...p, title: own(p.title), content: own(p.content) })).filter(p => p.title || p.content || p.media.length); return { more: !!r.next, html: r.posts.map(p => friendCard(p, r.people)).join("") }; }, a => a.forEach(x => wire(x, new Map())), '<p>अझै देखाएको पाना छैन।</p>'); lists.set(box, l); l.more();
+  }
   // one page, whole, for the window in talk.js
   async function whole(id) {
     let k = kept.get(+id); if (!k) { const r = await friends().api("GET", "/api/posts/one?id=" + +id); if (!r.posts[0]) throw new Error("यो पाना अब देखिँदैन।"); k = [r.posts[0], r.people]; } const own = friends().noMoney, p = { ...k[0], title: own(k[0].title), content: own(k[0].content) };
@@ -178,6 +182,6 @@
     look(); setInterval(() => { if (page.classList.contains("active")) look(); }, 2000);
     new MutationObserver(look).observe(page, { attributes: true, attributeFilter: ["class"] });
   }
-  window.MeroFeed = { again: () => { const b = $("#feedFriends"); if (!b) return; if ($("#page-feed").classList.contains("active") && view === "friends" && !$("dialog[open]")) drawFriends(b, true); else b.dataset.sig = ""; }, drawFriends, show, open: (id = 0, name = "") => { who = +id || 0; whose = name; view = "friends"; const was = $("#page-feed").classList.contains("active"); if (!was) window.MeroHub.reset("friends"); app().showPage("feed"); if (was) { window.MeroHub.reset("friends"); show("friends"); } }, whole };
+  window.MeroFeed = { again: () => { const b = $("#feedFriends"); if (!b) return; if ($("#page-feed").classList.contains("active") && view === "friends" && !$("dialog[open]")) drawFriends(b, true); else b.dataset.sig = ""; }, drawFriends, show, open: (id = 0, name = "") => { who = +id || 0; whose = name; view = "friends"; const was = $("#page-feed").classList.contains("active"); if (!was) window.MeroHub.reset("friends"); app().showPage("feed"); if (was) { window.MeroHub.reset("friends"); show("friends"); } }, whole, of };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot); else boot();
 })();
