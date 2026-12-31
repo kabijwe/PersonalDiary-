@@ -162,6 +162,7 @@ def users(qs):
     if text: P.append("%" + re.sub(r"([\\%_])", r"\\\1", text) + "%"); W.append(f"(u.name ILIKE $2 OR u.email ILIKE $2 OR u.friend_code ILIKE $2)")
     if g("only") == "blocked": W.append("u.blocked_at IS NOT NULL")
     if g("only") in ("android", "page", "web"): P.append(g("only") + "%"); W.append(f"u.app LIKE ${len(P)}")
+    if g("only") == "now": W.append("u.last_seen>now()-interval '3 minutes'")
     if g("only") == "away": W.append("(u.last_seen IS NULL OR u.last_seen<now()-interval '30 days')")
     w = " AND ".join(W); n = S.q1(f"SELECT count(*)::int AS n FROM users u WHERE {w}", *P)["n"]
     rows = S.q(f"SELECT u.id,u.name,u.email,u.friend_code AS code,to_char(u.created_at AT TIME ZONE 'Asia/Kathmandu','YYYY-MM-DD') AS joined,extract(epoch FROM u.last_seen)::bigint::text AS seen,(u.blocked_at IS NOT NULL)::int AS blocked,u.app,u.device FROM users u WHERE {w} ORDER BY {SORT.get(g('sort'), SORT['new'])}, u.id DESC LIMIT {PAGE} OFFSET {page * PAGE}", *P)
