@@ -154,3 +154,4 @@ label.pt-vrat{min-height:36px;display:inline-flex;align-items:center;gap:6px}
 /* the side menu: rows of one height from the top to the last line, no empty space between */
 .menu-drawer .md-list,.menu-drawer .md-list.two{flex:1 1 auto;grid-auto-rows:minmax(28px,1fr);align-content:stretch;min-height:calc(var(--n,7)*28px + 8px)}.menu-drawer .md-list.two{column-gap:10px}.menu-drawer .md-more{margin:6px 0 10px}
 @media(max-height:720px){.menu-drawer .md-list,.menu-drawer .md-list.two{grid-auto-rows:minmax(26px,1fr);min-height:calc(var(--n,7)*26px + 4px)}.menu-drawer .md-more{margin:4px 0 6px}}
+#page-friends .fr-me-main{align-content:center;gap:1px;line-height:1.35}#page-friends .fr-me-main>*{margin-block:0}
