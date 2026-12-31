@@ -452,6 +452,15 @@
     return m.id ? idbGet(m.id) : null;
   }
   const MAX_UPLOAD = 40 * 1024 * 1024;
+  // a shared photo goes at a size fit for a phone's line, and without what the camera wrote into it (place, model)
+  async function lean(blob) {
+    if (!/^image\/(jpeg|png|webp|heic)/.test(blob.type || "")) return blob;
+    try { const b = await createImageBitmap(blob), k = Math.min(1, 2048 / Math.max(b.width, b.height)), c = document.createElement("canvas"); c.width = Math.round(b.width * k); c.height = Math.round(b.height * k); const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); x.drawImage(b, 0, 0, c.width, c.height); b.close?.(); return await new Promise(r => c.toBlob(r, "image/jpeg", .86)) || blob; } catch { return blob; }
+  }
+  // what the line lost on the way is sent again: at the next start, when the internet comes back, and every few minutes
+  const todo = () => { try { return JSON.parse(localStorage.getItem("mero.share.todo") || "[]"); } catch { return []; } }, owe = (id, on) => { const l = todo().filter(x => x !== id); if (on) l.push(id); localStorage.setItem("mero.share.todo", JSON.stringify(l.slice(-200))); };
+  let paying = false; async function pay() { if (paying || !token || document.hidden || navigator.onLine === false) return; paying = true; try { for (const id of todo()) { const e = (window.MeroApp?.state?.entries || []).find(x => x.id === id); if (!e || seenBy(e) === "private") owe(id, false); else if (!await syncEntry(e, true)) break; } } finally { paying = false; } }
+  addEventListener("online", () => setTimeout(pay, 2000)); setInterval(pay, 240000); setTimeout(pay, 15000);
   const known = new Map(); let soon = 0;      // a page just shared, changed or taken back shows so in the feed
   async function syncEntry(entry, quiet = true) {
     if (!token || !entry?.id) return false;
@@ -459,25 +468,23 @@
       const payload = postPayload(entry);
       const r = await api("POST", "/api/posts/sync", payload);
       if (r.have === undefined || !r.have.length || entry.updated > (known.get(entry.id) || 0)) { known.set(entry.id, entry.updated || Date.now()); clearTimeout(soon); soon = setTimeout(() => window.MeroFeed?.again(), 1500); }
-      if (!r.shared) return true;
+      if (!r.shared) { owe(entry.id, false); return true; }
       const media = (entry.media || []).slice(0, 12);
-      let skipped = 0;
+      let skipped = 0, lost = false;
       for (let i = 0; i < media.length; i++) {
         const key = mediaKey(media[i], i);
         if (!key || r.have.includes(key)) continue;
-        const blob = await mediaBlob(media[i]);
-        if (!blob) continue;
+        let blob = await mediaBlob(media[i]);
+        if (!blob) continue; blob = await lean(blob);
         if (blob.size > MAX_UPLOAD) { skipped++; continue; }
         const type = (blob.type || media[i].type || "").split(";")[0] || "application/octet-stream";
-        const res = await fetch(`/api/posts/media?local_id=${encodeURIComponent(entry.id)}&key=${encodeURIComponent(key)}&pos=${i}`, {
-          method: "POST", headers: { "Content-Type": type, Authorization: "Bearer " + token }, body: blob
-        });
-        if (!res.ok) skipped++;
+        let res = null; for (let n = 0; n < 3 && !res?.ok && ![403, 404, 413, 415].includes(res?.status); n++) { if (n) await new Promise(r => setTimeout(r, 1500 * n)); try { res = await fetch(`/api/posts/media?local_id=${encodeURIComponent(entry.id)}&key=${encodeURIComponent(key)}&pos=${i}`, { method: "POST", headers: { "Content-Type": type, Authorization: "Bearer " + token }, body: blob }); } catch { res = null; } }
+        if (res?.status === 413 || res?.status === 415) skipped++; else if (!res?.ok) lost = true;
       }
       if (skipped && !quiet) toast(`${np(skipped)} फाइल धेरै ठुलो वा नमिल्ने भएकाले सेयर भएन (४० MB सम्म मात्र)।`);
       else if (skipped) toast(`${np(skipped)} फाइल सेयर भएन (४० MB भन्दा ठुलो)।`);
-      return true;
-    } catch { return false; }
+      owe(entry.id, lost); if (lost && !quiet) toast("फोटो पूरा पुगेन। इन्टरनेट राम्रो भएपछि आफैँ फेरि जान्छ।"); return !lost;
+    } catch { owe(entry.id, true); return false; }
   }
   async function syncAll(quiet) {
     if (!token) return;
@@ -495,6 +502,8 @@
   function boot() {
     bootAudience();
     // pages shared before money was taken out are sent once more, so the server has no amounts either
+    // once with this version: pages whose photo the server holds only in half get it whole again
+    if (token && localStorage.getItem("mero.share.whole") !== "1") setTimeout(async () => { if (await syncAll(true)) { localStorage.setItem("mero.share.whole", "1"); window.MeroFeed?.again(); } }, 12000);
     if (token && localStorage.getItem("mero.share.clean") !== "1") setTimeout(async () => { if (await syncAll(true)) localStorage.setItem("mero.share.clean", "1"); }, 6000);
     const page = $("#page-friends"); if (!page) return;
     const wantsAdd = readAddParam();

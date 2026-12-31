@@ -1052,6 +1052,18 @@ def drop_media_files(rows):
         try: os.remove(os.path.join(UPLOADS, m["path"]))
         except OSError: pass
 
+def whole(path, mime):
+    """False for a picture that ends in the middle (kept so by an older server when the line broke)."""
+    if mime not in ("image/jpeg", "image/png", "image/webp"): return True
+    try:
+        with open(os.path.join(UPLOADS, path), "rb") as f:
+            head = f.read(16); f.seek(0, 2); n = f.tell(); f.seek(max(0, n - 4096)); end = f.read()
+    except OSError: return False
+    if head[:3] == b"\xff\xd8\xff": return b"\xff\xd9" in end
+    if head[:8] == b"\x89PNG\r\n\x1a\n": return b"IEND" in end
+    if head[:4] == b"RIFF" and head[8:12] == b"WEBP": return n >= int.from_bytes(head[4:8], "little") + 8
+    return True
+
 def api_post_sync(body, user):
     local_id = str(body.get("local_id") or "")[:80]
     vis = body.get("visibility")
@@ -1080,7 +1092,7 @@ def api_post_sync(body, user):
     gone = [m for m in q("SELECT id, local_key, path FROM post_media WHERE post_id=$1", pid) if m["local_key"] not in keys]
     drop_media_files(gone)
     for m in gone: q("DELETE FROM post_media WHERE id=$1", m["id"])
-    have = [m["local_key"] for m in q("SELECT local_key FROM post_media WHERE post_id=$1", pid)]
+    have = [m["local_key"] for m in q("SELECT local_key, path, mime FROM post_media WHERE post_id=$1", pid) if whole(m["path"], m["mime"])]
     return {"shared": True, "post_id": pid, "have": have}
 
 MEDIA_LIMIT = 40 * 1024 * 1024
@@ -1550,6 +1562,7 @@ class Handler(SimpleHTTPRequestHandler):
                     chunk = self.rfile.read(min(1 << 20, ln - len(raw)))
                     if not chunk: break
                     raw += chunk
+                if len(raw) != ln: raise ApiError(400, "फाइल पूरा आएन। फेरि पठाउनुहोस्।")      # the line broke on the way: half a photo is no photo
             elif method == "POST":
                 if ln > 200_000: raise ApiError(413, "डाटा धेरै ठूलो भयो।")
                 body = json.loads(self.rfile.read(ln) or b"{}")

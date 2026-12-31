@@ -209,8 +209,24 @@
     const y = shell.scrollTop, sheet = shell.querySelector(".lpg-editing .lpg-panel"); stage.style.setProperty("--bh", "0px"); const rest = shell.scrollHeight - (sheet ? sheet.offsetHeight - 10 : 0);
     stage.style.setProperty("--bh", Math.round(Math.min(W * (shape === "a5" ? 1.41 : 1.7), Math.max(330, innerHeight / z * .94 - rest - 4))) + "px"); shell.scrollTop = y;
   }
-  // a soft edge tells that the writing goes on below
-  function more(el) { const b = el?.querySelector(".lpg-bd"); if (!b) return; const f = () => b.classList.toggle("lpg-more", b.scrollHeight - b.clientHeight - b.scrollTop > 6); b.addEventListener("scroll", f, { passive: true }); b.addEventListener("load", f, true); f(); }
+  /* Long writing scrolls inside its page, but no line is ever shown in half: one that the edge would cut waits until it fits.
+     A button below tells that there is more, and brings the next lines. */
+  function lines(b) {
+    const w = document.createTreeWalker(b, NodeFilter.SHOW_TEXT), box = b.getBoundingClientRect(), z = box.height / (b.offsetHeight || 1) || 1, r = document.createRange(), out = [];
+    while (w.nextNode()) { if (!w.currentNode.data.trim()) continue; r.selectNodeContents(w.currentNode); for (const q of r.getClientRects()) { if (q.height < 4) continue; const a = (q.top - box.top) / z + b.scrollTop, e = a + q.height / z, l = out[out.length - 1]; if (l && a < l[1] - (l[1] - l[0]) * .5 && e > l[0] + (l[1] - l[0]) * .5) { l[0] = Math.min(l[0], a); l[1] = Math.max(l[1], e); } else out.push([a, e]); } }
+    return out.sort((x, y) => x[0] - y[0]);
+  }
+  function more(el) {
+    const b = el?.querySelector(".lpg-bd"); if (!b) return; b.__cut?.(); let L = null, size = ""; const go = document.createElement("button"); go.type = "button"; go.className = "lpg-next"; go.setAttribute("data-no-i18n", ""); go.textContent = localStorage.getItem("mero.lang") === "en" ? "More ↓" : "अझै छ ↓"; let low = 0;
+    const f = () => {
+      const H = b.clientHeight, T = b.scrollTop, over = b.scrollHeight - H - T > 6, k = b.scrollHeight + "/" + H + "/" + b.clientWidth; b.classList.toggle("lpg-more", over); go.hidden = !over; if (b.scrollHeight - H <= 6) { b.style.maskImage = b.style.webkitMaskImage = ""; return; }
+      if (k !== size) { size = k; L = lines(b); } let top = 0, end = over ? H - 34 : H;
+      for (const [a, e] of L) { if (a < T - 1 && e > T + 1) top = Math.max(top, e - T); if (a - T < end - 1 && e - T > end + 1) { end = Math.max(top + 1, a - T); break; } if (a - T >= end) break; }
+      low = T + end; const m = top || end < H ? `linear-gradient(#0000 ${top.toFixed(1)}px,#000 ${top.toFixed(1)}px ${end.toFixed(1)}px,#0000 ${end.toFixed(1)}px)` : ""; b.style.maskImage = b.style.webkitMaskImage = m;
+    };
+    go.onclick = e => { e.stopPropagation(); b.scrollTo({ top: Math.max(b.scrollTop + 40, low - 2), behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth" }); }; b.after(go);
+    b.addEventListener("scroll", f, { passive: true }); b.addEventListener("load", f, true); document.fonts?.ready.then(() => { if (b.isConnected) { size = ""; f(); } }); b.__cut = () => { b.removeEventListener("scroll", f); b.removeEventListener("load", f, true); go.remove(); b.style.maskImage = b.style.webkitMaskImage = ""; }; f();
+  }
 
   /* ── page curl: the fold is the perpendicular bisector between the lifted corner C and the finger Q ──
      Only the part of the page that is on screen is folded, so a very long page turns as smoothly as a short one. */
