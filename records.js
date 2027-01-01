@@ -64,6 +64,12 @@
     const c = [[k >= .05 ? kmText(k) : "—", T("दूरी", "distance")], [N(new Set(S.map(s => s.name)).size), T("ठाउँ", "places")], [z > a ? h(a) + "–" + h(z) : h(a), T("रेकर्डको समय", "recorded")], spent ? [T("रु ", "Rs ") + N(Math.round(spent).toLocaleString("en-IN")), T("खर्च", "spent")] : alt.length ? [N(Math.round(Math.max(...alt))) + T(" मि.", " m"), T("सबैभन्दा माथि", "highest")] : [N(g.list.length), T("रेकर्ड", "records")]];
     B.innerHTML = c.map(x => `<span><b>${x[0]}</b><small>${x[1]}</small></span>`).join("") + (trip ? `<button type="button" data-rctrip="${esc(trip.id)}"><span>${trip.end ? T("यो दिनको यात्रा", "Trip of this day") : T("अहिले चल्दै", "Running now")}: <b>${esc(trip.name)}</b></span><i aria-hidden="true">›</i></button>` : "");
   }
+  // the same days as a film (nepal.js draws it and can make a video of it)
+  function drawFilm(rows) {
+    const b = $("#rcFilm"), kind = oneMode() ? "day" : ["week", "month"].includes(filter) ? filter : "all", asc = rows.filter(r => r.source === "gps" && Number.isFinite(r.latitude)); b.hidden = !!range || !!query.trim() || !window.MeroNepal?.moved || !asc.length || !window.MeroNepal.moved(asc); if (b.hidden) return;
+    b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.500v13l11-6.500z" fill="currentColor"/></svg><span>${{ day: T("यो दिनको फिल्म", "Film of this day"), week: T("हप्ताको फिल्म", "Film of the week"), month: T("महिनाको फिल्म", "Film of the month"), all: T("सबै पाइलाको फिल्म", "Film of all footsteps") }[kind]}</span>`;
+    b.onclick = () => (kind === "all" ? window.MeroNepal.load().then(() => window.MeroNepal.film()) : window.MeroNepal.filmOf(kind, kind === "day" ? theDay() : "")).catch(() => app().toast(T("फिल्म खुलेन। फेरि प्रयास गर्नुहोस्।", "The film did not open. Please try again.")));
+  }
   function groupByDay(rows) {
     const map = new Map();
     rows.forEach(r => { const d = npt(r.timestamp).date; if (!map.has(d)) map.set(d, []); map.get(d).push(r); });
@@ -94,6 +100,7 @@
           <div class="rc-range" id="rcRange" hidden></div>
           <div class="rc-map-card"><div id="locationMap" class="rc-map" role="region" aria-label="GPS स्थान नक्सा"></div><button type="button" class="rc-map-size" id="rcMapSize" aria-label="नक्सा ठुलो बनाउनुहोस्" aria-expanded="false">⤢</button><p class="rc-map-note" id="rcMapNote"></p><div class="rc-nav" id="rcNav" data-no-i18n></div></div>
           <div class="rc-sums" id="rcSums" data-no-i18n hidden></div>
+          <button type="button" class="rc-film" id="rcFilm" data-no-i18n hidden></button>
           <div id="rcPeriod"></div>
         </div>
         <div id="rcTripsPane" role="region" aria-labelledby="rcTabTrips"><div id="rcTrips"></div><div id="trPeriod"></div></div>
@@ -213,7 +220,7 @@
     $("#rcDeleteSel").textContent = selected.size ? `छानिएका ${np(selected.size)} मेटाउनुहोस्` : "छानिएका मेटाउनुहोस्";
     const rows = filtered(), alts = rows.map(r => r.altitudeM).filter(Number.isFinite), lo = Math.round(Math.min(...alts)), hi = Math.round(Math.max(...alts)); groups = groupByDay(rows);
     $("#rcStats").textContent = rows.length ? [T(`${np(groups.length)} दिन`, `${groups.length} ${groups.length === 1 ? "day" : "days"}`), T(`${np(rows.length)} रेकर्ड`, `${rows.length} records`), alts.length ? T("उचाइ ", "height ") + (hi - lo < 5 ? N(hi) : N(lo) + "–" + N(hi)) + T(" मि.", " m") : ""].filter(Boolean).join(" · ") : "";
-    drawOne(); drawList();
+    drawOne(); drawFilm(rows); drawList();
     renderSaved();
     renderMap();
     periodCard(); window.MeroPaila?.card(); fitOverview(); window.MeroThau.soon(1500);

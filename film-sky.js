@@ -37,7 +37,7 @@
     const word = Math.max(0, Math.min(1, o.open)) * (1 - o.end); g.save(); g.globalAlpha = word;
     if (o.plain) { veil(0, top + 40, .5); veil(H, base - 46, .55); say(o.title, L, top, 700, 22, ink, "left", R - L); say(o.when, L, top + 19, 500, 13, soft); say(o.km, L, base, 700, 24); }
     else {
-      const rows = wide ? 0 : 1, sH = 22, y3 = base - (o.prof ? sH + 12 : 0), y2 = y3 - 15, y1 = y2 - 44, S = [[o.km, T("दूरी", "distance")], [o.up, T("उचाइ", "height")], [o.temp, T("तापक्रम", "temperature")], [np(o.seen) + (o.names ? "" : ""), T("जिल्ला", o.seen === 1 ? "district" : "districts")], wide ? [o.days, T("दिन", "days")] : [""]].filter(x => x[0]);
+      const rows = wide ? 0 : 1, sH = 22, y3 = base - (o.prof ? sH + 12 : 0), y2 = y3 - 15, y1 = y2 - 44, S = [[o.km, T("दूरी", "distance")], [o.up, T("उचाइ", "height")], [o.temp, T("तापक्रम", "temperature")], o.fourth || [np(o.seen), T("जिल्ला", o.seen === 1 ? "district" : "districts")], wide ? [o.days, T("दिन", "days")] : [""]].filter(x => x[0]);
       veil(0, top + 44, .55); veil(H, y1 - 60, .82); say(o.title, L, top, 700, 21, ink, "left", R - L - 6); say([o.day, o.when].filter(Boolean).join(" · "), L, top + 19, 500, 13, soft, "left", R - L);
       if (o.names) { say(o.place || o.area, L, y1 - 14, 700, 23, ink, "left", R - L); if (o.place) say(o.area, L, y1 + 4, 500, 12.5, soft, "left", R - L); } else say(o.area.split(",").pop(), L, y1 - 2, 700, 20, ink, "left", R - L);
       const w = (R - L) / S.length; S.forEach((x, i) => { say(x[0], L + i * w, y2, 700, 17, ink, "left", w - 6); say(x[1], L + i * w, y2 + 13, 500, 10.5, soft, "left", w - 6); });
