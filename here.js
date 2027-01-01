@@ -18,7 +18,7 @@
     let w = box.querySelector(".hr-set"); if (!w) { w = document.createElement("label"); w.className = "hr-set"; w.setAttribute("data-no-i18n", ""); w.innerHTML = `<span><b>${T("अनलाइन छु भनेर देखाउने", "Show that I am online")}</b><small>${T("साथीले मात्र देख्छन्। बन्द गरे तपाईं पनि अरूको देख्नुहुन्न।", "Only friends see it. Turned off, you do not see theirs either.")}</small></span><input type="checkbox" role="switch" data-here-show><i></i>`; w.querySelector("input").checked = show; w.querySelector("input").onchange = e => tell({ show: e.target.checked }); box.append(w); } w.hidden = !known;
   }
   async function tell(more = {}) {
-    if (!F()?.token || document.documentElement.classList.contains("alone") || busy && !more.off) return; busy = true; at = Date.now(); try { const r = await F().api("POST", "/api/here", more); if (r.on) { on = new Set(r.on); last = r.last || {}; show = r.show; known = true; paint(); dispatchEvent(new Event("mero:here")); } } catch {} busy = false;
+    if (!F()?.token || document.documentElement.classList.contains("alone") || busy && !more.off) return; busy = true; at = Date.now(); try { const r = await F().api("POST", "/api/here", more); if (r.simple) window.MeroNet?.plain?.(); if (r.on) { on = new Set(r.on); last = r.last || {}; show = r.show; known = true; paint(); dispatchEvent(new Event("mero:here")); } } catch {} busy = false;
   }
   function boot() {
     if (!F() || !window.MeroApp) return setTimeout(boot, 300); const go = () => { if (!document.hidden && Date.now() - at > 20000) tell(); }; setTimeout(tell, 1800); setInterval(() => { if (!document.hidden) tell(); }, 45000);

@@ -33,7 +33,7 @@
       if (!await window.MeroAsk.yes(T(`यो पाना चौतारीबाट हटाउने? यसका मन पर्‍यो र कमेन्ट पनि जान्छन्।${e ? " पाना तपाईंको डायरीमा निजी भएर रहन्छ।" : ""}`, `Take this page out of Chautari? Its hearts and comments go too.${e ? " The page stays in your diary, private." : ""}`))) return;
       try { await F().api("POST", "/api/posts/delete", p.id ? { id: +p.id, local_id: p.local || "" } : { local_id: p.local }); } catch (x) { return toast(x.message); }
       if (e) { e.visibility = "private"; e.pub = false; e.updated = Date.now(); app().persist(); window.dispatchEvent(new CustomEvent("mero:entry-saved", { detail: e })); }
-      gone(p); toast(T("चौतारीबाट हटाइयो।", "Taken out of Chautari.")); setTimeout(() => window.MeroFeed?.again(), 300);
+      gone(p); toast(T("चौतारीबाट हटाइयो।", "Taken out of Chautari."));
     };
   }
 

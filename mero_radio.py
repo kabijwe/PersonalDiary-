@@ -1,7 +1,7 @@
 """Mero Diary · one's own radio for one's friends: a name, a number on the dial, and a voice that is heard now or not at all.
 
 The sound is never written to the disk or the database. The last few seconds lie in memory on their way to those who listen, and go with the end of the talk."""
-import base64, binascii, re, threading, time
+import base64, binascii, json, re, threading, time
 import mero_people
 
 S = None
@@ -29,7 +29,7 @@ def init(server):
     threading.Thread(target=_watch, daemon=True).start()
 
 class Air:
-    def __init__(self, uid): self.uid, self.began, self.beat, self.n, self.packs, self.ears, self.talk, self.t, self.mute, self.more = uid, time.time(), time.time(), 0, [], {}, [], 0, False, threading.Condition(LOCK)
+    def __init__(self, uid): self.uid, self.began, self.beat, self.n, self.packs, self.ears, self.talk, self.t, self.mute, self.more, self.want, self.late = uid, time.time(), time.time(), 0, [], {}, [], 0, False, threading.Condition(LOCK), 1, {}
     def here(self):
         now = time.time()
         for k in [k for k, v in list(self.ears.items()) if now - v["at"] > 12]: self.ears.pop(k, None)
@@ -95,7 +95,7 @@ def api_start(body, user):
     if not S.q1("SELECT 1 AS x FROM radios WHERE user_id=$1", me): raise S.ApiError(400, "पहिले आफ्नो रेडियो बनाउनुहोस्।")
     with LOCK: AIR[me] = Air(me)
     # friends are told once in half an hour, however often it is started again
-    S.q("UPDATE radios SET air=true, last_at=now(), told_at=CASE WHEN told_at>now()-interval '30 minutes' THEN told_at ELSE now() END WHERE user_id=$1", me); return {"ok": True, "quick": 1}
+    S.q("UPDATE radios SET air=true, last_at=now(), told_at=CASE WHEN told_at>now()-interval '30 minutes' THEN told_at ELSE now() END WHERE user_id=$1", me); return {"ok": True, "quick": 2}
 def api_say(body, user):
     a = AIR.get(user["id"])
     if not a: return {"on": False}
@@ -106,9 +106,15 @@ def api_say(body, user):
         if not 4 < n <= PACK: raise S.ApiError(400, "अनुरोध मिलेन।")
     with LOCK:
         a.beat = time.time(); was, a.mute = a.mute, bool(body.get("mute"))
+        seq = int(body.get("q") or 0)      # several pieces are on the way at once: they are put back in their order, and one that stays away is not waited for long
+        if seq:
+            if seq >= a.want: a.late[seq] = l
+            l = []
+            while a.late and (a.want in a.late or len(a.late) > 3):
+                a.want = a.want if a.want in a.late else min(a.late); l += a.late.pop(a.want); a.want += 1
         for s in l: a.n += 1; a.packs = [*a.packs, (a.n, s)][-KEEP:]
         if l or was != a.mute: a.more.notify_all()
-        after = int(body.get("after") or 0); return {"on": True, "began": int(a.began), "ears": [{"id": k, "name": v["name"]} for k, v in list(a.here().items())], "talk": [t for t in a.talk if t["t"] > after]}
+        after = int(body.get("after") or 0); return {"on": True, "op": int(all(v.get("op") for v in a.here().values())), "began": int(a.began), "ears": [{"id": k, "name": v["name"]} for k, v in list(a.here().items())], "talk": [t for t in a.talk if t["t"] > after]}
 def api_stop(body, user): _end(user["id"]); return {"ok": True}
 
 # ── those who listen ──
@@ -120,12 +126,12 @@ def _ear(a, user):
     away = {x["i"] for x in S.q("SELECT blocked AS i FROM blocks WHERE blocker=$1 UNION SELECT blocker FROM blocks WHERE blocked=$1", me)}
     with LOCK:
         if not e and len(a.here()) >= EARS: raise S.ApiError(429, "अहिले धेरै जना सुन्दै हुनुहुन्छ। एकछिनपछि आउनुहोस्।")
-        e = a.ears[me] = {"name": user["name"], "at": now, "ok": now, "away": away, "said": (e or {}).get("said", [])}
+        e = a.ears[me] = {"name": user["name"], "at": now, "ok": now, "away": away, "said": (e or {}).get("said", []), "op": (e or {}).get("op", 0)}
     return e
 def api_hear(body, user):
     a = AIR.get(int(body.get("id") or 0))
     if not a: return {"on": False}
-    e = _ear(a, user); after = int(body.get("n") or 0); since = int(body.get("after") or 0); wait = bool(body.get("wait")); S.give_back()      # no database is held while one waits
+    e = _ear(a, user); e["op"] = 1 if body.get("op") else 0; after = int(body.get("n") or 0); since = int(body.get("after") or 0); wait = bool(body.get("wait")); S.give_back()      # no database is held while one waits
     with LOCK:
         if wait and after: quiet = a.mute; a.more.wait_for(lambda: a.n > after or a.mute != quiet or getattr(a, "over", False) or any(t["t"] > since for t in a.talk), HOLD)
         if getattr(a, "over", False): return {"on": False}
@@ -134,7 +140,20 @@ def api_hear(body, user):
             if size >= (5000 if wait else 15000): break
             size += len(x[1]) * 3 // 4; tail += 1
         p = [x for x in a.packs if x[0] > after] if after and after <= a.n else a.packs[len(a.packs) - tail:]
-        return {"on": True, "w": 1, "n": a.n, "s": [x[1] for x in p], "mute": a.mute, "began": int(a.began), "ears": len(a.here()), "talk": [t for t in a.talk if t["t"] > since and t["id"] not in e["away"]]}
+        return {"on": True, "w": 1, "n": a.n, "s": [x[1] for x in p if e["op"] or not _opus(x[1])], "mute": a.mute, "began": int(a.began), "ears": len(a.here()), "talk": [t for t in a.talk if t["t"] > since and t["id"] not in e["away"]]}
+def _opus(s):
+    """A piece in the newer, clearer way of packing says so in its third byte; a phone that cannot read it is not given it."""
+    try: return base64.b64decode(s[:4])[2] == 255
+    except (binascii.Error, ValueError, IndexError): return False
+STAY = 110      # seconds one line of listening stays open; the phone then opens the next and loses nothing
+def stream(body, user):
+    """The same as api_hear, over and over on one open line: the voice goes on the moment it comes, without being asked for."""
+    end = time.time() + STAY; b = {**body, "wait": 1}
+    while True:
+        r = api_hear(b, user); yield (json.dumps(r, ensure_ascii=False) + "\n").encode()
+        if not r["on"] or time.time() > end: return
+        b["n"] = r["n"]; b["after"] = max([int(b.get("after") or 0), *[t["t"] for t in r["talk"]]])
+        if not r["n"]: time.sleep(.2)
 def api_tell(body, user):
     """A feeling or a line to the one who speaks; every listener sees it, and it goes with the end of the talk."""
     me = user["id"]; uid = int(body.get("id") or 0) or me; a = AIR.get(uid)

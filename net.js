@@ -14,6 +14,9 @@
   const real = window.fetch.bind(window), HERE = /^\/api\/(phone|track|sms|ai|log|server|admin)\b/;   // these belong to the phone the server itself runs on
   window.fetch = (u, o = {}) => {
     if (typeof u !== "string" || !u.startsWith("/api/") || HERE.test(u) || !base()) return real(u, o);
+    // a call with headers of its own costs a second trip to the server; once the server has said it can read them from the body, they go there
+    const h = o.headers || {}, t = /^Bearer (.+)/.exec(h.Authorization || "")?.[1], m = (o.method || "GET").toUpperCase(), text = o.body == null || typeof o.body === "string";
+    if (t && text && (m === "GET" || m === "POST") && !u.startsWith("/api/media/") && (o.body || "").length < 180000 && get("mero.net.plain") === base() && (!o.body || /json/.test(h["Content-Type"] || "")) && !Object.keys(h).some(k => !/^(authorization|content-type)$/i.test(k))) return real(base() + u, { ...o, method: "POST", credentials: "omit", headers: { "Content-Type": "text/plain" }, body: JSON.stringify({ _t: t, _a: KIND, _m: m, _b: o.body || "" }) });
     return real(base() + u, { ...o, credentials: "omit", headers: { ...(o.headers || {}), "X-Mero-App": KIND } });
   };
   const mark = () => document.documentElement.classList.toggle("alone", !base());
@@ -66,6 +69,6 @@
       if (!free()) return void setTimeout(before, 15000); put("mero.net.asked", "1");
       if (await window.MeroAsk.yes(T("तपाईंको खातामा पहिले सिंक गरेको डायरी सर्भरमा छ। सिंक खोलेर यो फोनमा ल्याउने? त्यसपछि यो फोनको डायरी पनि सर्भरमा जान्छ।", "Your account has a synced diary on the server. Turn on sync and bring it to this phone? This phone’s diary will then go to the server too."))) { put("mero.sync.on", "1"); location.reload(); } } catch {}
   }
-  mark(); window.MeroNet = { get base() { return base(); }, get on() { return !!base(); }, place, card, learn, url: p => base() + p };
+  mark(); window.MeroNet = { get base() { return base(); }, get on() { return !!base(); }, place, card, learn, plain: () => put("mero.net.plain", base()), url: p => base() + p };
   const start = () => { row(); learn(); offer(); setTimeout(before, 9000); }; document.readyState === "loading" ? document.addEventListener("DOMContentLoaded", start) : setTimeout(start, 0);
 })();

@@ -29,9 +29,15 @@ def tally(ids, me):
     for r in S.q("SELECT post_id, count(*)::int AS n FROM post_views WHERE post_id=ANY($1::int[]) GROUP BY 1", "{" + ",".join(map(str, ids)) + "}"): out[r["post_id"]]["views"] = r["n"]      # how many, never who
     return out
 def lasts(ids, me):
-    """The newest comment of each page, shown under it."""
+    """The two newest comments of each page, shown under it."""
     if not ids: return {}
-    return {r["post_id"]: {"name": r["name"], "body": r["body"][:160]} for r in S.q(f"SELECT DISTINCT ON (c.post_id) c.post_id, c.body, u.name FROM comments c JOIN users u ON u.id=c.user_id WHERE c.post_id=ANY($2::int[]) AND {mero_people.free('$1', 'c.user_id')} ORDER BY c.post_id, c.created_at DESC, c.id DESC", me, "{" + ",".join(map(str, ids)) + "}")}
+    out = {}
+    for r in S.q(f"""SELECT * FROM (SELECT c.post_id, c.id, c.body, c.user_id, extract(epoch FROM c.created_at)::bigint::int AS t, u.name, row_number() OVER (PARTITION BY c.post_id ORDER BY c.created_at DESC, c.id DESC) AS n
+            FROM comments c JOIN users u ON u.id=c.user_id WHERE c.post_id=ANY($2::int[]) AND {mero_people.free('$1', 'c.user_id')}) x WHERE n<3 ORDER BY post_id, n""", me, "{" + ",".join(map(str, ids)) + "}"):
+        one = {"name": r["name"], "body": r["body"][:160], "uid": r["user_id"], "t": r["t"]}
+        if r["post_id"] in out: out[r["post_id"]]["prev"] = one      # the one before it: phones of before v359 look only at the newest
+        else: out[r["post_id"]] = one
+    return out
 
 def api_react(body, user):
     p = S.visible_post(body.get("post_id"), user); k = body.get("kind") or ""

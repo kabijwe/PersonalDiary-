@@ -98,7 +98,14 @@
 राम्दुङ|Ramdung|27.8186|86.4336|5900|1
 नया काङ्गा|Naya Kanga|28.1683|85.5486|5863
 खुम्बिला|Khumbila|27.8506|86.7000|5761|1
-मर्दी हिमाल|Mardi Himal|28.4731|83.9308|5553|1`.split("\n").map(l => { const [n, e, a, o, h, one] = l.split("|"); return { n, e, la: +a, lo: +o, h: +h, one: !!one }; });
+मर्दी हिमाल|Mardi Himal|28.4731|83.9308|5553|1
+काब्रु|Kabru|27.6350|88.1183|7412|1
+नाङ्पाइ गोसुम|Nangpai Gosum|28.0722|86.6144|7350|1
+नेम्जुङ|Nemjung|28.7350|84.4167|7140|1
+खुम्बुत्से|Khumbutse|28.0203|86.8731|6640|1
+याकावा काङ|Yakawa Kang|28.8078|83.9425|6482|1
+क्याजो री|Kyazo Ri|27.9091|86.6713|6151|1
+पोकाल्दे|Pokalde|27.9250|86.8333|5806|1`.split("\n").map(l => { const [n, e, a, o, h, one] = l.split("|"); return { n, e, la: +a, lo: +o, h: +h, one: !!one }; });
   const DIR = [["उत्तर", "north"], ["उत्तर-पूर्व", "north-east"], ["पूर्व", "east"], ["दक्षिण-पूर्व", "south-east"], ["दक्षिण", "south"], ["दक्षिण-पश्चिम", "south-west"], ["पश्चिम", "west"], ["उत्तर-पश्चिम", "north-west"]], dir = az => T(...DIR[Math.round(az / 45) % 8]);
   /* direction (° from north), distance (km) and rise above the level line (°) */
   function sight(p, at) {
@@ -108,7 +115,11 @@
   const list = at => { const l = PEAKS.map(p => sight(p, at)).filter(p => p.km < (p.h < 6500 ? 60 : 170) && p.km > .3 && p.up > -.3); return (l.length > 140 ? l.sort((a, b) => b.up - a.up).slice(0, 140) : l).sort((a, b) => a.km - b.km); };
   /* All other named peaks above 5,000 m in Nepal, from OpenStreetMap; asked once with internet and kept on this phone for two months. */
   const KEY = "mero.himal.all", BUILT = PEAKS.length, far = (a, b) => Math.hypot((a.la - b.la) * 111, (a.lo - b.lo) * 98), deva = s => /[\u0900-\u097f]/.test(s || ""); let asked = 0;
-  function join(rows) { PEAKS.length = BUILT; const names = new Set(PEAKS.map(p => p.e)); for (const [n, e, la, lo, h] of rows) { const p = { n: n || e, e, la, lo, h, o: 1 }; if (PEAKS.some((q, i) => (i < BUILT ? far(p, q) < 1.2 && Math.abs(q.h - h) < 220 || q.e.toLowerCase() === e.toLowerCase() && far(p, q) < 9 : far(p, q) < .15))) continue; if (names.has(p.e)) p.e += " " + h; names.add(p.e); PEAKS.push(p); } }
+  /* Anyone can write into that map, so a name we know from two lists that stands in another place there is a mistake and is left out (a
+     "Dhaulagiri" between Saipal and Api), and so is any mountain above 7,000 m that the lists do not have */
+  const bare = s => String(s || "").toLowerCase().replace(/\b(himal|peak|mount|mt\.?|main|summit|[ivx]+|\d+|north|south|east|west|chuli|ri)\b|हिमाल|शिखर|चुली|प्रथम|[०-९]+/g, " ").replace(/\s+/g, " ").trim();
+  const wrong = (n, e, la, lo, h) => { if (h > 7000) return true; const a = bare(e), b = bare(n), same = PEAKS.slice(0, BUILT).filter(q => a && a === bare(q.e) || b && b === bare(q.n)); return !!same.length && !same.some(q => far({ la, lo }, q) < 15); };
+  function join(rows) { PEAKS.length = BUILT; const names = new Set(PEAKS.map(p => p.e)); for (const [n, e, la, lo, h] of rows) { if (wrong(n, e, la, lo, h)) continue; const p = { n: n || e, e, la, lo, h, o: 1 }; if (PEAKS.some((q, i) => (i < BUILT ? far(p, q) < 1.2 && Math.abs(q.h - h) < 220 || q.e.toLowerCase() === e.toLowerCase() && far(p, q) < 9 : far(p, q) < .15))) continue; if (names.has(p.e)) p.e += " " + h; names.add(p.e); PEAKS.push(p); } }
   try { join(JSON.parse(localStorage.getItem(KEY))?.l || []); } catch {}
   async function more() {
     let k = null; try { k = JSON.parse(localStorage.getItem(KEY)); } catch {} if (k?.l?.length && Date.now() - k.t < 5184e6 || navigator.onLine === false || Date.now() - asked < 6e4) return false; asked = Date.now();
@@ -161,10 +172,10 @@
       mid = vis.filter(x => x.s[1] > 40 && x.s[1] < foot && Math.abs(x.s[0] - W / 2) < 46).sort((a, b) => Math.abs(a.s[0] - W / 2) - Math.abs(b.s[0] - W / 2))[0]?.p || null; const used = [];
       const shown = vis.filter(x => x.s[0] > 6 && x.s[0] < W - 6 && x.s[1] > 70 && x.s[1] < foot - 8), low = Math.min(96, foot * .5);
       for (const { p, s } of shown.slice().sort((a, b) => (b.p === mid) - (a.p === mid) || b.p.up - a.p.up).slice(0, 9)) {
-        const t = en() ? p.e : p.n; g.font = `${p === mid ? 700 : 600} ${p === mid ? 18 : 15}px "Mukta","Noto Sans Devanagari",sans-serif`; const w = g.measureText(t).width + 18, x = Math.max(w / 2 + 4, Math.min(W - w / 2 - 4, s[0])); let y = Math.max(low, s[1] - 46), k = 0; while (k++ < 9 && used.some(u => Math.abs(u[0] - x) < (u[2] + w) / 2 + 4 && Math.abs(u[1] - y) < 31)) y -= 32; if (y < low - 12) { if (p !== mid) continue; y = low; } used.push([x, y, w]);
-        g.strokeStyle = cam ? "#fff" : "#1b2a35"; g.lineWidth = 1.6; g.beginPath(); g.moveTo(x, y + 13); g.lineTo(...s); g.stroke(); g.fillStyle = p === mid ? "#15803d" : "#fff"; g.beginPath(); g.roundRect(x - w / 2, y - 15, w, 28, 9); g.fill(); g.fillStyle = p === mid ? "#fff" : "#111"; g.textAlign = "center"; g.fillText(t, x, y + 5);
+        const t = en() ? p.e : p.n; g.font = `${p === mid ? 700 : 600} ${p === mid ? 18 : 15}px "Mukta","Noto Sans Devanagari",sans-serif`; const w = g.measureText(t).width + 18, x = Math.max(w / 2 + 4, Math.min(W - w / 2 - 4, s[0])); let y = Math.max(low, s[1] - 46), k = 0; while (k++ < 9 && used.some(u => Math.abs(u[0] - x) < (u[2] + w) / 2 + 4 && Math.abs(u[1] - y) < 43)) y -= 44; if (y < low - 12) { if (p !== mid) continue; y = low; } used.push([x, y, w]);
+        g.strokeStyle = cam ? "#fff" : "#1b2a35"; g.lineWidth = 1.6; g.beginPath(); g.moveTo(x, y + 13); g.lineTo(...s); g.stroke(); g.fillStyle = p === mid ? "#15803d" : "#fff"; g.beginPath(); g.roundRect(x - w / 2, y - 15, w, 28, 9); g.fill(); g.fillStyle = p === mid ? "#fff" : "#111"; g.textAlign = "center"; g.fillText(t, x, y + 5); const q2 = T(`${np(Math.round(p.km))} कि.मि.`, `${Math.round(p.km)} km`); g.font = '600 11px "Mukta","Noto Sans Devanagari",sans-serif'; g.lineWidth = 3; g.strokeStyle = "#fffc"; g.fillStyle = "#1b2a35"; g.strokeText(q2, x, y + 25); g.fillText(q2, x, y + 25);
       }
-      const h = now < until ? `<b>${esc(note)}</b>` : mid ? `<b>${esc(en() ? mid.e : mid.n)} <span>${num(mid.h)} ${T("मि.", "m")}</span></b><p>${T(`${dir(mid.az)}, ${np(Math.round(mid.km))} कि.मि. टाढा`, `${Math.round(mid.km)} km to the ${dir(mid.az)}`)}</p>` : `<b>${dir(here.az)}</b><p>${!shown.length && L.length ? esc(lost(here)) : gyro ? T("फोन बिस्तारै घुमाउनुहोस्", "Turn the phone slowly") : T("औँलाले दायाँ–बायाँ सार्नुहोस्", "Drag left or right")}</p>`, m = $("[data-mid]"); if (L.length && m.dataset.h !== h) { m.dataset.h = h; m.innerHTML = h; }
+      const h = now < until ? `<b>${esc(note)}</b>` : mid ? `<b>${esc(en() ? mid.e : mid.n)} <span>${num(mid.h)} ${T("मि.", "m")}</span></b><p>${T(`${dir(mid.az)}, ${np(Math.round(mid.km))} कि.मि. टाढा`, `${Math.round(mid.km)} km to the ${dir(mid.az)}`)} · ${np(mid.la.toFixed(3))}°, ${np(mid.lo.toFixed(3))}°</p>` : `<b>${dir(here.az)}</b><p>${!shown.length && L.length ? esc(lost(here)) : gyro ? T("फोन बिस्तारै घुमाउनुहोस्", "Turn the phone slowly") : T("औँलाले दायाँ–बायाँ सार्नुहोस्", "Drag left or right")}</p>`, m = $("[data-mid]"); if (L.length && m.dataset.h !== h) { m.dataset.h = h; m.innerHTML = h; }
     }
     const last = window.MeroTools.last(), high = r => Number.isFinite(r.altitudeM) ? r.altitudeM : (app().state.locationHistory || []).filter(x => x.source === "gps" && Number.isFinite(x.altitudeM) && window.MeroRecords.km(x, r) < 4).pop()?.altitudeM ?? at?.h ?? 1300; if (last) place({ la: last.latitude, lo: last.longitude, h: high(last) }, true); else tell(T("ठाउँ खोज्दै…", "Finding your place…"));
     raf = requestAnimationFrame(frame); window.MeroTools.here().then(p => { if (on && p && !p.old) place({ la: p.latitude, lo: p.longitude, h: high(p) }); else if (on && !at) $("[data-at]").textContent = T("ठाउँ थाहा भएन। लोकेसन खोल्नुहोस्।", "Place not known. Turn location on."); });

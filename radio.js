@@ -1,5 +1,6 @@
 /* Mero Diary · one's own radio for one's friends: turn the needle to a friend, or speak to all of them at once.
-   The voice goes as small pieces of one second (16 kHz, 4 bits a sample), each readable by itself, so a friend may come in at any moment. Nothing is recorded.
+   The voice goes as pieces of a fifth of a second, several on the way at once, and comes to the friend on one line that stays open. It is packed with Opus
+   (clear, 32 kbit a second) when every listener's phone can read that, else with ADPCM (16 kHz, 4 bits a sample). Nothing is recorded.
    Every colour comes from the chosen theme. */
 (() => {
   "use strict";
@@ -18,6 +19,27 @@
     let t = ""; for (let i = 0; i < out.length; i += 4096) t += String.fromCharCode(...out.subarray(i, i + 4096)); return btoa(t);
   }
   function unpack(b) { const x = atob(b), s = { p: (x.charCodeAt(0) | x.charCodeAt(1) << 8) << 16 >> 16, i: Math.min(88, x.charCodeAt(2)) }, f = new Float32Array((x.length - 4) * 2); for (let i = 4; i < x.length; i++) { const c = x.charCodeAt(i); f[(i - 4) * 2] = next(s, c & 15) / 32768; f[(i - 4) * 2 + 1] = next(s, c >> 4) / 32768; } return f; }
+  /* Opus: [0, 0, 255, 0] and then every frame of 20 ms with its length before it */
+  const WIDE = 48000, FRAME = 960, MANY = 10, OPUS = { codec: "opus", sampleRate: WIDE, numberOfChannels: 1 }; let canSay = false, canHear = false;
+  (async () => { try { canHear = (await AudioDecoder.isConfigSupported(OPUS)).supported; canSay = (await AudioEncoder.isConfigSupported({ ...OPUS, bitrate: 32000 })).supported; } catch {} })();
+  const b64 = u => { let t = ""; for (let i = 0; i < u.length; i += 4096) t += String.fromCharCode(...u.subarray(i, i + 4096)); return btoa(t); };
+  function packer(out) {
+    let l = [], n = 0; const e = new AudioEncoder({ output: c => { const u = new Uint8Array(c.byteLength); c.copyTo(u); l.push(u); if (l.length < MANY) return; const a = new Uint8Array(4 + l.reduce((s, x) => s + x.length + 2, 0)); a[2] = 255; let i = 4; for (const x of l) { a[i++] = x.length & 255; a[i++] = x.length >> 8; a.set(x, i); i += x.length; } l = []; out(b64(a)); }, error: () => { canSay = false; } });
+    e.configure({ ...OPUS, bitrate: 32000, opus: { frameDuration: 20000 } }); let rest = new Float32Array(0);
+    return { put(f) { const a = new Float32Array(rest.length + f.length); a.set(rest); a.set(f, rest.length); let i = 0; for (; i + FRAME <= a.length; i += FRAME) { const d = new AudioData({ format: "f32-planar", sampleRate: WIDE, numberOfFrames: FRAME, numberOfChannels: 1, timestamp: n++ * 20000, data: a.slice(i, i + FRAME) }); e.encode(d); d.close(); } rest = a.slice(i); }, close() { try { e.close(); } catch {} } };
+  }
+  // the pieces come back in the order they went in; a whole piece is given on together
+  function opener(out) {
+    let want = [], got = [], n = 0; const d = new AudioDecoder({ output: a => { const f = new Float32Array(a.numberOfFrames); a.copyTo(f, { planeIndex: 0, format: "f32-planar" }); a.close(); got.push(f); if (got.length < want[0]) return; want.shift(); const all = new Float32Array(got.reduce((s, x) => s + x.length, 0)); let i = 0; got.forEach(x => { all.set(x, i); i += x.length; }); got = []; out(all); }, error: () => { canHear = false; } }); d.configure(OPUS);
+    return { put(x) { const l = []; for (let i = 4; i + 2 <= x.length;) { const k = x[i] | x[i + 1] << 8; i += 2; l.push(x.subarray(i, i + k)); i += k; } want.push(l.length); l.forEach(u => d.decode(new EncodedAudioChunk({ type: "key", timestamp: n++ * 20000, duration: 20000, data: u }))); }, close() { try { d.close(); } catch {} } };
+  }
+  /* the microphone is read beside the page, so a busy page does not tear holes in the voice */
+  const TAP = "registerProcessor('tap',class extends AudioWorkletProcessor{constructor(){super();this.b=new Float32Array(960);this.n=0}process(i){const x=i[0]&&i[0][0];if(x)for(let k=0;k<x.length;k++){this.b[this.n++]=x[k];if(this.n===960){this.port.postMessage(this.b,[this.b.buffer]);this.b=new Float32Array(960);this.n=0}}return true}})";
+  // from any rate down to 16,000 a second, without the hiss that comes from simply leaving samples out
+  function lower(from) {
+    const k = from / RATE, N = k > 1 ? 47 : 1, w = Array.from({ length: N }, (_, i) => { const x = i - (N - 1) / 2, c = .9 / k; return (x ? Math.sin(Math.PI * c * x) / (Math.PI * x) : c) * (.54 - .46 * Math.cos(2 * Math.PI * i / (N - 1 || 1))); }), sum = w.reduce((a, b) => a + b, 0) || 1; let tail = new Float32Array(N - 1), off = 0;
+    return x => { const a = new Float32Array(tail.length + x.length); a.set(tail); a.set(x, tail.length); const o = []; for (; off + N - 1 < a.length; off += k) { const i = Math.floor(off); let s = 0; for (let j = 0; j < N; j++) s += a[i + j] * w[j]; o.push(s / sum); } const cut = a.length - (N - 1); off -= cut; if (off < 0) off = 0; tail = a.slice(cut); return Float32Array.from(o); };
+  }
   const room = () => { const C = window.AudioContext || window.webkitAudioContext; try { return new C({ sampleRate: RATE }); } catch { return new C(); } };
 
   /* ── speaking ── */
@@ -25,8 +47,8 @@
   async function speak() {
     if (air) return; if (ear) leave(); window.MeroFm?.now && window.MeroFm.stop(); let s; try { s = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }); } catch { return toast(T("माइक्रोफोन अनुमति दिनुहोस्।", "Please allow the microphone.")); }
     const a = { s, on: true, mute: false, q: [], buf: [], have: 0, st: { p: 0, i: 0 }, ears: [], talk: [], after: 0, began: Date.now(), level: 0, bad: 0, piece: RATE };
-    try { if ((await api("POST", "/api/radio/start", {})).quick) a.piece = RATE / 4; } catch (e) { s.getTracks().forEach(t => t.stop()); return toast(e.message); }
-    air = a; try { a.c = room(); await a.c.resume(); let src; try { src = a.c.createMediaStreamSource(s); } catch { a.c.close(); a.c = new AudioContext(); src = a.c.createMediaStreamSource(s); } const p = a.c.createScriptProcessor(1024, 1, 1), g = a.c.createGain(); g.gain.value = 0; src.connect(p); p.connect(g); g.connect(a.c.destination); a.node = p; p.onaudioprocess = e => take(a, e.inputBuffer.getChannelData(0)); }
+    try { const q = (await api("POST", "/api/radio/start", {})).quick; if (q) a.piece = RATE / 4; if (q > 1) { a.many = true; a.piece = RATE / 5; a.opus = canSay; a.seq = 0; a.fly = 0; } } catch (e) { s.getTracks().forEach(t => t.stop()); return toast(e.message); }
+    air = a; try { try { a.c = new AudioContext({ sampleRate: WIDE, latencyHint: "interactive" }); } catch { a.c = new AudioContext(); } await a.c.resume(); let src; try { src = a.c.createMediaStreamSource(s); } catch { a.c.close(); a.c = new AudioContext(); src = a.c.createMediaStreamSource(s); } const g = a.c.createGain(); g.gain.value = 0; let p; try { const u = URL.createObjectURL(new Blob([TAP], { type: "text/javascript" })); await a.c.audioWorklet.addModule(u); URL.revokeObjectURL(u); p = new AudioWorkletNode(a.c, "tap"); p.port.onmessage = e => take(a, e.data); } catch { p = a.c.createScriptProcessor(1024, 1, 1); p.onaudioprocess = e => take(a, e.inputBuffer.getChannelData(0).slice()); } a.low = lower(a.c.sampleRate); src.connect(p); p.connect(g); g.connect(a.c.destination); a.node = p; }
     catch { hush(); return toast(T("यो फोनमा माइक चलेन।", "The microphone did not work on this phone.")); }
     s.getAudioTracks()[0].onended = () => { if (air === a) { toast(T("माइक खोसियो, प्रसारण रोकियो।", "The microphone was taken away; the radio stopped.")); hush(); } };
     awake(a); R.mine && (R.mine.live = true); send(a); bar(); draw(); navigator.vibrate?.(20);
@@ -34,11 +56,24 @@
   async function awake(a) { try { a.lock = await navigator.wakeLock?.request("screen"); } catch {} }
   function take(a, x) {
     if (air !== a) return; let sum = 0; for (let i = 0; i < x.length; i += 8) sum += x[i] * x[i]; a.level = a.mute ? 0 : Math.min(1, Math.sqrt(sum / (x.length / 8)) * 5); if (a.mute) { a.buf = []; a.have = 0; return; }
-    const k = a.c.sampleRate / RATE; let y = x; if (k === 1) y = x.slice(); else { a.off ??= 0; const o = []; while (a.off < x.length) { const i = Math.floor(a.off), t = a.off - i; o.push(x[i] * (1 - t) + (x[i + 1] ?? x[i]) * t); a.off += k; } a.off -= x.length; y = Float32Array.from(o); }
-    a.buf.push(y); a.have += y.length; const P = a.piece; if (a.have < P) return; const all = new Float32Array(a.have); let n = 0; a.buf.forEach(b => { all.set(b, n); n += b.length; }); a.q.push(pack(all.subarray(0, P), a.st)); a.buf = [all.slice(P)]; a.have -= P; const most = P < RATE ? 10 : 5; if (a.q.length > most) a.q.splice(0, a.q.length - most); a.wake?.();      // a slow line drops the old, it does not fall behind
+    if (a.opus && canSay && a.c.sampleRate === WIDE) { a.enc ||= packer(s => out(a, s)); a.buf = []; a.have = 0; return a.enc.put(x); } if (a.enc) { a.enc.close(); a.enc = null; }
+    const y = a.low(x);
+    a.buf.push(y); a.have += y.length; const P = a.piece; if (a.have < P) return; const all = new Float32Array(a.have); let n = 0; a.buf.forEach(b => { all.set(b, n); n += b.length; }); const s = pack(all.subarray(0, P), a.st); a.buf = [all.slice(P)]; a.have -= P; out(a, s);
+  }
+  function out(a, s) { if (air !== a) return; a.q.push(s); const most = a.piece < RATE ? 10 : 5; if (a.q.length > most) a.q.splice(0, a.q.length - most); a.wake?.(); }      // a slow line drops the old, it does not fall behind
+  // each piece goes the moment it is ready, without waiting for the answer to the one before; the server puts them in order
+  async function many(a) {
+    let beat = 0; const one = async (q, l) => {
+      a.fly++; try { const r = await api("POST", "/api/radio/say", { ...(q ? { q, l } : { l: [] }), mute: a.mute, after: a.after }); if (air !== a) return; a.bad = 0; if (!r.on) { toast(T("प्रसारण सकियो।", "The radio has ended.")); return hush(true); } a.opus = canSay && !!r.op; a.ears = r.ears; heard(a, r.talk.filter(t => t.t > a.after)); bar(); live(); }
+      catch (e) { a.bad ||= Date.now(); if (air === a && Date.now() - a.bad > 30000) { toast(T("इन्टरनेट भएन, प्रसारण रोकियो।", "No internet; the radio stopped.")); hush(); } else await new Promise(r => setTimeout(r, 400)); } finally { a.fly--; a.wake?.(); } };
+    while (air === a) {
+      if (a.q.length && a.fly < 6) { beat = Date.now(); a.sent = a.mute; one(++a.seq, a.q.splice(0, a.fly > 3 ? 4 : 2)); continue; }
+      if (!a.fly && (Date.now() - beat > 2500 || a.sent !== a.mute)) { beat = Date.now(); a.sent = a.mute; one(0); continue; }
+      await new Promise(r => { const t = setTimeout(r, 300); a.wake = () => { clearTimeout(t); r(); }; });
+    }
   }
   async function send(a) {
-    let beat = 0;
+    if (a.many) return many(a); let beat = 0;
     while (air === a) {
       // quarter-second pieces go the moment they are ready; what gathered while the last went goes together
       if (!a.q.length && Date.now() - beat < 2500 && a.sent === a.mute) { await new Promise(r => { const t = setTimeout(r, 300); a.wake = () => { clearTimeout(t); r(); }; }); continue; } beat = Date.now(); a.sent = a.mute; const quick = a.piece < RATE, l = quick ? a.q.splice(0) : [a.q.shift()].filter(Boolean);
@@ -47,30 +82,43 @@
     }
   }
   function heard(x, l) { if (!l?.length) return; x.after = l.at(-1).t; x.talk = [...x.talk, ...l].slice(-30); }
-  function hush(ended) { const a = air; if (!a) return; air = null; try { a.node?.disconnect(); a.c?.close(); } catch {} a.s.getTracks().forEach(t => { t.onended = null; t.stop(); }); a.lock?.release?.().catch(() => {}); if (R.mine) R.mine.live = false; if (!ended) api("POST", "/api/radio/stop", {}).catch(() => {}); bar(); draw(); }
+  function hush(ended) { const a = air; if (!a) return; air = null; try { a.node?.disconnect(); a.c?.close(); a.enc?.close(); } catch {} a.s.getTracks().forEach(t => { t.onended = null; t.stop(); }); a.lock?.release?.().catch(() => {}); if (R.mine) R.mine.live = false; if (!ended) api("POST", "/api/radio/stop", {}).catch(() => {}); bar(); draw(); }
 
   /* ── listening ── */
   let ear = null;
   function listen(r) {
     if (air) return toast(T("पहिले आफ्नो प्रसारण रोक्नुहोस्।", "Stop your own radio first.")); if (ear?.id === r.id) return go("hear"); if (ear) leave(true); window.MeroFm?.now && window.MeroFm.stop();
-    const e = ear = { id: r.id, r, n: 0, after: 0, talk: [], ears: r.ears, began: r.began, mute: false, c: room(), next: 0, level: 0, bad: 0, wait: true, lead: .3, good: 0 }; e.c.resume(); go("hear"); bar(); hear(e);
+    const e = ear = { id: r.id, r, n: 0, after: 0, talk: [], ears: r.ears, began: r.began, mute: false, c: new (window.AudioContext || window.webkitAudioContext)({ latencyHint: "playback" }), next: 0, level: 0, bad: 0, wait: true, lead: .45, good: 0 }; e.c.resume(); go("hear"); bar(); hear(e);
+  }
+  const say1 = (e, r) => { e.bad = 0; if (!r.on) { toast(T(`${e.r.radio} अहिले सकियो।`, `${e.r.radio} has ended.`)); leave(true); look(); return false; } if (r.n) e.n = r.n; e.mute = r.mute; e.ears = r.ears; e.began = r.began; heard(e, r.talk.filter(t => t.t > e.after)); r.s.forEach(b => play(e, b)); live(); return true; };
+  // one open line on which the voice comes by itself; where that does not work the old way of asking is used
+  async function line(e) {
+    const c = new AbortController(); e.cut = () => c.abort(); let first = false, k = setTimeout(() => c.abort(), 7000);
+    try {
+      const res = await fetch("/api/radio/stream", { method: "POST", cache: "no-store", signal: c.signal, headers: { "Content-Type": "application/json", Authorization: "Bearer " + F().token }, body: JSON.stringify({ id: e.id, n: e.n, after: e.after, op: canHear ? 1 : 0 }) }); if (!res.ok || !/ndjson/.test(res.headers.get("Content-Type") || "") || !res.body) return res.status === 404 && e.n ? "gone" : "no";
+      const R = res.body.getReader(), D = new TextDecoder(); let t = ""; for (;;) { const { value, done } = await R.read(); if (ear !== e) { c.abort(); return "end"; } if (done) break; first = true; clearTimeout(k); k = setTimeout(() => c.abort(), 9000); t += D.decode(value, { stream: true }); let i; while ((i = t.indexOf("\n")) >= 0) { const r = JSON.parse(t.slice(0, i)); t = t.slice(i + 1); if (!say1(e, r)) return "end"; } } return "more";
+    } catch { return first ? "more" : "no"; } finally { clearTimeout(k); }
   }
   async function hear(e) {
+    let poor = 0; while (ear === e && poor < 2) { const t0 = Date.now(), w = await line(e); if (w === "end" || ear !== e) return; if (w === "more") { poor = Date.now() - t0 < 3000 ? poor + .5 : 0; if (!navigator.onLine) await new Promise(r => setTimeout(r, 800)); } else { poor++; await new Promise(r => setTimeout(r, 300)); } }
     while (ear === e) {
       let pause = 900; const t0 = Date.now();
-      try { const r = await api("POST", "/api/radio/hear", { id: e.id, n: e.n, after: e.after, wait: 1 }); if (r.w) pause = r.s.length || Date.now() - t0 > 1000 ? 0 : 250;  if (ear !== e) return; e.bad = 0; if (!r.on) { toast(T(`${e.r.radio} अहिले सकियो।`, `${e.r.radio} has ended.`)); leave(true); return look(); } e.n = r.n; e.mute = r.mute; e.ears = r.ears; e.began = r.began; heard(e, r.talk); r.s.forEach(b => play(e, b)); live(); }
+      try { const r = await api("POST", "/api/radio/hear", { id: e.id, n: e.n, after: e.after, wait: 1, op: canHear ? 1 : 0 }); if (r.w) pause = r.s.length || Date.now() - t0 > 1000 ? 0 : 250;  if (ear !== e || !say1(e, r)) return; }
       catch (x) { if (ear !== e) return; if (x.status === 404 || x.status === 429) { toast(x.message); return leave(true); } e.bad ||= Date.now(); if (Date.now() - e.bad > 40000) { toast(T("इन्टरनेट भएन।", "No internet.")); return leave(true); } }
       if (pause) await new Promise(r => setTimeout(r, pause));      // the server itself waits for the next piece and answers at once
     }
   }
   function play(e, b) {
-    let f; try { f = unpack(b); } catch { return; } const c = e.c, now = c.currentTime; if (e.next - now > 4) return; e.wait = false; const u = c.createBuffer(1, f.length, RATE); u.copyToChannel(f, 0); const s = c.createBufferSource(); s.buffer = u; s.connect(c.destination); let rate = 1;
-    if (e.next < now + .02) { if (e.next) { e.lead = Math.min(1.2, e.lead * 1.5); e.good = 0; } e.next = now + (f.length >= RATE ? 1.1 : e.lead); }      // it ran dry: keep a little more in hand
-    else { const over = e.next - now - e.lead; if (f.length < RATE && over > 1.5) return; if (f.length < RATE && over > .35) rate = 1.08; if (++e.good > 120) { e.good = 0; e.lead = Math.max(.25, e.lead * .85); } }      // too much in hand: a little faster, until it is level
-    s.playbackRate.value = rate; s.start(e.next); e.next += u.duration / rate;
-    let m = 0; for (let i = 0; i < f.length; i += 16) m += f[i] * f[i]; e.level = Math.min(1, Math.sqrt(m / (f.length / 16)) * 5);
+    const x = atob(b); if (x.charCodeAt(2) === 255) { try { (e.dec ||= opener(f => ear === e && sound(e, f, WIDE))).put(Uint8Array.from(x, c => c.charCodeAt(0))); } catch { e.dec = null; } return; }
+    let f; try { f = unpack(b); } catch { return; } sound(e, f, RATE);
   }
-  function leave(quiet) { const e = ear; if (!e) return; ear = null; e.c.close().catch(() => {}); api("POST", "/api/radio/leave", { id: e.id }).catch(() => {}); bar(); if (view === "hear") go("home"); }
+  function sound(e, f, hz) {
+    let m = 0; for (let i = 0; i < f.length; i += 16) m += f[i] * f[i]; const loud = Math.sqrt(m / (f.length / 16)), c = e.c, now = c.currentTime, short = f.length / hz < .5; e.level = Math.min(1, loud * 5); if (e.next - now > 4) return; e.wait = false; const u = c.createBuffer(1, f.length, hz); u.copyToChannel(f, 0); const s = c.createBufferSource(); s.buffer = u; s.connect(c.destination); let rate = 1;
+    if (e.next < now + .02) { if (e.next) { e.lead = Math.min(1.8, e.lead * 1.4); e.good = 0; } e.next = now + (short ? e.lead : 1.1); }      // it ran dry: keep a little more in hand
+    else { const over = e.next - now - e.lead; if (short && (over > 1.5 || over > .25 && loud < .012)) return; if (short && over > .5) rate = 1.03; if (++e.good > 200) { e.good = 0; e.lead = Math.max(.35, e.lead * .9); } }      // too much in hand: a silence is left out, or it runs a hair faster than one can hear
+    s.playbackRate.value = rate; s.start(e.next); e.next += u.duration / rate;
+  }
+  function leave(quiet) { const e = ear; if (!e) return; ear = null; e.cut?.(); e.dec?.close(); e.c.close().catch(() => {}); api("POST", "/api/radio/leave", { id: e.id }).catch(() => {}); bar(); if (view === "hear") go("home"); }
   async function tell(q) { const id = ear ? ear.id : 0; try { await api("POST", "/api/radio/tell", { id, ...q }); return true; } catch (e) { toast(e.message); return false; } }
 
   /* ── what friends have ── */
@@ -128,7 +176,7 @@
   const lines = l => l.slice(-12).map(t => `<p><b>${esc(t.name)}</b> ${t.kind ? `<span class="rd-em">${FEEL().find(f => f[0] === t.kind)?.[1] || ""}</span>` : esc(t.words)}</p>`).join("");
   function onair() {
     const m = R.mine, k = "air" + !!air + (air?.mute ? 1 : 0); if (D.dataset.v === k) return; D.dataset.v = k;
-    D.innerHTML = head(`<span class="rd-hn">${esc(m.name)}</span> <b class="rd-n">${num(m.freq)}</b>`) + `<div class="rd-l rd-a"><div class="rd-sign${air ? " on" : ""}" role="status"><b>${air ? T("प्रसारण हुँदैछ", "On air") : T("प्रसारण बन्द छ", "Off air")}</b><time></time></div>${BARS}<button type="button" class="rd-mic${air && !air.mute ? " on" : ""}" data-a="mic" aria-label="${!air ? T("प्रसारण सुरु गर्नुहोस्", "Go on air") : air.mute ? T("माइक खोल्नुहोस्", "Turn the microphone on") : T("माइक बन्द गर्नुहोस्", "Turn the microphone off")}">${svg(MIC + (air?.mute ? OFF : ""))}</button><p class="rd-say">${!air ? T("सुरु नगरेसम्म कसैले सुन्दैन। आवाज कतै रेकर्ड हुँदैन।", "Nobody hears you until you start. Nothing is recorded.") : air.mute ? T("माइक बन्द छ, कसैले सुन्दैन।", "The microphone is off; nobody hears you.") : T("बोल्नुहोस्। साथीले २–४ सेकेन्डपछि सुन्छन्।", "Speak. Friends hear you 2–4 seconds later.")}</p>${air ? `<div class="rd-ears"></div><div class="rd-x" role="log"></div><p class="rd-hint">${T("बोल्दासम्म एप खुला राख्नुहोस्।", "Keep the app open while you speak.")}</p>` : ""}<button type="button" class="hb-go${air ? " rd-end" : ""}" data-a="flip">${air ? T("प्रसारण रोक्नुहोस्", "Stop the radio") : T("प्रसारण सुरु गर्नुहोस्", "Go on air")}</button></div>`;
+    D.innerHTML = head(`<span class="rd-hn">${esc(m.name)}</span> <b class="rd-n">${num(m.freq)}</b>`) + `<div class="rd-l rd-a"><div class="rd-sign${air ? " on" : ""}" role="status"><b>${air ? T("प्रसारण हुँदैछ", "On air") : T("प्रसारण बन्द छ", "Off air")}</b><time></time></div>${BARS}<button type="button" class="rd-mic${air && !air.mute ? " on" : ""}" data-a="mic" aria-label="${!air ? T("प्रसारण सुरु गर्नुहोस्", "Go on air") : air.mute ? T("माइक खोल्नुहोस्", "Turn the microphone on") : T("माइक बन्द गर्नुहोस्", "Turn the microphone off")}">${svg(MIC + (air?.mute ? OFF : ""))}</button><p class="rd-say">${!air ? T("सुरु नगरेसम्म कसैले सुन्दैन। आवाज कतै रेकर्ड हुँदैन।", "Nobody hears you until you start. Nothing is recorded.") : air.mute ? T("माइक बन्द छ, कसैले सुन्दैन।", "The microphone is off; nobody hears you.") : T("बोल्नुहोस्। साथीले करिब एक सेकेन्डपछि सुन्छन्।", "Speak. Friends hear you about a second later.")}</p>${air ? `<div class="rd-ears"></div><div class="rd-x" role="log"></div><p class="rd-hint">${T("बोल्दासम्म एप खुला राख्नुहोस्।", "Keep the app open while you speak.")}</p>` : ""}<button type="button" class="hb-go${air ? " rd-end" : ""}" data-a="flip">${air ? T("प्रसारण रोक्नुहोस्", "Stop the radio") : T("प्रसारण सुरु गर्नुहोस्", "Go on air")}</button></div>`;
     const start = async b => { b.disabled = true; await speak(); if (b.isConnected) b.disabled = false; };
     wire({ mic: b => { if (!air) return start(b); air.mute = !air.mute; air.st = { p: 0, i: 0 }; navigator.vibrate?.(12); draw(); }, flip: b => air ? hush() : start(b) });
   }

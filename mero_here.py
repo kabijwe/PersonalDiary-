@@ -22,10 +22,10 @@ def api_here(body, user):
     if body.get("off"): return {"ok": True}
     if len(HERE) > 5000:
         for k in [k for k, t in list(HERE.items()) if now - t > FRESH]: HERE.pop(k, None)
-    if not show: return {"show": False, "on": [], "last": {}}
+    if not show: return {"simple": 1, "show": False, "on": [], "last": {}}
     on, last = [], {}
     for r in S.q(f"""SELECT u.id, extract(epoch FROM now()-u.last_seen)::bigint::int AS ago FROM friendships f JOIN users u ON u.id = CASE WHEN f.requester=$1 THEN f.addressee ELSE f.requester END
             WHERE f.status='accepted' AND (f.requester=$1 OR f.addressee=$1) AND u.show_here AND u.blocked_at IS NULL AND {mero_people.free('$1', 'u.id')}""", me):
         if now - HERE.get(r["id"], 0) < FRESH: on.append(r["id"])
         elif r["ago"] is not None and r["ago"] < 7 * 86400: last[r["id"]] = max(1, r["ago"] // 60)
-    return {"show": True, "on": on, "last": last}
+    return {"simple": 1, "show": True, "on": on, "last": last}

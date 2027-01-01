@@ -11,7 +11,7 @@ Config: server_config.json next to this file (optional) or environment variables
   MERO_SMTP_HOST, MERO_SMTP_PORT, MERO_SMTP_USER, MERO_SMTP_PASS, MERO_MAIL_FROM
 Without SMTP settings, password-reset codes are printed in this terminal instead of emailed.
 """
-import base64, getpass, hashlib, hmac, html, json, os, re, secrets, smtplib, socket, ssl, struct, sys, threading, time
+import base64, getpass, gzip, hashlib, hmac, html, io, json, os, re, secrets, smtplib, socket, ssl, struct, sys, threading, time
 from email.message import EmailMessage
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse, parse_qs
@@ -1305,6 +1305,23 @@ def api_post_delete(body, user):
     return {"ok": True}
 
 FEED_PAGE = 10
+SHAPES = {}
+def shape_of(path):
+    """Width by height of a stored photo, read from its first bytes: the phone keeps the room for it before it comes, and the page does not jump."""
+    if path in SHAPES: return SHAPES[path]
+    r = 0
+    try:
+        with open(os.path.join(UPLOADS, path), "rb") as f: b = f.read(65536)
+        if b[:8] == b"\x89PNG\r\n\x1a\n": w, h = struct.unpack(">II", b[16:24]); r = w / h
+        elif b[:2] == b"\xff\xd8":
+            i = 2
+            while i + 9 < len(b) and b[i] == 255:
+                if 0xC0 <= b[i + 1] <= 0xCF and b[i + 1] not in (0xC4, 0xC8, 0xCC): h, w = struct.unpack(">HH", b[i + 5:i + 9]); r = w / h; break
+                i += 2 + struct.unpack(">H", b[i + 2:i + 4])[0]
+    except (OSError, struct.error, ZeroDivisionError): pass
+    if len(SHAPES) > 20000: SHAPES.clear()
+    SHAPES[path] = round(r, 3); return SHAPES[path]
+
 def api_feed(body, user, qs=None):
     """Own shared pages and friends' pages, a few at a time: ?before=<cursor of the last answer>. Newest day first, or with ?rank=1 in the order of mero_rank."""
     before = ((qs or {}).get("before") or [""])[0]; m = re.fullmatch(r"(\d{4}-\d\d-\d\d)?\|(\d{1,9})", before); k = re.fullmatch(r"r\|([0-9a-f]{8})\|(\d{1,4})", before)
@@ -1323,7 +1340,7 @@ def api_feed(body, user, qs=None):
     if ranked is not None: rows.sort(key=lambda r: ranked.index(r["id"]))
     more, rows = len(rows) > FEED_PAGE, rows[:FEED_PAGE]
     out, people = [], {}; ids = [r["id"] for r in rows]; num, tail = mero_talk.tally(ids, user["id"]), mero_talk.lasts(ids, user["id"]); pics = {}
-    for x in q("SELECT post_id, id, kind, mime FROM post_media WHERE post_id=ANY($1::int[]) ORDER BY position, id", "{" + ",".join(map(str, ids)) + "}") if ids else []: pics.setdefault(x["post_id"], []).append({"id": x["id"], "kind": x["kind"], "mime": x["mime"]})
+    for x in q("SELECT post_id, id, kind, mime, path FROM post_media WHERE post_id=ANY($1::int[]) ORDER BY position, id", "{" + ",".join(map(str, ids)) + "}") if ids else []: pics.setdefault(x["post_id"], []).append({"id": x["id"], "kind": x["kind"], "mime": x["mime"], **({"r": shape_of(x["path"])} if x["kind"] == "image" else {})})
     # a face goes along only when the phone does not have it yet (?kf= the marks of those it has)
     have = set(((qs or {}).get("kf") or [""])[0].split(",")); need = {r["user_id"] for r in rows if r["av"] not in have}
     faces = {x["id"]: x["avatar"] for x in q("SELECT id, avatar FROM users WHERE id=ANY($1::int[])", "{" + ",".join(map(str, need)) + "}")} if need else {}
@@ -1378,7 +1395,7 @@ ROUTES = {
     ("GET", "/api/backup"): (api_backup_get, True), ("GET", "/api/backup/files"): (mero_keep.api_files, True), ("GET", "/api/backup/file"): (mero_keep.api_file, True), ("POST", "/api/backup/tidy"): (mero_keep.api_tidy, True),
     ("GET", "/api/chats"): (api_chats, True), ("POST", "/api/messages/feel"): (mero_near.api_feel, True), ("POST", "/api/messages/unsend"): (mero_near.api_unsend, True), ("GET", "/api/person"): (mero_near.api_person, True),
     ("GET", "/api/radio"): (mero_radio.api_radio, True), ("POST", "/api/radio/on"): (mero_radio.api_on, True), ("POST", "/api/radio/save"): (mero_radio.api_save, True), ("POST", "/api/radio/start"): (mero_radio.api_start, True), ("POST", "/api/radio/say"): (mero_radio.api_say, True), ("POST", "/api/radio/stop"): (mero_radio.api_stop, True),
-    ("POST", "/api/radio/hear"): (mero_radio.api_hear, True), ("POST", "/api/radio/tell"): (mero_radio.api_tell, True), ("POST", "/api/radio/leave"): (mero_radio.api_leave, True), ("POST", "/api/radio/quiet"): (mero_radio.api_quiet, True),
+    ("POST", "/api/radio/hear"): (mero_radio.api_hear, True), ("POST", "/api/radio/stream"): (mero_radio.stream, True), ("POST", "/api/radio/tell"): (mero_radio.api_tell, True), ("POST", "/api/radio/leave"): (mero_radio.api_leave, True), ("POST", "/api/radio/quiet"): (mero_radio.api_quiet, True),
     ("GET", "/api/live"): (mero_near.api_live, True), ("POST", "/api/live/start"): (mero_near.api_live_start, True), ("POST", "/api/live/at"): (mero_near.api_live_at, True), ("POST", "/api/live/stop"): (mero_near.api_live_stop, True), ("POST", "/api/live/leave"): (mero_near.api_live_leave, True),
     ("GET", "/api/messages"): (api_messages, True),
     ("POST", "/api/messages"): (api_message_send, True),
@@ -1443,9 +1460,12 @@ class Handler(SimpleHTTPRequestHandler):
 
     def _json(self, status, data):
         raw = json.dumps(data, ensure_ascii=False).encode(); self._status = status
+        small = len(raw) > 900 and "gzip" in (self.headers.get("Accept-Encoding") or "")      # words shrink to a fifth; on a slow line that is most of the wait
+        if small: raw = gzip.compress(raw, 5)
         try:
             self.send_response(status)
             self.send_header("Content-Type", "application/json; charset=utf-8")
+            if small: self.send_header("Content-Encoding", "gzip")
             self.send_header("Content-Length", str(len(raw)))
             self.end_headers()
             self.wfile.write(raw)
@@ -1570,10 +1590,34 @@ class Handler(SimpleHTTPRequestHandler):
     def _timed(self, method):
         t = time.time(); self._status = 200
         try: return self._api(method)
-        finally: self.path.startswith("/api/radio/hear") or mero_admin.measured((time.time() - t) * 1000, self._status)
+        finally: self.path.startswith(("/api/radio/hear", "/api/radio/stream")) or mero_admin.measured((time.time() - t) * 1000, self._status)
+
+    def _letter(self, method):
+        """A browser asks leave (one more trip to the server and back) before every call that carries a header of its own. The app therefore puts the token
+        and the rest inside a plain text body; here they are taken out again, and everything after this works as with headers."""
+        if method != "POST" or not (self.headers.get("Content-Type") or "").startswith("text/plain"): return method
+        ln = int(self.headers.get("Content-Length") or 0)
+        if not 0 < ln <= 420_000: return method
+        raw = self.rfile.read(ln); body, kind = raw, "POST"
+        try:
+            b = json.loads(raw)
+            if isinstance(b, dict) and isinstance(b.get("_t"), str):
+                body = str(b.get("_b") or "").encode(); kind = "GET" if b.get("_m") == "GET" else "POST"
+                for k, v in (("Authorization", "Bearer " + b["_t"]), ("X-Mero-App", str(b.get("_a") or ""))):
+                    del self.headers[k]; self.headers[k] = re.sub(r"[^\x20-\x7e]", "", v)[:300]
+        except ValueError: pass
+        del self.headers["Content-Length"]; self.headers["Content-Length"] = str(len(body)); self.rfile = io.BytesIO(body); return kind
+
+    def _stream(self, lines):
+        """An open line: every piece goes at once. No length is told, so what stands between (Tailscale) passes it on without gathering."""
+        first = next(lines); self.send_response(200); self.send_header("Content-Type", "application/x-ndjson; charset=utf-8"); self.send_header("X-Accel-Buffering", "no"); self.end_headers(); self.close_connection = True
+        try:
+            self.wfile.write(first); self.wfile.flush(); give_back()
+            for x in lines: self.wfile.write(x); self.wfile.flush(); give_back()
+        except (BrokenPipeError, ConnectionResetError, TimeoutError, ApiError): pass
 
     def _api(self, method):
-        url = urlparse(self.path)
+        method = self._letter(method); url = urlparse(self.path)
         if url.path.startswith("/api/phone/"): return self._phone(url)
         if url.path.startswith("/api/track/"): return self._track(method, url)
         if url.path.startswith("/api/sms/"): return self._sms(method, url)
@@ -1604,6 +1648,7 @@ class Handler(SimpleHTTPRequestHandler):
             user, token = self._user()
             if needs_auth and not user:
                 raise ApiError(401, "फेरि लगइन गर्नुहोस्।")
+            if fn is mero_radio.stream: return self._stream(mero_radio.stream(body, user))
             if fn is api_signup and not from_this_phone(self): join_limit(came_from(self))
             if raw_route:
                 result = fn(raw, user, parse_qs(url.query), self.headers)

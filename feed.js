@@ -48,15 +48,17 @@
 
   /* An endless list. next() gives {html, more}; done(newElements) wires them. */
   function endless(box, next, done, empty) {
-    box.innerHTML = '<div class="fd-list"></div><div class="fd-end" role="status"></div>';
-    const list = box.firstChild, end = box.lastChild; let busy = false, over = false, stopped = false;
+    // the pages that stand there stay until the new ones are ready; taking them away first made the screen jump
+    const old = box.querySelector(":scope>.fd-list")?.children.length ? [...box.children] : null; if (!old) box.replaceChildren();
+    const list = document.createElement("div"), end = document.createElement("div"); list.className = "fd-list"; end.className = "fd-end"; end.setAttribute("role", "status"); let busy = false, over = false, stopped = false, hung = !!old; if (hung) { list.hidden = true; box.append(end); } else box.append(list, end);
+    const unhang = () => { if (!hung) return; hung = false; old.forEach(x => x.remove()); list.hidden = false; end.before(list); };
     async function more() {
-      if (busy || over || stopped) return; busy = true; end.innerHTML = list.children.length ? "" : '<div class="sk big" role="img" aria-label="लोड हुँदै छ…"><i></i><i></i></div>';
+      if (busy || over || stopped) return; busy = true; end.innerHTML = list.children.length || hung ? "" : '<div class="sk big" role="img" aria-label="लोड हुँदै छ…"><i></i><i></i></div>';
       try {
         const r = await next(); if (stopped) return;
-        const t = document.createElement("template"); t.innerHTML = r.html; const added = [...t.content.children]; list.append(t.content); done(added);
+        const t = document.createElement("template"); t.innerHTML = r.html; const added = [...t.content.children]; list.append(t.content); unhang(); done(added);
         over = !r.more; end.innerHTML = over ? (list.children.length ? "" : empty) : "";
-      } catch (e) { over = true; end.innerHTML = `<p>${esc(e.message)}</p><button type="button" class="btn secondary">फेरि प्रयास गर्नुहोस्</button>`; end.querySelector("button").onclick = () => { over = false; more(); }; }
+      } catch (e) { if (stopped) return; over = true; if (hung && list.children.length === 0) end.innerHTML = ""; end.innerHTML = `<p>${esc(e.message)}</p><button type="button" class="btn secondary">फेरि प्रयास गर्नुहोस्</button>`; end.querySelector("button").onclick = () => { over = false; more(); }; }
       busy = false; if (!over && near()) more();
     }
     const near = () => end.offsetParent && end.getBoundingClientRect().top < innerHeight + 700;
@@ -80,8 +82,8 @@
     const place = typeof c.place === "string" && ok(c.place) ? c.place : "", weather = [ok(c.weatherTemp) && c.weatherTemp, ok(c.weatherCondition) && !/स्थान/.test(c.weatherCondition) && c.weatherCondition].filter(Boolean).join(" ");
     const shown = e.locked && !shut && window.MeroLock ? window.MeroLock.display(e) : e, hide = sealed || shut;
     const imgs = hide ? [] : (shown.media || []).filter(m => m.type?.startsWith("image/")), other = hide ? [] : (shown.media || []).filter(m => !m.type?.startsWith("image/"));
-    const media = (imgs.length ? `<div class="fd-pics n${Math.min(4, imgs.length)}">${imgs.slice(0, 4).map(m => `<img alt="" ${app().mediaSrcAttr(m)}>`).join("")}${imgs.length > 1 ? `<em>${np(imgs.length)} फोटो</em>` : ""}</div>` : "")
-      + (other.length ? `<p class="fd-files">${[["video/", "भिडियो"], ["audio/", "आवाज"]].map(([t, n]) => [other.filter(m => m.type?.startsWith(t)).length, n]).filter(x => x[0]).map(x => np(x[0]) + " " + x[1]).join(" · ")}</p>` : "");
+    const sounds = other.filter(m => m.type?.startsWith("audio/")), media = (imgs.length ? `<div class="fd-pics n${Math.min(4, imgs.length)}">${imgs.slice(0, 4).map(m => `<img alt="" ${app().mediaSrcAttr(m)}>`).join("")}${imgs.length > 1 ? `<em>${np(imgs.length)} फोटो</em>` : ""}</div>` : "")
+      + sounds.slice(0, 3).map(m => `<audio controls preload="none" ${app().mediaSrcAttr(m)}></audio>`).join("") + (other.length > sounds.length ? `<p class="fd-files">${[["video/", "भिडियो"]].map(([t, n]) => [other.filter(m => m.type?.startsWith(t)).length, n]).filter(x => x[0]).map(x => np(x[0]) + " " + x[1]).join(" · ")}</p>` : "");
     const tags = hide ? "" : String(e.tags || "").split(/[\s,]+/).filter(Boolean).slice(0, 3).map(t => "#" + t.replace(/^#/, "")).join(" "), n = counts[e.id];
     let look = null; if (!hide) try { look = window.MeroLetter.wrap(app().state.settings, e); } catch {}
     return card({ look, dot: !hide && !e.locked && window.MeroPost ? window.MeroPost.dot : "", date: e.date, id: e.id, open: true, name: me(), avatar: window.MeroProfile?.media?.()?.avatar, when: when(e.date, timeOf(e)), where: [place, weather].filter(Boolean).join(" · "), mood: hide ? "" : e.mood,
@@ -109,11 +111,14 @@
 
   /* ── friends' pages ── */
   const HELP = '<p><b>अझै पाना छैन।</b><br>माथि “लेख्नुहोस्” थिचेर पहिलो पाना देखाउनुहोस्। साथीहरूले साझा गरेका र अरूले सार्वजनिक गरेका पाना यहाँ देखिन्छन्। लक गरिएका पाना कहिल्यै देखिँदैनन्।</p>';
+  // the shape of every photo is known before it comes, so nothing below it moves when it does
+  const SHAPE = "mero.pic.shape"; let shapes = null; const shape = () => { if (!shapes) try { shapes = new Map(JSON.parse(localStorage.getItem(SHAPE) || "[]")); } catch { shapes = new Map(); } return shapes; }, ratio = m => +m.r || shape().get(+m.id) || 0;
+  document.addEventListener("load", e => { const i = e.target; if (i.tagName !== "IMG" || !i.dataset.pic || !i.naturalWidth) return; const r = +(i.naturalWidth / i.naturalHeight).toFixed(3), m = shape(), id = +i.dataset.pic; if (m.get(id) === r) return; m.delete(id); m.set(id, r); while (m.size > 400) m.delete(m.keys().next().value); clearTimeout(document.__shape); document.__shape = setTimeout(() => { try { localStorage.setItem(SHAPE, JSON.stringify([...m])); } catch {} }, 800); }, true);
   const kept = new Map();      // pages on the screen, for opening one by itself
   function friendCard(p, people, full) {
     kept.set(+p.id, [p, people]);
     const src = (m, w) => `${window.MeroNet?.base || ""}/api/media/${+m.id}?t=${encodeURIComponent(friends().token)}${w ? "&w=900" : ""}`, imgs = p.media.filter(m => m.kind === "image"), late = window.MeroTripMode?.data;
-    const media = (imgs.length ? `<div class="fd-pics${full ? " full" : ""}${late ? " late" : ""} n${Math.min(4, imgs.length)}">${imgs.slice(0, full ? 60 : 12).map(m => `<img loading="lazy" alt="" ${late ? "data-src" : "src"}="${src(m, !full)}" decoding="async" data-full>`).join("")}${late ? `<button type="button" data-fdlate>${np(imgs.length)} फोटो हेर्नुहोस्</button>` : ""}${imgs.length > 1 && !full ? `<em>${np(imgs.length)} फोटो</em>` : ""}</div>` : "")
+    const media = (imgs.length ? `<div class="fd-pics${full ? " full" : ""}${late ? " late" : ""} n${Math.min(4, imgs.length)}">${imgs.slice(0, full ? 60 : 12).map(m => `<img loading="lazy" alt="" data-pic="${+m.id}"${ratio(m) ? ` style="aspect-ratio:${ratio(m)}"` : ""} ${late ? "data-src" : "src"}="${src(m, !full)}" decoding="async" data-full>`).join("")}${late ? `<button type="button" data-fdlate>${np(imgs.length)} फोटो हेर्नुहोस्</button>` : ""}${imgs.length > 1 && !full ? `<em>${np(imgs.length)} फोटो</em>` : ""}</div>` : "")
       + p.media.filter(m => m.kind !== "image").map(m => m.kind === "video" ? `<video class="fr-video" controls preload="metadata" playsinline src="${src(m)}"></video>` : `<audio class="fr-audio" controls preload="none" src="${src(m)}"></audio>`).join("");
     const st = full && window.MeroTalk.state(p.id) || window.MeroTalk.take(p);      // the open page goes on with the numbers already seen
     return card({ look: p.look, date: p.date, id: p.id, uid: p.uid, full, dot: p.mine && window.MeroPost ? window.MeroPost.dot : !p.mine && p.uid && window.MeroSafety ? `<span data-uid="${p.uid}" data-name="${esc(p.author)}">${window.MeroSafety.dot(p.author)}</span>` : "", name: p.author, me: p.mine, avatar: people?.[p.code]?.avatar, when: when(p.date, p.time), where: [p.place, p.visibility === "public" ? "सार्वजनिक" : ""].filter(Boolean).join(" · "), mood: p.mood, title: p.title, body: p.content, media,
@@ -134,7 +139,7 @@
     if (!again && box.dataset.sig === sig && +box.dataset.who === who && Date.now() - box.dataset.at < 9e5 && box.querySelector(".hb-w") && !box.querySelector(".fd-end button")) { window.MeroTalk.pulse(); return; }      // the same pages are still here: they only learn their new numbers
     box.dataset.sig = sig; box.dataset.who = who; box.dataset.at = Date.now(); lists.get(box)?.stop(); lists.delete(box);
     if (!friends()?.token) { box.innerHTML = '<div class="fd-end"><p>साथीहरूका पाना हेर्न पहिले अनलाइन खाता जोड्नुहोस्।</p><button type="button" class="btn primary">साथीहरू खोल्नुहोस्</button></div>'; box.querySelector("button").onclick = () => app().showPage("friends"); return; }
-    const T = window.MeroTalk;
+    const T = window.MeroTalk; if (again && box.querySelector(".fd-body>.fd-list")?.children.length) { T.count(T.unseen); pals(box); pages(box, null, again); setTimeout(T.pulse, 700); return; }
     box.innerHTML = `${window.MeroHub.composer(true)}<div class="fd-pals" role="group" aria-label="कसका पाना"></div><div class="fd-sort" role="group" aria-label="पानाको क्रम"><button type="button" data-sort="top">तपाईंका लागि</button><button type="button" data-sort="new">नयाँ पहिला</button></div><button type="button" class="fd-new" hidden></button><div class="fd-body"></div>`;
     window.MeroHub.wireWrite(box, true); box.querySelector(".fd-new").onclick = () => { who = 0; const r = ready; ready = null; r ? pages(box, r) : drawFriends(box, true); box.querySelector(".fd-new").hidden = true; scrollTo({ top: 0, behavior: "smooth" }); };
     T.count(T.unseen); pals(box); pages(box, null, again); setTimeout(T.pulse, 700);
@@ -155,7 +160,7 @@
       if (over) { const a = take(""); return { more: own0.length > 0, html: a.map(x => x[1]).join("") }; }
       let r, old = false; try {
         if (!before0 && fresh) r = fresh; else if (!before0 && !who && !again && (r = oldFirst())) {
-          old = true; const was = mark(r); pend = ask("", top).then(n => { keepFirst(n); if (!alive || !outer.isConnected || lists.get(outer) !== l) return; window.MeroTalk.since(n.now); if (mark(n) === was) { before = n.next || ""; over = !n.next; } else if (touched || scrollY > 500 || $("dialog[open]")) { ready = n; if (n.posts.some(p => !there.has(p.id))) { const b = outer.querySelector(".fd-new"); b.textContent = "नयाँ पाना हेर्नुहोस्"; b.hidden = false; } before = n.next || ""; over = !n.next; } else { alive = false; pages(outer, n); } }, () => {});
+          old = true; const was = mark(r); pend = ask("", top).then(n => { keepFirst(n); if (!alive || !outer.isConnected || lists.get(outer) !== l) return; window.MeroTalk.since(n.now); if (mark(n) === was) { before = n.next || ""; over = !n.next; } else if (touched || scrollY > 60 || $("dialog[open]")) { ready = n; if (n.posts.some(p => !there.has(p.id))) { const b = outer.querySelector(".fd-new"); b.textContent = "नयाँ पाना हेर्नुहोस्"; b.hidden = false; } before = n.next || ""; over = !n.next; } else { alive = false; pages(outer, n); } }, () => {});
         } else { if (pend) { await pend; pend = null; if (!alive) return { more: false, html: "" }; if (over) { const a = take(""); return { more: own0.length > 0, html: a.map(x => x[1]).join("") }; } } r = await ask(before, top && !before); if (!before0 && !who) keepFirst(r); }
       } catch (e) { if (before0 || !own0.length || e.status === 401) throw e; over = true; const a = take(""); return { more: own0.length > 0, html: `<div class="fd-end" role="status"><p>साथीका पाना अहिले आएनन्। तलतिर तानेर फेरि प्रयास गर्नुहोस्।</p><button type="button" class="btn secondary" data-more>फेरि प्रयास गर्नुहोस्</button></div>` + a.map(x => x[1]).join("") }; } before = r.next || "";
       const own = friends().noMoney; r.posts = r.posts.map(p => ({ ...p, title: own(p.title), content: own(p.content) })).filter(p => p.title || p.content || p.media.length);   // pages of friends whose app is older
