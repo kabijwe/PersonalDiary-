@@ -20,8 +20,17 @@ async function open(b, over = {}, lang = "") {
   await p.addInitScript(() => sessionStorage.setItem("mero.auth.session", "1")); await p.goto(BASE); await p.waitForFunction(() => window.MeroKhoj && window.MeroYatra && window.MeroPaila && window.MeroApp); await p.waitForTimeout(400); return p;
 }
 const wide = p => p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), st = (p, f) => p.evaluate(f => new Function("s", "return " + f)(MeroApp.state), f);
-const steps = async p => { await p.evaluate(() => { MeroApp.showPage("records"); MeroRecordsTab("steps"); }); await p.waitForTimeout(400); };
+const steps = async p => { await p.evaluate(() => { MeroApp.showPage("records"); MeroRecordsTab("steps"); }); await p.click('[data-rcf="all"]'); await p.waitForTimeout(400); };
 const part = {
+  async one(b) {
+    const p = await open(b), txt = s => p.innerText(s), tab = () => p.evaluate(() => document.querySelector("#page-records").dataset.tab); await p.evaluate(() => MeroApp.showPage("records")); await p.waitForTimeout(500);
+    ok("the order: the day, the trips, Mero Nepal; it opens on the day", (await p.locator(".rc-tabs button").allInnerTexts()).join("|") === "दिनका पाइला|यात्रा|मेरो नेपाल" && await tab() === "steps"); ok("today stands there with its numbers", /आज/.test(await txt("#rcOne")) && /४\.३ कि\.मि\.[\s\S]*२[\s\S]*ठाउँ[\s\S]*७:००–१:००[\s\S]*रु २२०/.test(await txt("#rcSums")), await txt("#rcSums"));
+    ok("and its stops right below, only that day", await p.locator("#rcList .rc-day").count() === 1 && await p.locator("#rcList .pl-line").count() === 1 && await p.locator("#locationMap path.gps-dot").count() === 3); ok("no later day than today", await p.locator("#rcOne button").last().isDisabled());
+    await p.click("#rcOne button:first-child"); ok("one step back: yesterday", /हिजो/.test(await txt("#rcOne")) && !/२२०/.test(await txt("#rcSums")), await txt("#rcOne")); await p.click("#rcOne button:last-child"); ok("and forward again", /आज/.test(await txt("#rcOne")));
+    await p.fill("#rcDay", day(21)); await p.dispatchEvent("#rcDay", "change"); await p.waitForTimeout(200); ok("a chosen date, with the trip of that day", /घोरेपानी/.test(await txt("#rcSums")) && /रु ९००/.test(await txt("#rcSums")), await txt("#rcSums")); await p.click("[data-rctrip]"); ok("the trip is one touch away", await tab() === "trips" && await p.isVisible("#rcNav") && !(await p.isVisible("#rcSums"))); await p.click('[data-rctab="steps"]');
+    await p.fill("#rcDay", day(15)); await p.dispatchEvent("#rcDay", "change"); await p.waitForTimeout(200); ok("a day without a record says so", /रेकर्ड छैन/.test(await txt("#rcSums"))); await p.fill("#rcSearch", "घोरेपानी"); await p.waitForTimeout(200); ok("a search looks through all days", await p.locator(".rc-item").count() === 6); await p.fill("#rcSearch", ""); await p.click('[data-rcf="week"]'); ok("the week is a list of days again", await p.locator("#rcList .rc-day").count() === 7 && !(await p.isVisible("#rcOne")));
+    for (const w of [320, 360, 412]) { await p.setViewportSize({ width: w, height: 800 }); await p.click('[data-rcf="today"]'); await p.waitForTimeout(150); ok("nothing wider than the screen " + w, await wide(p)); } ok("no errors (one)", !p.errors.length, p.errors);
+  },
   async paila(b) {
     const p = await open(b); await steps(p); const line = await p.innerText("#rcList .pl-line >> nth=0");
     ok("a day is told as stops, two records of one place are one stop", await p.locator("#rcList .pl-line >> nth=0 >> li:not(.go)").count() === 2 && /१०:०० – दिउँसो १:०० · करिब ३ घण्टा/.test(line), line); ok("what was spent and finished there stands with the place", /पुल्चोक[\s\S]*खाजा रु २२०[\s\S]*✓ प्रतिवेदन/.test(line), line);
