@@ -822,7 +822,7 @@ const stripEnd=v=>v==null?"":String(v).replace(/^\s*समाप्ति\s*[:·
     status("GPS अनुरोध सुरु भयो · फोनको लोकेसन खुला राख्नुहोस्","loading");
     let attemptId=null,completed=false;
     try{attemptId=recordLocationAttempt();}catch(err){console.warn("GPS history start:",err);}
-    const finishButton=()=>{btn.disabled=false;if(label)label.textContent="फेरि यो क्षण सुरक्षित गर्नुहोस्";};
+    const finishButton=()=>{btn.disabled=false;if(label){const was=label.textContent;label.textContent="फेरि यो क्षण सुरक्षित गर्नुहोस्";void was}};
     const fail=(err)=>{
       if(completed)return;completed=true;finishButton();
       const code=err?.code,denied=code===1,timeout=code===3;
