@@ -83,6 +83,22 @@
 7Dadeldhura|डडेल्धुरा|29.30|80.58|
 7Baitadi|बैतडी|29.52|80.47|
 7Darchula|दार्चुला|29.85|80.54|`.split("\n").map(l => { const [e, n, la, lo, a] = l.slice(1).split("|"), w = [e, n, ...a.split(",").filter(Boolean)].map(x => x.toLowerCase()); return { p: +l[0] - 1, e, n, la: +la, lo: +lo, w }; });
+  /* Stations of the far west that the free list often lacks. Each gives its own public stream; these links were read from the radio pages of ratopati.com (January 2027).
+     id | name | नाम | number ×10 | town | where | stream */
+  const WEST = `kanchanpur|Radio Kanchanpur|रेडियो कञ्चनपुर|902|Mahendranagar, Kanchanpur|28.964|80.18|https://live.itech.host:8299/stream
+shuklaphanta|Shuklaphanta FM|शुक्लाफाँटा एफएम|994|Mahendranagar, Kanchanpur|28.964|80.18|https://streaming.webhostnepal.com/8010/stream
+dhangadhi|Radio Dhangadhi|रेडियो धनगढी|905|Dhangadhi, Kailali|28.685|80.622|https://astream.nepalipatro.com.np:8233/;
+namaste|Radio Namaste Kailali|रेडियो नमस्ते कैलाली|965|Tikapur, Kailali|28.52|81.12|https://live.itech.host:8343/stream
+tikapur|Tikapur FM|टीकापुर एफएम|1010|Tikapur, Kailali|28.52|81.12|https://live.itech.host:9519/live
+amargadhi|Radio Amargadhi|रेडियो अमरगढी|974|Amargadhi, Dadeldhura|29.302|80.589|https://live.itech.host:8927/stream
+sudurawaj|Radio Sudur Awaj|रेडियो सुदूर आवाज|950|Amargadhi, Dadeldhura|29.302|80.589|https://live.itech.host:8639/stream
+doti|Radio Doti|रेडियो डोटी|985|Dipayal, Doti|29.266|80.94|https://live.itech.host:4735/stream
+paurakhi|Radio Paurakhi|रेडियो पौरखी|904|Martadi, Bajura|29.45|81.48|https://live.itech.host:8903/stream
+saipal|Saipal FM|साइपाल एफएम|1006|Chainpur, Bajhang|29.55|81.2|https://streaming.softnep.net:10915/;stream.nsv&type=mp3
+darchula|Radio Darchula FM|रेडियो दार्चुला एफएम|900|Mahakali, Darchula|29.85|80.54|https://streaming.softnep.net:10951/;stream.nsv&type=mp3
+sarathi|Radio Sarathi Darchula|रेडियो सारथी दार्चुला|926|Darchula|29.85|80.54|https://live.itech.host:1475/live`.split("\n").map(l => { const [id, e, n, f, p, la, lo, u] = l.split("|"); return { id: "w-" + id, n: `${e} ${(f / 10).toFixed(1)} FM`, u, s: 1, f: +f, p, g: "nepali", h: 0, t: n + " sudurpashchim far west", c: "Nepal", la: +la, lo: +lo }; });
+  // those the list does not have yet: neither the same stream nor the same number from the same district
+  const west = list => { const at = u => { try { const x = new URL(u); return x.host + (x.port ? "" : x.pathname); } catch { return u; } }, have = new Set(list.filter(s => s.s).map(s => at(s.u))), num = new Set(list.filter(s => s.s && s.f).map(s => s.f + (district(s)?.e || ""))); return WEST.filter(s => !have.has(at(s.u)) && !num.has(s.f + district(s).e)); };
   const km = (a, b) => { const r = Math.PI / 180, x = (b.la - a.la) * r, y = (b.lo - a.lo) * r, h = Math.sin(x / 2) ** 2 + Math.cos(a.la * r) * Math.cos(b.la * r) * Math.sin(y / 2) ** 2; return 12742 * Math.asin(Math.sqrt(h)); };
   // the district a station belongs to: said in its own words first, then by the place it gives
   const memo = new Map();
@@ -102,5 +118,5 @@
   const get = async (u, ms = 12000) => { const c = new AbortController(), w = setTimeout(() => c.abort(), ms); try { const r = await fetch(u, { signal: c.signal, credentials: "omit", referrerPolicy: "no-referrer" }); if (!r.ok) throw new Error(r.status); return await r.json(); } finally { clearTimeout(w); } }, safe = u => /^https:\/\//i.test(u || "") ? u : "";
   const shows = async q => ((await get("https://itunes.apple.com/search?media=podcast&entity=podcast&limit=30&term=" + encodeURIComponent(q))).results || []).filter(x => x.collectionId).map(x => ({ id: x.collectionId, n: String(x.collectionName || "").slice(0, 90), a: String(x.artistName || "").slice(0, 60), i: safe(x.artworkUrl100), c: x.trackCount || 0 }));
   const episodes = async id => ((await get(`https://itunes.apple.com/lookup?id=${+id}&entity=podcastEpisode&limit=80`)).results || []).filter(x => x.wrapperType === "podcastEpisode").map(x => ({ id: "p" + x.trackId, n: String(x.trackName || "").slice(0, 140), u: safe(String(x.episodeUrl || "").replace(/^http:/i, "https:")), len: Math.round((x.trackTimeMillis || 0) / 1000), at: Date.parse(x.releaseDate) || 0, pod: String(x.collectionName || "").slice(0, 90), f: 0, p: "" })).filter(x => x.u);
-  window.MeroFmMore = { PROV, DIST, district, away, km, add, sums, span, day, shows, episodes, get, LOG };
+  window.MeroFmMore = { west, WEST, PROV, DIST, district, away, km, add, sums, span, day, shows, episodes, get, LOG };
 })();

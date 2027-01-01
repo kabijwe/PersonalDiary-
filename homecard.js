@@ -163,7 +163,7 @@
   const esc = (s = "") => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   /* Larger letters, and nothing else: the card keeps its lines, their order, what stands on each, and its height. The small size is measured first;
      then every part grows as long as the same words stay on the same line */
-  const PARTS = [["--g1", [".hc-row", ".hc-tithi"], 15], ["--g2", [".hc-items"], 14], ["--g3", [".hc-ritu"], 14.6]];
+  const PARTS = [["--g1", [".hc-tithi"], 15], ["--g2", [".hc-items"], 14], ["--g3", [".hc-ritu"], 14.6]];
   function rows(e) {      // what begins each line
     if (!e) return ""; const r = document.createRange(), w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT), o = []; let last = null, i = 0;
     while (w.nextNode()) for (const m of w.currentNode.data.matchAll(/\S+/g)) { r.setStart(w.currentNode, m.index); r.setEnd(w.currentNode, m.index + m[0].length); const q = r.getBoundingClientRect(); if (last == null || q.top > last + q.height * .6) { o.push(i); last = q.top; } i++; } return o.join();
