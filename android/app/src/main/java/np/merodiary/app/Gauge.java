@@ -35,14 +35,16 @@ final class Gauge {
         g.drawCircle(m, m, w * .025f, fill(ink)); Path t = new Path(); t.moveTo(m, w * .075f); t.lineTo(m + w * .035f, 0); t.lineTo(m - w * .035f, 0); t.close(); g.drawPath(t, fill(main));
     }
 
-    /** Pressure brought to sea level on a dial from 960 to 1050; before = three hours ago, paler. NaN leaves a hand out. */
-    static void baro(Canvas g, float w, float sea, float before, int ink, int soft, int main, boolean np) {
+    /** The pressure here, on a dial of 20 hPa to each side of what is usual at this height (mid); before = three hours ago, paler. NaN leaves a hand out. */
+    static void baro(Canvas g, float w, float now, float before, float mid, int ink, int soft, int main, boolean np) {
         float m = w / 2, r = m * .9f; RectF o = new RectF(m - r, m - r, m + r, m + r); g.drawArc(o, 135, 270, false, line(soft, w * .02f));
-        for (int v = 960; v <= 1050; v += 5) { boolean big = v % 10 == 0; g.save(); g.rotate(turn(v), m, m); g.drawLine(m, m - r * .93f, m, m - r * (big ? .78f : .85f), line(big ? ink : soft, w * (big ? .012f : .008f))); g.restore(); }
-        for (int v : new int[]{960, 990, 1020, 1050}) { double a = Math.toRadians(turn(v)); middle(g, Track.digits(String.valueOf(v), np), (float) (m + Math.sin(a) * r * .56), (float) (m - Math.cos(a) * r * .56), word(soft, w * .085f, false)); }
-        if (!Float.isNaN(before)) hand(g, m, r, turn(before), soft, w * .014f); if (!Float.isNaN(sea)) hand(g, m, r, turn(sea), main, w * .026f); g.drawCircle(m, m, w * .045f, fill(ink));
+        for (int i = -20; i <= 20; i += 2) { boolean big = i % 10 == 0; g.save(); g.rotate(i / 20f * 135, m, m); g.drawLine(m, m - r * .93f, m, m - r * (big ? .78f : .85f), line(big ? ink : soft, w * (big ? .012f : .008f))); g.restore(); }
+        for (int i = -20; i <= 20; i += 10) { double a = Math.toRadians(i / 20f * 135); middle(g, Track.digits(String.valueOf(Math.round(mid) + i), np), (float) (m + Math.sin(a) * r * .56), (float) (m - Math.cos(a) * r * .56), word(soft, w * .085f, false)); }
+        if (!Float.isNaN(before)) hand(g, m, r, turn(before, mid), soft, w * .014f); if (!Float.isNaN(now)) hand(g, m, r, turn(now, mid), main, w * .026f); g.drawCircle(m, m, w * .045f, fill(ink));
     }
-    private static float turn(float v) { return (Math.max(960, Math.min(1050, v)) - 1005) / 45 * 135; }
+    private static float turn(float v, float mid) { return Math.max(-20, Math.min(20, v - mid)) / 20 * 135; }
+    /** The middle of the dial: as the diary told it, unless the phone has gone up or down since. */
+    static float mid(Air a, double p) { if (Double.isNaN(p)) return Double.isNaN(a.mid) ? 1013 : (float) a.mid; return !Double.isNaN(a.mid) && Math.abs(a.mid - p) < 18 ? (float) a.mid : Math.round(p / 5) * 5f; }
     private static void hand(Canvas g, float m, float r, float a, int c, float w) { g.save(); g.rotate(a, m, m); g.drawLine(m, m + r * .16f, m, m - r * .72f, line(c, w)); g.restore(); }
 
     static Bitmap picture(int px) { return Bitmap.createBitmap(px, px, Bitmap.Config.ARGB_8888); }
@@ -54,11 +56,10 @@ final class Gauge {
         s.edit().putString("press", n.toString()).apply();
     }
     private static JSONArray list(SharedPreferences s) { try { return new JSONArray(s.getString("press", "[]")); } catch (JSONException e) { return new JSONArray(); } }
-    /** What is known now: p and t of the newest reading, own (this phone) or not, old (three hours earlier, or NaN), sea and seaOld. */
-    static final class Air { double p = Double.NaN, old = Double.NaN, high = Double.NaN; long t; boolean own; float sea() { return level(p); } float seaOld() { return level(old); }
-        private float level(double v) { return Double.isNaN(v) || Double.isNaN(high) ? Float.NaN : (float) (v / Math.pow(1 - high / 44330, 5.255)); } }
+    /** What is known now: p and t of the newest reading, own (this phone) or not, old (three hours earlier, or NaN), mid (what is usual here). */
+    static final class Air { double p = Double.NaN, old = Double.NaN, mid = Double.NaN; long t; boolean own; }
     static Air air(Context c, JSONObject now) {
-        Air a = new Air(); JSONArray l = list(DayWidget.box(c)); JSONObject x = l.optJSONObject(l.length() - 1), d = now.optJSONObject("baro"); if (d != null && d.has("h")) a.high = d.optDouble("h");
+        Air a = new Air(); JSONArray l = list(DayWidget.box(c)); JSONObject x = l.optJSONObject(l.length() - 1), d = now.optJSONObject("baro"); if (d != null && d.has("m")) a.mid = d.optDouble("m");
         if (x != null) { a.p = x.optDouble("p"); a.t = x.optLong("t"); a.own = true; }
         if (d != null && d.optLong("t") > a.t + 3600_000L && d.optDouble("p", 0) > 200) { a.p = d.optDouble("p"); a.t = d.optLong("t"); a.own = "own".equals(d.optString("src")); }
         if (a.own) for (int i = 0; i < l.length(); i++) { JSONObject y = l.optJSONObject(i); if (y != null && Math.abs(a.t - y.optLong("t") - 3 * 3600_000L) < 50 * 60_000L) a.old = y.optDouble("p"); }
