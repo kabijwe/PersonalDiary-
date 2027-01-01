@@ -597,10 +597,10 @@ def _termux(cmd, timeout=10):
     except Exception: pass
 AI_SYSTEM = (
     "तपाईं एक नेपाली डायरी लेख्ने सहयोगी हुनुहुन्छ। प्रयोगकर्ताको आफ्नै डायरी पाना पहिलो पुरुष (म) मा, सरल र स्वाभाविक नेपाली "
-    "(देवनागरी) मा लेख्नुहोस्। लम्बाइ १०० देखि ४०० शब्द। विषयअनुसार छोटा अनुच्छेदमा बाँड्नुहोस्; चाहिए ### शीर्षक र - सूची प्रयोग गर्नुहोस्। "
+    "(देवनागरी) मा लेख्नुहोस्। लम्बाइ मस्यौदाअनुसार ४० देखि २५० शब्द। छोटा अनुच्छेदमा बाँड्नुहोस्। "
     "नियम: दिइएका तथ्य (मिति, ठाउँ, मौसम, रकम, काम, यात्रा) र प्रयोगकर्ताको मस्यौदा मात्र प्रयोग गर्नुहोस्; नयाँ तथ्य, नाम, अङ्क वा घटना "
-    "नबनाउनुहोस्। थाहा नभएको कुरा भए त्यहाँ खाली ठाउँ (___ ) छोड्नुहोस्। रकम लेख्दा 'रु', 'Rs' वा 'रुपैयाँ' नलेख्नुहोस्, अङ्क मात्र लेख्नुहोस्। "
-    "अन्तिम लाइनमा विषयसँग मिल्ने ३ देखि ६ वटा #ट्याग (खाली ठाउँ नभएका, नेपालीमा) राख्नुहोस्। उत्तरमा पाना मात्र दिनुहोस्, भूमिका वा व्याख्या होइन।")
+    "नबनाउनुहोस्। थाहा नभएको कुरा नलेख्नुहोस्। रकम लेख्दा 'रु', 'Rs' वा 'रुपैयाँ' नलेख्नुहोस्, अङ्क मात्र लेख्नुहोस्। "
+    "प्रयोगकर्ताले मागेको ढाँचा (सादा, छोटो, बुँदा वा चिठी) मान्नुहोस्। शीर्षक र #ट्याग नराख्नुहोस्। उत्तरमा पाना मात्र दिनुहोस्, भूमिका वा व्याख्या होइन।")
 def ai_write(title, draft, facts, topic):
     parts = []
     if topic: parts.append("विषय: " + topic)
@@ -739,7 +739,7 @@ def public_user(u):
             "avatar": u.get("avatar", "") or ""}
 
 def me_payload(u):
-    d = public_user(u); d["email"] = u["email"]; d["phone"] = u.get("phone", "") or ""; d["cover"] = u.get("cover", "") or ""; d["listed"] = bool(u.get("listed")); d["perms"] = mero_admin.perms(u); return d
+    d = public_user(u); d["email"] = u["email"]; d["phone"] = u.get("phone", "") or ""; d["cover"] = u.get("cover", "") or ""; d["listed"] = bool(u.get("listed")); d["perms"] = mero_admin.usable(u); return d
 
 PHONE_RE = re.compile(r"^\+?[0-9]{7,15}$")
 def norm_phone(p):
@@ -1403,6 +1403,7 @@ ROUTES = {
     ("GET", "/api/admin/stats"): (api_stats, True),
     ("GET", "/api/backup/versions"): (api_backup_versions, True),
     ("POST", "/api/log"): (api_log, False),
+    ("POST", "/api/keeper/write"): (lambda body, user: mero_admin.write(body, user), True),
     ("GET", "/api/keeper/state"): (lambda body, user: mero_admin.for_app(user), True),
     ("GET", "/api/notice"): (lambda body, user: mero_admin.notice(), False),
 }

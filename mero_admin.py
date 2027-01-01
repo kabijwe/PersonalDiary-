@@ -28,8 +28,23 @@ DEFAULTS = {"signup": "open", "members": "open", "limit": "0", "notice": "", "no
 
 
 OWNER = "kabijwe@gmail.com"
-PERMS = {"wp": "WordPress बाट ल्याउने", "server": "एपमै सर्भरको अवस्था हेर्ने"}      # what the keeper can open for a person beyond the usual; the page asks for the names here
+PERMS = {"wp": "WordPress बाट ल्याउने", "server": "एपमै सर्भरको अवस्था हेर्ने", "ai": "कलम साथीमा AI बाट लेखाउने (सर्भरमा API key चाहिन्छ, खर्च लाग्छ)"}      # what the keeper can open for a person beyond the usual; the page asks for the names here
 def perms(u): return [p for p in str(u.get("perms") or "").split(",") if p in PERMS]
+def usable(u): return [p for p in perms(u) if p != "ai" or S.CFG.get("ai_key")]      # what the app may offer now: no key on the server, no such button
+_ai = collections.defaultdict(list)
+def write(body, user):
+    """A page written by the AI service, for whoever was given the right. It costs the owner money, so thirty a day for one person."""
+    if "ai" not in perms(S.q1("SELECT perms FROM users WHERE id=$1", user["id"]) or {}): raise S.ApiError(404, "API भेटिएन।")
+    if not S.CFG.get("ai_key"): raise S.ApiError(409, "सर्भरमा AI को key राखिएको छैन।")
+    now = time.time(); L = _ai[user["id"]] = [t for t in _ai[user["id"]] if t > now - 86400]
+    if len(L) >= 30: raise S.ApiError(429, "आजको AI लेखाइको सीमा पुग्यो। भोलि फेरि प्रयास गर्नुहोस्।")
+    draft, facts = str(body.get("draft") or "")[:6000], str(body.get("facts") or "")[:4000]
+    if not (draft.strip() or facts.strip()): raise S.ApiError(400, "पहिले केही शब्द लेख्नुहोस्।")
+    L.append(now)
+    try: text = S.ai_write("", draft, facts, str(body.get("style") or "")[:80])
+    except Exception as e: print("ai:", type(e).__name__, getattr(e, "code", "")); raise S.ApiError(502, "AI ले अहिले जवाफ दिएन। एकछिनपछि फेरि प्रयास गर्नुहोस्।")
+    if not text: raise S.ApiError(502, "AI ले अहिले जवाफ दिएन। एकछिनपछि फेरि प्रयास गर्नुहोस्।")
+    return {"text": text}
 
 
 def init(server):

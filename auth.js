@@ -88,7 +88,8 @@ window.meroFit=function(c,on,want,dark){
   @keyframes authTurn{to{transform:rotate(1turn)}}
   @media(prefers-reduced-motion:reduce){.auth-finger.wait i::after{animation:none;border-color:var(--aa)}}
   .auth-pass{display:flex;flex-direction:column;gap:14px}.auth-pass[hidden],.auth-link[hidden]{display:none}
-  body.auth-locked{overflow:hidden}`;
+  dialog.auth-wrap{border:0;margin:0;width:100%;height:100%;max-width:none;max-height:none;box-sizing:border-box;overflow:auto}dialog.auth-wrap:not([open]){display:none}dialog.auth-wrap::backdrop{background:#000}
+  body.auth-locked{overflow:hidden}body.auth-locked>:not(.auth-wrap):not(dialog.ask):not(#toast):not(#meroWait):not(script):not(style),body.auth-locked>:not(.auth-wrap):not(dialog.ask):not(#toast):not(#meroWait):not(script):not(style) *{visibility:hidden!important}`;
 
   function el(html) { const d = document.createElement("div"); d.innerHTML = html.trim(); return d.firstChild; }
   function pw(id, label, ac) { return `<label class="auth-eye">${label}<input id="${id}" type="password" autocomplete="${ac}" required><button type="button" data-eye="${id}" aria-label="पासवर्ड देखाउनुहोस्">देखाउनुहोस्</button></label>`; }
@@ -105,8 +106,9 @@ window.meroFit=function(c,on,want,dark){
   function mount(html) {
     if (!document.getElementById("auth-style")) { const s = document.createElement("style"); s.id = "auth-style"; s.textContent = css; document.head.appendChild(s); }
     if (box) box.remove();
-    box = el(`<div class="auth-wrap" role="dialog" aria-modal="true">${html}</div>`);
-    document.body.appendChild(box); document.body.classList.add("auth-locked");
+    // a window of its own, over every window that was open: a page being written must not stay above the lock
+    box = el(`<dialog class="auth-wrap" aria-modal="true">${html}</dialog>`); const mine = box; mine.addEventListener("cancel", e => { if (e.target === mine) e.preventDefault(); }); mine.addEventListener("close", e => { if (e.target === mine && box === mine && mine.isConnected) mine.showModal(); });
+    document.body.appendChild(box); document.body.classList.add("auth-locked"); box.showModal();
     look();
     box.querySelectorAll("[data-eye]").forEach(b => b.onclick = () => { const i = box.querySelector("#" + b.dataset.eye); const show = i.type === "password"; i.type = show ? "text" : "password"; b.textContent = show ? "लुकाउनुहोस्" : "देखाउनुहोस्"; });
     const first = box.querySelector("input"); if (first) setTimeout(() => first.focus(), 50);
@@ -380,8 +382,11 @@ window.meroFit=function(c,on,want,dark){
   let hiddenAt = 0;
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) hiddenAt = Date.now();
-    else if (load() && hiddenAt && Date.now() - hiddenAt > IDLE_MS) { sessionStorage.removeItem(SESSION); showLogin(); }
+    else { if (load() && !box && hiddenAt && Date.now() - hiddenAt > IDLE_MS) { sessionStorage.removeItem(SESSION); showLogin(); } seen(); }
   });
+  /* In the Android app a plain cover lies over the diary from the moment it is left (DiaryActivity), so that neither the list of open apps nor the first
+     instant after coming back shows a page. It is taken away only here, after the lock, if one is due, has been drawn */
+  function seen() { const n = window.MeroNative?.call; if (!n) return; let t = 0; const off = () => { if (t) { clearTimeout(t); t = 0; n("veil", { on: !!load() }).catch(() => {}); } }; t = setTimeout(off, 500); requestAnimationFrame(() => requestAnimationFrame(off)); }
 
   /* ---- औँठाछाप / फेस अनलक (WebAuthn, यही फोनमा मात्र) ---- */
   const BIO = "mero.auth.bio";
@@ -460,6 +465,7 @@ window.meroFit=function(c,on,want,dark){
     if (door) { const u = new URL(location.href); u.searchParams.delete(door); history.replaceState(history.state, "", u.pathname + u.search + u.hash); }
     if (!load()) door === "login" ? showOnlineLogin() : showSignup();
     else if (!sessionStorage.getItem(SESSION)) showLogin();
+    seen();
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
 })();

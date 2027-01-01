@@ -257,25 +257,6 @@
     closePanel(); toast(g[1] + " राखियो।");
   }
 
-  /* ---- AI ले लेख्ने (server.py मा API key भए मात्र) ---- */
-  async function aiWrite(btn) {
-    const body = $("#entryContent"), title = ($("#entryTitle")?.value || "").trim(), draft = (body?.value || "").trim();
-    const alone = () => { closePanel(); return window.MeroDayLines?.gen(1); };   // no key, no internet: the diary writes from its own records
-    if (!title && !draft) { if (!alone()) { toast("पहिले शीर्षक वा केही शब्द लेख्नुहोस्।"); $("#entryTitle")?.focus(); } return; }
-    const note = $("#wtAiNote"), old = btn.textContent; btn.disabled = true; btn.textContent = "AI लेख्दै छ…";
-    try {
-      const facts = strip(fullDay()).replace(/\n*(आज मनमा|राम्रो भएको कुरा|भोलिका लागि):\s*/g, "").trim();
-      const r = await fetch("/api/ai/write", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ title, draft, facts, topic: guess(title, draft) }) });
-      const d = await r.json().catch(() => ({}));
-      if (!r.ok || !d.text) throw new Error(d.error || (r.status === 404 ? "server.py चलिरहेको छैन वा पुरानो छ।" : "AI ले उत्तर दिएन।"));
-      const text = d.text.trim(), tags = (text.match(/(^|\s)#[^\s#.,।]+/g) || []).map(t => t.trim().slice(1));
-      body.value = text; body.dispatchEvent(new Event("input", { bubbles: true }));
-      const f = $("#entryTags"); if (f && tags.length) { const have = f.value.split(/[,\s]+/).map(x => x.replace(/^#/, "")).filter(Boolean); f.value = [...new Set([...have, ...tags])].join(", "); }
-      setCat(guess(title, text)); closePanel(); toast("AI ले पाना लेख्यो। जाँचेर आवश्यक भए सच्याउनुहोस्।");
-    } catch (err) { if (alone()) toast("इन्टरनेटको AI भेटिएन, तपाईंकै रेकर्डबाट लेखियो।"); else { if (note) note.textContent = err.message; toast(err.message); } }
-    finally { btn.disabled = false; btn.textContent = old; }
-  }
-
   /* ---- panel ---- */
   let panel = null, anchor = null;
   // a small window right at the button that was tapped; the page itself does not move
@@ -295,7 +276,7 @@
     const btn = ([id, name, sub]) => `<button type="button" data-gen="${id}" data-q="${(name + " " + sub).toLowerCase()}"><b>${name}</b><small>${sub}</small></button>`;
     const rec = recent().map(genById).filter(Boolean);
     const K = $("#dayLines") && !$("#dayLines").hidden ? [["tale", "कथा"], ["points", "बुँदा"], ...(window.MeroKinds?.KINDS || []).map(k => [k[0], k[1]])] : [];
-    panel.innerHTML = `<div class="wt-top"><div class="wt-panel-head"><input type="search" class="wt-find" placeholder="के थप्ने? खर्च, गजल…" aria-label="ढाँचा खोज्नुहोस्"><button type="button" class="wt-ai-btn" data-ai title="शीर्षक वा केही शब्द लेखेर थिच्नुहोस्">AI</button><button type="button" class="wt-x" aria-label="बन्द">×</button></div><small class="wt-ai-note" id="wtAiNote" role="status"></small>
+    panel.innerHTML = `<div class="wt-top"><div class="wt-panel-head"><input type="search" class="wt-find" placeholder="के थप्ने? खर्च, गजल…" aria-label="ढाँचा खोज्नुहोस्"><button type="button" class="wt-x" aria-label="बन्द">×</button></div><button type="button" class="wt-ai-btn" data-ai><b>कलम साथी</b><small>दुई शब्द दिनुहोस्, पाना बन्छ। राख्नुअघि हेर्न मिल्छ।</small></button>
       <div class="wt-tabs">${["सबै", ...GEN.map(g => g[0])].map((g, i) => `<button type="button" data-tab="${i ? g : ""}" class="${i ? "" : "on"}">${g}</button>`).join("")}</div></div><div class="wt-body">` +
       (K.length ? `<div class="wt-group" data-group="__auto"><p>आजको रेकर्डबाट आफैँ लेखिने</p><div class="wt-grid">${K.map(([k, n]) => `<button type="button" data-gen="" data-kind="${k}" data-q="${n}"><b>${n}</b></button>`).join("")}<button type="button" data-gen="" data-kind="week" data-q="दिनको कथा हप्ता अघिल्लो दिन"><b>अघिल्ला दिनको कथा ›</b></button></div><label class="wt-auto dl-sw"><span>सुरक्षित गर्दा आजका कुरा आफैँ थप्ने</span><input type="checkbox" role="switch" data-auto${window.MeroDayLines?.auto() ? " checked" : ""}><i></i></label></div>` : "") +
       (rec.length ? `<div class="wt-group" data-group="__recent"><p>हालै प्रयोग गरेका</p><div class="wt-grid">${rec.map(btn).join("")}</div></div>` : "") +
@@ -305,7 +286,7 @@
       if (e.target.closest(".wt-x")) return closePanel();
       const t = e.target.closest("[data-tab]");
       if (t) { panel.querySelectorAll("[data-tab]").forEach(x => x.classList.toggle("on", x === t)); const k = t.dataset.tab; panel.querySelector(".wt-find").value = ""; panel.querySelectorAll("[data-gen]").forEach(x => x.hidden = false); panel.querySelectorAll(".wt-group").forEach(gr => gr.hidden = !!k && gr.dataset.group !== k); return; }
-      if (e.target.closest("[data-ai]")) return aiWrite(e.target.closest("[data-ai]"));
+      if (e.target.closest("[data-ai]")) { closePanel(); return window.MeroKalam?.open(); }
       const b = e.target.closest("[data-gen]"); if (!b) return; if (b.dataset.kind) { closePanel(); const k = b.dataset.kind; if (k === "week") return window.MeroStory?.open(); window.MeroDayLines.kind(k); $("#entryContent").focus({ preventScroll: true }); return; } runGen(b.dataset.gen);
     });
     panel.addEventListener("change", e => { if ("auto" in e.target.dataset) window.MeroDayLines.auto(e.target.checked); });

@@ -141,3 +141,13 @@
 
   window.MeroSky = { moonPos, moonDay, twilight, dayLengthChange, visiblePlanets, daysAhead, tithiProgress, altAz };
 })();
+
+/* A finger leaves no mark: the grey patch a phone lays over what was touched, the hover look that stays behind after a tap, and the ring around a button
+   that a window chose by itself. Who moves with the keys of a keyboard still sees the ring. */
+(() => {
+  "use strict";
+  const H = document.documentElement; addEventListener("keydown", e => { if (/^(Tab|Arrow)/.test(e.key) && !/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) H.classList.add("keys"); else if (e.key === "Tab") H.classList.add("keys"); }, true); addEventListener("pointerdown", () => H.classList.remove("keys"), true);
+  if (!matchMedia("(hover:none)").matches) return;
+  const clean = l => { for (let i = l.length - 1; i >= 0; i--) { const r = l[i]; if (r.cssRules?.length && !r.selectorText) { clean2(r); continue; } if (r.selectorText?.includes(":hover")) { const keep = r.selectorText.split(/,(?![^(]*\))/).filter(x => !x.includes(":hover")).join(","); if (keep) r.selectorText = keep; else (r.parentRule || r.parentStyleSheet).deleteRule(i); } } }, clean2 = r => clean(r.cssRules);
+  const all = () => { for (const s of document.styleSheets) try { clean(s.cssRules); } catch {} }; if (document.readyState === "complete") all(); else addEventListener("load", all);
+})();

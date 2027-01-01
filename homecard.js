@@ -142,17 +142,18 @@
     const clk = block.querySelector(".hc-clock"); if (clk && clk.textContent !== clock) clk.textContent = clock;
     if (key === last) { if (!grown) grow(); return; } last = key; grown = 0;
     const item = (k, v, strong) => v ? `<span>${ic(k)}${strong ? `<b>${esc(v)}</b>` : esc(v)}</span>` : "";
+    const eng = /^(\d\d?) (\S+) (\d{4})$/.exec(toEn(ad)), tithi = (/पक्ष\s+(\S+)/.exec(txt("timeTithi")) || [])[1] || "";
     const ms = moonStatus(), ups = upcoming();
     const tp = tip(season, Number.isFinite(t) ? t : NaN, cond, w);
     block.innerHTML = `
       <div class="hc-top">
         <div class="hc-l1"><span class="hc-gate">${esc(gate)}</span><span class="hc-day">${esc(weekday)}</span></div>
-        ${tempOk ? `<div class="hc-temp">${ic("moonphase", "hc-wi hc-mi")}${ic(wxIcon(w, cond), "hc-wi")}<span class="hc-tn">${esc(np(Math.round(t)))}</span><span class="hc-tu">°C</span></div>` : "<span></span>"}
+        ${tempOk ? `<div class="hc-temp"><span class="hc-mn">${tithi ? `<i>${esc(tithi)}</i>` : ""}<i aria-label="जूनको उज्यालो भाग">${np(ms.ill)}%</i></span>${ic("moonphase", "hc-wi hc-mi")}${ic(wxIcon(w, cond), "hc-wi")}<span class="hc-tn">${esc(np(Math.round(t)))}</span><span class="hc-tu">°C</span></div>` : "<span></span>"}
         <div class="hc-clock" aria-live="off">${esc(clock)}</div>
         <div class="hc-cond">${ok(cond) ? `<span>${esc(cond)}</span>` : ""}${w && Number.isFinite(w.tempMax) && Number.isFinite(w.tempMin) ? `<span class="hc-hl"><b>↑${esc(np(Math.round(w.tempMax)))}°</b> ↓${esc(np(Math.round(w.tempMin)))}°</span>` : ""}</div>
       </div>
       ${ups.length ? `<div class="hc-up hc-upline">${ups.map(u => `<button type="button" class="hc-upi" data-hc-page="${u.page}">${ic(u.icon)}<span class="hc-upt">${esc(u.title.split(/\s+/).slice(0, 3).join(" "))}</span><small>${esc(u.when)}</small></button>`).join("")}</div>` : ""}
-      <div class="hc-row"><span>${esc(monthYear)}${ad ? " · " + esc(ad) : ""}</span></div>
+      <div class="hc-row"><span>${esc(monthYear)}</span>${eng ? `<span class="hc-en" lang="en" aria-label="${eng[1]} ${eng[2]} ${eng[3]}"><b>${eng[1]}</b><span><i>${eng[2]}</i><i>${eng[3]}</i></span></span>` : ad ? `<span>${esc(ad)}</span>` : ""}</div>
       ${ok(txt("timeTithi")) ? `<div class="hc-tithi">${ic("moon")}${esc(txt("timeTithi"))}${ok(txt("pNakshatra")) && txt("pNakshatra") !== "—" ? " · " + esc(txt("pNakshatra").replace(/\s*नक्षत्र$/, "")) + " नक्षत्र" : ""}</div>` : ""}
       <div class="hc-items">${item("pin", (n => { const l = window.MeroTools?.last(), o = l && l.place === n && window.MeroThau?.own(l); return o ? o + " · " + n : n; })(txt("placeName")), true)}${item("mount", alt ? alt + " मि." : "")}${item("target", acc ? acc + " मि." : "")}${item("walk", speed)}${item("therm", w && Number.isFinite(w.apparent) ? "महसुस " + np(Math.round(w.apparent)) + "°" : "")}${item("wind", wind)}${item("gust", gust)}${item("umb", w && Number.isFinite(w.rainProbability) ? "वर्षा " + np(Math.round(w.rainProbability)) + "%" : "")}${item("cloud", w && Number.isFinite(w.cloud) ? "बादल " + np(Math.round(w.cloud)) + "%" : "")}${item("drop", w && Number.isFinite(w.hum) ? "आर्द्रता " + np(Math.round(w.hum)) + "%" : "")}${item("eye", w && Number.isFinite(w.visibility) ? "दृश्यता " + (w.visibility >= 1000 ? np(Math.round(w.visibility / 1000)) + " कि.मि." : np(Math.round(w.visibility)) + " मि.") : "")}${item("globe", coords && ok(coords) ? coords + " · Asia/Kathmandu" : "")}</div>
       ${season || tp ? `<div class="hc-ritu"><span class="hc-rl">${ic(Number.isFinite(t) && t < 12 ? "snow" : Number.isFinite(t) && t > 27 ? "therm" : "leaf")}ऋतु विचार${season ? " · " + esc(season) : ""}</span> ${esc(tp)}</div>` : ""}`;
@@ -173,7 +174,7 @@
     const high = block.offsetHeight, was = PARTS.map(([k, l]) => [parseFloat(getComputedStyle(on(l[0]) || block).fontSize), l.map(s => rows(on(s)))]), now = was.map(x => x[0]); was.forEach((x, i) => set(PARTS[i][0], x[0])); block.classList.add("big");
     PARTS.forEach(([k, l, most], i) => { if (!on(l[0])) return; let a = was[i][0], b = most, same = () => l.every((s, j) => rows(on(s)) === was[i][1][j]); for (let n = 0; n < 5; n++) { const m = (a + b) / 2; set(k, m); same() ? a = m : b = m; } now[i] = a; set(k, a); });
     for (let n = 0; n < 12 && block.offsetHeight > high; n++) PARTS.forEach(([k], i) => { now[i] = Math.max(was[i][0], now[i] - .25); set(k, now[i]); }); if (block.offsetHeight > high) return block.classList.remove("big");
-    const n = new Set([...block.querySelectorAll(".hc-items>span")].map(x => x.offsetTop)).size + (on(".hc-ritu") ? 1 : 0); if (n) { set("--gp", Math.max(0, high - block.offsetHeight) / n); if (block.offsetHeight > high) set("--gp", 0); }      // and the card stays as tall as it was
+    const n = new Set([...block.querySelectorAll(".hc-items>span")].map(x => x.offsetTop)).size + (on(".hc-ritu") ? 1 : 0); if (n) { set("--gp", Math.max(0, high - 9 - block.offsetHeight) / n); if (block.offsetHeight > high) set("--gp", 0); }      // and the card stays as tall as it was
   }
   document.fonts?.ready.then(() => grow());
   function boot() {

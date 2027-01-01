@@ -130,8 +130,16 @@ public class DiaryActivity extends ComponentActivity {
     @Override protected void onStop() {
         News.seen = false;
         steps.stop(); super.onStop();
-        if (then == null && chosen == null && saved == null && spoken == null && toned == null && !isChangingConfigurations()) Face.wear(getApplicationContext());   // really left, not only gone to choose a photo or answer a question
+        if (away()) { hide(); Face.wear(getApplicationContext()); }   // really left, not only gone to choose a photo or answer a question
     }
+    /* The cover over the diary while it is away: put on when it is really left, taken off by the page itself (auth.js) once the lock, if one is due, is drawn.
+       Only for a diary that has an owner; the page says so each time. */
+    private boolean owned = true; private View cover; private final Runnable bare = () -> { if (cover != null) { root.removeView(cover); cover = null; } };
+    private void hide() { if (!owned || cover != null || root == null) return; TextView t = new TextView(this); t.setText("Mero Diary"); t.setTextColor(Color.parseColor("#8b9096")); t.setTextSize(20); t.setGravity(android.view.Gravity.CENTER); t.setBackgroundColor(Color.parseColor("#080b10")); t.setClickable(true); cover = t; root.addView(t, new FrameLayout.LayoutParams(-1, -1)); }
+    private boolean away() { return then == null && chosen == null && saved == null && spoken == null && toned == null && !isChangingConfigurations(); }
+    // the phone takes its small picture for the list of open apps as the diary goes: it may not hold a page
+    @Override protected void onPause() { super.onPause(); if (Build.VERSION.SDK_INT < 33 && owned && away()) getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE); }
+    @Override protected void onResume() { super.onResume(); getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE); if (Build.VERSION.SDK_INT >= 33) setRecentsScreenshotEnabled(!owned); if (cover != null) { root.removeCallbacks(bare); root.postDelayed(bare, 8000); } }   // a page that no longer answers is not covered for ever
     private void tell(String what) { if (web != null) web.evaluateJavascript("window.MeroNativeEvent&&MeroNativeEvent('" + what + "')", null); }
 
     // ── the pages ──
@@ -250,6 +258,7 @@ public class DiaryActivity extends ComponentActivity {
                 if (spoken != null) { no(reply, id, "voice", "AbortError"); break; } spoken = t -> ok(reply, id, t); String lang = "en-US".equals(q.optString("lang")) ? "en-US" : "ne-NP";
                 try { hearer.launch(new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM).putExtra(RecognizerIntent.EXTRA_LANGUAGE, lang).putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, lang)); } catch (ActivityNotFoundException e) { spoken = null; no(reply, id, "voice", "NotSupportedError"); } break;
             case "bio.state": { JSONObject o = new JSONObject(); try { o.put("has", bio()); } catch (JSONException ignored) { } ok(reply, id, o); break; }
+            case "veil": owned = q.optBoolean("on", true); if (Build.VERSION.SDK_INT >= 33) setRecentsScreenshotEnabled(!owned); root.removeCallbacks(bare); bare.run(); ok(reply, id, true); break;
             case "bio.ask": finger(q, id, reply); break;
             case "settings": startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", getPackageName(), null))); ok(reply, id, true); break;
             case "file.part": work.execute(() -> part(q, id, reply)); break;
