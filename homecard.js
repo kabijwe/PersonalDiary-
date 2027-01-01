@@ -141,22 +141,21 @@
     place();
     const clk = block.querySelector(".hc-clock"); if (clk && clk.textContent !== clock) clk.textContent = clock;
     if (key === last) return; last = key;
-    const item = (k, v, strong) => v ? `<span>${ic(k)}${strong ? `<b>${esc(v)}</b>` : esc(v)}</span>` : "";
+    const item = (k, v, strong, key) => v ? `<span${key ? ' class="hc-k"' : ""}>${ic(k)}${strong ? `<b>${esc(v)}</b>` : esc(v)}</span>` : "";
     const ms = moonStatus(), ups = upcoming();
     const tp = tip(season, Number.isFinite(t) ? t : NaN, cond, w);
     block.innerHTML = `
       <div class="hc-top">
         <div class="hc-l1"><span class="hc-gate">${esc(gate)}</span><span class="hc-day">${esc(weekday)}</span></div>
         ${tempOk ? `<div class="hc-temp">${ic("moonphase", "hc-wi hc-mi")}${ic(wxIcon(w, cond), "hc-wi")}<span class="hc-tn">${esc(np(Math.round(t)))}</span><span class="hc-tu">°C</span></div>` : "<span></span>"}
-        <div class="hc-crow"><div class="hc-clock" aria-live="off">${esc(clock)}</div><div class="hc-dt"><b>${esc(monthYear)}</b><span>${esc(ad)}</span></div></div>
+        <div class="hc-clock" aria-live="off">${esc(clock)}</div>
         <div class="hc-cond">${ok(cond) ? `<span>${esc(cond)}</span>` : ""}${w && Number.isFinite(w.tempMax) && Number.isFinite(w.tempMin) ? `<span class="hc-hl"><b>↑${esc(np(Math.round(w.tempMax)))}°</b> ↓${esc(np(Math.round(w.tempMin)))}°</span>` : ""}</div>
       </div>
       ${ups.length ? `<div class="hc-up hc-upline">${ups.map(u => `<button type="button" class="hc-upi" data-hc-page="${u.page}">${ic(u.icon)}<span class="hc-upt">${esc(u.title.split(/\s+/).slice(0, 3).join(" "))}</span><small>${esc(u.when)}</small></button>`).join("")}</div>` : ""}
-      ${ok(txt("timeTithi")) ? `<div class="hc-tithi">${ic("moon")}${esc(txt("timeTithi").replace(/\s*·\s*समाप्ति\s*·?\s*(.+)$/, (m, x) => " · " + x.trim() + " सम्म"))}${ok(txt("pNakshatra")) && txt("pNakshatra") !== "—" ? " · " + esc(txt("pNakshatra").replace(/\s*नक्षत्र$/, "")) + " नक्षत्र" : ""}</div>` : ""}
-      <div class="hc-pl">${item("pin", (n => { const l = window.MeroTools?.last(), o = l && l.place === n && window.MeroThau?.own(l); return o ? o + " · " + n : n; })(txt("placeName")), true)}${alt || acc ? `<small>${[alt ? alt + " मि." : "", acc ? acc + " मि." : ""].filter(Boolean).map(esc).join(" · ")}</small>` : ""}</div>
-      <div class="hc-key">${item("therm", w && Number.isFinite(w.apparent) ? "महसुस " + np(Math.round(w.apparent)) + "°" : "")}${item("umb", w && Number.isFinite(w.rainProbability) ? "वर्षा " + np(Math.round(w.rainProbability)) + "%" : "")}${item("drop", w && Number.isFinite(w.hum) ? "आर्द्रता " + np(Math.round(w.hum)) + "%" : "")}${item("wind", wind)}</div>
-      <div class="hc-items">${item("walk", /[१-९]/.test(speed) ? speed : "")}${item("gust", gust)}${item("cloud", w && Number.isFinite(w.cloud) ? "बादल " + np(Math.round(w.cloud)) + "%" : "")}${item("eye", w && Number.isFinite(w.visibility) ? "दृश्यता " + (w.visibility >= 1000 ? np(Math.round(w.visibility / 1000)) + " कि.मि." : np(Math.round(w.visibility)) + " मि.") : "")}${item("globe", coords && ok(coords) ? coords : "")}</div>
-      ${season || tp ? `<div class="hc-ritu"><span class="hc-rl">${ic(Number.isFinite(t) && t < 12 ? "snow" : Number.isFinite(t) && t > 27 ? "therm" : "leaf")}ऋतु विचार${season ? " · " + esc(season) : ""}</span> ${esc(tp.replace(/;?\s*अहिले [^।]*।/, "।"))}</div>` : ""}`;
+      <div class="hc-row"><span>${esc(monthYear)}${ad ? " · " + esc(ad) : ""}</span></div>
+      ${ok(txt("timeTithi")) ? `<div class="hc-tithi">${ic("moon")}${esc(txt("timeTithi"))}${ok(txt("pNakshatra")) && txt("pNakshatra") !== "—" ? " · " + esc(txt("pNakshatra").replace(/\s*नक्षत्र$/, "")) + " नक्षत्र" : ""}</div>` : ""}
+      <div class="hc-items">${item("pin", (n => { const l = window.MeroTools?.last(), o = l && l.place === n && window.MeroThau?.own(l); return o ? o + " · " + n : n; })(txt("placeName")), true)}${item("mount", alt ? alt + " मि." : "")}${item("target", acc ? acc + " मि." : "")}${item("walk", speed)}${item("therm", w && Number.isFinite(w.apparent) ? "महसुस " + np(Math.round(w.apparent)) + "°" : "", 0, 1)}${item("wind", wind, 0, 1)}${item("gust", gust)}${item("umb", w && Number.isFinite(w.rainProbability) ? "वर्षा " + np(Math.round(w.rainProbability)) + "%" : "", 0, 1)}${item("cloud", w && Number.isFinite(w.cloud) ? "बादल " + np(Math.round(w.cloud)) + "%" : "")}${item("drop", w && Number.isFinite(w.hum) ? "आर्द्रता " + np(Math.round(w.hum)) + "%" : "", 0, 1)}${item("eye", w && Number.isFinite(w.visibility) ? "दृश्यता " + (w.visibility >= 1000 ? np(Math.round(w.visibility / 1000)) + " कि.मि." : np(Math.round(w.visibility)) + " मि.") : "")}${item("globe", coords && ok(coords) ? coords + " · Asia/Kathmandu" : "")}</div>
+      ${season || tp ? `<div class="hc-ritu"><span class="hc-rl">${ic(Number.isFinite(t) && t < 12 ? "snow" : Number.isFinite(t) && t > 27 ? "therm" : "leaf")}ऋतु विचार${season ? " · " + esc(season) : ""}</span> ${esc(tp)}</div>` : ""}`;
     place();
   }
   const esc = (s = "") => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -164,7 +163,7 @@
     const card = $("#timeCard"), grid = $("#timeCard .time-overview-grid"); if (!card || !grid || !$("#clock")) return setTimeout(boot, 300);
     if (!$("#hcBlock")) { block = document.createElement("div"); block.id = "hcBlock"; block.className = "hc5"; grid.prepend(block); } else block = $("#hcBlock");
     card.classList.add("hc5-on");
-    block.addEventListener("click", e => { const rt = e.target.closest(".hc-ritu"); if (rt) { rt.classList.toggle("all"); return; } const b = e.target.closest("[data-hc-page]"); if (b) document.querySelector(`.nav-item[data-page="${b.dataset.hcPage}"]`)?.click(); });
+    block.addEventListener("click", e => { const b = e.target.closest("[data-hc-page]"); if (b) document.querySelector(`.nav-item[data-page="${b.dataset.hcPage}"]`)?.click(); });
     paint(); setInterval(paint, 1000);
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot); else boot();
