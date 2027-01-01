@@ -94,6 +94,7 @@ amargadhi|Radio Amargadhi|रेडियो अमरगढी|974|Amargadhi, D
 sudurawaj|Radio Sudur Awaj|रेडियो सुदूर आवाज|950|Amargadhi, Dadeldhura|29.302|80.589|https://live.itech.host:8639/stream
 doti|Radio Doti|रेडियो डोटी|985|Dipayal, Doti|29.266|80.94|https://live.itech.host:4735/stream
 paurakhi|Radio Paurakhi|रेडियो पौरखी|904|Martadi, Bajura|29.45|81.48|https://live.itech.host:8903/stream
+jayaprithvi|Jayaprithvi FM|जयपृथ्वी एफएम|963|Chainpur, Bajhang|29.55|81.2|https://streaming.softnep.net:10824/;stream.nsv&type=mp3
 saipal|Saipal FM|साइपाल एफएम|1006|Chainpur, Bajhang|29.55|81.2|https://streaming.softnep.net:10915/;stream.nsv&type=mp3
 darchula|Radio Darchula FM|रेडियो दार्चुला एफएम|900|Mahakali, Darchula|29.85|80.54|https://streaming.softnep.net:10951/;stream.nsv&type=mp3
 sarathi|Radio Sarathi Darchula|रेडियो सारथी दार्चुला|926|Darchula|29.85|80.54|https://live.itech.host:1475/live`.split("\n").map(l => { const [id, e, n, f, p, la, lo, u] = l.split("|"); return { id: "w-" + id, n: `${e} ${(f / 10).toFixed(1)} FM`, u, s: 1, f: +f, p, g: "nepali", h: 0, t: n + " sudurpashchim far west", c: "Nepal", la: +la, lo: +lo }; });

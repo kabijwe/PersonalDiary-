@@ -9,7 +9,7 @@
   const NE = "०१२३४५६७८९", np = v => String(v).replace(/\d/g, d => NE[d]), toEn = s => String(s).replace(/[०-९]/g, d => NE.indexOf(d));
   const txt = id => ($("#" + id)?.textContent || "").trim();
   const wx = () => { try { const w = JSON.parse(localStorage.getItem("kabijwe.weather") || "null"); return w && (!w.fetched || Date.now() - w.fetched < 6 * 3600e3) ? w : null; } catch { return null; } };
-  const ok = v => v && !/--|लोड|पर्खँदै|उपलब्ध छैन|गणना/.test(v);
+  const ok = v => v && !/--|लोड|पर्खँदै|उपलब्ध छैन|गणना|loading|unavailable|not available/i.test(v);
 
   // साना stroke चिह्न (इन्टरनेट नचाहिने)
   const P = {
@@ -137,12 +137,12 @@
     const tempOk = Number.isFinite(w?.temp) || ok(tTxt) && Number.isFinite(t);      // while newer weather is on its way, what is known stays in its place
     const key = [JSON.stringify(upcoming()), txt("pNakshatra"), moonPhase().toFixed(3), w?.visibility, w?.apparent, w?.rainProbability, w?.cloud, w?.gust, weekday, gate, monthYear, ad, tTxt, cond, minmax, txt("timeTithi"), txt("placeName"), alt, acc, coords, speed, wind, w?.hum, season, isNight(w)].join("|");
     // the button that keeps this moment says where one is
-    const place = () => { const b = $("#timeLocationBtn"), t = b?.querySelector(".loc-text"); if (!t || b.disabled) return; const n = txt("placeName"), good = ok(n) && !/^(GPS|स्थान)/.test(n), l = window.MeroTools?.last(), own = good && l && l.place === n && window.MeroThau?.own(l), s = good ? own || n.split(",")[0].trim() : ""; if (s && t.dataset.at !== s + document.documentElement.lang || s && !t.firstElementChild) { const w = localStorage.getItem("mero.lang") === "en" ? "Keep the details of this place" : "यो ठाउँको विवरण राख्नुहोस्"; t.dataset.at = s + document.documentElement.lang; t.dataset.noI18n = ""; t.innerHTML = `<b>${esc(s)}</b><small>${w}</small>`; b.setAttribute("aria-label", s + ": " + w); } };
+    const place = () => { const b = $("#timeLocationBtn"), t = b?.querySelector(".loc-text"); if (!t || b.disabled) return; const n = txt("placeName"), good = ok(n) && !/^(GPS|स्थान)/.test(n), l = window.MeroTools?.last(), own = good && l && l.place === n && window.MeroThau?.own(l), s = good ? own || n.split(",")[0].trim() : ""; if (s && t.dataset.placed !== s + document.documentElement.lang || s && !t.firstElementChild) { const w = localStorage.getItem("mero.lang") === "en" ? "Keep the details of this place" : "यो ठाउँको विवरण राख्नुहोस्"; t.dataset.placed = s + document.documentElement.lang; t.dataset.noI18n = ""; t.innerHTML = `<b>${esc(s)}</b><small>${w}</small>`; b.setAttribute("aria-label", s + ": " + w); } };
     place();
     const clk = block.querySelector(".hc-clock"); if (clk && clk.textContent !== clock) clk.textContent = clock;
     if (key === last) { if (!grown) grow(); return; } last = key; grown = 0;
     const item = (k, v, strong) => v ? `<span>${ic(k)}${strong ? `<b>${esc(v)}</b>` : esc(v)}</span>` : "";
-    const eng = /^(\d\d?) (\S+) (\d{4})$/.exec(toEn(ad)), tithi = (/पक्ष\s+(\S+)/.exec(txt("timeTithi")) || [])[1] || "";
+    const eng = /^(\d\d?) (\S+) (\d{4})$/.exec(toEn(ad)), tithi = (/(?:पक्ष|paksha)\s+(\S+)/i.exec(txt("timeTithi")) || [])[1] || "";
     const ms = moonStatus(), ups = upcoming();
     const tp = tip(season, Number.isFinite(t) ? t : NaN, cond, w);
     block.innerHTML = `
