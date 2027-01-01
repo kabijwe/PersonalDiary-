@@ -206,6 +206,7 @@ public class DiaryActivity extends ComponentActivity {
             case "fm.later": Fm.later(this); ok(reply, id, true); break;
             case "fm.state": ok(reply, id, Fm.now()); break;
             case "fm.sleep": Fm.sleep(Math.max(0, Math.min(12 * 3600_000L, q.optLong("ms")))); ok(reply, id, true); break;
+            case "pic.get": new Thread(() -> picture(q, id, reply)).start(); break;
             case "bell.set": work.execute(() -> { Bell.set(this, q); ok(reply, id, true); }); break;
             case "bell.take": ok(reply, id, Bell.take(this)); break;
             case "bell.has": ok(reply, id, Bell.has(this, q.optString("tone"), q.optString("v"))); break;
@@ -283,6 +284,17 @@ public class DiaryActivity extends ComponentActivity {
         android.os.Vibrator v = getSystemService(android.os.Vibrator.class); JSONArray t = q.optJSONArray("t"), a = q.optJSONArray("a"); if (v == null || !v.hasVibrator() || !v.hasAmplitudeControl() || t == null || a == null || t.length() == 0 || t.length() != a.length() || t.length() > 800) return false;
         long[] time = new long[t.length()]; int[] force = new int[t.length()]; for (int i = 0; i < time.length; i++) { time[i] = Math.max(10, Math.min(2000, t.optLong(i))); force[i] = Math.max(0, Math.min(255, a.optInt(i))); }
         try { v.cancel(); v.vibrate(android.os.VibrationEffect.createWaveform(time, force, -1)); return true; } catch (RuntimeException e) { return false; }
+    }
+    // ── a picture of the person's own site, for bringing its posts: pictures only, over https, never an address inside a house or office ──
+    private void picture(JSONObject q, int id, JavaScriptReplyProxy reply) {
+        java.net.HttpURLConnection h = null; try {
+            java.net.URL u = new java.net.URL(q.optString("url")); for (int hop = 0; ; hop++) {
+                if (hop > 3 || !"https".equals(u.getProtocol())) throw new IOException("address"); for (java.net.InetAddress a : java.net.InetAddress.getAllByName(u.getHost())) if (a.isAnyLocalAddress() || a.isLoopbackAddress() || a.isLinkLocalAddress() || a.isSiteLocalAddress()) throw new IOException("address");
+                h = (java.net.HttpURLConnection) u.openConnection(); h.setInstanceFollowRedirects(false); h.setConnectTimeout(15000); h.setReadTimeout(20000); int c = h.getResponseCode(); if (c >= 300 && c < 400 && h.getHeaderField("Location") != null) { u = new java.net.URL(u, h.getHeaderField("Location")); h.disconnect(); continue; } if (c != 200) throw new IOException("code"); break; }
+            String t = h.getContentType() == null ? "" : h.getContentType().split(";")[0].trim().toLowerCase(java.util.Locale.US); if (!t.matches("image/(jpeg|png|webp|gif)")) throw new IOException("kind");
+            ByteArrayOutputStream o = new ByteArrayOutputStream(); try (InputStream in = h.getInputStream()) { byte[] b = new byte[32768]; for (int r; (r = in.read(b)) > 0; ) { o.write(b, 0, r); if (o.size() > 12_000_000) throw new IOException("large"); } }
+            ok(reply, id, new JSONObject().put("type", t).put("data", Base64.encodeToString(o.toByteArray(), Base64.NO_WRAP)));
+        } catch (IOException | JSONException | RuntimeException e) { no(reply, id, "picture", "NetworkError"); } finally { if (h != null) h.disconnect(); }
     }
     // ── a ringtone that is already on the phone: copied, so that it can be played at any hour ──
     private interface Tone { void run(Uri u); } private Tone toned;
