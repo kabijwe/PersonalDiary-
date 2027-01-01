@@ -12,7 +12,7 @@ async function open(browser, w, h, lang, theme) {
     localStorage.setItem("mero.auth", JSON.stringify({ name: "राम", user: "ram", salt: "0", hash: "0", created: at(40) })); if (lang) localStorage.setItem("mero.lang", lang);
     localStorage.setItem("kabijwe.v1", JSON.stringify({
       entries: Array.from({ length: 24 }, (_, i) => ({ id: "e" + i, title: "आजको डायरी", content: "आज राम्रो दिन। रु ५००", type: "diary", date: day(i % 19), mood: M[i % 4], energy: 1 + i * 7 % 5, stress: 1 + i * 3 % 5, media: [], created: Date.now() - i * 864e5 })),
-      reminders: [{ id: "r1", title: "औषधि खाने", dueAt: at(0, -1), category: "medicine" }],
+      reminders: [{ id: "r1", ring: false, title: "औषधि खाने", dueAt: at(0, -1), category: "medicine" }],
       locationHistory: [0, 20, 45].map(m => ({ id: "g" + m, source: "gps", timestamp: Date.now() - m * 6e4, latitude: 27.7172 + m / 4000, longitude: 85.324, place: "काठमाडौँ", context: {} })),
       settings: { signature: "~ राम", theme } }));
   }, [lang, theme]);
