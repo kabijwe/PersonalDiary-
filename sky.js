@@ -91,9 +91,9 @@
     play: '<svg viewBox="0 0 24 24"><path d="M7 5l12 7-12 7z"/></svg>', pause: '<svg viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>'
   };
   // the parts of the page, one at a time ("all" shows everything under one another)
-  const MENU = [["now", "अहिले", '<circle cx="12" cy="12" r="9"/><path d="M12 6.500l2.300 5.500L12 17.500 9.700 12z"/>'], ["night", "आज राति", '<path d="M19.500 14.500A8 8 0 1 1 10 4.200a6.500 6.500 0 0 0 9.500 10.300Z"/>'], ["sky", "सौर्यमण्डल\u200b", '<circle cx="12" cy="12" r="3.500"/><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(-24 12 12)"/>'], ["graha", "ग्रह", '<circle cx="12" cy="12" r="5"/><path d="M4 16c4 1.500 14-3.500 16-8"/>'], ["rashi", "राशि", '<circle cx="12" cy="12" r="8.500"/><circle cx="12" cy="12" r="4"/><path d="M12 3.500V8M12 16v4.500M3.500 12H8M16 12h4.500"/>']];
-  let part = localStorage.getItem("mero.sky.menu") === "all" ? "all" : "now";
-  document.addEventListener("mero:enter", e => { if (e.detail === "sky") { menu("now"); $('[data-skytab="solar"]')?.click(); } });
+  const MENU = [["sky", "सौर्यमण्डल\u200b", '<circle cx="12" cy="12" r="3.500"/><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(-24 12 12)"/>'], ["now", "अहिले", '<circle cx="12" cy="12" r="9"/><path d="M12 6.500l2.300 5.500L12 17.500 9.700 12z"/>'], ["night", "आज राति", '<path d="M19.500 14.500A8 8 0 1 1 10 4.200a6.500 6.500 0 0 0 9.500 10.300Z"/>'], ["graha", "ग्रह", '<circle cx="12" cy="12" r="5"/><path d="M4 16c4 1.500 14-3.500 16-8"/>'], ["rashi", "राशि", '<circle cx="12" cy="12" r="8.500"/><circle cx="12" cy="12" r="4"/><path d="M12 3.500V8M12 16v4.500M3.500 12H8M16 12h4.500"/>']];
+  let part = localStorage.getItem("mero.sky.menu") === "all" ? "all" : "sky";
+  document.addEventListener("mero:enter", e => { if (e.detail === "sky") { menu("sky"); $('[data-skytab="solar"]')?.click(); d3?.intro(); } });
   function menu(k) { const page = $("#page-sky"); if (!page) return; if (k && part !== "all") { part = k; } page.dataset.part = part; page.querySelectorAll("[data-sm]").forEach(b => b.setAttribute("aria-current", b.dataset.sm === part)); if (part === "sky") requestAnimationFrame(() => layout()); if ($("#skyNowBox") && page.classList.contains("active") && part === "now") window.MeroSkyNow?.show($("#skyNowBox")); else window.MeroSkyNow?.hide(); if (part === "night" || part === "all") try { window.MeroNight?.show($("#skyNight")); } catch (e) { console.warn("sky", e); } }
   function shell() {
     const page = $("#page-sky"); if (!page || page.dataset.ready) return page;
@@ -108,7 +108,7 @@
         <div id="skyBox"><div class="s2-clock"><div><div class="t" id="skyClock"></div><div class="d" id="skyTime"></div></div><span class="s2-badge" id="skyBadge"><i></i><span></span></span></div>
         <div class="s2-view" id="skyView"><button type="button" class="sun on" data-skyview="sun"><i></i>सूर्य केन्द्र</button><button type="button" class="earth" data-skyview="earth"><i></i>पृथ्वी केन्द्र</button></div>
         <div class="sky-stage s3" id="sky3d" hidden><canvas class="gl"></canvas><canvas class="tx" role="img" aria-label="ग्रहहरूको 3D दृश्य"></canvas>
-          <div class="s3-top"><button type="button" id="s3Flat" aria-label="2D नक्सा">2D</button><button type="button" id="s3Full" aria-label="ठुलो पर्दा">${ICON.full}</button></div>
+          <div class="s3-left"><button type="button" id="s3Cam"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3.500L9 5.500h6L16.500 8H20v11H4z"/><circle cx="12" cy="13" r="3.500"/></svg>क्यामेराले आकाश</button></div><div class="s3-top"><button type="button" id="s3Flat" aria-label="2D नक्सा">2D</button><button type="button" id="s3Full" aria-label="ठुलो पर्दा">${ICON.full}</button></div>
           <div class="s3-side"><button type="button" id="s3In" aria-label="ठुलो">+</button><button type="button" id="s3Out" aria-label="सानो">−</button><button type="button" id="s3Tilt" aria-label="माथिबाट वा छेउबाट">${ICON.tilt}</button></div>
           <button type="button" class="s3-near" id="s3Near">नजिक जानुहोस्</button></div>
         <div class="sky-stage s2" id="skyFlat"><svg id="skySvg" viewBox="-180 -180 360 360" role="img" aria-label="ग्रहहरूको स्थिति"></svg><button type="button" class="s3-back" id="s3Back" hidden>3D</button></div>
@@ -139,6 +139,7 @@
     page.querySelectorAll("[data-skyspeed]").forEach(b => b.onclick = () => { page.querySelectorAll("[data-skyspeed]").forEach(x => x.classList.toggle("on", x === b)); clk.play(+b.dataset.skyspeed); });
     $("#skyNow").onclick = () => clk.now();
     $("#skyAROpen").onclick = () => window.MeroSkyARView ? window.MeroSkyARView.open() : null;
+    $("#s3Cam").onclick = () => $("#skyAROpen").click();
     $("#skyPlay").onclick = () => clk.mode === "play" ? clk.pause() : clk.play();
     $("#skyScrub").oninput = e => clk.goto(Date.now() + e.target.value * 3600e3);
     if (!flat && window.MeroSky3D) try { $("#sky3d").hidden = false; d3 = window.MeroSky3D.create($("#sky3d"), { S, P, ayan, onPick: n => choose(n), onLost: () => { d3 = null; closeBig(); layout(); } }); } catch (e) { console.warn(e); d3 = null; }

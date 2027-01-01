@@ -41,9 +41,15 @@
   function beats(kind, sec, mode) {
     if (mode === "off" || kind === "hold") return 0; if (sec < 1) return kind === "out" ? 35 : 0; if (mode === "tick") return kind === "in" ? 130 : [45, 110, 45];
     const out = [], end = sec * 1000 - 120; let t = 0;
-    while (t < end && out.length < 97) { const x = t / end, on = Math.round(kind === "in" ? 20 + 75 * x * x : 18 + 70 * (1 - x) ** 1.6), gap = Math.round(kind === "in" ? 230 - 130 * x : 110 + 190 * x); out.push(on, gap); t += on + gap; }
+    while (t < end && out.length < 97) { const x = t / end, e = x < .5 ? 2 * x * x : 1 - (2 - 2 * x) ** 2 / 2, v = kind === "in" ? e : 1 - e, on = Math.round(12 + 78 * v), gap = Math.round(210 - 130 * v); out.push(on, gap); t += on + gap; }
     out.pop(); return out;
   }
+  /* On the app the strength itself can be led: one unbroken hum that swells with the flower as one breathes in and sinks with it as one breathes out,
+     on the same slow curve; a browser can only beat (above) */
+  const ease = x => x < .5 ? 2 * x * x : 1 - (2 - 2 * x) ** 2 / 2, hum = (kind, sec) => { const n = Math.max(4, Math.round(sec * 1000 / 60)), t = [], a = []; for (let i = 0; i < n; i++) { const x = (i + .5) / n, v = kind === "in" ? ease(x) : 1 - ease(x); t.push(60); a.push(Math.round(8 + 232 * v)); } return [t, a]; };
+  let strong = null; const native = () => window.MeroNative?.call;
+  function shake(kind, sec, mode) { if (mode === "wave" && kind !== "hold" && sec >= 1 && native() && strong !== false) { const [t, a] = hum(kind, sec); native()("buzz.wave", { t, a }).then(ok => { strong = !!ok; if (!ok) { const v = beats(kind, sec, mode); if (v) buzz(v); } }).catch(() => { strong = false; }); return; } const v = beats(kind, sec, mode); if (v) buzz(v); else if (kind === "hold") { buzz(0); if (strong) native()("buzz.stop").catch(() => {}); } }
+  const quiet = () => { buzz(0); if (strong) native()("buzz.stop").catch(() => {}); };
   let d = null, stop = null, lock = null;
   const face = (html, cls = "") => { d.className = "br " + cls; d.innerHTML = html; d.scrollTop = 0; }, top = (t, back) => `<div class="brth-top">${back ? `<button type="button" data-back aria-label="${T("फर्कनुहोस्", "Back")}">‹</button>` : ""}<b>${t}</b><button type="button" data-x aria-label="${T("बन्द", "Close")}">×</button></div>`;
 
@@ -63,7 +69,7 @@
   const vibSay = () => ({ wave: T("लिँदा बढ्दै जान्छ, छोड्दा घट्दै जान्छ, रोक्दा शान्त।", "Grows as you breathe in, fades as you breathe out, still when you hold."), tick: T("लिने बेला एउटा लामो, छोड्ने बेला दुई छोटो।", "One long to breathe in, two short to breathe out."), off: T("कम्पन हुँदैन।", "No vibration.") })[vib()];
   function setVib(k) { app().state.settings.breathVib = k; app().persist(); d.querySelectorAll("[data-vib]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.vib === k))); const s = d.querySelector("[data-vs]"); if (s) s.textContent = vibSay(); }
   // a short taste of it: in, then out
-  function taste() { const m = vib(); if (m === "off") return buzz(0); const a = beats("in", 2, m), b = beats("out", 2, m); buzz([].concat(a, m === "wave" ? 420 : 900, b)); }
+  function taste() { const m = vib(); if (m === "off") return quiet(); if (m === "wave" && native()) { shake("in", 2, m); setTimeout(() => shake("out", 2, m), 2100); return; } const a = beats("in", 2, m), b = beats("out", 2, m); buzz([].concat(a, m === "wave" ? 420 : 900, b)); }
 
   /* One page: a flower that already breathes in the chosen way, what each part takes, the seven ways under it, and one button. */
   const FLOWER = `<svg class="brth-fl" viewBox="-100 -100 200 200" aria-hidden="true">${[0, 60, 120, 180, 240, 300].map(a => `<circle class="p" r="46" transform="rotate(${a}) translate(0 -38)"/>`).join("")}<circle class="m" r="30"/></svg>`;
@@ -87,13 +93,13 @@
       <p class="brth-say" data-say aria-live="polite">${T("तयार हुनुहोस्", "Get ready")}</p>${parts(w)}
       <div class="brth-foot"><div class="brth-bar"><i data-bar></i></div><p class="brth-s" data-left>${np(min)} ${T("मिनेट", "min")}</p>${CAN ? `<button type="button" class="brth-vb" data-vibnext><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4.500h8v15H8zM4.500 9v6M2 10.500v3M19.500 9v6M22 10.500v3"/></svg><span data-vl></span></button>` : ""}</div>`, "run" + (w.dim ? " dim" : "")); 
     const $ = s => d.querySelector(s), ball = $("[data-b]"), ring = $("[data-ring]"), flat = [], bits = [...d.querySelectorAll(".brth-r span")], label = () => { const v = $("[data-vl]"); if (v) v.textContent = `${T("कम्पन", "Vibration")}: ${T(...VIB[vib()])}`; }; label(); let at = 0; for (let r = 0; r < R; r++) { let g = -1, last = ""; w.p.forEach((q, i) => { if (w.brisk) g = i < 24 ? 0 : 1; else if (K[i] !== last) g++; last = K[i]; flat.push({ t: at, q, k: K[i], g }); at += q[1]; }); }
-    stop = () => { on = false; cancelAnimationFrame(raf); buzz(0); document.removeEventListener("visibilitychange", hush); lock?.release?.().catch(() => {}); lock = stop = null; };
-    const hush = () => { if (document.hidden) buzz(0); }; document.addEventListener("visibilitychange", hush); $("[data-vibnext]")?.addEventListener("click", () => { const L = Object.keys(VIB); setVib(L[(L.indexOf(vib()) + 1) % L.length]); label(); buzz(0); if (vib() !== "off") buzz(vib() === "tick" ? 130 : [20, 90, 45, 70, 80]); });
+    stop = () => { on = false; cancelAnimationFrame(raf); quiet(); document.removeEventListener("visibilitychange", hush); lock?.release?.().catch(() => {}); lock = stop = null; };
+    const hush = () => { if (document.hidden) quiet(); }; document.addEventListener("visibilitychange", hush); $("[data-vibnext]")?.addEventListener("click", () => { const L = Object.keys(VIB); setVib(L[(L.indexOf(vib()) + 1) % L.length]); label(); buzz(0); if (vib() !== "off") buzz(vib() === "tick" ? 130 : [20, 90, 45, 70, 80]); });
     try { lock = await navigator.wakeLock?.request?.("screen"); } catch {} if (!on) { lock?.release?.().catch(() => {}); lock = null; return; }
     const tick = now => {
       if (!on || !d) return; raf = requestAnimationFrame(tick); const s = (now - t0) / 1000; if (s < 0) return; if (s >= total) { stop(); return done(k, min); }
       let i = Math.max(0, step); while (i + 1 < flat.length && flat[i + 1].t <= s) i++; const f = flat[i], q = f.q;
-      if (i !== step) { step = i; $("[data-say]").textContent = T(...q[0]); ball.style.transition = still ? "none" : `transform ${q[1]}s ${q[1] < 1 ? "ease-out" : "cubic-bezier(.4,0,.6,1)"}`; ball.style.transform = `scale(${still ? 1 : (.4 + q[2] * .36).toFixed(3)}) rotate(${still ? 0 : Math.round((q[2] - .7) * 60)}deg)`; bits.forEach((b, n) => b.classList.toggle("on", n === f.g)); if (!document.hidden) { const v = beats(f.k, q[1], vib()); if (v) buzz(v); } }
+      if (i !== step) { step = i; $("[data-say]").textContent = T(...q[0]); ball.style.transition = still ? "none" : `transform ${q[1]}s ${q[1] < 1 ? "ease-out" : "cubic-bezier(.4,0,.6,1)"}`; ball.style.transform = `scale(${still ? 1 : (.4 + q[2] * .36).toFixed(3)}) rotate(${still ? 0 : Math.round((q[2] - .7) * 60)}deg)`; bits.forEach((b, n) => b.classList.toggle("on", n === f.g)); if (!document.hidden) shake(f.k, q[1], vib()); }
       const left = Math.ceil(f.t + q[1] - s); $("[data-n]").textContent = q[1] >= 2 ? np(left) : ""; ring.style.strokeDashoffset = q[1] >= 2 ? (C * (1 - Math.min(1, (s - f.t) / q[1]))).toFixed(1) : C; $("[data-bar]").style.width = (s / total * 100).toFixed(1) + "%"; const rest = Math.ceil(total - s); $("[data-left]").textContent = rest > 60 ? T(`${np(Math.ceil(rest / 60))} मिनेट बाँकी`, `${Math.ceil(rest / 60)} min left`) : T(`${np(rest)} सेकेन्ड बाँकी`, `${rest} s left`);
     }; raf = requestAnimationFrame(tick);
   }

@@ -81,7 +81,7 @@
 
     /* ── state ── */
     let W = 0, H = 0, D = 1, view = "sun", ms = Date.now(), pick = "पृथ्वी", focus = null, pos = {}, T = 0, orbit = null, orbitKey = "", path = [], pathKey = "", starB = null, starTurn = 1e9, mwB = null, raf = 0, last = 0, seen = true, dirty = true, frames = 0, mine = null;
-    const HOME = { yaw: 262, pitch: 52, dist: 3.42 }, C = still ? { ...HOME, at: [0, 0, 0] } : { yaw: 200, pitch: 80, dist: 7, at: [0, 0, 0] }; let goal = { ...HOME, at: [0, 0, 0] }, spin = still ? 0 : 1.1, vy = 0, vp = 0, touched = false, K = {};
+    const HOME = { yaw: 262, pitch: 27, dist: 2.75 }, C = still ? { ...HOME, at: [0, 0, 0] } : { yaw: 200, pitch: 80, dist: 7, at: [0, 0, 0] }; let lean = [0, 0], want = [0, 0]; let goal = { ...HOME, at: [0, 0, 0] }, spin = still ? 0 : 1.1, vy = 0, vp = 0, touched = false, K = {};
     const moonLat = t => { try { return window.MeroSkyAR.moonEcl(t).lat; } catch { return 0; } };
 
     function place(t, only) {
@@ -124,7 +124,7 @@
 
     /* ── drawing ── */
     function camera() {
-      const f = mul(dir(C.yaw, C.pitch), -1), r = unit(cross(f, [0, 0, 1])), u = cross(r, f), k = 1 / Math.tan(21 * R), fit = Math.max(1, H / W);
+      const f = mul(dir(C.yaw + lean[0], Math.max(-88, Math.min(89, C.pitch + lean[1]))), -1), r = unit(cross(f, [0, 0, 1])), u = cross(r, f), k = 1 / Math.tan(21 * R), fit = Math.max(1, H / W);
       const dist = C.dist * (focus ? 1 : Math.min(fit, 1.9) * .985 + .015); K = { eye: sub(C.at, mul(f, dist)), r, u, f, F: W > H ? [k * H / W, k] : [k * H / W, k], dist };
     }
     const toCam = v => [dot(v, K.r), dot(v, K.u), dot(v, K.f)];
@@ -198,10 +198,12 @@
       last = now; if (!still) T += dt; resize(); if (!W) return;
       if (focus && pos[focus]) goal.at = pos[focus].p; const k = still ? 1 : 1 - Math.exp(-dt * (touched ? 9 : 2.6));
       if (!pts.size) { goal.yaw += vy * dt + (touched || focus ? 0 : spin * dt); goal.pitch = Math.max(-85, Math.min(89, goal.pitch + vp * dt)); vy *= Math.exp(-dt * 3); vp *= Math.exp(-dt * 3); }
-      const was = [C.yaw, C.pitch, C.dist, ...C.at]; C.yaw = mix(C.yaw, goal.yaw, k); C.pitch = mix(C.pitch, goal.pitch, k); C.dist = mix(C.dist, goal.dist, k); C.at = mix3(C.at, goal.at, k);
+      const was = [C.yaw, C.pitch, C.dist, ...C.at]; lean[0] = mix(lean[0], want[0], 1 - Math.exp(-dt * 5)); lean[1] = mix(lean[1], want[1], 1 - Math.exp(-dt * 5)); if (Math.abs(lean[0] - want[0]) + Math.abs(lean[1] - want[1]) > .05) dirty = true; C.yaw = mix(C.yaw, goal.yaw, k); C.pitch = mix(C.pitch, goal.pitch, k); C.dist = mix(C.dist, goal.dist, k); C.at = mix3(C.at, goal.at, k);
       if (still && !dirty && was.every((x, i) => Math.abs(x - [C.yaw, C.pitch, C.dist, ...C.at][i]) < 1e-5)) return; dirty = false; draw();
     }
 
+    /* ── the phone as a window: turning it a little in the hand looks a little round the side ── */
+    const hold = e => { if (still || e.beta == null || e.gamma == null || !seen || !raf) return; base ||= [e.gamma, e.beta]; base[0] += (e.gamma - base[0]) * .01; base[1] += (e.beta - base[1]) * .01; const z = v => Math.max(-1, Math.min(1, v / 28)); want = [z(e.gamma - base[0]) * 16, z(e.beta - base[1]) * 11]; }; let base = null; addEventListener("deviceorientation", hold);
     /* ── fingers ── */
     const pts = new Map(); let moved = 0, gap = 0, d0 = 0, tl = 0;
     const lim = d => Math.max(focus ? size(focus) * 3.2 : .5, Math.min(7, d)), zoom = k => { touched = true; goal.dist = lim(goal.dist * k); };
@@ -231,6 +233,7 @@
     return {
       start, stop, select, go, zoom, update(t) { if (t === ms && !dirty) return; ms = t; pos = place(ms); dirty = true; },
       setView(v) { if (v === view) return; view = v; orbitKey = pathKey = ""; if (!still) { C.dist = 5.2; } focus = null; goal = { ...goal, dist: HOME.dist, at: [0, 0, 0] }; C.at = [0, 0, 0]; pos = place(ms); if (!pos[pick]) pick = v === "sun" ? "पृथ्वी" : "सूर्य"; dirty = true; },
+      intro() { if (still) return; touched = false; focus = null; vy = vp = 0; base = null; Object.assign(C, { yaw: HOME.yaw - 70, pitch: 74, dist: 6.4, at: [0, 0, 0] }); goal = { ...HOME, at: [0, 0, 0] }; dirty = true; },
       tilt() { const top = goal.pitch > 65; touched = true; goal.pitch = top ? HOME.pitch : 88.5; return !top; }, set mine(r) { mine = r; dirty = true; },
       get focus() { return focus; }, get view() { return view; }, get names() { return shown(); }, _s: () => ({ pos, frames, project, C, goal, size, err: g.getError() })
     };

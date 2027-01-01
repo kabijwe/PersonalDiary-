@@ -119,7 +119,7 @@
     const card = $("#profileCard"), top = card?.querySelector(".st-profile-top"), form = $("#profForm"); if (!card || !top || card.dataset.menu) return;
     card.dataset.menu = "1"; form.hidden = true;
     const stats = document.createElement("div"); stats.className = "st-pstats"; stats.id = "stPStats"; top.after(stats);
-    top.insertAdjacentHTML("beforeend", `<div class="st-pbtns"><button type="button" class="st-pedit" id="stPEdit">सम्पादन</button><button type="button" class="st-pmenu-btn" id="stPMenuBtn" aria-label="प्रोफाइल मेनु" aria-haspopup="true" aria-expanded="false">⋯</button>
+    top.insertAdjacentHTML("beforeend", `<button type="button" class="st-pcam" id="stPCam" aria-label="प्रोफाइल फोटो बदल्नुहोस्"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3.500L9 5.500h6L16.500 8H20v11H4z"/><circle cx="12" cy="13" r="3.500"/></svg></button><div class="st-pbtns"><button type="button" class="st-pedit" id="stPEdit">प्रोफाइल सम्पादन गर्नुहोस्</button><button type="button" class="st-pmenu-btn" id="stPMenuBtn" aria-label="प्रोफाइल मेनु" aria-haspopup="true" aria-expanded="false">⋯</button>
       <div class="st-pmenu" id="stPMenu" role="menu" hidden>
         <button type="button" role="menuitem" data-pm="edit">✎ प्रोफाइल सम्पादन</button>
         <button type="button" role="menuitem" data-pm="pass">⚿ पासवर्ड बदल्नुहोस्</button>
@@ -129,12 +129,17 @@
         <button type="button" role="menuitem" data-pm="lock">🔒 अहिले लक</button>
         <button type="button" role="menuitem" data-pm="out" class="danger">⎋ लगआउट</button>
       </div></div>`);
-    form.insertAdjacentHTML("beforeend", `<button type="button" class="btn secondary st-cancel" id="stPCancel">रद्द</button>`);
+    /* The form opens as a page of its own: its head with “keep” stays above the keyboard, nothing behind it moves, and no field is opened unasked */
+    const sheet = document.createElement("dialog"); sheet.className = "pe"; sheet.setAttribute("aria-label", "प्रोफाइल सम्पादन"); sheet.innerHTML = `<header><button type="button" id="stPCancel" aria-label="रद्द">×</button><h2>प्रोफाइल सम्पादन</h2><button type="submit" form="profForm" class="pe-go">राख्नुहोस्</button></header><div class="pe-in"></div>`; document.body.append(sheet); const inn = sheet.querySelector(".pe-in"); inn.append(form); form.hidden = true;
+    const calm_ = () => matchMedia("(prefers-reduced-motion:reduce)").matches, mid = () => { const f = document.activeElement; if (!sheet.open || !f || !inn.contains(f) || !/INPUT|SELECT/.test(f.tagName)) return; const r = f.closest("label")?.getBoundingClientRect() || f.getBoundingClientRect(), b = inn.getBoundingClientRect(), want = b.top + Math.max(12, (b.height - r.height) * .3); if (Math.abs(r.top - want) > 24) inn.scrollBy({ top: r.top - want, behavior: calm_() ? "auto" : "smooth" }); };
+    const room_ = () => { const v = window.visualViewport, z = parseFloat(getComputedStyle(document.body).zoom) || 1; if (v) { sheet.style.height = v.height / z + "px"; sheet.style.top = v.offsetTop / z + "px"; } clearTimeout(room_.t); room_.t = setTimeout(mid, 90); }; window.visualViewport?.addEventListener("resize", room_); form.addEventListener("focusin", () => setTimeout(mid, 120));
+    form.addEventListener("keydown", e => { if (e.key !== "Enter" || e.target.tagName !== "INPUT") return; e.preventDefault(); const l = [...form.querySelectorAll("input:not([type=file]):not([hidden]),select")].filter(x => x.offsetParent), n = l[l.indexOf(e.target) + 1]; n ? n.focus() : e.target.blur(); });
+    let first_ = ""; const now_ = () => [...form.querySelectorAll("input:not([type=file]),select")].map(x => x.value).join("\n"); sheet.addEventListener("cancel", e => { e.preventDefault(); leave_(); }); const leave_ = async () => { if (now_() !== first_ && !await window.MeroAsk.yes("लेखेको कुरा नराखी बन्द गर्ने?")) return; window.MeroProfile?.render(); setEdit(false); };
     const menu = $("#stPMenu"), mbtn = $("#stPMenuBtn");
-    const setEdit = on => { form.hidden = !on; $("#stPEdit").textContent = on ? "बन्द" : "सम्पादन"; card.classList.toggle("editing", on); if (on) setTimeout(() => $("#profNameInput")?.focus(), 50); };
-    $("#stPEdit").onclick = () => setEdit(form.hidden);
-    $("#stPCancel").onclick = () => setEdit(false);
-    form.addEventListener("submit", () => setTimeout(() => setEdit(false), 50));
+    const setEdit = on => { form.hidden = !on; if (!on) { document.activeElement?.blur?.(); if (sheet.open) sheet.close(); return; } if (!sheet.open) { sheet.showModal(); document.activeElement?.blur?.(); } inn.scrollTop = 0; room_(); first_ = now_(); };
+    $("#stPEdit").onclick = () => setEdit(true); $("#stPCam").onclick = () => $("#profAvatarFile").click();
+    sheet.querySelector("#stPCancel").onclick = leave_;
+    form.addEventListener("submit", () => setTimeout(() => { if (!$("#profErr").textContent) setEdit(false); else $("#profErr").scrollIntoView({ block: "center" }); }, 50));
     const closeMenu = () => { menu.hidden = true; mbtn.setAttribute("aria-expanded", "false"); };
     mbtn.onclick = e => { e.stopPropagation(); menu.hidden = !menu.hidden; mbtn.setAttribute("aria-expanded", String(!menu.hidden)); };
     document.addEventListener("click", e => { if (!menu.hidden && !menu.contains(e.target)) closeMenu(); });

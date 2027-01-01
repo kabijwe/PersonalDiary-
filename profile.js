@@ -55,8 +55,7 @@
   function paintMedia(name) {
     const m = media();
     ["#sideAvatar", "#profAvatar", "#profAvatarPrev"].forEach(s => paintAvatar($(s), name, m.avatar));
-    const bg = m.cover ? `linear-gradient(180deg,rgba(0,0,0,.25),rgba(20,0,3,.82)),url("${m.cover}") center/cover` : "";
-    const top = $("#profileCard .st-profile-top"); if (top) { top.style.background = bg; top.classList.toggle("has-cover", !!m.cover); }
+    const top = $("#profileCard .st-profile-top"); if (top) { let c = top.querySelector(".st-pcover"); if (!c) { c = document.createElement("span"); c.className = "st-pcover"; c.setAttribute("aria-hidden", "true"); top.prepend(c); } c.style.backgroundImage = m.cover ? `url("${m.cover}")` : ""; top.classList.toggle("has-cover", !!m.cover); }
     const prev = $("#profCoverPrev"); if (prev) prev.style.background = m.cover ? `url("${m.cover}") center/cover` : "";
     const side = $("#sideProfile"); if (side) { side.style.backgroundImage = m.cover ? `linear-gradient(90deg,rgba(0,0,0,.78),rgba(40,0,6,.55)),url("${m.cover}")` : ""; side.classList.toggle("has-cover", !!m.cover); }
     ["Avatar", "Cover"].forEach(k => { const b = $(`#prof${k}Fix`); if (b) b.hidden = !m[k.toLowerCase()]; });
