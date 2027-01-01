@@ -739,7 +739,7 @@ def public_user(u):
             "avatar": u.get("avatar", "") or ""}
 
 def me_payload(u):
-    d = public_user(u); d["email"] = u["email"]; d["phone"] = u.get("phone", "") or ""; d["cover"] = u.get("cover", "") or ""; d["listed"] = bool(u.get("listed")); return d
+    d = public_user(u); d["email"] = u["email"]; d["phone"] = u.get("phone", "") or ""; d["cover"] = u.get("cover", "") or ""; d["listed"] = bool(u.get("listed")); d["perms"] = mero_admin.perms(u); return d
 
 PHONE_RE = re.compile(r"^\+?[0-9]{7,15}$")
 def norm_phone(p):
@@ -1403,6 +1403,7 @@ ROUTES = {
     ("GET", "/api/admin/stats"): (api_stats, True),
     ("GET", "/api/backup/versions"): (api_backup_versions, True),
     ("POST", "/api/log"): (api_log, False),
+    ("GET", "/api/keeper/state"): (lambda body, user: mero_admin.for_app(user), True),
     ("GET", "/api/notice"): (lambda body, user: mero_admin.notice(), False),
 }
 RAW_ROUTES = {

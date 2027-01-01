@@ -35,7 +35,7 @@
     token = t || ""; me = u || null;
     if (token) localStorage.setItem(TOKEN_KEY, token); else localStorage.removeItem(TOKEN_KEY);
     if (me) localStorage.setItem(USER_KEY, JSON.stringify(me)); else localStorage.removeItem(USER_KEY);
-    if (me?.email) localStorage.setItem("mero.server.email", me.email);
+    if (me?.email) localStorage.setItem("mero.server.email", me.email); dispatchEvent(new Event("mero:user"));
   }
   const acct = () => window.MeroAuth?.account?.() || {};
   // after joining, copy the photo and cover from this phone if the online account has none yet
@@ -80,7 +80,7 @@
     if (built === token && $("#frFriends")) { goTab(ftab); fresh(); return; }
     const known = me?.code; if (known) { renderHome(); fresh(true); }
     try {
-      const r = await api("GET", "/api/me"), was = JSON.stringify(me); me = r.user; localStorage.setItem(USER_KEY, JSON.stringify(me)); serverOk = true; if (known && JSON.stringify(me) !== was && !$("#page-friends input:focus")) { renderHome(); fresh(true); }
+      const r = await api("GET", "/api/me"), was = JSON.stringify(me); me = r.user; localStorage.setItem(USER_KEY, JSON.stringify(me)); dispatchEvent(new Event("mero:user")); serverOk = true; if (known && JSON.stringify(me) !== was && !$("#page-friends input:focus")) { renderHome(); fresh(true); }
     } catch (e) {
       if (!token) { built = ""; return renderAuth(); }
       if (known && mem.f) return; if (e.noServer || e.status === 503 || !e.status) { serverOk = false; built = ""; return renderNoServer(e.status === 503); }

@@ -34,19 +34,27 @@
   const FOR = { "चिन्तित": ["calm", "anger"], "रिसाएको": ["anger", "calm"], "उदास": ["lift", "calm"], "थकित": ["energy", "sleep"], "सोचमग्न": ["focus", "calm"], "शान्त": ["focus", "joy"], "खुसी": ["joy", "focus"], "उत्साहित": ["focus", "joy"], "कृतज्ञ": ["joy", "sleep"] }, fit = m => FOR[m] || ["calm", "focus"];
   const mood = () => { const d = app()?.state?.mind?.days, k = new Date(Date.now() + 207e5).toISOString().slice(0, 10); return d?.[k]?.mood || ""; }, night = () => { const h = new Date(Date.now() + 207e5).getUTCHours(); return h >= 21 || h < 4; };
   const secs = w => w.p.reduce((a, q) => a + q[1], 0), rounds = (w, min) => Math.max(1, Math.round(min * 60 / secs(w))), buzz = n => { try { navigator.vibrate?.(n); } catch {} };
-  /* The hand feels the breath, so the eyes may be closed. A phone can only switch its motor on and off, so strength is made of how long
-     each beat lasts: breathing in = beats that grow and come closer, breathing out = beats that fade and drift apart, holding = still. */
+  /* The hand feels the breath, so the eyes may be closed, and the two halves must never be taken for each other:
+     breathing in  = one unbroken hum that swells with the flower, as the chest fills, and a short knock when it is full;
+     breathing out = single soft drops, each weaker than the last and further from it, as air that leaves;
+     holding = still. A browser cannot lead the strength, only switch the motor: there "in" is long beats almost without a gap, "out" short taps. */
   const CAN = typeof navigator.vibrate === "function", VIB = { wave: ["लहर", "Wave"], tick: ["सुरुमा मात्र", "At each turn"], off: ["बन्द", "Off"] }, vib = () => VIB[app()?.state?.settings?.breathVib] ? app().state.settings.breathVib : "wave";
   const kinds = w => { let z = w.p[w.p.length - 1][2]; return w.p.map(q => { const a = q[2] - z; z = q[2]; return q[0] === HOLD || q[1] >= 10 || Math.abs(a) < .12 ? "hold" : a > 0 ? "in" : "out"; }); };
+  const ease = x => x < .5 ? 2 * x * x : 1 - (2 - 2 * x) ** 2 / 2;
   function beats(kind, sec, mode) {
     if (mode === "off" || kind === "hold") return 0; if (sec < 1) return kind === "out" ? 35 : 0; if (mode === "tick") return kind === "in" ? 130 : [45, 110, 45];
-    const out = [], end = sec * 1000 - 120; let t = 0;
-    while (t < end && out.length < 97) { const x = t / end, e = x < .5 ? 2 * x * x : 1 - (2 - 2 * x) ** 2 / 2, v = kind === "in" ? e : 1 - e, on = Math.round(12 + 78 * v), gap = Math.round(210 - 130 * v); out.push(on, gap); t += on + gap; }
+    const out = [], end = sec * 1000 - 140; let t = 0;
+    while (t < end && out.length < 97) { const x = Math.min(1, t / end), on = Math.round(kind === "in" ? Math.min(90 + 230 * ease(x), sec * 1000 - t) : 70 - 50 * x), gap = Math.round(kind === "in" ? 60 - 38 * ease(x) : 190 + 330 * x); out.push(on, gap); t += on + gap; }
     out.pop(); return out;
   }
-  /* On the app the strength itself can be led: one unbroken hum that swells with the flower as one breathes in and sinks with it as one breathes out,
-     on the same slow curve; a browser can only beat (above) */
-  const ease = x => x < .5 ? 2 * x * x : 1 - (2 - 2 * x) ** 2 / 2, hum = (kind, sec) => { const n = Math.max(4, Math.round(sec * 1000 / 60)), t = [], a = []; for (let i = 0; i < n; i++) { const x = (i + .5) / n, v = kind === "in" ? ease(x) : 1 - ease(x); t.push(60); a.push(Math.round(8 + 232 * v)); } return [t, a]; };
+  // on the app the strength itself is led, on the same slow curve as the flower
+  const DROP = [.45, 1, .55, .2];      // one drop: 4 × 30 ms, soft at both edges
+  function hum(kind, sec) {
+    const t = [], a = [], ms = sec * 1000, put = (d, v) => { t.push(Math.round(d)); a.push(Math.round(v)); };
+    if (kind === "in") { const n = Math.max(4, Math.round((ms - 130) / 60)); for (let i = 0; i < n; i++) put(60, 14 + 166 * ease((i + .5) / n)); put(40, 0); put(50, 255); return [t, a]; }
+    let at = 0; while (at + 260 < ms && t.length < 700) { const x = at / ms, v = 210 - 180 * x; DROP.forEach(d => put(30, Math.max(6, v * d))); const gap = 170 + 380 * x; put(gap, 0); at += 120 + gap; }
+    while (at > ms && t.length > 5) { at -= t.splice(-5).reduce((p, q) => p + q, 0); a.splice(-5); } return [t, a];
+  }
   let strong = null; const native = () => window.MeroNative?.call;
   function shake(kind, sec, mode) { if (mode === "wave" && kind !== "hold" && sec >= 1 && native() && strong !== false) { const [t, a] = hum(kind, sec); native()("buzz.wave", { t, a }).then(ok => { strong = !!ok; if (!ok) { const v = beats(kind, sec, mode); if (v) buzz(v); } }).catch(() => { strong = false; }); return; } const v = beats(kind, sec, mode); if (v) buzz(v); else if (kind === "hold") { buzz(0); if (strong) native()("buzz.stop").catch(() => {}); } }
   const quiet = () => { buzz(0); if (strong) native()("buzz.stop").catch(() => {}); };
@@ -66,7 +74,7 @@
     return `<div class="brth-r">${L.map(z => `<span class="${z.k}" style="flex:${Math.max(z.s, 2.6)}"><b>${np(z.t)}</b>${z.rest ? T("आराम", "Rest") : T(...KW[z.k])}</span>`).join("")}</div>`;
   }
   const vibBox = () => `<div class="brth-vib"><b>${T("कम्पन", "Vibration")}</b>${CAN ? `<div class="brth-seg" role="group" aria-label="${T("कम्पन", "Vibration")}">${Object.keys(VIB).map(k => `<button type="button" data-vib="${k}" aria-pressed="${vib() === k}">${T(...VIB[k])}</button>`).join("")}</div><small data-vs>${vibSay()}</small>` : `<small>${T("यो फोनको browser ले कम्पन दिँदैन।", "The browser of this phone gives no vibration.")}</small>`}</div>`;
-  const vibSay = () => ({ wave: T("लिँदा बढ्दै जान्छ, छोड्दा घट्दै जान्छ, रोक्दा शान्त।", "Grows as you breathe in, fades as you breathe out, still when you hold."), tick: T("लिने बेला एउटा लामो, छोड्ने बेला दुई छोटो।", "One long to breathe in, two short to breathe out."), off: T("कम्पन हुँदैन।", "No vibration.") })[vib()];
+  const vibSay = () => ({ wave: T("लिँदा: नटुट्ने, बढ्दै जाने कम्पन, भरिएपछि एक ठक्। छोड्दा: अलग अलग, हल्का हुँदै जाने थोपा। रोक्दा: शान्त।", "In: one unbroken hum that grows, and a knock when full. Out: single drops, softer and further apart. Hold: still."), tick: T("लिने बेला एउटा लामो, छोड्ने बेला दुई छोटो।", "One long to breathe in, two short to breathe out."), off: T("कम्पन हुँदैन।", "No vibration.") })[vib()];
   function setVib(k) { app().state.settings.breathVib = k; app().persist(); d.querySelectorAll("[data-vib]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.vib === k))); const s = d.querySelector("[data-vs]"); if (s) s.textContent = vibSay(); }
   // a short taste of it: in, then out
   function taste() { const m = vib(); if (m === "off") return quiet(); if (m === "wave" && native()) { shake("in", 2, m); setTimeout(() => shake("out", 2, m), 2100); return; } const a = beats("in", 2, m), b = beats("out", 2, m); buzz([].concat(a, m === "wave" ? 420 : 900, b)); }
@@ -107,5 +115,5 @@
     const w = WAYS[k], s = app().state; (s.breath ||= []).push({ t: Date.now(), k, m: min }); if (s.breath.length > 400) s.breath.splice(0, s.breath.length - 400); app().persist(); if (vib() !== "off") buzz([60, 120, 160]);
     face(top(T("राम्रो भयो", "Well done")) + `<div class="brth-ok" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M13 25l8 8 15-17"/></svg></div><p class="brth-p mid">${T("एकछिन त्यसै बस्नुहोस्। अनि यी मध्ये एउटा:", "Stay a moment. Then one of these:")}</p><ul class="brth-o">${w.after.map(x => `<li><i>•</i><span>${T(...x)}</span></li>`).join("")}</ul><div class="brth-go"><button type="button" class="main" data-mood>${T("अहिलेको मन राख्नुहोस्", "Note how I feel now")}</button><div class="brth-two"><button type="button" data-write>${T("डायरी लेख्नुहोस्", "Write")}</button>${w.brisk ? "" : `<button type="button" data-go="${k}" data-min="1">${T("अझै १ मिनेट", "One more minute")}</button>`}</div></div>`); 
   }
-  window.MeroBreath = { open, fit, WAYS, beats, kinds };
+  window.MeroBreath = { open, fit, WAYS, beats, hum, kinds };
 })();

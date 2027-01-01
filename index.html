@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="mero-version" content="361">
+  <meta name="mero-version" content="362">
   <meta name="color-scheme" content="light dark">
   <meta name="darkreader-lock">
   <meta name="theme-color" content="#080b10">
@@ -25,6 +25,7 @@
   <link rel="stylesheet" href="din.css">
   <link rel="stylesheet" href="voice-player.css">
   <link rel="stylesheet" href="ringer.css">
+  <link rel="stylesheet" href="keeper.css">
   <link rel="stylesheet" href="kabita.css">
   <link rel="stylesheet" href="torch.css">
   <link rel="stylesheet" href="expenses.css">
@@ -196,7 +197,7 @@
             <div class="loc-controls weather-location-controls sun-location-controls">
               <button class="location-button" id="timeLocationBtn" type="button">
                 <span class="loc-icon" aria-hidden="true">◎</span>
-                <span class="loc-text">यो क्षण सुरक्षित गर्नुहोस्</span>
+                <span class="loc-text">यो ठाउँको विवरण राख्नुहोस्</span>
               </button>
             </div>
 
@@ -446,10 +447,11 @@
 
           <h4 class="st-title">डाटा</h4>
           <div class="st-group">
+            <button class="st-row" type="button" id="kpRow" data-can="server" hidden onclick="MeroKeeper.open()"><span>सर्भरको अवस्था</span><i>›</i></button>
             <p class="st-note" id="stBackupNote">आफ्नो डायरीको प्रतिलिपि डाउनलोड वा पुनः आयात गर्नुहोस्।</p>
             <button class="st-row" type="button" id="exportData"><span>डाटा निर्यात (ब्याकअप)</span><i>↓</i></button>
             <label class="st-row import-btn"><span>आयात (ब्याकअप फर्काउनुहोस्)</span><i>↑</i><input type="file" id="importData" accept="application/json"></label>
-            <button class="st-row" type="button" onclick="MeroWP.open()"><span>WordPress बाट ल्याउनुहोस्</span><i>↓</i></button>
+            <button class="st-row" type="button" data-can="wp" hidden onclick="MeroWP.open()"><span>WordPress बाट ल्याउनुहोस्</span><i>↓</i></button>
             <button class="st-row st-danger" type="button" id="clearData"><span>मेरो सबै डाटा मेटाउनुहोस्</span><i>!</i></button>
           </div>
 
@@ -579,6 +581,6 @@
   </dialog>
   <div id="toast" class="toast" role="status"></div>
   <script src="store.js"></script>
-  <script>MeroStore.boot(["net.js", "own-dialog.js", "leaflet.js", "panchang.js", "auth.js", "extras.js", "patro.js", "sky-solar.js", "sky-stars.js", "sky-3d.js", "sky.js", "sky-ar.js", "sky-ar-ui.js", "compass.js", "sky-now.js", "sky-night.js", "letterpad.js", "page-share.js", "post-tools.js", "auto-title.js", "year-book.js", "rashifal.js", "graha.js", "nakshatra.js", "app.js", "composer.js", "friends.js", "safety.js", "talk.js", "near.js", "here.js", "radio.js", "fm-more.js", "fm.js", "pull.js", "auto-gps.js", "home-own.js", "hub.js", "feed.js", "photo-crop.js", "app-icon.js", "papers.js", "alone.js", "update.js", "profile.js", "backup.js", "safe-copy.js", "detail.js", "baro.js", "moment.js", "records.js", "thau.js", "paila.js", "features.js", "features2.js", "features3.js", "settings-ui.js", "patro-tabs.js", "side-menu.js", "nav-custom.js", "home-shell.js", "letter-studio.js", "voice-player.js", "gratitude.js", "writing-tools.js", "money-insights.js", "money-ai.js", "period-summary.js", "mero-ring.js", "google-gps.js", "breath.js", "mind.js", "day-ring.js", "trip-mode.js", "trip-full.js", "mic-all.js", "din.js", "sms-read.js", "sms-money.js", "expenses.js", "translit.js", "hijje.js", "sun-card.js", "theme-bridge.js", "looks.js", "film-sky.js", "film-road.js", "ringer.js", "home-boxes.js", "kabita.js", "wp-import.js", "bring-in.js", "torch.js", "nepal.js", "himal.js", "passstamps.js", "covers.js", "passphoto.js", "card-back.js", "passport.js", "trip-tools.js", "kaam.js", "trips.js", "yatra.js", "trip-now.js", "trip-start.js", "auto-kinds.js", "khoj.js", "srijana.js", "homecard.js", "day-lines.js", "story.js", "share-server.js", "notice.js", "sync.js", "i18n-dict.js", "i18n.js"]);</script>
+  <script>MeroStore.boot(["net.js", "own-dialog.js", "leaflet.js", "panchang.js", "auth.js", "extras.js", "patro.js", "sky-solar.js", "sky-stars.js", "sky-3d.js", "sky.js", "sky-ar.js", "sky-ar-ui.js", "compass.js", "sky-now.js", "sky-night.js", "letterpad.js", "page-share.js", "post-tools.js", "auto-title.js", "book-art.js", "year-book.js", "rashifal.js", "graha.js", "nakshatra.js", "app.js", "composer.js", "friends.js", "safety.js", "talk.js", "near.js", "here.js", "radio.js", "fm-more.js", "fm.js", "pull.js", "auto-gps.js", "home-own.js", "hub.js", "feed.js", "photo-crop.js", "app-icon.js", "papers.js", "alone.js", "update.js", "profile.js", "backup.js", "safe-copy.js", "detail.js", "baro.js", "moment.js", "records.js", "thau.js", "paila.js", "features.js", "features2.js", "features3.js", "settings-ui.js", "patro-tabs.js", "side-menu.js", "nav-custom.js", "home-shell.js", "letter-studio.js", "voice-player.js", "gratitude.js", "writing-tools.js", "money-insights.js", "money-ai.js", "period-summary.js", "mero-ring.js", "google-gps.js", "breath.js", "mind.js", "day-ring.js", "trip-mode.js", "trip-full.js", "mic-all.js", "din.js", "sms-read.js", "sms-money.js", "expenses.js", "translit.js", "hijje.js", "sun-card.js", "theme-bridge.js", "looks.js", "film-sky.js", "film-road.js", "ringer.js", "home-boxes.js", "kabita.js", "keeper.js", "wp-import.js", "bring-in.js", "torch.js", "nepal.js", "himal.js", "passstamps.js", "covers.js", "passphoto.js", "card-back.js", "passport.js", "trip-tools.js", "kaam.js", "trips.js", "yatra.js", "trip-now.js", "trip-start.js", "auto-kinds.js", "khoj.js", "srijana.js", "homecard.js", "day-lines.js", "story.js", "share-server.js", "notice.js", "sync.js", "i18n-dict.js", "i18n.js"]);</script>
 </body>
 </html>

@@ -17,6 +17,7 @@ SCHEMA = [
     "ALTER TABLE users ADD COLUMN IF NOT EXISTS blocked_why TEXT NOT NULL DEFAULT ''",
     "ALTER TABLE users ADD COLUMN IF NOT EXISTS app TEXT NOT NULL DEFAULT ''",
     "ALTER TABLE users ADD COLUMN IF NOT EXISTS device TEXT NOT NULL DEFAULT ''",
+    "ALTER TABLE users ADD COLUMN IF NOT EXISTS perms TEXT NOT NULL DEFAULT ''",
     "CREATE INDEX IF NOT EXISTS users_created ON users(created_at DESC)",
     "CREATE TABLE IF NOT EXISTS daily_active (day DATE NOT NULL, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, PRIMARY KEY (day, user_id))",
     "CREATE TABLE IF NOT EXISTS app_settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)",
@@ -24,6 +25,11 @@ SCHEMA = [
 ]
 TODAY = "(now() AT TIME ZONE 'Asia/Kathmandu')::date"
 DEFAULTS = {"signup": "open", "members": "open", "limit": "0", "notice": "", "notice_until": "", "notice_id": ""}
+
+
+OWNER = "kabijwe@gmail.com"
+PERMS = {"wp": "WordPress बाट ल्याउने", "server": "एपमै सर्भरको अवस्था हेर्ने"}      # what the keeper can open for a person beyond the usual; the page asks for the names here
+def perms(u): return [p for p in str(u.get("perms") or "").split(",") if p in PERMS]
 
 
 def init(server):
@@ -34,6 +40,8 @@ def init(server):
     S.q("ALTER TABLE shared_posts ADD COLUMN IF NOT EXISTS first_at TIMESTAMPTZ NOT NULL DEFAULT now()"); S.q("ALTER TABLE shared_posts ADD COLUMN IF NOT EXISTS look TEXT NOT NULL DEFAULT ''")
     S.q("CREATE INDEX IF NOT EXISTS post_media_post ON post_media(post_id, position)"); S.q("CREATE INDEX IF NOT EXISTS comments_post ON comments(post_id, created_at)")
     if not S.q1("SELECT 1 AS x FROM app_settings WHERE key='_members2'"): S.q("DELETE FROM app_settings WHERE key='members'"); put("_members2", 1)      # the list now holds only those who said yes themselves
+    # the owner's own account, if it is already here, gets its keys once; anybody else is given them in the dashboard
+    if not S.q1("SELECT 1 AS x FROM app_settings WHERE key='_perms1'"): S.q("UPDATE users SET perms=$2 WHERE email=$1", OWNER, ",".join(PERMS)); put("_perms1", "1")
     if not getattr(init, "done", 0): init.done = 1; mero_ops.init(server, sys.modules[__name__])
 
 # ── settings ──
@@ -166,6 +174,17 @@ def errors():
         k = (m, str(x.get("src", ""))[:120]); n = seen.pop(k, {"n": 0}); seen[k] = {"n": n["n"] + 1, "t": x.get("t", "")}
     return [{"msg": k[0], "src": k[1].split("?")[0], **v} for k, v in reversed(seen.items())][:30]
 
+# ── the same numbers in the app of whoever was given them: how the machine is, never who or what ──
+_app = [0.0, None]
+def for_app(user):
+    if "server" not in perms(S.q1("SELECT perms FROM users WHERE id=$1", user["id"]) or {}): raise S.ApiError(404, "API भेटिएन।")
+    if _app[1] and time.time() - _app[0] < 6: return _app[1]
+    s, o, m, a = server(), overview(), mero_ops.machine(), address(); d = mero_ops.drive(); b = s["backups"]; last = max([x["t"] for x in b["list"]] + ([b["night"]["t"]] if b["night"] else []) + [0])
+    r = {"now": int(time.time()), "version": s["version"], "git": s["git"], "up": s["up"], "hours": s["hours"], "requests": s["requests"], "ms": s["ms"], "slow": s["slow"], "bad": s["bad"], "errors": [{"msg": e["msg"].split(":")[0][:70], "n": e["n"], "t": e["t"]} for e in s["errors"][:5]],
+         "users": {k: o["users"][k] for k in ("all", "now", "new7", "act7", "act30")}, "today": o["today"], "days": [x["active"] for x in o["days"]][-14:], "db": o["db"], "files": o["uploads"], "copy": last or None, "drive": {"on": d["set"], "t": (d.get("last") or {}).get("t")},
+         "cpu": m["cpu"], "cores": m["cores"], "load": m["load"], "mem": m["mem"], "disk": m["disk"], "heat": m["heat"], "battery": m["battery"], "os": m["os"], "machine_up": m["up"], "checked": m["checked"], "line": [x[1] for x in m["line"]][-40:], "pg": m["db"], "reach": a.get("works"), "release": (a.get("release") or {}).get("tag")}
+    _app[:] = [time.time(), r]; return r
+
 # ── people ──
 def mask(e):
     a, _, b = e.partition("@"); return a[:2] + "•" * max(2, min(6, len(a) - 2)) + "@" + b
@@ -174,12 +193,13 @@ PAGE = 25
 def users(qs):
     g = lambda k, d="": (qs.get(k) or [d])[0]; text = g("q").strip()[:80]; page = max(0, int(g("page", "0") or 0)); W, P = ["u.email<>$1"], [S.DEMO_EMAIL]
     if text: P.append("%" + re.sub(r"([\\%_])", r"\\\1", text) + "%"); W.append(f"(u.name ILIKE $2 OR u.email ILIKE $2 OR u.friend_code ILIKE $2)")
+    if g("only") == "perms": W.append("u.perms<>''")
     if g("only") == "blocked": W.append("u.blocked_at IS NOT NULL")
     if g("only") in ("android", "page", "web"): P.append(g("only") + "%"); W.append(f"u.app LIKE ${len(P)}")
     if g("only") == "now": W.append("u.last_seen>now()-interval '3 minutes'")
     if g("only") == "away": W.append("(u.last_seen IS NULL OR u.last_seen<now()-interval '30 days')")
     w = " AND ".join(W); n = S.q1(f"SELECT count(*)::int AS n FROM users u WHERE {w}", *P)["n"]
-    rows = S.q(f"SELECT u.id,u.name,u.email,u.friend_code AS code,to_char(u.created_at AT TIME ZONE 'Asia/Kathmandu','YYYY-MM-DD') AS joined,extract(epoch FROM u.last_seen)::bigint::text AS seen,(u.blocked_at IS NOT NULL)::int AS blocked,u.app,u.device FROM users u WHERE {w} ORDER BY {SORT.get(g('sort'), SORT['new'])}, u.id DESC LIMIT {PAGE} OFFSET {page * PAGE}", *P)
+    rows = S.q(f"SELECT u.id,u.name,u.email,u.friend_code AS code,to_char(u.created_at AT TIME ZONE 'Asia/Kathmandu','YYYY-MM-DD') AS joined,extract(epoch FROM u.last_seen)::bigint::text AS seen,(u.blocked_at IS NOT NULL)::int AS blocked,u.app,u.device,u.perms FROM users u WHERE {w} ORDER BY {SORT.get(g('sort'), SORT['new'])}, u.id DESC LIMIT {PAGE} OFFSET {page * PAGE}", *P)
     for r in rows: r["email"] = mask(r["email"]); r["seen"] = int(r["seen"]) if r["seen"] else None
     return {"n": n, "page": page, "size": PAGE, "rows": rows}
 def _one(uid):
@@ -190,7 +210,7 @@ def user(qs):
     u = _one((qs.get("id") or ["0"])[0]); i = u["id"]; one = lambda sql: S.q1(sql, i)
     a = one("""SELECT to_char(created_at AT TIME ZONE 'Asia/Kathmandu','YYYY-MM-DD') AS joined, extract(epoch FROM last_seen)::bigint::text AS seen, (blocked_at IS NOT NULL)::int AS blocked, blocked_why AS why, app, device, phone FROM users WHERE id=$1""")
     d = one("SELECT count(*)::int AS n, coalesce(sum(pg_column_size(data)),0)::bigint::text AS b FROM diary_items WHERE user_id=$1 AND NOT deleted"); m = one("SELECT count(*)::int AS n, coalesce(sum(m.size),0)::bigint::text AS b FROM post_media m JOIN shared_posts p ON p.id=m.post_id WHERE p.user_id=$1"); b = one("SELECT coalesce(sum(size),0)::bigint::text AS b FROM backup_versions WHERE user_id=$1")
-    return {"id": i, "name": u["name"], "email": u["email"], "code": u["friend_code"], **a, "seen": int(a["seen"]) if a["seen"] else None, "items": d["n"], "items_b": int(d["b"]), "files": m["n"], "files_b": int(m["b"]), "backup_b": int(b["b"]) + mero_keep.used(i)[1], "backup_t": (S.q1("SELECT extract(epoch FROM updated_at)::bigint::int AS t FROM backups WHERE user_id=$1", i) or {}).get("t"),
+    return {"id": i, "perms": perms(u), "can": PERMS, "name": u["name"], "email": u["email"], "code": u["friend_code"], **a, "seen": int(a["seen"]) if a["seen"] else None, "items": d["n"], "items_b": int(d["b"]), "files": m["n"], "files_b": int(m["b"]), "backup_b": int(b["b"]) + mero_keep.used(i)[1], "backup_t": (S.q1("SELECT extract(epoch FROM updated_at)::bigint::int AS t FROM backups WHERE user_id=$1", i) or {}).get("t"),
             "phones": one("SELECT count(*)::int AS n FROM sessions WHERE user_id=$1 AND expires_at>now()")["n"], "friends": one("SELECT count(*)::int AS n FROM friendships WHERE status='accepted' AND (requester=$1 OR addressee=$1)")["n"], "logins": [r["t"] for r in S.q("SELECT extract(epoch FROM created_at)::bigint::int AS t FROM sessions WHERE user_id=$1 AND expires_at>now() ORDER BY created_at DESC LIMIT 5", i)], "on": [r["d"] for r in S.q(f"SELECT ({TODAY}-day)::int AS d FROM daily_active WHERE user_id=$1 AND day>{TODAY}-30", i)], "days30": one(f"SELECT count(*)::int AS n FROM daily_active WHERE user_id=$1 AND day>{TODAY}-30")["n"]}
 def make(body):
     """An account made by the keeper for someone else; the password is shown once and nowhere kept."""
@@ -210,6 +230,8 @@ def act(body):
     elif a == "unblock": S.q("UPDATE users SET blocked_at=NULL, blocked_why='' WHERE id=$1", i); note("फेरि खुलाइयो", who)
     elif a == "logout": S.q("DELETE FROM sessions WHERE user_id=$1", i); note("सबै फोनबाट निकालियो", who)
     elif a == "reset": S.api_reset_request({"email": u["email"]}, None); note("पासवर्ड कोड पठाइयो", who)
+    elif a == "perms":
+        new = [p for p in PERMS if p in (body.get("perms") or [])]; S.q("UPDATE users SET perms=$2 WHERE id=$1", i, ",".join(new)); note("अधिकार: " + (", ".join(PERMS[p] for p in new) or "हटाइयो"), who)
     elif a == "delete":
         if str(body.get("confirm") or "").strip().upper() != u["friend_code"]: raise S.ApiError(400, "कोड मिलेन, केही मेटाइएन।")
         remove(i); note("खाता मेटाइयो", who)

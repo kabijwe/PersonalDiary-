@@ -137,11 +137,11 @@
     const tempOk = ok(tTxt) && Number.isFinite(t);
     const key = [JSON.stringify(upcoming()), txt("pNakshatra"), moonPhase().toFixed(3), w?.visibility, w?.apparent, w?.rainProbability, w?.cloud, w?.gust, weekday, gate, monthYear, ad, tTxt, cond, minmax, txt("timeTithi"), txt("placeName"), alt, acc, coords, speed, wind, w?.hum, season, isNight(w)].join("|");
     // the button that keeps this moment says where one is
-    const place = () => { const b = $("#timeLocationBtn"), t = b?.querySelector(".loc-text"); if (!t || b.disabled) return; const n = txt("placeName"), good = ok(n) && !/^(GPS|स्थान)/.test(n), l = window.MeroTools?.last(), own = good && l && l.place === n && window.MeroThau?.own(l), s = good ? own || n.split(",")[0].trim() : ""; if (s) { if (t.textContent !== s) t.textContent = s; t.dataset.noI18n = ""; b.setAttribute("aria-label", s + ": " + "यो क्षण सुरक्षित गर्नुहोस्"); } };
+    const place = () => { const b = $("#timeLocationBtn"), t = b?.querySelector(".loc-text"); if (!t || b.disabled) return; const n = txt("placeName"), good = ok(n) && !/^(GPS|स्थान)/.test(n), l = window.MeroTools?.last(), own = good && l && l.place === n && window.MeroThau?.own(l), s = good ? own || n.split(",")[0].trim() : ""; if (s && t.dataset.at !== s + document.documentElement.lang || s && !t.firstElementChild) { const w = localStorage.getItem("mero.lang") === "en" ? "Keep the details of this place" : "यो ठाउँको विवरण राख्नुहोस्"; t.dataset.at = s + document.documentElement.lang; t.dataset.noI18n = ""; t.innerHTML = `<b>${esc(s)}</b><small>${w}</small>`; b.setAttribute("aria-label", s + ": " + w); } };
     place();
     const clk = block.querySelector(".hc-clock"); if (clk && clk.textContent !== clock) clk.textContent = clock;
-    if (key === last) return; last = key;
-    const item = (k, v, strong, key) => v ? `<span${key ? ' class="hc-k"' : ""}>${ic(k)}${strong ? `<b>${esc(v)}</b>` : esc(v)}</span>` : "";
+    if (key === last) { if (!grown) grow(); return; } last = key; grown = 0;
+    const item = (k, v, strong) => v ? `<span>${ic(k)}${strong ? `<b>${esc(v)}</b>` : esc(v)}</span>` : "";
     const ms = moonStatus(), ups = upcoming();
     const tp = tip(season, Number.isFinite(t) ? t : NaN, cond, w);
     block.innerHTML = `
@@ -154,16 +154,34 @@
       ${ups.length ? `<div class="hc-up hc-upline">${ups.map(u => `<button type="button" class="hc-upi" data-hc-page="${u.page}">${ic(u.icon)}<span class="hc-upt">${esc(u.title.split(/\s+/).slice(0, 3).join(" "))}</span><small>${esc(u.when)}</small></button>`).join("")}</div>` : ""}
       <div class="hc-row"><span>${esc(monthYear)}${ad ? " · " + esc(ad) : ""}</span></div>
       ${ok(txt("timeTithi")) ? `<div class="hc-tithi">${ic("moon")}${esc(txt("timeTithi"))}${ok(txt("pNakshatra")) && txt("pNakshatra") !== "—" ? " · " + esc(txt("pNakshatra").replace(/\s*नक्षत्र$/, "")) + " नक्षत्र" : ""}</div>` : ""}
-      <div class="hc-items">${item("pin", (n => { const l = window.MeroTools?.last(), o = l && l.place === n && window.MeroThau?.own(l); return o ? o + " · " + n : n; })(txt("placeName")), true)}${item("mount", alt ? alt + " मि." : "")}${item("target", acc ? acc + " मि." : "")}${item("walk", speed)}${item("therm", w && Number.isFinite(w.apparent) ? "महसुस " + np(Math.round(w.apparent)) + "°" : "", 0, 1)}${item("wind", wind, 0, 1)}${item("gust", gust)}${item("umb", w && Number.isFinite(w.rainProbability) ? "वर्षा " + np(Math.round(w.rainProbability)) + "%" : "", 0, 1)}${item("cloud", w && Number.isFinite(w.cloud) ? "बादल " + np(Math.round(w.cloud)) + "%" : "")}${item("drop", w && Number.isFinite(w.hum) ? "आर्द्रता " + np(Math.round(w.hum)) + "%" : "", 0, 1)}${item("eye", w && Number.isFinite(w.visibility) ? "दृश्यता " + (w.visibility >= 1000 ? np(Math.round(w.visibility / 1000)) + " कि.मि." : np(Math.round(w.visibility)) + " मि.") : "")}${item("globe", coords && ok(coords) ? coords + " · Asia/Kathmandu" : "")}</div>
+      <div class="hc-items">${item("pin", (n => { const l = window.MeroTools?.last(), o = l && l.place === n && window.MeroThau?.own(l); return o ? o + " · " + n : n; })(txt("placeName")), true)}${item("mount", alt ? alt + " मि." : "")}${item("target", acc ? acc + " मि." : "")}${item("walk", speed)}${item("therm", w && Number.isFinite(w.apparent) ? "महसुस " + np(Math.round(w.apparent)) + "°" : "")}${item("wind", wind)}${item("gust", gust)}${item("umb", w && Number.isFinite(w.rainProbability) ? "वर्षा " + np(Math.round(w.rainProbability)) + "%" : "")}${item("cloud", w && Number.isFinite(w.cloud) ? "बादल " + np(Math.round(w.cloud)) + "%" : "")}${item("drop", w && Number.isFinite(w.hum) ? "आर्द्रता " + np(Math.round(w.hum)) + "%" : "")}${item("eye", w && Number.isFinite(w.visibility) ? "दृश्यता " + (w.visibility >= 1000 ? np(Math.round(w.visibility / 1000)) + " कि.मि." : np(Math.round(w.visibility)) + " मि.") : "")}${item("globe", coords && ok(coords) ? coords + " · Asia/Kathmandu" : "")}</div>
       ${season || tp ? `<div class="hc-ritu"><span class="hc-rl">${ic(Number.isFinite(t) && t < 12 ? "snow" : Number.isFinite(t) && t > 27 ? "therm" : "leaf")}ऋतु विचार${season ? " · " + esc(season) : ""}</span> ${esc(tp)}</div>` : ""}`;
+    grow();
     place();
   }
   const esc = (s = "") => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  /* Larger letters, and nothing else: the card keeps its lines, their order, what stands on each, and its height. The small size is measured first;
+     then every part grows as long as the same words stay on the same line */
+  const PARTS = [["--g1", [".hc-row", ".hc-tithi"], 15], ["--g2", [".hc-items"], 14], ["--g3", [".hc-ritu"], 14.6]];
+  function rows(e) {      // what begins each line
+    if (!e) return ""; const r = document.createRange(), w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT), o = []; let last = null, i = 0;
+    while (w.nextNode()) for (const m of w.currentNode.data.matchAll(/\S+/g)) { r.setStart(w.currentNode, m.index); r.setEnd(w.currentNode, m.index + m[0].length); const q = r.getBoundingClientRect(); if (last == null || q.top > last + q.height * .6) { o.push(i); last = q.top; } i++; } return o.join();
+  }
+  let grown = 0;
+  function grow() {
+    const card = $("#timeCard"); if (!block?.offsetWidth || !card) return; grown = block.offsetWidth; const on = s => block.querySelector(s), set = (k, v) => block.style.setProperty(k, v + "px"); block.classList.remove("big"); set("--gp", 0);
+    const high = block.offsetHeight, was = PARTS.map(([k, l]) => [parseFloat(getComputedStyle(on(l[0]) || block).fontSize), l.map(s => rows(on(s)))]), now = was.map(x => x[0]); was.forEach((x, i) => set(PARTS[i][0], x[0])); block.classList.add("big");
+    PARTS.forEach(([k, l, most], i) => { if (!on(l[0])) return; let a = was[i][0], b = most, same = () => l.every((s, j) => rows(on(s)) === was[i][1][j]); for (let n = 0; n < 5; n++) { const m = (a + b) / 2; set(k, m); same() ? a = m : b = m; } now[i] = a; set(k, a); });
+    for (let n = 0; n < 12 && block.offsetHeight > high; n++) PARTS.forEach(([k], i) => { now[i] = Math.max(was[i][0], now[i] - .25); set(k, now[i]); }); if (block.offsetHeight > high) return block.classList.remove("big");
+    const n = new Set([...block.querySelectorAll(".hc-items>span")].map(x => x.offsetTop)).size + (on(".hc-ritu") ? 1 : 0); if (n) { set("--gp", Math.max(0, high - block.offsetHeight) / n); if (block.offsetHeight > high) set("--gp", 0); }      // and the card stays as tall as it was
+  }
+  document.fonts?.ready.then(() => grow());
   function boot() {
     const card = $("#timeCard"), grid = $("#timeCard .time-overview-grid"); if (!card || !grid || !$("#clock")) return setTimeout(boot, 300);
     if (!$("#hcBlock")) { block = document.createElement("div"); block.id = "hcBlock"; block.className = "hc5"; grid.prepend(block); } else block = $("#hcBlock");
     card.classList.add("hc5-on");
     block.addEventListener("click", e => { const b = e.target.closest("[data-hc-page]"); if (b) document.querySelector(`.nav-item[data-page="${b.dataset.hcPage}"]`)?.click(); });
+    if (window.ResizeObserver) new ResizeObserver(() => { if (block.offsetWidth && Math.abs(block.offsetWidth - grown) > 1) requestAnimationFrame(grow); }).observe(block);      // another width, or the page shown for the first time
     paint(); setInterval(paint, 1000);
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot); else boot();

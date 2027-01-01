@@ -197,7 +197,7 @@ window.meroFit=function(c,on,want,dark){
           try { on = await post("/api/signup", { name, email, password, listed: true }); }
           catch (x) { if (x.status === 409) return showOnlineLogin(email, "यो इमेलको खाता पहिल्यै छ। त्यसको पासवर्ड लेख्नुहोस्।"); if (x.status === 400 || x.status === 403 || x.status === 429) throw x; }   // no server just now: the diary starts, the email is kept and asked about again
         }
-        if (on) { localStorage.setItem("mero.server.token", on.token); localStorage.setItem("mero.server.user", JSON.stringify(on.user)); }
+        if (on) { localStorage.setItem("mero.server.token", on.token); localStorage.setItem("mero.server.user", JSON.stringify(on.user)); dispatchEvent(new Event("mero:user")); }
         const code = await keepAccount({ name, user: inner(email, name), email }, password); if (on) { window.MeroFriends?.adopt?.(on); keepSafe(password, code); }
         window.dispatchEvent(new CustomEvent("mero:auth-signup", { detail: { password } })); showRecovery(code);
       } catch (x) { err(x.message || "खाता बनाउन सकिएन।"); back(); }
@@ -206,7 +206,7 @@ window.meroFit=function(c,on,want,dark){
 
   // on another phone: the online account opens a diary here too, and its backup comes back
   async function enter(d, password) {
-    const u = d.user || {}; localStorage.setItem("mero.server.token", d.token); localStorage.setItem("mero.server.user", JSON.stringify(u));
+    const u = d.user || {}; localStorage.setItem("mero.server.token", d.token); localStorage.setItem("mero.server.user", JSON.stringify(u)); dispatchEvent(new Event("mero:user"));
     const code = await keepAccount({ name: u.name || inner(u.email), user: inner(u.email, u.name), email: u.email || "", phone: u.phone || "" }, password); window.MeroFriends?.adopt?.(d);
     let bk = null; try { const x = await fetch("/api/backup/info", { headers: { Authorization: "Bearer " + d.token } }); if (x.ok) bk = (await x.json()).backup; } catch {}
     window.dispatchEvent(new CustomEvent("mero:auth-login", { detail: { password } })); if (!bk) keepSafe(password, code); showRecovery(code, bk ? () => restoreAfter(password) : null);

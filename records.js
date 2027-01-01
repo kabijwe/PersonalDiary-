@@ -208,7 +208,7 @@
     if (!shut && ![...openDays].some(d => groups.some(g => g.date === d)) && groups[0]) openDays = new Set([groups[0].date]);
     const rest = groups.length - limit;
     $("#rcList").innerHTML = groups.length ? groups.slice(0, limit).map(g => dayHTML(g)).join("") + (rest > 0 ? `<button type="button" class="rc-older" data-rc-older data-no-i18n>${T(`अझै पुराना ${np(rest)} दिन`, `${rest} older days`)}</button>` : "") :
-      `<div class="rc-empty"><b>${allRows().length ? "यो छनोटमा कुनै रेकर्ड छैन।" : "अहिलेसम्म GPS रेकर्ड छैन।"}</b><span>${allRows().length ? "अर्को मिति वा “सबै” छान्नुहोस्।" : "गृहपृष्ठको “यो क्षण सुरक्षित गर्नुहोस्” थिच्दा यहाँ सुरक्षित हुन्छ।"}</span></div>`;
+      `<div class="rc-empty"><b>${allRows().length ? "यो छनोटमा कुनै रेकर्ड छैन।" : "अहिलेसम्म GPS रेकर्ड छैन।"}</b><span>${allRows().length ? "अर्को मिति वा “सबै” छान्नुहोस्।" : "गृहपृष्ठको “यो ठाउँको विवरण राख्नुहोस्” थिच्दा यहाँ सुरक्षित हुन्छ।"}</span></div>`;
   }
   function render() {
     if (!app()) return;
