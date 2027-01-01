@@ -82,7 +82,7 @@
   async function wipe() {
     await clear(); const ours = k => /^(mero|kabijwe)[.:_-]/i.test(k);
     for (const s of [localStorage, sessionStorage]) Object.keys(s).filter(ours).forEach(k => s.removeItem(k));
-    for (const n of ["mero-diary-media", "mero-details", "mero-font"]) await new Promise(ok => { const r = indexedDB.open(n); r.onerror = ok; r.onsuccess = () => { const d = r.result, all = [...d.objectStoreNames]; if (!all.length) { d.close(); return ok(); } const t = d.transaction(all, "readwrite"); all.forEach(x => t.objectStore(x).clear()); t.oncomplete = t.onabort = () => { d.close(); ok(); }; }; });
+    for (const n of ["mero-diary-media", "mero-details", "mero-font", "mero-ring"]) await new Promise(ok => { const r = indexedDB.open(n); r.onerror = ok; r.onsuccess = () => { const d = r.result, all = [...d.objectStoreNames]; if (!all.length) { d.close(); return ok(); } const t = d.transaction(all, "readwrite"); all.forEach(x => t.objectStore(x).clear()); t.oncomplete = t.onabort = () => { d.close(); ok(); }; }; });
     try { for (const k of await caches.keys()) if (/^mero-/.test(k)) await caches.delete(k); } catch {}
     try { await window.MeroNative?.call("wipe"); } catch {}   // the Android app: the phone clears its storage and closes it
   }

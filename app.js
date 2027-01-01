@@ -1400,7 +1400,7 @@ const stripEnd=v=>v==null?"":String(v).replace(/^\s*समाप्ति\s*[:·
     const now=Date.now();let changed=false;
     (state.reminders||[]).forEach(r=>{
       if(!remDone(r)&&!r.fired&&Number.isFinite(new Date(r.dueAt).getTime())&&new Date(r.dueAt).getTime()<=now){
-        r.fired=true;r.firedAt=new Date(now).toISOString();changed=true;notifyReminder(r);
+        r.fired=true;r.firedAt=new Date(now).toISOString();changed=true;if(!document.hidden)window.MeroRinger?.rang(r);else if(!window.MeroNative)window.MeroRinger?.rang(r);if(!window.MeroNative)notifyReminder(r);
       }
     });
     if(changed){persist();renderReminders();}
@@ -1469,7 +1469,7 @@ const stripEnd=v=>v==null?"":String(v).replace(/^\s*समाप्ति\s*[:·
   document.addEventListener("visibilitychange",()=>{if(!document.hidden){checkDueReminders();renderReminders()}});
 
   window.MeroApp={refresh:p=>{if(p==="home"){refreshPanchang();renderLocation()}else if(p==="calendar"){renderCalendar();renderCalendarDetails()}else if(p==="records")renderLocationHistory();else if(p==="poetry")renderDiary();return navigator.onLine===false?null:loadWeather()},hydrateMedia,mediaSrcAttr,solarInfo:()=>{try{if(!solar||solar.polar)return null;const g=solarWaveGeometry();return {sunriseMins:g.sunriseMins,sunsetMins:g.sunsetMins}}catch{return null}},introText:c=>autoIntroText(c||curEditorCtx||getContextSnapshot()),get editorContext(){return curEditorCtx||getContextSnapshot()},state,persist,toast,showPage:(n,back)=>showPage(n,back),openEditor:e=>openEditor(e),renderBookPage:()=>renderBookPage(),bookEntry:()=>activeBookEntries[activeBookIndex],bookPages:()=>activeBookEntries.map(x=>x.locked&&window.MeroLock?window.MeroLock.display(x):x),bookIndex:()=>activeBookIndex,bookPageHTML:i=>bookPageHTML(i,false),letterPage,get pendingMedia(){return pendingEntryMedia},updateMediaPreview:()=>updateMediaPreview(),storeMediaBlob:(b,n,t)=>storeMediaBlob(b,n,t),openDaySheet:e=>openDaySheet(e),openPostView:e=>openPostView(e),renderAll:()=>renderAll(),renderLocationHistory,
-    renderReminders,reminderDone:id=>{const r=state.reminders.find(x=>x.id===id);if(r)remMarkDone(r,true)},reminderSnooze:(id,min)=>{const r=state.reminders.find(x=>x.id===id);if(r){remSnooze(r,min);persist();renderReminders()}},
+    renderReminders,checkReminders:checkDueReminders,reminderDone:id=>{const r=state.reminders.find(x=>x.id===id);if(r)remMarkDone(r,true)},reminderSnooze:(id,min)=>{const r=state.reminders.find(x=>x.id===id);if(r){remSnooze(r,min);persist();renderReminders()}},
     addReminder:({title,dueAt,repeat="none",category="other",note=""})=>{let ctx=null;try{ctx=getContextSnapshot()}catch{}state.reminders.push({id:uid(),title,dueAt,repeat,category,note,createdAt:new Date().toISOString(),context:ctx,fired:false,dismissed:false,done:false});persist();renderReminders();checkDueReminders();toast("रिमाइन्डर राखियो · "+remWhen(new Date(dueAt).getTime()))}};
   window.setInterval(updateSolarPosition,1000);
   renderAll();

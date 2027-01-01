@@ -1,0 +1,38 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/box" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:padding="8dp" android:background="@drawable/widget_back">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:orientation="horizontal">
+        <LinearLayout android:id="@+id/g0" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:orientation="vertical" android:gravity="center">
+            <ImageView android:id="@+id/i0" android:layout_width="30dp" android:layout_height="30dp" android:src="@drawable/go_write" android:importantForAccessibility="no" />
+            <TextView android:id="@+id/t0" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:textColor="#111111" android:textSize="13sp" android:maxLines="1" android:text="लेख्ने" />
+        </LinearLayout>
+        <LinearLayout android:id="@+id/g1" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:orientation="vertical" android:gravity="center">
+            <ImageView android:id="@+id/i1" android:layout_width="30dp" android:layout_height="30dp" android:src="@drawable/go_money" android:importantForAccessibility="no" />
+            <TextView android:id="@+id/t1" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:textColor="#111111" android:textSize="13sp" android:maxLines="1" android:text="खर्च" />
+        </LinearLayout>
+        <LinearLayout android:id="@+id/g2" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:orientation="vertical" android:gravity="center">
+            <ImageView android:id="@+id/i2" android:layout_width="30dp" android:layout_height="30dp" android:src="@drawable/go_kam" android:importantForAccessibility="no" />
+            <TextView android:id="@+id/t2" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:textColor="#111111" android:textSize="13sp" android:maxLines="1" android:text="काम" />
+        </LinearLayout>
+        <LinearLayout android:id="@+id/g3" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:orientation="vertical" android:gravity="center">
+            <ImageView android:id="@+id/i3" android:layout_width="30dp" android:layout_height="30dp" android:src="@drawable/go_mind" android:importantForAccessibility="no" />
+            <TextView android:id="@+id/t3" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:textColor="#111111" android:textSize="13sp" android:maxLines="1" android:text="मन" />
+        </LinearLayout>
+    </LinearLayout>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:orientation="horizontal">
+        <LinearLayout android:id="@+id/g4" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:orientation="vertical" android:gravity="center">
+            <ImageView android:id="@+id/i4" android:layout_width="30dp" android:layout_height="30dp" android:src="@drawable/go_paila" android:importantForAccessibility="no" />
+            <TextView android:id="@+id/t4" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:textColor="#111111" android:textSize="13sp" android:maxLines="1" android:text="पाइला" />
+        </LinearLayout>
+        <LinearLayout android:id="@+id/g5" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:orientation="vertical" android:gravity="center">
+            <ImageView android:id="@+id/i5" android:layout_width="30dp" android:layout_height="30dp" android:src="@drawable/go_patro" android:importantForAccessibility="no" />
+            <TextView android:id="@+id/t5" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:textColor="#111111" android:textSize="13sp" android:maxLines="1" android:text="पात्रो" />
+        </LinearLayout>
+        <LinearLayout android:id="@+id/g6" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:orientation="vertical" android:gravity="center">
+            <ImageView android:id="@+id/i6" android:layout_width="30dp" android:layout_height="30dp" android:src="@drawable/go_radio" android:importantForAccessibility="no" />
+            <TextView android:id="@+id/t6" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:textColor="#111111" android:textSize="13sp" android:maxLines="1" android:text="रेडियो" />
+        </LinearLayout>
+        <LinearLayout android:id="@+id/g7" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:orientation="vertical" android:gravity="center">
+            <ImageView android:id="@+id/i7" android:layout_width="30dp" android:layout_height="30dp" android:src="@drawable/go_feed" android:importantForAccessibility="no" />
+            <TextView android:id="@+id/t7" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:textColor="#111111" android:textSize="13sp" android:maxLines="1" android:text="चौतारी" />
+        </LinearLayout>
+    </LinearLayout>
+</LinearLayout>

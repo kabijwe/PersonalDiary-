@@ -75,7 +75,7 @@ public class DiaryActivity extends ComponentActivity {
     private WebView web, printer; private FrameLayout root;
     private final ExecutorService work = Executors.newSingleThreadExecutor();
     private final Map<String, File> files = new HashMap<>();
-    private ActivityResultLauncher<String[]> asker; private ActivityResultLauncher<Intent> picker, saver, hearer; private Heard spoken; private interface Heard { void run(String text); } private boolean trip, rec; private String go = ""; private Steps steps;
+    private ActivityResultLauncher<String[]> asker; private ActivityResultLauncher<Intent> picker, saver, hearer, toner; private Heard spoken; private interface Heard { void run(String text); } private boolean trip, rec; private String go = ""; private Steps steps;
     private final java.util.ArrayDeque<Runnable> line = new java.util.ArrayDeque<>();   // Android asks one question at a time: the next waits here
     private Then then; private ValueCallback<Uri[]> chosen; private Uri shot; private Runnable1 saved;
     private interface Runnable1 { void run(Uri to); }
@@ -86,8 +86,9 @@ public class DiaryActivity extends ComponentActivity {
         asker = registerForActivityResult(new ActivityResultContracts.RequestMultiplePermissions(), r -> { Then t = then; then = null; if (t != null) t.run(r); Runnable n = line.poll(); if (n != null) n.run(); });
         picker = registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), r -> picked(r.getResultCode(), r.getData()));
         saver = registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), r -> { Runnable1 s = saved; saved = null; if (s != null) s.run(r.getResultCode() == RESULT_OK && r.getData() != null ? r.getData().getData() : null); });
+        toner = registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), r -> { Tone t = toned; toned = null; if (t != null) t.run(r.getResultCode() == RESULT_OK && r.getData() != null ? r.getData().<Uri>getParcelableExtra(android.media.RingtoneManager.EXTRA_RINGTONE_PICKED_URI) : null); });
         hearer = registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), r -> { Heard h = spoken; spoken = null; List<String> l = r.getResultCode() == RESULT_OK && r.getData() != null ? r.getData().getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS) : null; if (h != null) h.run(l == null || l.isEmpty() ? "" : l.get(0)); });
-        if (old == null) gave(getIntent()); trip = old == null && getIntent().getBooleanExtra("trip", false); rec = old == null && getIntent().getBooleanExtra("rec", false); go = old == null ? goOf(getIntent()) : ""; steps = new Steps(this); TrackService.fresh = () -> runOnUiThread(() -> tell("track.new")); DayWidget.touched = () -> runOnUiThread(() -> tell("home.mood")); TripNote.heard = () -> runOnUiThread(() -> tell("trip.notes"));
+        if (old == null) gave(getIntent()); trip = old == null && getIntent().getBooleanExtra("trip", false); rec = old == null && getIntent().getBooleanExtra("rec", false); go = old == null ? goOf(getIntent()) : ""; steps = new Steps(this); TrackService.fresh = () -> runOnUiThread(() -> tell("track.new")); Bell.heard = () -> runOnUiThread(() -> tell("bell")); Bell.rang = () -> runOnUiThread(() -> tell("bell.rang")); DayWidget.touched = () -> runOnUiThread(() -> tell("home.mood")); TripNote.heard = () -> runOnUiThread(() -> tell("trip.notes"));
         root = new FrameLayout(this); root.setBackgroundColor(Color.parseColor("#080b10")); setContentView(root);
         ViewCompat.setOnApplyWindowInsetsListener(root, (v, i) -> { Insets b = i.getInsets(WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout() | WindowInsetsCompat.Type.ime()); v.setPadding(b.left, b.top, b.right, b.bottom); return WindowInsetsCompat.CONSUMED; });
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) { @Override public void handleOnBackPressed() { if (web == null) finish(); else if (web.canGoBack()) web.goBack(); else web.evaluateJavascript("window.MeroNative&&MeroNative.back?(MeroNative.back(),1):0", v -> { if (!"1".equals(v)) finish(); }); } });
@@ -123,13 +124,13 @@ public class DiaryActivity extends ComponentActivity {
         if (t == null || t.length() == 0) return false; given = SmsParser.cut(t.toString(), 100000); return true;
     }
     @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); if (gave(i)) { tell("text.in"); return; } if (i.getBooleanExtra("trip", false)) tell("trip.open"); if (i.getBooleanExtra("rec", false)) tell("track.rec"); String g = goOf(i); if (!g.isEmpty()) tell("home." + g); }
-    private static String goOf(Intent i) { String g = i.getStringExtra("go"); return g != null && g.matches("exp|txt|trip|mind|baro|compass|news") ? g : ""; }
+    private static String goOf(Intent i) { String g = i.getStringExtra("go"); return g != null && g.matches("exp|txt|write|trip|mind|baro|compass|news|kam|bani|money|patro|paila|radio|feed") ? g : ""; }
     // a trip that Android had stopped recording goes on as soon as the diary is in sight again
     @Override protected void onStart() { super.onStart(); News.seen = true; steps.listen(); if (TrackService.box(this).getBoolean("on", false) && TrackService.allowed(this)) try { startForegroundService(new Intent(this, TrackService.class)); } catch (IllegalStateException ignored) { } }
     @Override protected void onStop() {
         News.seen = false;
         steps.stop(); super.onStop();
-        if (then == null && chosen == null && saved == null && spoken == null && !isChangingConfigurations()) Face.wear(getApplicationContext());   // really left, not only gone to choose a photo or answer a question
+        if (then == null && chosen == null && saved == null && spoken == null && toned == null && !isChangingConfigurations()) Face.wear(getApplicationContext());   // really left, not only gone to choose a photo or answer a question
     }
     private void tell(String what) { if (web != null) web.evaluateJavascript("window.MeroNativeEvent&&MeroNativeEvent('" + what + "')", null); }
 
@@ -205,6 +206,17 @@ public class DiaryActivity extends ComponentActivity {
             case "fm.later": Fm.later(this); ok(reply, id, true); break;
             case "fm.state": ok(reply, id, Fm.now()); break;
             case "fm.sleep": Fm.sleep(Math.max(0, Math.min(12 * 3600_000L, q.optLong("ms")))); ok(reply, id, true); break;
+            case "bell.set": work.execute(() -> { Bell.set(this, q); ok(reply, id, true); }); break;
+            case "bell.take": ok(reply, id, Bell.take(this)); break;
+            case "bell.has": ok(reply, id, Bell.has(this, q.optString("tone"), q.optString("v"))); break;
+            case "bell.tone": work.execute(() -> { try { File f; synchronized (files) { f = files.remove(q.optString("file")); } ok(reply, id, f != null && Bell.keep(this, q.optString("tone"), q.optString("v"), f)); if (f != null) f.delete(); } catch (IOException e) { no(reply, id, "tone", "Error"); } }); break;
+            case "bell.pick": tonePick(id, reply); break;
+            case "bell.try": BellRing.taste(this, q.optString("tone")); ok(reply, id, true); break;
+            case "bell.hush": BellRing.hush(this); ok(reply, id, true); break;
+            case "bell.stop": BellRing.stop(this); ok(reply, id, true); break;
+            case "buzz.wave": ok(reply, id, wave(q)); break;
+            case "buzz.stop": { android.os.Vibrator v = getSystemService(android.os.Vibrator.class); if (v != null) v.cancel(); ok(reply, id, true); break; }
+            case "home.pin": ok(reply, id, DayWidget.pin(this, q.optString("kind"))); break;
             case "fm.alarms": if (q.has("list")) FmBell.set(this, q.optJSONArray("list")); ok(reply, id, FmBell.state(this)); break;
             case "live.start": ok(reply, id, Live.start(this, q)); break;
             case "live.stop": Live.stop(this); ok(reply, id, true); break;
@@ -266,6 +278,20 @@ public class DiaryActivity extends ComponentActivity {
             });
         });
     }
+    // ── a hum whose strength rises and falls with the breath ──
+    private boolean wave(JSONObject q) {
+        android.os.Vibrator v = getSystemService(android.os.Vibrator.class); JSONArray t = q.optJSONArray("t"), a = q.optJSONArray("a"); if (v == null || !v.hasVibrator() || !v.hasAmplitudeControl() || t == null || a == null || t.length() == 0 || t.length() != a.length() || t.length() > 800) return false;
+        long[] time = new long[t.length()]; int[] force = new int[t.length()]; for (int i = 0; i < time.length; i++) { time[i] = Math.max(10, Math.min(2000, t.optLong(i))); force[i] = Math.max(0, Math.min(255, a.optInt(i))); }
+        try { v.cancel(); v.vibrate(android.os.VibrationEffect.createWaveform(time, force, -1)); return true; } catch (RuntimeException e) { return false; }
+    }
+    // ── a ringtone that is already on the phone: copied, so that it can be played at any hour ──
+    private interface Tone { void run(Uri u); } private Tone toned;
+    private void tonePick(int id, JavaScriptReplyProxy reply) {
+        if (toned != null) { no(reply, id, "busy", "Error"); return; }
+        toned = u -> { if (u == null) { ok(reply, id, new JSONObject()); return; } work.execute(() -> { try { InputStream in = getContentResolver().openInputStream(u); if (in == null || !Bell.keep(this, "phone", "1", in)) throw new IOException("none"); android.media.Ringtone r = android.media.RingtoneManager.getRingtone(this, u); String n = r == null ? "" : r.getTitle(this); ok(reply, id, new JSONObject().put("name", n == null || n.isEmpty() ? "रिङटोन" : SmsParser.cut(n, 60))); } catch (IOException | RuntimeException | JSONException e) { no(reply, id, "tone", "NotReadableError"); } }); };
+        Intent i = new Intent(android.media.RingtoneManager.ACTION_RINGTONE_PICKER).putExtra(android.media.RingtoneManager.EXTRA_RINGTONE_TYPE, android.media.RingtoneManager.TYPE_ALARM | android.media.RingtoneManager.TYPE_RINGTONE).putExtra(android.media.RingtoneManager.EXTRA_RINGTONE_SHOW_SILENT, false).putExtra(android.media.RingtoneManager.EXTRA_RINGTONE_SHOW_DEFAULT, false);
+        runOnUiThread(() -> { try { toner.launch(i); } catch (ActivityNotFoundException e) { toned = null; no(reply, id, "tone", "NotSupportedError"); } });
+    }
     private JSONObject stepState() { try { return new JSONObject().put("has", Steps.has(this)).put("allowed", Steps.wanted(this)).put("today", Steps.today(this)); } catch (JSONException e) { throw new IllegalStateException(e); } }
     private JSONObject smsState() { try { return new JSONObject().put("built", SmsInbox.built(this)).put("allowed", SmsInbox.allowed(this)); } catch (JSONException e) { throw new IllegalStateException(e); } }
     @SuppressLint("RequiresFeature") private void send(JavaScriptReplyProxy r, JSONObject o) { runOnUiThread(() -> { if (web != null) r.postMessage(o.toString()); }); }
@@ -318,5 +344,5 @@ public class DiaryActivity extends ComponentActivity {
     private static void copy(InputStream in, OutputStream out) throws IOException { byte[] b = new byte[65536]; for (int n; (n = in.read(b)) > 0; ) out.write(b, 0, n); }
     private static byte[] all(InputStream in) throws IOException { ByteArrayOutputStream o = new ByteArrayOutputStream(); copy(in, o); return o.toByteArray(); }
     private static void wipe(File f) { File[] l = f.listFiles(); if (l != null) for (File x : l) wipe(x); f.delete(); }
-    @Override protected void onDestroy() { TripNote.heard = null; DayWidget.touched = null; TrackService.fresh = null; work.shutdown(); if (web != null) { root.removeView(web); web.destroy(); web = null; } if (printer != null) printer.destroy(); super.onDestroy(); }
+    @Override protected void onDestroy() { TripNote.heard = null; Bell.heard = null; Bell.rang = null; DayWidget.touched = null; TrackService.fresh = null; work.shutdown(); if (web != null) { root.removeView(web); web.destroy(); web = null; } if (printer != null) printer.destroy(); super.onDestroy(); }
 }

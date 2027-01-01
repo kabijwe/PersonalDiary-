@@ -32,7 +32,7 @@ import java.io.IOException;
 /** Plays a radio station while the diary is closed, always with a notification that stops it. As an alarm it begins softly, and when the station does not come, the phone's own bell rings instead.
  *  A live stream can hold up whoever opens, asks or closes its player, so the player lives on a thread of its own: the page only ever reads what was last written down here. */
 public class Fm extends Service implements AudioManager.OnAudioFocusChangeListener {
-    private static final int ID = 76; private static final String CH = "radio", BELL = "radio-bell", STOP = "np.merodiary.app.FM_STOP", LATER = "np.merodiary.app.FM_LATER", FLIP = "np.merodiary.app.FM_FLIP", NEXT = "np.merodiary.app.FM_NEXT", PREV = "np.merodiary.app.FM_PREV"; private static final long WAIT = 25_000L;
+    private static final int ID = 76; private static final String CH = "radio", BELL = "radio-bell", STOP = "np.merodiary.app.FM_STOP", LATER = "np.merodiary.app.FM_LATER", FLIP = "np.merodiary.app.FM_FLIP", NEXT = "np.merodiary.app.FM_NEXT", PREV = "np.merodiary.app.FM_PREV", BOX = "np.merodiary.app.FM_BOX"; private static final long WAIT = 25_000L;
     private static volatile Fm me; private static volatile String state = "";      // "", load, play, hold, ring, fail
     private static volatile JSONArray queue = new JSONArray();
     private HandlerThread room; private Handler clock; private AudioFocusRequest focus;
@@ -44,6 +44,10 @@ public class Fm extends Service implements AudioManager.OnAudioFocusChangeListen
 
     static boolean play(Context c, String url, String name, JSONArray q, boolean pod, int pos) { if (!url.startsWith("https://")) return false; if (q != null) queue = q; state = "load"; c.startForegroundService(new Intent(c, Fm.class).putExtra("url", url).putExtra("name", name).putExtra("pod", pod).putExtra("pos", pos)); return true; }
     static void wake(Context c, JSONObject a) { try { c.startForegroundService(new Intent(c, Fm.class).putExtra("alarm", a.toString())); } catch (RuntimeException e) { missed(c, a.optString("name")); } }
+    static boolean on() { return me != null && ("play".equals(state) || "load".equals(state) || "ring".equals(state)); }
+    static String title() { Fm f = me; return f == null ? "" : f.name; }
+    /** The button of the box on the home screen: plays the last station, or stops. */
+    static PendingIntent box(Context c, JSONObject s) { return PendingIntent.getForegroundService(c, 82, new Intent(c, Fm.class).setAction(BOX).putExtra("url", s == null ? "" : s.optString("u")).putExtra("name", s == null ? "" : s.optString("n")), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE); }
     static void hold() { Fm f = me; if (f != null) f.clock.post(f::pause); }
     static void seek(int s) { Fm f = me; if (f != null) f.clock.post(() -> f.jump(s * 1000)); }
     static void stop(Context c) { state = ""; c.stopService(new Intent(c, Fm.class)); }
@@ -58,10 +62,12 @@ public class Fm extends Service implements AudioManager.OnAudioFocusChangeListen
     @Override public int onStartCommand(Intent i, int flags, int id) {
         String act = i == null ? STOP : i.getAction(); if (LATER.equals(act) && alarm != null) FmBell.later(this, alarm); if (STOP.equals(act) || LATER.equals(act)) { state = ""; stopSelf(); return START_NOT_STICKY; }
         if (FLIP.equals(act)) { clock.post(() -> { if ("hold".equals(state)) go(); else pause(); }); return START_NOT_STICKY; } if (NEXT.equals(act) || PREV.equals(act)) { clock.post(() -> turn(NEXT.equals(act) ? 1 : -1)); return START_NOT_STICKY; }
+        if (BOX.equals(act) && (on() || "hold".equals(state) && !url.isEmpty())) {      // already here: stop, or go on
+            try { ServiceCompat.startForeground(this, ID, note(name, alarm != null, !on()), Build.VERSION.SDK_INT >= 29 ? ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK : 0); } catch (RuntimeException ignored) { } if (on()) { state = ""; stopSelf(); } else clock.post(this::go); return START_NOT_STICKY; }
         JSONObject bell = null; String a = i.getStringExtra("alarm"), u = i.getStringExtra("url"), n = i.getStringExtra("name"); if (a != null) try { bell = new JSONObject(a); u = bell.optString("url"); n = bell.optString("name"); } catch (JSONException ignored) { }
         final String to = u == null ? "" : u, title = n == null ? "" : n; final JSONObject ring = bell; final boolean show = i.getBooleanExtra("pod", false); final int pos = i.getIntExtra("pos", 0) * 1000;
         try { ServiceCompat.startForeground(this, ID, note(title, ring != null, false), Build.VERSION.SDK_INT >= 29 ? ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK : 0); } catch (RuntimeException e) { if (ring != null) missed(this, title); state = "fail"; stopSelf(); return START_NOT_STICKY; }
-        state = "load"; clock.post(() -> {
+        state = "load"; seen(); clock.post(() -> {
             drop(); clock.removeCallbacksAndMessages(null); alarm = ring; url = to; name = title; pod = show; from = pos; at = pos; length = 0; tries = 0; began = 0; loud = ring != null ? .06f : 1; long mins = ring == null ? 0 : ring.optInt("len", 60); if (ring != null && mins <= 0) mins = 180;
             until = mins > 0 ? System.currentTimeMillis() + mins * 60_000L : 0; if (mins > 0) clock.postDelayed(over, mins * 60_000L); clock.post(tick); listen(); begin();
         }); return START_NOT_STICKY;
@@ -99,7 +105,8 @@ public class Fm extends Service implements AudioManager.OnAudioFocusChangeListen
         JSONArray l = queue; int n = l.length(); if (n == 0 || alarm != null) return; int i = -1; for (int k = 0; k < n; k++) { JSONObject o = l.optJSONObject(k); if (o != null && url.equals(o.optString("url"))) i = k; } JSONObject o = l.optJSONObject(((i < 0 ? 0 : i + d) % n + n) % n); if (o == null || !o.optString("url").startsWith("https://")) return;
         boolean was = "hold".equals(state); drop(); clock.removeCallbacks(late); url = o.optString("url"); name = o.optString("name"); tries = 0; began = 0; if (!was) begin(); show();
     }
-    private void show() { try { getSystemService(NotificationManager.class).notify(ID, note(name, alarm != null, "hold".equals(state))); } catch (SecurityException ignored) { } }
+    private void seen() { clock.postDelayed(() -> { try { DayWidget.draw(getApplicationContext()); } catch (RuntimeException ignored) { } }, 300); }
+    private void show() { seen(); try { getSystemService(NotificationManager.class).notify(ID, note(name, alarm != null, "hold".equals(state))); } catch (SecurityException ignored) { } }
     /** The line broke or never came: a few more times, then the bell (alarm) or the end. */
     private void again() { if (me != this) return; clock.removeCallbacks(late); long b = began; drop(); if (b > 0 && System.currentTimeMillis() - b > 60_000L) tries = 0; began = 0; if (++tries > (alarm != null ? 1 : 3)) { fallen(); return; } state = "load"; clock.postDelayed(once, 1500L * tries); }
     private final Runnable once = () -> { if ("load".equals(state)) begin(); };
@@ -128,5 +135,5 @@ public class Fm extends Service implements AudioManager.OnAudioFocusChangeListen
     }
     /** The phone did not let the radio start by itself: at least it is told. */
     private static void missed(Context c, String name) { channels(c); try { c.getSystemService(NotificationManager.class).notify(79, new NotificationCompat.Builder(c, BELL).setSmallIcon(R.drawable.ic_news).setColor(0xFF2E7D32).setContentTitle("उठ्ने समय भयो").setContentText(name + " सुन्न थिच्नुहोस्").setContentIntent(open(c)).setAutoCancel(true).setDefaults(Notification.DEFAULT_ALL).build()); } catch (SecurityException ignored) { } }
-    @Override public void onDestroy() { if (me == this) me = null; if (!"fail".equals(state)) state = ""; clock.post(() -> { drop(); clock.removeCallbacksAndMessages(null); quiet(); room.quitSafely(); }); super.onDestroy(); }
+    @Override public void onDestroy() { if (me == this) me = null; if (!"fail".equals(state)) state = ""; try { DayWidget.draw(getApplicationContext()); } catch (RuntimeException ignored) { } clock.post(() -> { drop(); clock.removeCallbacksAndMessages(null); quiet(); room.quitSafely(); }); super.onDestroy(); }
 }

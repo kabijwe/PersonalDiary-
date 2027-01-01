@@ -152,7 +152,7 @@
     h += window.MeroWeek?.card() || "";
     if (left.length > 1) h += `<h3>त्यसपछि</h3>` + left.slice(1).map(row).join("");
     if (hl.length) h += `<h3>आजको बानी</h3>` + hl.map(hrow).join("");
-    if (left.length > 1 && hourNow() >= 19) h += `<button type="button" class="dn-link" data-rest>बाँकी सबै भोलि सार्नुहोस्</button>`;
+    h += window.MeroRinger?.line() || ""; if (left.length > 1 && hourNow() >= 19) h += `<button type="button" class="dn-link" data-rest>बाँकी सबै भोलि सार्नुहोस्</button>`;
     if (done.length) h += `<details id="dnDone" ${openDone ? "open" : ""}><summary>सकिएका ${np(done.length)}</summary>${done.join("")}</details>`;
     return h;
   }
@@ -163,7 +163,7 @@
     return (list || `<div class="dn-all"><h2>सबै काम सकियो</h2><p class="dn-m">तल एक लाइन लेख्नुहोस्।</p></div>`) + (list ? `<p class="dn-m dn-tip">दायाँ सारे सकियो, बायाँ सारे भोलि। थिचे बदल्न मिल्छ।</p>` : "") +
       (dn.length ? `<details id="dnDone" ${openDone ? "open" : ""}><summary>सकिएका ${np(dn.length)}</summary>${dn.map(row).join("")}</details>` : "") +
       `<details class="dn-goals" ${goalsOpen ? "open" : ""}><summary>वर्षका लक्ष्य${G.length ? " " + np(G.length) : ""}</summary>${G.map(g => `<div class="dn-goal"><b data-no-i18n>${esc(g.name)}</b><span>${np(g.progress || 0)}%</span><button type="button" data-gdel="${esc(g.id)}" aria-label="हटाउनुहोस्">×</button><input type="range" min="0" max="100" step="5" value="${+g.progress || 0}" data-g="${esc(g.id)}" aria-label="प्रगति"></div>`).join("")}<form id="dnGoal"><input maxlength="80" placeholder="जस्तै: १२ किताब पढ्ने" aria-label="नयाँ लक्ष्य" required><button type="submit">थप्नुहोस्</button></form></details>` +
-      (open.some(x => x.h != null) ? permHTML() : "");
+      (window.MeroRinger?.line() || "") + (open.some(x => x.h != null) && !window.MeroNative ? permHTML() : "");
   }
   let goalsOpen = false;
   function permHTML() {
@@ -241,9 +241,10 @@
     $("[data-del]", b).onclick = () => { const u = snap(); onDelete(); save(); app().renderReminders?.(); b.close(); draw(); toast("हटाइयो", u); };
     b.onclick = e => { if (e.target === b) b.close(); }; b.showModal();
   }
+  const ringHTML_ = x => { const R = window.MeroRinger; if (!R) return ""; const o = (v, t, on) => `<option value="${v}"${on ? " selected" : ""}>${esc(t)}</option>`, r = x.raw.ring; return `<div class="two" data-no-i18n><label><span>${T2("समय भएपछि", "When due")}</span><select name="ring">${o("", T2("सधैँजस्तै", "As usual"), r == null)}${o("1", T2("अलार्म बज्ने", "Ring"), r === true)}${o("0", T2("सूचना मात्र", "Only tell me"), r === false)}</select></label><label><span>${T2("ध्वनि", "Sound")}</span><select name="tone">${o("", T2("सधैँजस्तै", "As usual"), !x.raw.tone)}${R.tones().map(t => o(t, R.named(t), x.raw.tone === t)).join("")}</select></label></div>`; };
   function edit(x) {
     const hh = x.h == null ? "" : new Date(Math.round(x.h * 60) * 6e4).toISOString().slice(11, 16), live = x.k === "r" && x.rep ? ymd(Date.parse(x.raw.dueAt)) : x.d || "";
-    sheet(`<label><span>के गर्ने</span><input name="t" maxlength="120" required data-no-i18n value="${esc(x.t)}"></label><div class="two"><label><span>मिति</span><input type="date" name="d" value="${live}"></label><label><span>समय (सम्झाउन)</span><input type="time" name="h" value="${hh}"></label></div><label><span>दोहोरिने</span><select name="rep"><option value="none">एक पटक</option>${Object.entries(REP).map(([k, v]) => `<option value="${k}" ${x.rep === k ? "selected" : ""}>${v}</option>`).join("")}</select></label><label data-no-i18n><span>${T2("साना चरण, हरफपिच्छे एउटा", "Small steps, one a line")}</span><textarea name="subs" rows="3" maxlength="600" placeholder="${T2("जस्तै: सामान निकाल्ने", "e.g. take things out")}">${esc(subs(x).map(s => s.t).join("\n"))}</textarea></label><label class="dn-mainck" data-no-i18n><input type="checkbox" name="main"${isMain(x) ? " checked" : ""}><span>${T2("आजको मुख्य काम", "Main task today")}</span></label><label><span>टिप्पणी (चाहिए भने)</span><input name="n" maxlength="200" data-no-i18n value="${esc(x.raw.note || "")}"></label>`, b => {
+    sheet(`<label><span>के गर्ने</span><input name="t" maxlength="120" required data-no-i18n value="${esc(x.t)}"></label><div class="two"><label><span>मिति</span><input type="date" name="d" value="${live}"></label><label><span>समय (सम्झाउन)</span><input type="time" name="h" value="${hh}"></label></div><label><span>दोहोरिने</span><select name="rep"><option value="none">एक पटक</option>${Object.entries(REP).map(([k, v]) => `<option value="${k}" ${x.rep === k ? "selected" : ""}>${v}</option>`).join("")}</select></label><label data-no-i18n><span>${T2("साना चरण, हरफपिच्छे एउटा", "Small steps, one a line")}</span><textarea name="subs" rows="3" maxlength="600" placeholder="${T2("जस्तै: सामान निकाल्ने", "e.g. take things out")}">${esc(subs(x).map(s => s.t).join("\n"))}</textarea></label><label class="dn-mainck" data-no-i18n><input type="checkbox" name="main"${isMain(x) ? " checked" : ""}><span>${T2("आजको मुख्य काम", "Main task today")}</span></label><label><span>टिप्पणी (चाहिए भने)</span><input name="n" maxlength="200" data-no-i18n value="${esc(x.raw.note || "")}"></label>${ringHTML_(x)}`, b => {
       const v = n => $(`[name=${n}]`, b).value.trim(), t = v("t"), rep = v("rep"), tm = v("h") || (rep !== "none" ? "08:00" : ""), note = v("n"); let d = v("d"); if (!t) return false;
       if (tm) {
         const h = +tm.slice(0, 2) + tm.slice(3) / 60; if (!d) d = h > hourNow() ? ymd() : addD(ymd(), 1); const due = at(d, h);
@@ -252,7 +253,7 @@
         askPerm();
       } else if (x.k === "t") Object.assign(x.raw, { title: t, due: d, note });
       else { st().reminders = st().reminders.filter(r => r.id !== x.id); T().items.push({ id: x.id, title: t, due: d, note, done: !!remOver(x.raw), doneAt: x.at, created: Date.now() }); }
-      const now = items().find(i => i.id === x.id)?.raw; if (now) { const was = subs(x), l = v("subs").split("\n").map(s => s.replace(/^[-•☐☑]\s*/, "").trim()).filter(Boolean).slice(0, 12).map(s => ({ t: s.slice(0, 80), on: !!was.find(w => w.t === s)?.on })); if (l.length) now.subs = l; else delete now.subs; setMain(now, $("[name=main]", b).checked); }
+      const now = items().find(i => i.id === x.id)?.raw; if (now && tm) { const g = v("ring"), tn = v("tone"); if (g) now.ring = g === "1"; else delete now.ring; if (tn) now.tone = tn; else delete now.tone; } if (now) { const was = subs(x), l = v("subs").split("\n").map(s => s.replace(/^[-•☐☑]\s*/, "").trim()).filter(Boolean).slice(0, 12).map(s => ({ t: s.slice(0, 80), on: !!was.find(w => w.t === s)?.on })); if (l.length) now.subs = l; else delete now.subs; setMain(now, $("[name=main]", b).checked); }
     }, () => { if (x.k === "t") T().items = T().items.filter(i => i.id !== x.id); else st().reminders = st().reminders.filter(r => r.id !== x.id); });
   }
   // only one main task a day
@@ -352,6 +353,6 @@
   }
   // for day-ring.js: what is due today (late ones too, and what was finished today), a tick, a habit
   const dueNow = () => items().filter(x => x.on ? ymd(x.at || 0) === ymd() && x.d : x.d && x.d <= ymd()).sort((a, b) => a.on - b.on || (a.h ?? 24) - (b.h ?? 24));
-  window.MeroDin = { due: dueNow, tick: k => { const x = find(k); if (x) { setDone(x, !x.on); if (root) draw(); } }, setHabit: (h, k) => { if (!root) build(); setCount(h, k); }, clock, parse, draw, toast, addItem, habits: () => H(), left: () => items().filter(x => !x.on && x.d && x.d <= ymd()).length, moveRest, at, ymd, addD, hourNow };
+  window.MeroDin = { due: dueNow, answer, tick: k => { const x = find(k); if (x) { setDone(x, !x.on); if (root) draw(); } }, setHabit: (h, k) => { if (!root) build(); setCount(h, k); }, clock, parse, draw, toast, addItem, habits: () => H(), left: () => items().filter(x => !x.on && x.d && x.d <= ymd()).length, moveRest, at, ymd, addD, hourNow };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot); else boot();
 })();

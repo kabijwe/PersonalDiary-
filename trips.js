@@ -444,7 +444,7 @@
     const t = active(), T = (n, e) => en() ? e : n, m = t && summary(t), mood = window.MeroMind?.records(d).at(-1)?.mood || "", names = ["खुसी", "शान्त", "थकित", "उदास", "चिन्तित", "कृतज्ञ"], day = t && Math.floor((Date.parse(d) - Date.parse(ymd(t.start))) / 864e5) + 1, n = gps().filter(h => ymd(h.timestamp) === d).length, k = v => en() ? v.toFixed(1) + " km" : np(v.toFixed(1)) + " कि.मि.";
     return { ...(t ? { tripline: t.name + " · " + T(`दिन ${np(day)}`, `Day ${day}`), tripkm: k(m.all?.dist || 0) } : {}), info: [T(`आज ${np(n)} रेकर्ड`, `${n} records today`), t ? T(`खर्च रु ${np(Math.round(m.spent || 0).toLocaleString("en-IN"))}`, `Spent Rs ${Math.round(m.spent || 0).toLocaleString("en-IN")}`) : ""].filter(Boolean).join(" · "), ...(t ? { tripnext: (p => p ? (window.MeroKaam.now(t, p) ? T("आज: ", "Today: ") : T("अब: ", "Next: ")) + p.text : "")(window.MeroKaam?.sort(t).find(p => !p.done)), tripheight: m.all?.cur != null ? T(np(Math.round(m.all.cur)) + " मि.", Math.round(m.all.cur) + " m") : "" } : {}), look: colours(), exp: T("खर्च", "Expense"), txt: T("लेख्नुहोस्", "Write"), mood, moods: names.map(x => window.MeroMind?.tr?.(x) || x), ask: T("आज मन कस्तो छ?", "How do you feel today?"), moodtop: T("आजको मन", "Mood today"), baro: window.MeroBaro?.last?.() || undefined };
   }
-  function tellHome() { if (!phone()) return; const d = ymd(Date.now()), k = metrics(gps().filter(h => { const a = Date.parse(d + "T00:00:00Z") - 207e5; return h.timestamp >= a && h.timestamp < a + DAY; })).dist, v = { day: d, km: en() ? k.toFixed(1) + " km" : np(k.toFixed(1)) + " कि.मि.", trip: active()?.name || "", ...tellMore(d), rec: en() ? "Record" : "रेकर्ड", steps: en() ? "steps" : "पाइला", today: en() ? "Today" : "आज", np: !en() }, s = JSON.stringify(v); if (s !== told) { told = s; phone()("home.set", v).catch(() => { told = ""; }); } }
+  function tellHome() { if (!phone()) return; const d = ymd(Date.now()), k = metrics(gps().filter(h => { const a = Date.parse(d + "T00:00:00Z") - 207e5; return h.timestamp >= a && h.timestamp < a + DAY; })).dist, v = { day: d, km: en() ? k.toFixed(1) + " km" : np(k.toFixed(1)) + " कि.मि.", trip: active()?.name || "", ...tellMore(d), rec: en() ? "Record" : "रेकर्ड", steps: en() ? "steps" : "पाइला", ...(window.MeroBoxes?.data() || {}), today: en() ? "Today" : "आज", np: !en() }, s = JSON.stringify(v); if (s !== told) { told = s; phone()("home.set", v).catch(() => { told = ""; }); } }
   /* a new trip like an old one: name, kind, plan, days and budget are filled in, nothing is started yet */
   function copy(id) {
     const o = trips().find(x => x.id === id); if (!o) return; if (active()) return toast("एउटा यात्रा चलिरहेको छ। त्यो सकिएपछि नयाँ सुरु गर्नुहोस्।");
@@ -651,7 +651,7 @@
   }
   window.MeroTripsOpenRec = openFullRec;
 
-  window.MeroTrips = { shrink: shrinkPhoto, render, captureNow, importPoints, metrics, summary, copy, quick, begin, cancel, pace, open: openTripPop, stop };
+  window.MeroTrips = { shrink: shrinkPhoto, render, captureNow, importPoints, metrics, summary, copy, quick, begin, cancel, pace, open: openTripPop, stop, tellHome };
   function boot() {
     const page = document.getElementById("page-records"); if (!page) return;
     new MutationObserver(() => { if (page.classList.contains("active")) { render(); importPoints(); bgStatus(); } }).observe(page, { attributes: true, attributeFilter: ["class"] });

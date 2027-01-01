@@ -35,6 +35,6 @@
   // a WebView cannot listen by itself: the phone's own voice box does, behind the same name the pages already use
   class Listen { start() { if (this.on) throw new Error("started"); this.on = true; call("voice", { lang: this.lang || "ne-NP" }).then(t => { if (t && !this.off) this.onresult?.({ resultIndex: 0, results: [Object.assign([{ transcript: t, confidence: 1 }], { isFinal: true })] }); }, e => this.onerror?.({ error: e.name === "NotSupportedError" ? "service-not-allowed" : "aborted" })).then(() => { this.on = false; this.onend?.(); }); } stop() {} abort() { this.off = true; } }
   def(window, "SpeechRecognition", Listen); def(window, "webkitSpeechRecognition", Listen);
-  window.MeroNative = { call, sms: null, down: async (blob, name) => call("file.down", { file: await hand(blob, name), type: blob.type }), back: () => { if (window.MeroExit) window.MeroExit(); else call("exit"); } };
+  window.MeroNative = { call, hand, sms: null, down: async (blob, name) => call("file.down", { file: await hand(blob, name), type: blob.type }), back: () => { if (window.MeroExit) window.MeroExit(); else call("exit"); } };
   call("sms.state").then(s => { window.MeroNative.sms = s; });
 })();

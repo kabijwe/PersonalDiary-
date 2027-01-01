@@ -1,0 +1,141 @@
+/* Mero Diary · अलार्म र ध्वनि: a reminder that rings, with a ringtone made here or a sound of one's own, and a soft bell every hour.
+   In the app the phone itself keeps the times (Bell.java), so it rings with the diary closed; in a browser it rings while the diary is open.
+   What is chosen belongs to this phone (localStorage mero.ring); only "rings or not" and the tone of one reminder lie with the reminder. */
+(function () {
+  "use strict";
+  const $ = (s, r = document) => r.querySelector(s), app = () => window.MeroApp, N = () => window.MeroNative?.call, en = () => localStorage.getItem("mero.lang") === "en", T = (n, e) => en() ? e : n, np = s => en() ? String(s) : String(s).replace(/\d/g, d => "०१२३४५६७८९"[d]), esc = (s = "") => String(s).replace(/[&<>"']/g, c => "&#" + c.charCodeAt() + ";");
+  const KEY = "mero.ring", RATE = 22050, LONG = 40, get = () => { let c = {}; try { c = JSON.parse(localStorage.getItem(KEY)) || {}; } catch {} return { mode: "ring", tone: "ghanti", buzz: true, own: "", phone: "", ...c, hour: { on: false, from: 7, to: 21, every: 1, tone: "ting", text: "", ...c.hour } }; };
+  const put = c => { try { localStorage.setItem(KEY, JSON.stringify(c)); } catch {} sync(); badge(); };
+
+  /* ── ringtones, each worked out from notes written here ── */
+  const note = (k, oct = 0) => 440 * 2 ** ((k - 9) / 12 + oct);
+  const VOICE = {
+    bell: (t, f) => (Math.sin(f * t) + .55 * Math.sin(f * 2.76 * t) * Math.exp(-t * 3) + .3 * Math.sin(f * 5.4 * t) * Math.exp(-t * 7)) * Math.exp(-t * 2.1) * .5,
+    flute: (t, f, d) => { const a = Math.min(1, t / .07) * Math.min(1, Math.max(0, d - t) / .12); return a * (Math.sin(f * t + .5 * Math.sin(33 * t) * Math.min(1, t * 2)) + .18 * Math.sin(2 * f * t) + .05 * Math.sin(3 * f * t)) * .5; },
+    pluck: (t, f) => (Math.sin(f * t) + .5 * Math.sin(2 * f * t) + .28 * Math.sin(3 * f * t) + .14 * Math.sin(4 * f * t)) * Math.exp(-t * 4.2) * .5,
+    drum: (t, f) => Math.sin(f * t + 9 * (1 - Math.exp(-t * 26))) * Math.exp(-t * 9) * .9,
+    bird: (t, f, d) => { const k = t / d; return k > 1 ? 0 : Math.sin(f * t + 260 * d * .16 * Math.sin(Math.PI * k * 3)) * Math.sin(Math.PI * k) * .4; },
+    beep: (t, f, d) => t > d ? 0 : Math.tanh(3 * Math.sin(f * t)) * Math.min(1, t / .004, (d - t) / .004) * .42
+  };
+  // name, words, length of one round in seconds, [when, voice, note, octave, how long]
+  const TONES = [
+    ["ghanti", "घण्टी", "Bells", 4.8, [[0, "bell", 0, 0], [.45, "bell", 4, 0], [.9, "bell", 7, 0], [1.35, "bell", 12, 0], [2.4, "bell", 7, 0], [2.85, "bell", 4, 0], [3.3, "bell", 9, 0]]],
+    ["bansuri", "बाँसुरी", "Flute", 6.4, [[0, "flute", 7, 0, .8], [.8, "flute", 9, 0, .4], [1.2, "flute", 12, 0, 1.1], [2.5, "flute", 9, 0, .4], [2.9, "flute", 7, 0, .4], [3.3, "flute", 4, 0, .8], [4.1, "flute", 2, 0, .4], [4.5, "flute", 4, 0, 1.3]]],
+    ["tar", "तार", "Strings", 4.2, [0, 7, 12, 16, 12, 7, 4, 9, 12, 9, 7, 4].map((k, i) => [i * .3, "pluck", k, -.0 + (i % 2 ? 0 : 0)])],
+    ["madal", "मादल", "Hand drum", 3.2, [[0, "drum", 0, -2], [.4, "drum", 7, -1], [.6, "drum", 7, -1], [.8, "drum", 0, -2], [1.2, "drum", 9, -1], [1.6, "drum", 0, -2], [2, "drum", 7, -1], [2.2, "drum", 9, -1], [2.4, "drum", 12, -1]]],
+    ["chara", "चरा", "Birds", 4.4, [[0, "bird", 0, 2, .2], [.26, "bird", 4, 2, .18], [.5, "bird", 7, 2, .34], [1.5, "bird", 9, 2, .14], [1.68, "bird", 9, 2, .14], [1.86, "bird", 9, 2, .14], [2.04, "bird", 2, 2, .4], [3.1, "bird", 5, 2, .24], [3.4, "bird", 0, 2, .36]]],
+    ["tikho", "तीखो अलार्म", "Loud alarm", 2, [0, .16, .32, .48, 1, 1.16, 1.32, 1.48].map(t => [t, "beep", 11, .8, .1])],
+    ["ting", "टिङ", "Ting", 2.2, [[0, "bell", 4, 1], [.22, "bell", 9, 1]]]
+  ];
+  const named = id => id === "own" ? get().own || T("आफ्नै ध्वनि", "My sound") : id === "phone" ? get().phone || T("फोनको रिङटोन", "Phone ringtone") : (q => T(q[1], q[2]))(TONES.find(x => x[0] === id) || TONES[0]), made = new Map();
+  function wav(a) { const b = new DataView(new ArrayBuffer(44 + a.length * 2)), w = (o, s) => [...s].forEach((c, i) => b.setUint8(o + i, c.charCodeAt())); w(0, "RIFF"); b.setUint32(4, 36 + a.length * 2, true); w(8, "WAVEfmt "); b.setUint32(16, 16, true); b.setUint16(20, 1, true); b.setUint16(22, 1, true); b.setUint32(24, RATE, true); b.setUint32(28, RATE * 2, true); b.setUint16(32, 2, true); b.setUint16(34, 16, true); w(36, "data"); b.setUint32(40, a.length * 2, true); for (let i = 0; i < a.length; i++) b.setInt16(44 + i * 2, Math.max(-1, Math.min(1, a[i])) * 32000, true); return new Blob([b.buffer], { type: "audio/wav" }); }
+  function build(id) {
+    if (made.has(id)) return made.get(id); const q = TONES.find(x => x[0] === id) || TONES[0], n = Math.round(q[3] * RATE), a = new Float32Array(n);
+    for (const [at, v, k, o, d = 1] of q[4]) { const f = 2 * Math.PI * note(k, o), s = Math.round(at * RATE), e = Math.round(Math.min(2.6, v === "bell" || v === "pluck" || v === "drum" ? 2.6 : d) * RATE); for (let i = 0; i < e; i++) a[(s + i) % n] += VOICE[v](i / RATE, f, d); }   // what rings on past the end is heard at the start of the next round
+    let m = 0; for (const x of a) m = Math.max(m, Math.abs(x)); if (m) for (let i = 0; i < n; i++) a[i] *= .9 / m; const b = wav(a); made.set(id, b); return b;
+  }
+  /* one's own sound: kept on this phone only */
+  const box = (mode, f) => new Promise((ok, no) => { const o = indexedDB.open("mero-ring", 1); o.onupgradeneeded = () => o.result.createObjectStore("s"); o.onerror = () => no(o.error); o.onsuccess = () => { const t = o.result.transaction("s", mode), r = f(t.objectStore("s")); t.oncomplete = () => { ok(r.result); o.result.close(); }; t.onerror = () => no(t.error); }; });
+  const own = () => box("readonly", s => s.get("own")).catch(() => null);
+  async function sound(id) { if (id === "own") return await own() || build("ghanti"); return build(id === "phone" ? "ghanti" : id); }
+  let raw = null, rawName = "";
+  async function bring(file) { const C = new (window.AudioContext || window.webkitAudioContext)(); try { const b = await C.decodeAudioData(await file.arrayBuffer()); raw = b; rawName = file.name.replace(/\.[^.]+$/, "").slice(0, 60); return b.duration; } finally { C.close?.(); } }
+  async function keepOwn(from = 0) {
+    const d = Math.min(LONG, raw.duration - from), O = new OfflineAudioContext(1, Math.max(1, Math.round(d * RATE)), RATE), s = O.createBufferSource(), g = O.createGain(); s.buffer = raw; g.gain.setValueAtTime(0, 0); g.gain.linearRampToValueAtTime(1, .05); g.gain.setValueAtTime(1, Math.max(.05, d - .3)); g.gain.linearRampToValueAtTime(0, d); s.connect(g).connect(O.destination); s.start(0, from, d);
+    const a = (await O.startRendering()).getChannelData(0); let m = 0; for (const x of a) m = Math.max(m, Math.abs(x)); if (m > .01) for (let i = 0; i < a.length; i++) a[i] *= .92 / m; await box("readwrite", s => s.put(wav(a), "own")); sent.delete("own"); const c = get(); c.own = rawName; c.tone = "own"; put(c);
+  }
+
+  /* ── playing ── */
+  let au = null, url = "", up = 0;
+  function hush() { clearInterval(up); if (au) { au.pause(); au.removeAttribute("src"); au = null; } if (url) URL.revokeObjectURL(url); url = ""; playing = ""; try { navigator.vibrate?.(0); } catch {} if (N()) N()("bell.hush").catch(() => {}); draw(); }
+  let playing = "";
+  async function play(id, loop, soft) {
+    hush(); playing = id; if (id === "phone" && N()) { N()("bell.try", { tone: "phone" }).catch(() => {}); draw(); return; }
+    const b = await sound(id); if (playing !== id) return; url = URL.createObjectURL(b); const a = au = new Audio(url); a.dataset.plain = "1"; a.loop = !!loop; a.volume = soft ? .15 : 1; a.onended = () => { if (au === a) hush(); }; if (soft) up = setInterval(() => { if (au === a) a.volume = Math.min(1, a.volume + .05); }, 900); draw();
+    try { await a.play(); } catch { if (!loop) hush(); }
+  }
+
+  /* ── what the phone must know: the times to come ── */
+  const DAY = 864e5, rings = r => r.ring ?? get().mode === "ring", toneOf = r => r.tone || get().tone, over = r => r.done || (r.dismissed && !r.repeat);
+  const step = (t, rep, n) => { const d = new Date(t); rep === "daily" ? d.setDate(d.getDate() + n) : rep === "weekly" ? d.setDate(d.getDate() + 7 * n) : rep === "monthly" ? d.setMonth(d.getMonth() + n) : d.setFullYear(d.getFullYear() + n); return +d; };
+  function times(now = Date.now()) {
+    const l = []; for (const r of app()?.state?.reminders || []) {
+      const t = Date.parse(r.dueAt); if (!Number.isFinite(t) || over(r)) continue; const rep = r.repeat && r.repeat !== "none" ? r.repeat : "", one = { id: r.id, title: String(r.title || "").slice(0, 120), note: String(r.note || "").slice(0, 160), ring: rings(r), tone: toneOf(r) }; if (t > now - 9e4) l.push({ ...one, at: t });
+      if (rep) { const b = Date.parse(r.base || r.dueAt), many = { daily: 45, weekly: 12, monthly: 6, yearly: 2 }[rep] || 0; for (let i = 1; i <= many; i++) { const x = step(b, rep, i); if (x > now && x !== t) l.push({ ...one, at: x }); } }
+    }
+    let w = {}; try { w = JSON.parse(localStorage.getItem("mero.reminder")) || {}; } catch {} const day = w.on && /^\d\d:\d\d$/.test(w.time || "21:00") && (w.time || "21:00"); if (day) for (let i = 0; i < 30; i++) { const d = new Date(now); d.setHours(+day.slice(0, 2), +day.slice(3), 0, 0); d.setDate(d.getDate() + i); if (+d > now - 9e4 && !(i === 0 && wrote())) l.push({ id: "write", title: T("आजको डायरी लेख्ने?", "Write today's page?"), note: "", ring: false, tone: "ting", at: +d }); }
+    return l.sort((a, b) => a.at - b.at).slice(0, 400);
+  }
+  const wrote = () => { const d = new Date(Date.now() + 207e5).toISOString().slice(0, 10); return (app().state.entries || []).some(e => e.date === d); };
+  const sent = new Set(); let told = "", busy = false;
+  async function sync() {
+    if (!N() || !app()?.state || busy) return; const c = get(), v = { list: times(), hour: { ...c.hour, text: c.hour.text || "" }, buzz: c.buzz, words: { done: T("सकियो", "Done"), later: T("१० मिनेटपछि", "In 10 minutes"), stop: T("रोक्नुहोस्", "Stop"), secret: T("सम्झाउने समय भयो", "Time for a reminder"), missed: T("छुटेको", "Missed"), ring: T("रिमाइन्डरको अलार्म", "Reminder alarm"), note: T("रिमाइन्डर", "Reminders"), hour: T("हरेक घण्टाको घण्टी", "Hourly bell"), np: en() ? "" : "1" } }, s = JSON.stringify(v); if (s === told) return;
+    busy = true; try {
+      await take(); for (const id of new Set([...v.list.filter(x => x.ring).slice(0, 60).map(x => x.tone), v.hour.tone, c.tone, "ting"])) if (id !== "phone" && !sent.has(id)) { const has = await N()("bell.has", { tone: id, v: id === "own" ? c.own : "3" }); if (has !== true) await N()("bell.tone", { tone: id, v: id === "own" ? c.own : "3", file: await window.MeroNative.hand(await sound(id), id + ".wav") }); sent.add(id); }
+      await N()("bell.set", v); told = s;
+    } catch { } finally { busy = false; }
+  }
+  // what was answered on the notification while the diary was closed
+  async function take() { let l; try { l = await N()("bell.take"); } catch { return; } for (const a of Array.isArray(l) ? l : []) { const r = (app().state.reminders || []).find(x => x.id === a.id); if (!r || over(r)) continue; if (a.a === "done" && Date.parse(r.dueAt) <= (a.t || Date.now())) window.MeroDin?.answer ? window.MeroDin.answer(r.id, "done") : app().reminderDone(r.id); else if (a.a === "later") app().reminderSnooze(r.id, Math.max(1, Math.round((a.t + 6e5 - Date.now()) / 6e4))); close(r.id); } if (l?.length) { app().persist(); app().renderReminders?.(); window.MeroDin?.draw(); } }
+
+  /* ── ringing, in sight ── */
+  let ringer = null, queue = [], stopAt = 0;
+  const close = id => { queue = queue.filter(x => x.id !== id); if (ringer?.open && ringer.dataset.id === id) end(); };
+  function end() { clearTimeout(stopAt); hush(); if (N()) N()("bell.stop").catch(() => {}); if (ringer?.open) ringer.close(); const n = queue.shift(); if (n) show(n); }
+  const clock = t => { const d = new Date(t + 207e5), h = d.getUTCHours(); return np((h % 12 || 12) + ":" + String(d.getUTCMinutes()).padStart(2, "0")); }, part = t => { const h = new Date(t + 207e5).getUTCHours(); return h < 4 ? T("राति", "night") : h < 12 ? T("बिहान", "morning") : h < 16 ? T("दिउँसो", "afternoon") : h < 20 ? T("बेलुका", "evening") : T("राति", "night"); };
+  function rang(r) { if (!rings(r)) return false; if (ringer?.open) { if (ringer.dataset.id !== r.id) queue.push(r); return true; } show(r); return true; }
+  function show(r) {
+    if (!ringer) { ringer = document.createElement("dialog"); ringer.className = "rg-on"; ringer.dataset.noI18n = ""; document.body.append(ringer); ringer.addEventListener("cancel", e => e.preventDefault()); ringer.onclick = e => { const b = e.target.closest("button"); if (!b) return; const id = ringer.dataset.id; if (b.dataset.a === "done") { window.MeroDin?.answer(id, "done"); } else { app().reminderSnooze(id, 10); window.MeroDin?.draw(); app().toast(T("१० मिनेटपछि फेरि बज्छ।", "It rings again in 10 minutes.")); } end(); tidy(); sync(); }; }
+    const t = Date.now(); ringer.dataset.id = r.id; ringer.innerHTML = `<div class="rg-wave" aria-hidden="true"><i></i><i></i><i></i></div><p>${part(t)}</p><time>${clock(t)}</time><h2>${esc(r.title)}</h2>${r.note ? `<p>${esc(r.note)}</p>` : ""}<div class="rg-two"><button type="button" data-a="later">${T("१० मिनेटपछि", "In 10 minutes")}</button><button type="button" class="m" data-a="done">${T("सकियो", "Done")}</button></div>`; if (!ringer.open) ringer.showModal(); document.activeElement?.blur?.();
+    if (!N()) { play(toneOf(r), true, true); if (get().buzz) try { navigator.vibrate?.(Array(40).fill([500, 500]).flat()); } catch {} } clearTimeout(stopAt); stopAt = setTimeout(() => { hush(); }, 18e4);
+  }
+  /* the hour, in a browser: while the diary is open */
+  const due = (h, H = get().hour) => H.on && h >= H.from && h <= H.to && (h - H.from) % H.every === 0; let lastHour = -1;
+  function hourly() { const d = new Date(Date.now() + 207e5), h = d.getUTCHours(), key = Math.floor((+d) / 36e5), H = get().hour; if (lastHour < 0) { lastHour = key; return; } if (key === lastHour) return; lastHour = key; if (N() || !due(h) || d.getUTCMinutes() > 2) return; play(H.tone); app().toast((en() ? `It is ${clock(Date.now())}` : `${part(Date.now())} ${np(h % 12 || 12)} बज्यो`) + (H.text ? " · " + H.text : "")); }
+
+  /* ── the page where it is all chosen ── */
+  let page = null, showTone = "tone";
+  const hourName = h => en() ? (h % 12 || 12) + (h < 12 ? " am" : " pm") : part(h * 36e5 - 207e5 + 0) + " " + np(h % 12 || 12), sw = (k, on, t, s) => `<label class="st-row st-toggle rg-sw"><span>${t}${s ? `<small>${s}</small>` : ""}</span><input type="checkbox" data-k="${k}"${on ? " checked" : ""}><b class="st-switch" aria-hidden="true"></b></label>`;
+  const row = (id, on, k) => `<div class="rg-t${on ? " on" : ""}"><button type="button" class="rg-p" data-play="${id}" aria-label="${T("सुन्नुहोस्", "Listen")}: ${esc(named(id))}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${playing === id ? "M7 6h3.500v12H7zM13.500 6H17v12h-3.500z" : "M8 5.500v13l11-6.500z"}"/></svg></button><button type="button" class="rg-n" data-pick="${id}" data-for="${k}" aria-pressed="${on}"><span>${esc(named(id))}</span><i>${on ? "✓" : ""}</i></button></div>`;
+  function draw() {
+    if (!page?.open) return; const c = get(), H = c.hour, hrs = (k, v) => `<select data-h="${k}">${[...Array(24)].map((_, h) => `<option value="${h}"${h === v ? " selected" : ""}>${hourName(h)}</option>`).join("")}</select>`, list = k => { const v = k === "tone" ? c.tone : H.tone; return `<div class="rg-l">${TONES.map(q => row(q[0], v === q[0], k)).join("")}${c.own ? row("own", v === "own", k) : ""}${c.phone && N() ? row("phone", v === "phone", k) : ""}</div>`; }, at = $(".pe-in", page).scrollTop;
+    $(".pe-in", page).innerHTML = `<section><h3>${T("रिमाइन्डरको समय भएपछि", "When a reminder is due")}</h3><div class="rg-seg"><button type="button" data-mode="ring" aria-pressed="${c.mode === "ring"}">${T("अलार्म बज्ने", "Ring")}</button><button type="button" data-mode="note" aria-pressed="${c.mode !== "ring"}">${T("सूचना मात्र", "Only tell me")}</button></div>${sw("buzz", c.buzz, T("कम्पन पनि", "Vibrate too"))}</section>
+      <section><h3>${T("अलार्मको ध्वनि", "Alarm sound")}</h3>${list("tone")}
+      ${raw ? `<div class="rg-cut"><b>${esc(rawName)}</b>${raw.duration > LONG + 1 ? `<label><span>${T("कहाँबाट सुरु गर्ने", "Begin at")} <output>${mmss(cutAt)}</output></span><input type="range" min="0" max="${Math.floor(raw.duration - LONG)}" value="${cutAt}" data-cut></label>` : ""}<div><button type="button" data-try>${T("सुन्नुहोस्", "Listen")}</button><button type="button" class="m" data-keep>${T("यही राख्नुहोस्", "Use this")}</button></div></div>` : ""}
+      <div class="rg-two"><label class="rg-b"><input type="file" accept="audio/*" data-own>${T("आफ्नै ध्वनि छान्नुहोस्", "Choose my own sound")}</label>${N() ? `<button type="button" class="rg-b" data-phone>${T("फोनको रिङटोन", "Phone ringtones")}</button>` : ""}</div></section>
+      <section><h3>${T("हरेक घण्टाको घण्टी", "Hourly bell")}</h3>${sw("hour", H.on, T("घण्टैपिच्छे सम्झाउने", "Remind me every hour"), H.on ? T(`${hourName(H.from)} देखि ${hourName(H.to)} बजेसम्म`, `From ${hourName(H.from)} to ${hourName(H.to)}`) : "")}
+      ${H.on ? `<div class="rg-g"><label><span>${T("कहिलेदेखि", "From")}</span>${hrs("from", H.from)}</label><label><span>${T("कहिलेसम्म", "To")}</span>${hrs("to", H.to)}</label></div><div class="rg-seg">${[1, 2, 3].map(n => `<button type="button" data-every="${n}" aria-pressed="${H.every === n}">${n === 1 ? T("हरेक घण्टा", "Every hour") : T(np(n) + " घण्टामा", `Every ${n} hours`)}</button>`).join("")}</div><label class="rg-tx"><span>${T("के सम्झाउने (ऐच्छिक)", "What to say (optional)")}</span><input maxlength="80" data-text value="${esc(H.text)}" placeholder="${T("जस्तै: पानी पिउनुहोस्", "e.g. Drink water")}"></label><div class="rg-ch">${[T("पानी पिउनुहोस्", "Drink water"), T("उठेर हिँड्नुहोस्", "Get up and walk"), T("आँखालाई आराम दिनुहोस्", "Rest your eyes")].map(x => `<button type="button" data-say="${x}">${x}</button>`).join("")}</div><details class="rg-d"${openTone ? " open" : ""}><summary>${T("घण्टीको ध्वनि", "Bell sound")}: ${esc(named(H.tone))}</summary>${list("hour")}</details>` : ""}</section>
+      <section><button type="button" class="rg-b w" data-test>${T("१० सेकेन्डमा अलार्म बजाएर हेर्नुहोस्", "Try the alarm in 10 seconds")}</button><p class="rg-m">${N() ? T("एप बन्द हुँदा पनि बज्छ। फोन “बाधा नगर्ने” मा छ भने अलार्मको आवाज मात्र आउँछ।", "It rings with the app closed too. In Do Not Disturb only the alarm is heard.") : T("ब्राउजरमा डायरी खुला हुँदा मात्र बज्छ। बन्द हुँदा पनि बजाउन एप राख्नुहोस्।", "In a browser it rings only while the diary is open. Install the app to hear it at any time.")}</p></section>`;
+    $(".pe-in", page).scrollTop = at;
+  }
+  let openTone = false, cutAt = 0; const mmss = s => np(Math.floor(s / 60) + ":" + String(Math.floor(s % 60)).padStart(2, "0"));
+  function open() {
+    if (!page) {
+      page = document.createElement("dialog"); page.className = "pe rg"; page.dataset.noI18n = ""; page.innerHTML = `<header><button type="button" data-x aria-label="${T("बन्द", "Close")}">×</button><h2></h2></header><div class="pe-in"></div>`; document.body.append(page); page.addEventListener("close", () => { hush(); raw = null; });
+      page.addEventListener("toggle", e => { if (e.target.matches?.(".rg-d")) openTone = e.target.open; }, true);
+      page.addEventListener("input", e => { if (e.target.matches("[data-cut]")) { cutAt = +e.target.value; $("output", page).textContent = mmss(cutAt); } });
+      page.addEventListener("change", async e => {
+        const t = e.target, c = get(); if (t.dataset.k === "buzz") { c.buzz = t.checked; put(c); } else if (t.dataset.k === "hour") { c.hour.on = t.checked; put(c); if (t.checked) allow(); draw(); } else if (t.dataset.h) { c.hour[t.dataset.h] = +t.value; if (c.hour.to < c.hour.from) c.hour[t.dataset.h === "to" ? "from" : "to"] = +t.value; put(c); draw(); } else if ("text" in t.dataset) { c.hour.text = t.value.trim(); put(c); }
+        else if ("own" in t.dataset && t.files[0]) { const f = t.files[0]; t.value = ""; if (f.size > 40e6) { app().toast(T("फाइल धेरै ठूलो भयो।", "The file is too large.")); return; } try { await bring(f); cutAt = 0; draw(); $(".rg-cut", page)?.scrollIntoView({ block: "center" }); } catch { app().toast(T("यो ध्वनि खोल्न सकिएन।", "This sound could not be opened.")); } }
+      });
+      page.onclick = async e => {
+        const b = e.target.closest("button"); if (!b) return; const d = b.dataset, c = get(); if ("x" in d) page.close(); else if (d.mode) { c.mode = d.mode; put(c); allow(); draw(); } else if (d.play) playing === d.play ? hush() : play(d.play); else if (d.pick) { d.for === "hour" ? c.hour.tone = d.pick : c.tone = d.pick; put(c); play(d.pick); } else if (d.every) { c.hour.every = +d.every; put(c); draw(); } else if (d.say) { c.hour.text = d.say; put(c); draw(); }
+        else if ("try" in d) { hush(); const C = new AudioContext(), s = C.createBufferSource(); s.buffer = raw; s.connect(C.destination); s.start(0, cutAt, 8); s.onended = () => C.close(); } else if ("keep" in d) { b.disabled = true; try { await keepOwn(cutAt); raw = null; app().toast(T("आफ्नै ध्वनि राखियो।", "Your sound is kept.")); } catch { app().toast(T("ध्वनि राख्न सकिएन।", "The sound could not be kept.")); } draw(); }
+        else if ("phone" in d) { try { const v = await N()("bell.pick"); if (v?.name) { c.phone = v.name; c.tone = "phone"; put(c); draw(); } } catch { app().toast(T("फोनले त्यो रिङटोन दिएन। “आफ्नै ध्वनि” बाट छान्नुहोस्।", "The phone did not give that ringtone. Choose a file instead.")); } }
+        else if ("test" in d) { await allow(); app().addReminder({ title: T("अलार्म जाँच", "Alarm test"), dueAt: new Date(Date.now() + 1e4).toISOString() }); const r = app().state.reminders.at(-1); r.ring = r.test = true; app().persist(); await sync(); near(); page.close(); }
+      };
+    }
+    $("h2", page).textContent = T("अलार्म र ध्वनि", "Alarm and sound"); if (!page.open) page.showModal(); document.activeElement?.blur?.(); draw(); $(".pe-in", page).scrollTop = 0;
+  }
+  async function allow() { try { if (N()) await N()("trip.allow"); else if ("Notification" in window && Notification.permission === "default") await Notification.requestPermission(); } catch {} }
+
+  /* ── where it begins ── */
+  const line = () => { const c = get(); return `<button type="button" class="rg-go" data-ringer data-no-i18n><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16.500V11a6 6 0 0 1 12 0v5.500l1.500 2h-15zM10 21h4"/></svg><span><b>${T("अलार्म र ध्वनि", "Alarm and sound")}</b><small>${c.mode === "ring" ? esc(named(c.tone)) : T("सूचना मात्र", "Only tell me")}${c.hour.on ? " · " + (c.hour.every === 1 ? T("हरेक घण्टा", "every hour") : T(np(c.hour.every) + " घण्टामा", `every ${c.hour.every} hours`)) : ""}</small></span><i>›</i></button>`; };
+  const badge = () => document.querySelectorAll("[data-ringer]").forEach(b => { b.outerHTML = line(); });
+  document.addEventListener("click", e => { if (e.target.closest?.("[data-ringer]")) open(); });
+  let soon = 0; function near() { clearTimeout(soon); const n = Date.now(), t = (app()?.state?.reminders || []).filter(r => !over(r) && !r.fired).map(r => Date.parse(r.dueAt)).filter(x => x > n).sort((a, b) => a - b)[0]; if (t && t - n < 864e5) soon = setTimeout(() => { app().checkReminders?.(); near(); }, t - n + 40); }
+  const tidy = () => { const s = app()?.state, l = s?.reminders || [], k = l.filter(r => !(r.test && (over(r) || Date.parse(r.dueAt) < Date.now() - 6e5))); if (k.length !== l.length) { s.reminders = k; app().persist(); app().renderReminders?.(); window.MeroDin?.draw(); } };
+  const beat = () => { tidy(); sync(); hourly(); near(); };
+  window.MeroRinger = { open, line, rang, close, sync, take: () => take().then(sync), times, tones: () => [...TONES.map(q => q[0]), ...(get().own ? ["own"] : []), ...(get().phone && N() ? ["phone"] : [])], named, get, put, build, bring, keepOwn, hush, hourly, due };
+  setInterval(beat, 6000); document.addEventListener("visibilitychange", () => { sync(); if (!document.hidden) near(); }); setTimeout(beat, 1500);
+})();
