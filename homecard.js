@@ -122,7 +122,7 @@
     const w = wx(), weekday = txt("timeCardTitle"), clock = txt("clock");
     const bsTxt = txt("timeBsDate").replace(/\s*\(अनुमानित\)/, ""), bsM = bsTxt.match(/^([0-9०-९]{1,2})\s+(.*)$/);
     const gate = bsM ? bsM[1] : "", monthYear = bsM ? bsM[2] : bsTxt, ad = txt("timeAdDate");
-    const tTxt = txt("weatherTemp"), cond = txt("weatherCondition"), t = Number.isFinite(w?.temp) ? w.temp : parseFloat(toEn(tTxt).replace(/[^\d.-]/g, ""));
+    const tTxt = txt("weatherTemp"), said = txt("weatherCondition"), cond = !ok(said) && ok(w?.condition) && Number.isFinite(w?.temp) ? w.condition : said, t = Number.isFinite(w?.temp) ? w.temp : parseFloat(toEn(tTxt).replace(/[^\d.-]/g, ""));
     const season = txt("seasonName").replace(/^ऋतु\s*[·:：]?\s*/, "").trim();
     const alt = (txt("locationAltitude").match(/[0-9०-९][0-9०-९.,]*/) || [""])[0], acc = (txt("locationAccuracy").match(/±\s*[0-9०-९][0-9०-९.,]*/) || [""])[0];
     const coords = txt("locationCoordinates").replace(/^निर्देशा[ङ्]+क[:\s]*/, "");
@@ -134,7 +134,7 @@
     const wind = w && Number.isFinite(w.wind) ? n1(w.wind) + " km/h" : "";
     const gust = w && Number.isFinite(w.gust) ? "झोक्का " + n1(w.gust) : "";
     const minmax = w && Number.isFinite(w.tempMin) && Number.isFinite(w.tempMax) ? np(Math.round(w.tempMin)) + "°/" + np(Math.round(w.tempMax)) + "°" : "";
-    const tempOk = ok(tTxt) && Number.isFinite(t);
+    const tempOk = Number.isFinite(w?.temp) || ok(tTxt) && Number.isFinite(t);      // while newer weather is on its way, what is known stays in its place
     const key = [JSON.stringify(upcoming()), txt("pNakshatra"), moonPhase().toFixed(3), w?.visibility, w?.apparent, w?.rainProbability, w?.cloud, w?.gust, weekday, gate, monthYear, ad, tTxt, cond, minmax, txt("timeTithi"), txt("placeName"), alt, acc, coords, speed, wind, w?.hum, season, isNight(w)].join("|");
     // the button that keeps this moment says where one is
     const place = () => { const b = $("#timeLocationBtn"), t = b?.querySelector(".loc-text"); if (!t || b.disabled) return; const n = txt("placeName"), good = ok(n) && !/^(GPS|स्थान)/.test(n), l = window.MeroTools?.last(), own = good && l && l.place === n && window.MeroThau?.own(l), s = good ? own || n.split(",")[0].trim() : ""; if (s && t.dataset.at !== s + document.documentElement.lang || s && !t.firstElementChild) { const w = localStorage.getItem("mero.lang") === "en" ? "Keep the details of this place" : "यो ठाउँको विवरण राख्नुहोस्"; t.dataset.at = s + document.documentElement.lang; t.dataset.noI18n = ""; t.innerHTML = `<b>${esc(s)}</b><small>${w}</small>`; b.setAttribute("aria-label", s + ": " + w); } };
