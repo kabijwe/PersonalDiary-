@@ -27,6 +27,7 @@
         el.textContent = k ? `जन्म तिथि: ${k.label}${nx ? " · यस पटक " + np(nx.bs.day) + " " + nx.bs.monthName + " " + np(nx.bs.year) : ""}` : "";
       } else if (tb) tb.textContent = "";
     } catch {}
+    let bio = $("#profBioSay"); if (!bio && $("#profUser")) { bio = document.createElement("p"); bio.id = "profBioSay"; bio.className = "st-bio"; bio.dataset.noI18n = ""; $("#profUser").before(bio); } if (bio) { bio.textContent = a?.bio || ""; bio.hidden = !a?.bio; }
     const chip = $("#profOnline");
     if (chip) { chip.textContent = o?.code ? "अनलाइन खाता · " + o.code : "अनलाइन खाता जोडिएको छैन"; chip.classList.toggle("on", !!o?.code); }
     const facts = [a?.blood && "रक्त समूह " + a.blood, a?.pob && "जन्मस्थान " + a.pob, a?.height && np(a.height) + " से.मि.", a?.weight && np(a.weight) + " के.जी."].filter(Boolean);
@@ -87,9 +88,9 @@
   }
   function fillForm(a) {
     const box = $("#profDetails"); if (!box) return;
-    $("#profNameInput").value = a?.name || "";
+    $("#profNameInput").value = a?.name || ""; if ($("#profBio")) $("#profBio").value = a?.bio || "";
     if (window.MeroAuth?.detailFields) { box.innerHTML = window.MeroAuth.detailFields("pf", a || {}); window.MeroAuth.bindDetails(box, "pf"); }
-    $("#profForm").querySelectorAll("input,select").forEach(i => { if (i.type !== "file") i.disabled = !a; });
+    $("#profForm").querySelectorAll("input,select,textarea").forEach(i => { if (i.type !== "file") i.disabled = !a; });
     if ($("#profErr")) $("#profErr").textContent = "";
   }
 
@@ -130,11 +131,11 @@
       const name = $("#profNameInput").value.trim(), errEl = $("#profErr");
       if (name.length < 2) { e.stopImmediatePropagation(); if (errEl) errEl.textContent = "नाम कम्तीमा २ अक्षरको हुनुपर्छ।"; return; }
       let d; try { d = window.MeroAuth.readDetails($("#profDetails"), "pf"); } catch (x) { e.stopImmediatePropagation(); if (errEl) errEl.textContent = x.message; return; }
-      window.MeroAuth.update({ name, ...d });
+      const bio = ($("#profBio")?.value || "").replace(/\n{3,}/g, "\n\n").trim().slice(0, 160); window.MeroAuth.update({ name, bio, ...d });
       document.activeElement?.blur();
       renderProfile(); fillForm(account()); toast("प्रोफाइल सुरक्षित भयो।");
       const bday = d.dob ? d.dob.slice(5) : "";
-      syncOnline({ name, phone: d.phone, birthday: bday });
+      syncOnline({ name, bio, phone: d.phone, birthday: bday });
     });
 
     $("#profAvatarFile")?.addEventListener("change", e => pick(e.target, "avatar"));

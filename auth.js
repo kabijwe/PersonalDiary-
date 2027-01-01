@@ -447,11 +447,11 @@ window.meroFit=function(c,on,want,dark){
     newCode: async pass => { const a = load(); if (await hash(pass, a.salt) !== a.hash) throw new Error("पासवर्ड मिलेन।"); const code = recoveryCode(); a.rsalt = randHex(16); a.rhash = await hash(code.replace(/-/g, ""), a.rsalt); save(a); showRecovery(code, null, true); },
     look, right: async p => { const a = load(); return !!a && await hash(String(p || ""), a.salt) === a.hash; },
     bio: { onIp, supported: bioSupported, enabled: () => !!bioId(), register: bioRegister, disable: () => localStorage.removeItem(BIO) },
-    account: () => { const a = load(); return a ? { name: a.name, user: a.user, dob: a.dob, tob: a.tob, pob: a.pob || "", phone: a.phone || "", email: a.email || "", height: a.height || "", weight: a.weight || "", blood: a.blood || "", created: a.created } : null; },
+    account: () => { const a = load(); return a ? { name: a.name, user: a.user, dob: a.dob, tob: a.tob, pob: a.pob || "", phone: a.phone || "", email: a.email || "", height: a.height || "", weight: a.weight || "", blood: a.blood || "", bio: a.bio || "", created: a.created } : null; },
     detailFields, bindDetails, readDetails,
     lock: () => { if (load()) { sessionStorage.removeItem(SESSION); showLogin(); } },
     signOut: () => { sessionStorage.removeItem(SESSION); location.reload(); },
-    update: patch => { const a = load(); if (!a) return; ["name", "dob", "tob", "pob", "phone", "email", "height", "weight", "blood"].forEach(k => { if (k in patch) a[k] = patch[k]; }); save(a); },
+    update: patch => { const a = load(); if (!a) return; ["name", "dob", "tob", "pob", "phone", "email", "height", "weight", "blood", "bio"].forEach(k => { if (k in patch) a[k] = patch[k]; }); save(a); },
     changePassword: async (oldP, newP) => { const a = load(); if (await hash(oldP, a.salt) !== a.hash) throw new Error("पुरानो पासवर्ड मिलेन।"); if (newP.length < 8) throw new Error("नयाँ पासवर्ड कम्तीमा ८ अक्षर।"); a.salt = randHex(16); a.hash = await hash(newP, a.salt); save(a); }
   };
 

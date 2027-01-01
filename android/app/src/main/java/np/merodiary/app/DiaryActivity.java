@@ -206,6 +206,9 @@ public class DiaryActivity extends ComponentActivity {
             case "fm.later": Fm.later(this); ok(reply, id, true); break;
             case "fm.state": ok(reply, id, Fm.now()); break;
             case "fm.sleep": Fm.sleep(Math.max(0, Math.min(12 * 3600_000L, q.optLong("ms")))); ok(reply, id, true); break;
+            case "torch.state": ok(reply, id, lampState()); break;
+            case "torch.set": ok(reply, id, lamp(q.optBoolean("on"), q.optDouble("v", 1))); break;
+            case "screen.light": { final float l = (float) q.optDouble("v", -1); runOnUiThread(() -> { android.view.WindowManager.LayoutParams p = getWindow().getAttributes(); p.screenBrightness = l < 0 ? -1f : Math.max(.01f, Math.min(1f, l)); getWindow().setAttributes(p); }); ok(reply, id, true); break; }
             case "pic.get": new Thread(() -> picture(q, id, reply)).start(); break;
             case "bell.set": work.execute(() -> { Bell.set(this, q); ok(reply, id, true); }); break;
             case "bell.take": ok(reply, id, Bell.take(this)); break;
@@ -278,6 +281,15 @@ public class DiaryActivity extends ComponentActivity {
                 @Override public void onAuthenticationError(int code, CharSequence why) { no(reply, id, "bio", "NotAllowedError"); }
             });
         });
+    }
+    // ── the lamp of the camera; from Android 13 some phones let its strength be chosen ──
+    private boolean lit;
+    private String lampId() { try { android.hardware.camera2.CameraManager m = getSystemService(android.hardware.camera2.CameraManager.class); for (String c : m.getCameraIdList()) { android.hardware.camera2.CameraCharacteristics k = m.getCameraCharacteristics(c); Integer side = k.get(android.hardware.camera2.CameraCharacteristics.LENS_FACING); if (Boolean.TRUE.equals(k.get(android.hardware.camera2.CameraCharacteristics.FLASH_INFO_AVAILABLE)) && side != null && side == android.hardware.camera2.CameraCharacteristics.LENS_FACING_BACK) return c; } } catch (android.hardware.camera2.CameraAccessException | RuntimeException ignored) { } return null; }
+    private int lampLevels(String c) { if (Build.VERSION.SDK_INT < 33 || c == null) return 1; try { Integer n = getSystemService(android.hardware.camera2.CameraManager.class).getCameraCharacteristics(c).get(android.hardware.camera2.CameraCharacteristics.FLASH_INFO_STRENGTH_MAXIMUM_LEVEL); return n == null ? 1 : Math.max(1, n); } catch (android.hardware.camera2.CameraAccessException | RuntimeException e) { return 1; } }
+    private JSONObject lampState() { String c = lampId(); try { return new JSONObject().put("has", c != null).put("levels", lampLevels(c)); } catch (JSONException e) { throw new IllegalStateException(e); } }
+    private boolean lamp(boolean on, double v) {
+        String c = lampId(); if (c == null) return false; android.hardware.camera2.CameraManager m = getSystemService(android.hardware.camera2.CameraManager.class); int n = lampLevels(c);
+        try { if (!on) { if (lit) m.setTorchMode(c, false); } else if (Build.VERSION.SDK_INT >= 33 && n > 1) m.turnOnTorchWithStrengthLevel(c, Math.max(1, Math.min(n, (int) Math.round(v * n)))); else m.setTorchMode(c, true); lit = on; return true; } catch (android.hardware.camera2.CameraAccessException | RuntimeException e) { return false; }
     }
     // ── a hum whose strength rises and falls with the breath ──
     private boolean wave(JSONObject q) {
@@ -356,5 +368,5 @@ public class DiaryActivity extends ComponentActivity {
     private static void copy(InputStream in, OutputStream out) throws IOException { byte[] b = new byte[65536]; for (int n; (n = in.read(b)) > 0; ) out.write(b, 0, n); }
     private static byte[] all(InputStream in) throws IOException { ByteArrayOutputStream o = new ByteArrayOutputStream(); copy(in, o); return o.toByteArray(); }
     private static void wipe(File f) { File[] l = f.listFiles(); if (l != null) for (File x : l) wipe(x); f.delete(); }
-    @Override protected void onDestroy() { TripNote.heard = null; Bell.heard = null; Bell.rang = null; DayWidget.touched = null; TrackService.fresh = null; work.shutdown(); if (web != null) { root.removeView(web); web.destroy(); web = null; } if (printer != null) printer.destroy(); super.onDestroy(); }
+    @Override protected void onDestroy() { TripNote.heard = null; if (lit) lamp(false, 0); Bell.heard = null; Bell.rang = null; DayWidget.touched = null; TrackService.fresh = null; work.shutdown(); if (web != null) { root.removeView(web); web.destroy(); web = null; } if (printer != null) printer.destroy(); super.onDestroy(); }
 }
