@@ -248,7 +248,7 @@
     box.querySelectorAll(".hb-no").forEach(b => { b.onclick = () => { const c = b.closest("[data-sg]"); localStorage.setItem("mero.sg.no", JSON.stringify([...no, +c.dataset.sg].slice(-300))); no.push(+c.dataset.sg); c.remove(); if (!box.querySelector("[data-sg]")) box.hidden = true; }; }); bindActions(box, () => {});
   }
   function personRow(p, actions, more = "") {
-    return `<div class="fr-p"><button type="button" class="fr-p-m" data-person="${p.id}" data-pn="${esc(p.name)}" ${more}>${avatar(p)}<span><b data-no-i18n>${esc(p.name)}</b><small data-no-i18n>${esc(why(p) || p.bio || p.code)}</small></span></button>
+    return `<div class="fr-p"><button type="button" class="fr-p-m" data-person="${p.id}" data-pn="${esc(p.name)}" ${more}>${avatar(p)}<span><b data-no-i18n>${esc(p.name)}</b><small data-no-i18n data-here="${p.id}" data-else="${esc(why(p) || p.bio || p.code)}">${esc(why(p) || p.bio || p.code)}</small></span></button>
       <div class="fr-p-a">${actions}${token && p.code !== "KBJ-DEMOSA" && window.MeroSafety ? `<span data-who="${p.id}" data-name="${esc(p.name)}"${p.relation === "friends" || more ? ` data-fid="${p.friendship_id || ""}"` : ""}>${window.MeroSafety.dot(p.name)}</span>` : ""}</div></div>`;
   }
   function relationButton(p) {
@@ -426,12 +426,19 @@
   }
   // public only when it was chosen in this editor: old "public" labels were never sent anywhere and stay at home
   const seenBy = e => e.locked ? "private" : e.visibility === "friends" ? "friends" : e.visibility === "public" && e.pub ? "public" : "private";
+  const looks = e => { try { return window.MeroLetter.wrap(window.MeroApp.state.settings, e); } catch { return null; } };
+  // pages shared before the papers went along get theirs once; after that, whenever the paper of the diary was changed
+  async function sendLooks() {
+    if (!token || !window.MeroLetter?.wrap) return; const l = {}; (window.MeroApp.state.entries || []).filter(e => seenBy(e) !== "private").slice(0, 300).forEach(e => { l[e.id] = looks(e); }); const sig = hashStr(JSON.stringify(l)); if (!Object.keys(l).length || localStorage.getItem("mero.looks.sent") === sig) return;
+    try { await api("POST", "/api/posts/looks", { looks: l }); localStorage.setItem("mero.looks.sent", sig); } catch {}
+  }
+  setTimeout(sendLooks, 9000); document.addEventListener("mero:enter", e => { if (e.detail === "feed") setTimeout(sendLooks, 1500); });
   function postPayload(entry) {
     const place = seenBy(entry) === "public" ? "" : entry.context?.place || entry.context?.address?.short || "";
     return {
       local_id: entry.id, title: noMoney(entry.title), content: noMoney(entry.content), mood: entry.mood || "", visibility: seenBy(entry),
       date: entry.date || "", time: entry.created > 1e12 ? new Date(entry.created + 20700000).toISOString().slice(11, 16) : "", place: typeof place === "string" ? place : "",
-      audience: (entry.sharedWith || []).map(f => f.id).filter(Boolean),
+      look: looks(entry), audience: (entry.sharedWith || []).map(f => f.id).filter(Boolean),
       media_keys: (entry.media || []).map(mediaKey).filter(Boolean).slice(0, 12)
     };
   }
@@ -455,7 +462,7 @@
   // a shared photo goes at a size fit for a phone's line, and without what the camera wrote into it (place, model)
   async function lean(blob) {
     if (!/^image\/(jpeg|png|webp|heic)/.test(blob.type || "")) return blob;
-    try { const b = await createImageBitmap(blob), k = Math.min(1, 2048 / Math.max(b.width, b.height)), c = document.createElement("canvas"); c.width = Math.round(b.width * k); c.height = Math.round(b.height * k); const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); x.drawImage(b, 0, 0, c.width, c.height); b.close?.(); return await new Promise(r => c.toBlob(r, "image/jpeg", .86)) || blob; } catch { return blob; }
+    try { const b = await createImageBitmap(blob), k = Math.min(1, 1800 / Math.max(b.width, b.height)), c = document.createElement("canvas"); c.width = Math.round(b.width * k); c.height = Math.round(b.height * k); const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); x.drawImage(b, 0, 0, c.width, c.height); b.close?.(); return await new Promise(r => c.toBlob(r, "image/jpeg", .82)) || blob; } catch { return blob; }
   }
   // what the line lost on the way is sent again: at the next start, when the internet comes back, and every few minutes
   const todo = () => { try { return JSON.parse(localStorage.getItem("mero.share.todo") || "[]"); } catch { return []; } }, owe = (id, on) => { const l = todo().filter(x => x !== id); if (on) l.push(id); localStorage.setItem("mero.share.todo", JSON.stringify(l.slice(-200))); };

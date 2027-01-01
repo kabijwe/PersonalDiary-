@@ -16,7 +16,7 @@ from email.message import EmailMessage
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse, parse_qs
 import mero_admin
-import mero_keep, mero_near, mero_people, mero_radio, mero_talk
+import mero_here, mero_keep, mero_near, mero_people, mero_radio, mero_rank, mero_talk
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
@@ -1049,8 +1049,21 @@ def can_view(viewer_id, post):
 
 def drop_media_files(rows):
     for m in rows:
-        try: os.remove(os.path.join(UPLOADS, m["path"]))
-        except OSError: pass
+        for p in (m["path"], m["path"] + SMALL):
+            try: os.remove(os.path.join(UPLOADS, p))
+            except OSError: pass
+
+SMALL, _shrink = ".w900.jpg", threading.Semaphore(2)
+def smaller(path, mime):
+    """The photo as wide as a phone, made once, for lists; opened by itself it comes as it was sent. Without Pillow (python3-pil) the photo itself goes."""
+    try:
+        if os.path.exists(path + SMALL): return path + SMALL, "image/jpeg"
+        if os.path.getsize(path) < 160_000: return path, mime
+        from PIL import Image, ImageOps
+        with _shrink, Image.open(path) as im:
+            im.draft("RGB", (1800, 1800)); im = ImageOps.exif_transpose(im); im.thumbnail((900, 1600)); im = im.convert("RGBA"); flat = Image.new("RGB", im.size, "#fff"); flat.paste(im, mask=im.getchannel("A")); tmp = f"{path}.{threading.get_ident()}.tmp"; flat.save(tmp, "JPEG", quality=78, optimize=True); os.replace(tmp, path + SMALL)
+        return path + SMALL, "image/jpeg"
+    except Exception: return path, mime
 
 def whole(path, mime):
     """False for a picture that ends in the middle (kept so by an older server when the line broke)."""
@@ -1064,6 +1077,16 @@ def whole(path, mime):
     if head[:4] == b"RIFF" and head[8:12] == b"WEBP": return n >= int.from_bytes(head[4:8], "little") + 8
     return True
 
+def letter(v):
+    """The paper a page is written on: short plain values only (the phone that draws it checks each one again). No picture, no signature."""
+    if not isinstance(v, dict): return ""
+    t = {k: x for k, x in (v.get("t") or {}).items() if re.fullmatch(r"[a-z0-9]{1,5}", str(k)) and (isinstance(x, (bool, int, float)) or isinstance(x, str) and len(x) <= 60)} if isinstance(v.get("t"), dict) else {}
+    s = json.dumps({"k": str(v.get("k") or "")[:12], "t": t, "n": str(v.get("n") or "")[:40], "p": int(bool(v.get("p")))}, ensure_ascii=False, allow_nan=False)
+    return s if len(s) < 4000 else ""
+def api_post_looks(body, user):
+    """The papers of pages that were shared before papers went along."""
+    for i, v in list((body.get("looks") or {}).items())[:300]: q("UPDATE shared_posts SET look=$3 WHERE user_id=$1 AND local_id=$2", user["id"], str(i)[:80], letter(v))
+    return {"ok": True}
 def api_post_sync(body, user):
     local_id = str(body.get("local_id") or "")[:80]
     vis = body.get("visibility")
@@ -1083,6 +1106,7 @@ def api_post_sync(body, user):
       str(body.get("mood") or "")[:20], vis, str(body.get("date") or "")[:10], str(body.get("place") or "")[:120],
       str(body.get("time") or "") if re.fullmatch(r"[0-2]\d:[0-5]\d", str(body.get("time") or "")) else "")
     pid = post["id"]
+    if "look" in body: q("UPDATE shared_posts SET look=$2 WHERE id=$1", pid, letter(body["look"]))
     q("DELETE FROM post_audience WHERE post_id=$1", pid)
     if vis == "selected":
         for uid in {int(x) for x in (body.get("audience") or []) if str(x).isdigit()}:
@@ -1280,29 +1304,35 @@ def api_post_delete(body, user):
 
 FEED_PAGE = 10
 def api_feed(body, user, qs=None):
-    """Own shared pages and friends' pages, newest day first, a few at a time: ?before=<cursor of the last answer>."""
-    m = re.fullmatch(r"(\d{4}-\d\d-\d\d)?\|(\d{1,9})", ((qs or {}).get("before") or [""])[0])
+    """Own shared pages and friends' pages, a few at a time: ?before=<cursor of the last answer>. Newest day first, or with ?rank=1 in the order of mero_rank."""
+    before = ((qs or {}).get("before") or [""])[0]; m = re.fullmatch(r"(\d{4}-\d\d-\d\d)?\|(\d{1,9})", before); k = re.fullmatch(r"r\|([0-9a-f]{8})\|(\d{1,4})", before)
     day, last = (m.group(1) or "", int(m.group(2))) if m else ("9999-99-99", 0)
     try: who = int(((qs or {}).get("who") or ["0"])[0])      # only one friend's pages
     except ValueError: who = 0
     one = int(((qs or {}).get("post") or ["0"])[0])
-    rows = q("""SELECT p.*, u.name, u.friend_code, u.avatar
+    ranked, after = mero_rank.page(user["id"], (k.group(1), int(k.group(2))) if k else None, FEED_PAGE) if k or not who and not one and not before and (qs or {}).get("rank") == ["1"] else (None, None)
+    rows = q("""SELECT p.*, u.name, u.friend_code, left(md5(coalesce(u.avatar,'')),8) AS av
                 FROM shared_posts p JOIN users u ON u.id=p.user_id
                 WHERE (p.entry_date < $2 OR (p.entry_date = $2 AND p.id < $3)) AND (p.user_id = $1 OR p.visibility='public' OR (p.visibility='friends' AND EXISTS (
                   SELECT 1 FROM friendships f WHERE f.status='accepted' AND
                   ((f.requester=$1 AND f.addressee=p.user_id) OR (f.addressee=$1 AND f.requester=p.user_id)))))
-                AND ($5::int=0 OR p.user_id=$5::int) AND ($6::int=0 OR p.id=$6::int) AND """ + mero_people.free("$1", "p.user_id") + """
-                ORDER BY p.entry_date DESC, p.id DESC LIMIT $4""", user["id"], day, last, FEED_PAGE + 1, who, one)
+                AND ($5::int=0 OR p.user_id=$5::int) AND ($6::int=0 OR p.id=$6::int) AND ($7='' OR p.id=ANY($7::int[])) AND """ + mero_people.free("$1", "p.user_id") + """
+                ORDER BY p.entry_date DESC, p.id DESC LIMIT $4""", user["id"], day, last, FEED_PAGE + 1, who, one, "{" + ",".join(map(str, ranked or [0])) + "}" if ranked is not None else "")
+    if ranked is not None: rows.sort(key=lambda r: ranked.index(r["id"]))
     more, rows = len(rows) > FEED_PAGE, rows[:FEED_PAGE]
-    out, people = [], {}; ids = [r["id"] for r in rows]; num, tail = mero_talk.tally(ids, user["id"]), mero_talk.lasts(ids, user["id"])
+    out, people = [], {}; ids = [r["id"] for r in rows]; num, tail = mero_talk.tally(ids, user["id"]), mero_talk.lasts(ids, user["id"]); pics = {}
+    for x in q("SELECT post_id, id, kind, mime FROM post_media WHERE post_id=ANY($1::int[]) ORDER BY position, id", "{" + ",".join(map(str, ids)) + "}") if ids else []: pics.setdefault(x["post_id"], []).append({"id": x["id"], "kind": x["kind"], "mime": x["mime"]})
+    # a face goes along only when the phone does not have it yet (?kf= the marks of those it has)
+    have = set(((qs or {}).get("kf") or [""])[0].split(",")); need = {r["user_id"] for r in rows if r["av"] not in have}
+    faces = {x["id"]: x["avatar"] for x in q("SELECT id, avatar FROM users WHERE id=ANY($1::int[])", "{" + ",".join(map(str, need)) + "}")} if need else {}
     for r in rows:
-        t = num[r["id"]]; media = q("SELECT id, kind, mime FROM post_media WHERE post_id=$1 ORDER BY position, id", r["id"])
-        people[r["friend_code"]] = {"name": r["name"], "avatar": r["avatar"]}   # once per person, not once per page
+        t = num[r["id"]]; media = pics.get(r["id"], [])
+        people[r["friend_code"]] = {"name": r["name"], "v": r["av"], **({"avatar": faces.get(r["user_id"])} if r["user_id"] in need else {})}   # once per person, not once per page
         out.append({"id": r["id"], "author": r["name"], "code": r["friend_code"], "uid": r["user_id"], "mine": r["user_id"] == user["id"],
                     "title": r["title"], "content": r["content"], "mood": r["mood"], "visibility": r["visibility"],
                     "date": r["entry_date"], "time": r["entry_time"], "place": r["place"], "updated": r["updated_at"], "likes": t["likes"], "liked": bool(t["mine"]),
-                    "kinds": t["kinds"], "react": t["mine"], "comments": t["comments"], "views": t["views"], "last": tail.get(r["id"]), "media": media})
-    return {"posts": out, "people": people, "next": f'{rows[-1]["entry_date"]}|{rows[-1]["id"]}' if more else None, "now": int(time.time())}
+                    "kinds": t["kinds"], "react": t["mine"], "comments": t["comments"], "views": t["views"], "last": tail.get(r["id"]), "media": media, **({"look": json.loads(r["look"])} if r["look"] else {})})
+    return {"posts": out, "people": people, "next": after if ranked is not None else f'{rows[-1]["entry_date"]}|{rows[-1]["id"]}' if more else None, "now": int(time.time())}
 
 def api_post_counts(body, user):
     """How friends answered to the user's own shared pages, for the owner's list."""
@@ -1332,7 +1362,7 @@ ROUTES = {
     ("POST", "/api/block"): (mero_people.api_block, True), ("POST", "/api/unblock"): (mero_people.api_unblock, True), ("GET", "/api/blocked"): (mero_people.api_blocked, True),
     ("POST", "/api/report"): (mero_people.api_report, True), ("POST", "/api/listed"): (mero_people.api_listed, True),
     ("POST", "/api/posts/sync"): (api_post_sync, True),
-    ("POST", "/api/posts/delete"): (api_post_delete, True),
+    ("POST", "/api/posts/delete"): (api_post_delete, True), ("POST", "/api/posts/looks"): (api_post_looks, True), ("POST", "/api/here"): (mero_here.api_here, True),
     ("GET", "/api/feed"): (api_feed, True),
     ("GET", "/api/posts/counts"): (api_post_counts, True),
     ("POST", "/api/posts/like"): (api_like, True),
@@ -1440,7 +1470,8 @@ class Handler(SimpleHTTPRequestHandler):
             if not user: return self._json(401, {"error": "फेरि लगइन गर्नुहोस्।"})
             m = mero_near.media(media_id[1:], user) if media_id[:1] == "m" else media_for_viewer(int(media_id), user)
             if not m: return self._json(404, {"error": "भेटिएन।"})
-            path = os.path.join(UPLOADS, m["path"])
+            path = os.path.join(UPLOADS, m["path"]); mime = m["mime"]
+            if "w=900" in url.query and mime in ("image/jpeg", "image/png", "image/webp"): path, mime = smaller(path, mime)
             size = os.path.getsize(path)
             start, end, status = 0, size - 1, 200
             rng = self.headers.get("Range", "")
@@ -1451,7 +1482,7 @@ class Handler(SimpleHTTPRequestHandler):
                 if not mt.group(1) and mt.group(2): start, end = max(0, size - int(mt.group(2))), size - 1
                 status = 206
             self.send_response(status)
-            self.send_header("Content-Type", m["mime"])
+            self.send_header("Content-Type", mime)
             self.send_header("Accept-Ranges", "bytes")
             self.send_header("Content-Length", str(end - start + 1))
             if status == 206: self.send_header("Content-Range", f"bytes {start}-{end}/{size}")
@@ -1537,7 +1568,7 @@ class Handler(SimpleHTTPRequestHandler):
     def _timed(self, method):
         t = time.time(); self._status = 200
         try: return self._api(method)
-        finally: mero_admin.measured((time.time() - t) * 1000, self._status)
+        finally: self.path.startswith("/api/radio/hear") or mero_admin.measured((time.time() - t) * 1000, self._status)
 
     def _api(self, method):
         url = urlparse(self.path)

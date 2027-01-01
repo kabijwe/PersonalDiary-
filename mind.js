@@ -221,7 +221,7 @@
   let pop = null, gone = 0; const ASKED = "mero.mind.asked", FIRST = "mero.day.first", firstToday = () => (localStorage.getItem(FIRST) || "") < today(), quietUntil = () => +(localStorage.getItem(ASKED) || 0);
   function askNow() {
     if (pop || window.MeroDay?.on || !app()?.state || M().pop === false || S().settings?.moodAsk === false || !window.MeroDay || !window.MeroDin || document.hidden || $(".auth-wrap") || document.querySelector("dialog[open]")) return false;
-    if (firstToday()) { if (document.activeElement?.matches?.("input,textarea,[contenteditable]") || $(".tn-live,.tr-pop")) return false; localStorage.setItem(FIRST, today()); if (window.MeroDay.rows().every(x => x.ok)) return false; pop = window.MeroDay.open(records(today()).length ? undefined : "mood", true); return true; }
+    if (firstToday()) { if (document.activeElement?.matches?.("input,textarea,[contenteditable]") || $(".tn-live,.tr-pop")) return false; localStorage.setItem(FIRST, today()); if (window.MeroDay.rows().every(x => x.ok)) return false; if (records(today()).length) return false; pop = window.MeroDay.open("mood", true); return true; }
     if (records(today()).length || Date.now() < quietUntil() || !$("#page-home")?.classList.contains("active")) return false; popup(); return true;
   }
   function popup() {   // the window itself is in day-ring.js
@@ -238,7 +238,7 @@
     let was = false; new MutationObserver(() => { const on = p.classList.contains("active"); if (on && !was) { tab = next || "today"; next = null; pick = late = spot = null; render(); } else if (!on && was) { ring?.stop(); ring = null; } was = on; }).observe(p, { attributes: true, attributeFilter: ["class"] });
     askSoon(1500); setInterval(() => { if (firstToday()) askNow(); }, 5000); setInterval(() => { remindTick(); }, 60 * 1000); setTimeout(remindTick, 5000);
   }
-  window.MeroMind = { _: { tr, save, ASK, WHY, MAIN }, tr, records, record, ask: popup, askNow, open: (t, f) => { if (t === "month") { t = "track"; span = 30; face = f || "mood"; histAnchor = histDay = only = null; } next = t; tab = t; if ($("#page-mind").classList.contains("active")) { next = null; render(); } else app().showPage("mind"); }, MOODS, COLORS: MC, SCORE, days: allDays, render,
+  window.MeroMind = { undo: x => { const r = M().days[today()]; if (!r || !x) return; r.log = records(today()).filter(q => q.id !== x.id); settle(today()); app().persist(); }, _: { tr, save, ASK, WHY, MAIN }, tr, records, record, ask: popup, askNow, open: (t, f) => { if (t === "month") { t = "track"; span = 30; face = f || "mood"; histAnchor = histDay = only = null; } next = t; tab = t; if ($("#page-mind").classList.contains("active")) { next = null; render(); } else app().showPage("mind"); }, MOODS, COLORS: MC, SCORE, days: allDays, render,
     moodEntries: () => Object.entries(allDays()).map(([date, r]) => ({ date, mood: r.mood })) };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot); else boot();
 })();

@@ -6,7 +6,8 @@ import mero_people
 
 S = None
 LOW, HIGH = 1090, 1200          # 109.0–120.0: above the real FM band, so nobody takes it for one
-PACK, KEEP, EARS, LONGEST, SILENT = 8100, 8, 60, 2 * 3600, 25
+PACK, KEEP, EARS, LONGEST, SILENT = 8100, 32, 60, 2 * 3600, 25
+HOLD = 4                        # seconds a listener's question waits for the next piece of the voice
 FEEL = ("love", "clap", "laugh", "wow")
 SCHEMA = [
     "CREATE TABLE IF NOT EXISTS radios (user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, name TEXT NOT NULL, freq INTEGER NOT NULL, who TEXT NOT NULL DEFAULT 'friends', last_at TIMESTAMPTZ, told_at TIMESTAMPTZ, air BOOLEAN NOT NULL DEFAULT false)",
@@ -28,7 +29,7 @@ def init(server):
     threading.Thread(target=_watch, daemon=True).start()
 
 class Air:
-    def __init__(self, uid): self.uid, self.began, self.beat, self.n, self.packs, self.ears, self.talk, self.t, self.mute = uid, time.time(), time.time(), 0, [], {}, [], 0, False
+    def __init__(self, uid): self.uid, self.began, self.beat, self.n, self.packs, self.ears, self.talk, self.t, self.mute, self.more = uid, time.time(), time.time(), 0, [], {}, [], 0, False, threading.Condition(LOCK)
     def here(self):
         now = time.time()
         for k in [k for k, v in list(self.ears.items()) if now - v["at"] > 12]: self.ears.pop(k, None)
@@ -36,7 +37,9 @@ class Air:
 
 def _end(uid):
     with LOCK: a = AIR.pop(uid, None)
-    if a: S.q("UPDATE radios SET air=false, last_at=now() WHERE user_id=$1", uid)
+    if a:
+        with LOCK: a.over = True; a.more.notify_all()
+        S.q("UPDATE radios SET air=false, last_at=now() WHERE user_id=$1", uid)
 def _watch():
     """Ends the radio of a phone that went silent, and one that has spoken for two hours."""
     while True:
@@ -92,18 +95,19 @@ def api_start(body, user):
     if not S.q1("SELECT 1 AS x FROM radios WHERE user_id=$1", me): raise S.ApiError(400, "पहिले आफ्नो रेडियो बनाउनुहोस्।")
     with LOCK: AIR[me] = Air(me)
     # friends are told once in half an hour, however often it is started again
-    S.q("UPDATE radios SET air=true, last_at=now(), told_at=CASE WHEN told_at>now()-interval '30 minutes' THEN told_at ELSE now() END WHERE user_id=$1", me); return {"ok": True}
+    S.q("UPDATE radios SET air=true, last_at=now(), told_at=CASE WHEN told_at>now()-interval '30 minutes' THEN told_at ELSE now() END WHERE user_id=$1", me); return {"ok": True, "quick": 1}
 def api_say(body, user):
     a = AIR.get(user["id"])
     if not a: return {"on": False}
-    s = body.get("s") or ""
-    if s:
+    l = [x for x in (body.get("l") if isinstance(body.get("l"), list) else [body.get("s")]) if x][:16]      # "l": some short pieces at once; "s": one of a whole second (phones before v357)
+    for s in l:
         try: n = len(base64.b64decode(s, validate=True))
         except (binascii.Error, ValueError, TypeError): raise S.ApiError(400, "अनुरोध मिलेन।")
         if not 4 < n <= PACK: raise S.ApiError(400, "अनुरोध मिलेन।")
     with LOCK:
-        a.beat = time.time(); a.mute = bool(body.get("mute"))
-        if s: a.n += 1; a.packs = [*a.packs, (a.n, s)][-KEEP:]
+        a.beat = time.time(); was, a.mute = a.mute, bool(body.get("mute"))
+        for s in l: a.n += 1; a.packs = [*a.packs, (a.n, s)][-KEEP:]
+        if l or was != a.mute: a.more.notify_all()
         after = int(body.get("after") or 0); return {"on": True, "began": int(a.began), "ears": [{"id": k, "name": v["name"]} for k, v in list(a.here().items())], "talk": [t for t in a.talk if t["t"] > after]}
 def api_stop(body, user): _end(user["id"]); return {"ok": True}
 
@@ -121,10 +125,16 @@ def _ear(a, user):
 def api_hear(body, user):
     a = AIR.get(int(body.get("id") or 0))
     if not a: return {"on": False}
-    e = _ear(a, user); after = int(body.get("n") or 0); since = int(body.get("after") or 0)
+    e = _ear(a, user); after = int(body.get("n") or 0); since = int(body.get("after") or 0); wait = bool(body.get("wait")); S.give_back()      # no database is held while one waits
     with LOCK:
-        p = [x for x in a.packs if x[0] > after] if after and after <= a.n else a.packs[-2:]       # who comes now begins with the last two seconds
-        return {"on": True, "n": a.n, "s": [x[1] for x in p], "mute": a.mute, "began": int(a.began), "ears": len(a.here()), "talk": [t for t in a.talk if t["t"] > since and t["id"] not in e["away"]]}
+        if wait and after: quiet = a.mute; a.more.wait_for(lambda: a.n > after or a.mute != quiet or getattr(a, "over", False) or any(t["t"] > since for t in a.talk), HOLD)
+        if getattr(a, "over", False): return {"on": False}
+        size, tail = 0, 0                                     # who comes now begins with the last second or two
+        for x in reversed(a.packs):
+            if size >= (5000 if wait else 15000): break
+            size += len(x[1]) * 3 // 4; tail += 1
+        p = [x for x in a.packs if x[0] > after] if after and after <= a.n else a.packs[len(a.packs) - tail:]
+        return {"on": True, "w": 1, "n": a.n, "s": [x[1] for x in p], "mute": a.mute, "began": int(a.began), "ears": len(a.here()), "talk": [t for t in a.talk if t["t"] > since and t["id"] not in e["away"]]}
 def api_tell(body, user):
     """A feeling or a line to the one who speaks; every listener sees it, and it goes with the end of the talk."""
     me = user["id"]; uid = int(body.get("id") or 0) or me; a = AIR.get(uid)
@@ -134,7 +144,7 @@ def api_tell(body, user):
     if k and k not in FEEL or not k and not w: raise S.ApiError(400, "अनुरोध मिलेन।")
     if len(e["said"]) >= 8: raise S.ApiError(429, "अलि बिस्तारै।")
     e["said"].append(now)
-    with LOCK: a.t += 1; a.talk = [*a.talk, {"t": a.t, "id": me, "name": user["name"], "kind": k, "words": "" if k else w}][-40:]
+    with LOCK: a.t += 1; a.talk = [*a.talk, {"t": a.t, "id": me, "name": user["name"], "kind": k, "words": "" if k else w}][-40:]; a.more.notify_all()
     return {"on": True}
 def api_leave(body, user):
     a = AIR.get(int(body.get("id") or 0))

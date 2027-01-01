@@ -434,5 +434,12 @@
   }
   async function ownFile(f) { if (!f) return false; try { if (f.size > 6e6) throw new Error("size"); const o = { name: f.name.slice(0, 60), type: f.type, data: await f.arrayBuffer() }; await useFont(o); await fdb(s => s.put(o, "own")); return true; } catch (e) { MeroApp.toast(e.message === "letters" ? "यो फाइलमा युनिकोड नेपाली अक्षर छैन (प्रीति जस्तो पुरानो फन्ट चल्दैन)।" : e.message === "size" ? "फाइल धेरै ठुलो छ। ६ MB भन्दा सानो राख्नुहोस्।" : "यो अक्षरको फाइल खुलेन।"); return false; } }
   fdb(s => s.get("own")).then(o => o && useFont(o)).catch(() => {});
-  window.MeroLetter = { ownFont: () => ownFont, page, curl, panel, nickname, fit, frame, more, kind, themes: () => Object.keys(THEMES), shape: (settings, entry) => look(settings, entry).t.shp, columns: (settings, entry) => +look(settings, entry).t.cols };
+  /* The paper of a shared page, for the phones of friends: the look without the photo, the own logo and the drawn signature, which stay on this phone. */
+  function wrap(settings, entry) { const { k, t } = look(settings, entry), o = Object.assign({}, t, { bg: false }); if (o.f === OWN) o.f = "Kalam"; if (o.hf === OWN) o.hf = ""; if (o.sg === "draw") o.sg = "name"; if (o.sic === "photo") o.sic = "letter"; const d = defaults(THEMES[k] ? k : "saf", settings), small = {}; Object.keys(o).forEach(x => { if (x !== "i" && o[x] !== d[x]) small[x] = o[x]; }); return { k: THEMES[k] ? k : "saf", t: small, n: t.nm || o.sg === "name" ? nickname(settings) : "", p: entry?.type === "poem" ? 1 : 0 }; }
+  /* The same page drawn on a friend's phone: v from wrap(), every value checked again by look(). It is as high as its writing. */
+  function sent(v, { title = "", body = "", date = "", day = "" } = {}) {
+    const k = THEMES[v?.k] ? v.k : "saf", t = Object.assign({}, v?.t && typeof v.t === "object" ? v.t : {}, { shp: "free", bg: false, num: false, cols: "1", ...(v?.n ? {} : { nm: false, sg: "none" }) }), s = { letterpad: { v: 2, k, t: { [k]: t }, nick: String(v?.n || "—").slice(0, 40) } };
+    return page({ settings: s, entry: null, title, body, media: "", info: { date, day }, number: 1, total: 1, poem: !!v?.p }).replace(/data-shape="[^"]*"/, 'data-shape="free"');
+  }
+  window.MeroLetter = { wrap, sent, ownFont: () => ownFont, page, curl, panel, nickname, fit, frame, more, kind, themes: () => Object.keys(THEMES), shape: (settings, entry) => look(settings, entry).t.shp, columns: (settings, entry) => +look(settings, entry).t.cols };
 })();
