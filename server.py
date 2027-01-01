@@ -1296,7 +1296,9 @@ def api_backup_get(body, user, qs=None):
     return {"data": r["data"], "updated": r["updated_at"]}
 
 def api_post_delete(body, user):
-    old = q1("SELECT id FROM shared_posts WHERE user_id=$1 AND local_id=$2", user["id"], str(body.get("local_id") or ""))
+    try: n = int(body.get("id") or 0)      # a page written on another phone is known here only by the server's number
+    except (TypeError, ValueError): n = 0
+    old = q1("SELECT id FROM shared_posts WHERE user_id=$1 AND (id=$3::int OR ($3::int=0 AND local_id=$2))", user["id"], str(body.get("local_id") or ""), n if 0 < n < 2**31 else 0)
     if old:
         drop_media_files(q("SELECT path FROM post_media WHERE post_id=$1", old["id"]))
         q("DELETE FROM shared_posts WHERE id=$1", old["id"])
@@ -1328,7 +1330,7 @@ def api_feed(body, user, qs=None):
     for r in rows:
         t = num[r["id"]]; media = pics.get(r["id"], [])
         people[r["friend_code"]] = {"name": r["name"], "v": r["av"], **({"avatar": faces.get(r["user_id"])} if r["user_id"] in need else {})}   # once per person, not once per page
-        out.append({"id": r["id"], "author": r["name"], "code": r["friend_code"], "uid": r["user_id"], "mine": r["user_id"] == user["id"],
+        out.append({"id": r["id"], "author": r["name"], "code": r["friend_code"], "uid": r["user_id"], "mine": r["user_id"] == user["id"], **({"local": r["local_id"]} if r["user_id"] == user["id"] else {}),
                     "title": r["title"], "content": r["content"], "mood": r["mood"], "visibility": r["visibility"],
                     "date": r["entry_date"], "time": r["entry_time"], "place": r["place"], "updated": r["updated_at"], "likes": t["likes"], "liked": bool(t["mine"]),
                     "kinds": t["kinds"], "react": t["mine"], "comments": t["comments"], "views": t["views"], "last": tail.get(r["id"]), "media": media, **({"look": json.loads(r["look"])} if r["look"] else {})})
