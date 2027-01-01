@@ -25,7 +25,7 @@ async function letterpad(browser) {
   const { ctx, page, errors } = await open(browser, LOCAL);
   const show = i => page.evaluate(i => window.MeroApp.openPostView(window.MeroApp.state.entries[i]), i);
   ok("until something is chosen: Nepali paper, written by hand", await page.evaluate(() => { const d = document.createElement("div"); d.innerHTML = MeroApp.letterPage(MeroApp.state.entries[0], { number: 1, total: 1, settings: {}, entry: {} }); const a = d.firstElementChild; return a.dataset.theme === "lokta" && /Kalam/.test(a.style.getPropertyValue("--lf")); }));
-  await page.evaluate(() => { MeroApp.state.settings.letterpad = { k: "auto" }; }); await show(0); await page.waitForTimeout(500);
+  await page.evaluate(() => { MeroApp.state.settings.letterpad = { k: "auto" }; const E = MeroApp.state.entries; E.push({ ...E[1], id: "third", title: "तेस्रो पाना", content: "छोटो कुरा", date: "2099-01-01", created: Date.now() }); }); await show(0); await page.waitForTimeout(500);
   const text = () => page.locator("#activeBookPage").innerText();
   ok("nickname on the page, no fixed name", /परीक्षक/.test(await text()) && !/KABIJWE/.test(await text()));
   ok("footer shows place, weather and tithi", /काठमाडौँ · १०°C कुहिरो · .*पूर्णिमा/.test(await text()), (await page.locator("#postViewDialog .lpg-info").innerText()).replace(/\n/g, " | "));
@@ -42,9 +42,9 @@ async function letterpad(browser) {
   await page.evaluate(() => { document.querySelector("#activeBookPage .lpg-bd").scrollTop = 200; }); await page.waitForTimeout(100);
   { const c = await page.evaluate(async () => { const b = document.querySelector("#activeBookPage .lpg-bd"), out = []; for (const y of [0, 37, 111, 143, 200]) { b.scrollTop = y; b.dispatchEvent(new Event("scroll")); await new Promise(r => requestAnimationFrame(r)); const m = /(\d+(?:\.\d+)?)px, rgb\(0, 0, 0\) \1px, rgb\(0, 0, 0\) (\d+(?:\.\d+)?)px/.exec(getComputedStyle(b).maskImage), top = m ? +m[1] : 0, end = m ? +m[2] : b.clientHeight, box = b.getBoundingClientRect(), z = box.height / b.offsetHeight, r = document.createRange(), w = document.createTreeWalker(b, NodeFilter.SHOW_TEXT); while (w.nextNode()) { r.selectNodeContents(w.currentNode); for (const q of r.getClientRects()) { const a = (q.top - box.top) / z, e = (q.bottom - box.top) / z; if (e > top + 2 && a < top - 2 || a < end - 2 && e > end + 2) out.push([y, a, e, top, end].map(Math.round).join("/")); } } } b.scrollTop = 200; return out; }); ok("no line is shown in half, wherever one stops", !c.length, c.slice(0, 4).join(" ")); }
   await drag(330, 290, 500); ok("a short drag falls back", await title() === "पहाडको बाटो" && await page.evaluate(() => document.querySelector("#activeBookPage .lpg-bd").scrollTop > 150 && document.querySelector("#activeBookPage").style.visibility === ""));
-  await drag(350, 120, 500, "curl-long"); ok("a long, scrolled page turns too", await title() === "एउटा सानो कविता");
+  await drag(350, 120, 500, "curl-long"); ok("a long, scrolled page turns too", await title() === "तेस्रो पाना"); ok("poems are not among the pages", await page.evaluate(() => { const e = MeroApp.state.entries.find(x => x.type === "poem"); document.querySelector("#postViewDialog").dataset.n = ""; return !!e && !document.querySelector("#activeBookPage").classList.contains("is-poem"); }));
   await drag(60, 330, 500); ok("dragging right goes back", await title() === "पहाडको बाटो");
-  await page.evaluate(() => { document.querySelector("#bookPrev").click(); }); await page.waitForTimeout(1200); ok("the button turns the page", await title() === "आजको दिनको डायरी");
+  await page.evaluate(() => { document.querySelector("#bookPrev").click(); }); await page.waitForTimeout(1200); ok("the button turns the page", await title() === "आजको दिनको डायरी"); await page.evaluate(() => { const E = MeroApp.state.entries; E.splice(E.findIndex(x => x.id === "third"), 1); });
   await touch("touchStart", 350, 480); await touch("touchMove", 300, 482); await touch("touchMove", 200, 484); await cdp.send("Input.dispatchTouchEvent", { type: "touchCancel", touchPoints: [] }); await page.waitForTimeout(800);
   ok("an interrupted drag leaves nothing stuck", await page.locator("#postViewDialog .lpg-turn").count() === 0 && await page.evaluate(() => document.querySelector("#activeBookPage").style.visibility === ""));
   while (await title() !== "आजको दिनको डायरी") { await page.evaluate(() => document.querySelector("#bookPrev").click()); await page.waitForTimeout(1200); }
@@ -176,7 +176,7 @@ async function reminders(browser) {
   await page.waitForFunction(() => window.MeroApp.state.reminders.find(r => r.id === "soon").fired, null, { timeout: 45000 }).catch(() => {});
   ok("an open app rings on time", await fired("soon"), Math.round((Date.now() - new Date(soon)) / 1000) + " s after");
   await page.waitForTimeout(500); const n = await shown(); ok("phone notifications are created", n.some(x => /भेटघाट/.test(x)), n.join(" | "));
-  await page.evaluate(() => { document.querySelector('[data-page="reminders"]').click(); }); await page.click('#din [data-c="rlate"]');
+  await page.evaluate(() => { document.querySelector('[data-page="reminders"]').click(); }); ok("and it rings", await page.locator(".rg-on[open]").count() === 1); await page.evaluate(() => MeroRinger.close("soon")); await page.click('#din [data-c="rlate"]');
   ok("a daily reminder moves to the next day when done", await page.evaluate(() => { const r = window.MeroApp.state.reminders.find(r => r.id === "late"); return !r.fired && new Date(r.dueAt) > new Date(); }));
   ok("no page errors (reminders)", !errors.length, errors.join("; ") || undefined); await ctx.close();
 }

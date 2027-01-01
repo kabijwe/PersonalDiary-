@@ -53,9 +53,10 @@ final class Phone {
     /** One value of the barometer in hPa, or null when the phone has none. */
     static void pressure(Context c, Got got) {
         SensorManager m = c.getSystemService(SensorManager.class); Sensor s = m == null ? null : m.getDefaultSensor(Sensor.TYPE_PRESSURE); if (s == null) { got.with(JSONObject.NULL); return; }
-        boolean[] done = {false}; SensorEventListener[] l = {null}; Runnable late = () -> { if (done[0]) return; done[0] = true; m.unregisterListener(l[0]); got.with(JSONObject.NULL); };
+        boolean[] done = {false}; SensorEventListener[] l = {null}; java.util.List<Float> seen = new java.util.ArrayList<>();      // the first numbers after waking can be old or jump: the middle one of several is taken
+        Runnable late = () -> { if (done[0]) return; done[0] = true; m.unregisterListener(l[0]); if (seen.isEmpty()) { got.with(JSONObject.NULL); return; } java.util.Collections.sort(seen); float v = seen.get(seen.size() / 2); Gauge.keep(c, v); got.with((double) v); };
         l[0] = new SensorEventListener() {
-            @Override public void onSensorChanged(SensorEvent e) { if (done[0] || e.values.length == 0 || e.values[0] <= 0) return; done[0] = true; m.unregisterListener(this); MAIN.removeCallbacks(late); Gauge.keep(c, e.values[0]); got.with((double) e.values[0]); }
+            @Override public void onSensorChanged(SensorEvent e) { if (done[0] || e.values.length == 0 || e.values[0] < 200 || e.values[0] > 1100) return; seen.add(e.values[0]); if (seen.size() >= 7) { MAIN.removeCallbacks(late); late.run(); } }
             @Override public void onAccuracyChanged(Sensor x, int a) { }
         };
         if (!m.registerListener(l[0], s, SensorManager.SENSOR_DELAY_UI, MAIN)) { got.with(JSONObject.NULL); return; } MAIN.postDelayed(late, 2000);
