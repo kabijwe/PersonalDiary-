@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="mero-version" content="362">
+  <meta name="mero-version" content="363">
   <meta name="color-scheme" content="light dark">
   <meta name="darkreader-lock">
   <meta name="theme-color" content="#080b10">
@@ -35,17 +35,17 @@
   <link rel="stylesheet" href="theme.css">
   <link rel="stylesheet" href="ui-fonts.css">
   <link rel="stylesheet" href="leaflet.css">
-  <style>#meroWait{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;background:#000}#meroWait i{width:64px;height:64px;border-radius:18px;display:grid;place-items:center;background:#C40014;color:#fff;font:400 34px/1 "Noto Serif Devanagari",serif;animation:meroWait 1.1s ease-in-out infinite alternate}#meroWait.go{opacity:0;transition:opacity .16s;pointer-events:none}@keyframes meroWait{to{opacity:.55}}@media (prefers-reduced-motion:reduce){#meroWait i{animation:none}}@media print{#meroWait{display:none}}</style>
+  <style>#meroWait{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;background:#000}#meroWait svg{width:150px;height:112px;overflow:visible;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}#meroWait .l{stroke-dasharray:1;animation:mwL 2.2s linear infinite}#meroWait .f{animation:mwF 2.2s linear infinite}#meroWait .f path{stroke-width:1.7}@keyframes mwL{0%{stroke-dashoffset:1;opacity:1}78%,90%{stroke-dashoffset:0;opacity:1}100%{stroke-dashoffset:0;opacity:0}}@keyframes mwF{0%{transform:translate(0,0)}10%{transform:translate(13px,-20px)}19%{transform:translate(26px,0)}29%{transform:translate(39px,-20px)}38%{transform:translate(52px,0)}48%{transform:translate(65px,-20px)}57%{transform:translate(78px,0)}68%{transform:translate(91px,-20px)}78%,100%{transform:translate(122px,-6px)}}#meroWait.go{opacity:0;transition:opacity .16s;pointer-events:none}@media (prefers-reduced-motion:reduce){#meroWait *{animation:none!important}}@media print{#meroWait{display:none}}</style>
   <title>Mero diary — मेरो डायरी</title>
   <meta property="og:type" content="website"><meta property="og:site_name" content="Mero Diary"><meta property="og:title" content="Mero Diary — मेरो डायरी"><meta property="og:description" content="नेपाली पात्रो, डायरी, यात्रा र खर्च एउटै ठाउँमा। साथीसँग पाना साझा गर्नुहोस्।"><meta property="og:image" content="https://kabijwe.github.io/PersonalDiary-/play/feature-1024x500.png"><meta property="og:image:width" content="1024"><meta property="og:image:height" content="500"><meta name="twitter:card" content="summary_large_image">
 </head>
 <body>
-  <div id="meroWait" aria-hidden="true"><i></i></div>
+  <div id="meroWait" aria-hidden="true"><svg viewBox="0 0 150 112"><path class="l" pathLength="1" d="M14 92c10-3 20-24 12-24-8 0-5 26 15 24c10-3 20-24 12-24-8 0-5 26 15 24c10-3 20-24 12-24-8 0-5 26 15 24c10-3 20-24 12-24-8 0-5 26 15 24c7-1 10-3 15-5"/><g class="f"><g transform="translate(14 92) scale(3) translate(-3.500 -20.500)"><path d="M20.500 3.500C13 3.500 7.500 8 6 16l-2.500 4.500M6 16c5.500.8 9.500-1 11.500-5l-3.500-.4c3.300-1 5.600-3.500 6.500-7.100"/></g></g></svg></div>
   <script>
     /* the page below is built by the scripts: until the home page stands complete, only this calm cover is seen, in the colours last used */
     (function () {
       var w = document.getElementById("meroWait"), i = w.firstChild, t0 = Date.now(), look = {}; try { look = JSON.parse(localStorage.getItem("mero.look")) || {}; } catch (e) {}
-      w.style.background = look.b || (look.t ? "" : "#f1f6f0"); i.style.background = look.a || (look.t ? "" : "#2e7d32"); i.textContent = look.m || "मेरो"; if (i.textContent === "मेरो") i.style.fontSize = "22px";
+      w.style.background = look.b || (look.t ? "" : "#f1f6f0"); i.style.color = look.a || (look.t ? "#C40014" : "#2e7d32");
       function q(s) { return document.querySelector(s); }
       function keep() { try { var b = getComputedStyle(document.body), m = q("#brandMark"); var was = {}; try { was = JSON.parse(localStorage.getItem("mero.look")) || {}; } catch (e) {} localStorage.setItem("mero.look", JSON.stringify(Object.assign(was, { b: /, 0\)$|transparent/.test(b.backgroundColor) ? "" : b.backgroundColor, a: b.getPropertyValue("--theme-accent").trim(), m: m ? m.textContent.trim().slice(0, 6) : "" }))); } catch (e) {} }
       function ready() { return q("#storeStuck") || window.MeroApp && window.MeroLang && window.MeroDayLines && q("#hcBlock *") && q("#sun2 *, .sun2-now") && q("#homeFeatures button") && q("#homeSteps *"); }

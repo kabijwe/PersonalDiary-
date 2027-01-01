@@ -23,8 +23,8 @@
   const ORDER = ["poetry", "calendar", "expenses", "reminders", "feed", "records", "tasks", "habits", "mind", "album", "sky", "letterpad"];
   /* The menu never grows: the chosen favourites (any number), everything else under "सबै सुविधा" by group.
      A new feature only needs a line in GROUPS (or none: then it lands in the last group). */
-  const GROUPS = [["लेखन", ["poetry", "letterpad", "album", "book", "story", "week", "khoj"]], ["दिनचर्या", ["tasks", "habits", "reminders", "calendar"]], ["म र मेरा मान्छे", ["feed", "chat", "radio", "mind", "breath"]], ["ठाउँ, रुपैयाँ, आकाश", ["records", "passport", "himal", "compass", "expenses", "sky", "baro", "torch"]]];
-  const TOOL = { radio: ["रेडियो", "Radio", () => window.MeroFm.open()], chat: ["च्याट", "Chat", () => window.MeroHub.go("chat")], book: ["वर्षको किताब", "Year book", () => window.MeroBook.open()], baro: ["ब्यारोमिटर", "Barometer", () => window.MeroBaro.open()], khoj: ["सबैतिर खोज", "Search everything", () => window.MeroKhoj.open()], story: ["दिनको कथा", "Story of the day", () => window.MeroStory.open()], week: ["साताको कथा", "Story of the week", () => window.MeroWeek.open()] , himal: ["हिमाल चिन्ने", "Name peaks", () => window.MeroHimal.open()], compass: ["कम्पास", "Compass", () => window.MeroCompass.open()], breath: ["सास", "Breathing", () => window.MeroBreath.open()], torch: ["टर्च", "Torch", () => window.MeroTorch.open()], passport: ["यात्रा पासपोर्ट", "Travel passport", () => window.MeroPassport.open()] }, NEW = ["torch", "passport", "breath", "himal", "compass", "baro", "khoj", "story", "week", "sky", "chat", "radio"], FAV = ["feed", "chat", "radio", "poetry", "calendar", "expenses", "reminders", "records", "passport", "mind", "breath", "himal", "compass", "baro"];
+  const GROUPS = [["मेरो दिन", ["calendar", "reminders", "tasks", "habits", "mind", "breath", "expenses"]], ["लेख्ने र पढ्ने", ["poetry", "letterpad", "album", "book", "story", "week", "khoj"]], ["औजार", ["radio", "compass", "torch", "baro"]], ["घुमफिर र आकाश", ["records", "passport", "himal", "sky"]], ["मान्छे", ["feed", "chat"]]];
+  const TOOL = { radio: ["रेडियो", "Radio", () => window.MeroFm.open()], chat: ["च्याट", "Chat", () => window.MeroHub.go("chat")], book: ["वर्षको किताब", "Year book", () => window.MeroBook.open()], baro: ["ब्यारोमिटर", "Barometer", () => window.MeroBaro.open()], khoj: ["सबैतिर खोज", "Search everything", () => window.MeroKhoj.open()], story: ["दिनको कथा", "Story of the day", () => window.MeroStory.open()], week: ["साताको कथा", "Story of the week", () => window.MeroWeek.open()], himal: ["हिमाल चिन्ने", "Name peaks", () => window.MeroHimal.open()], compass: ["कम्पास", "Compass", () => window.MeroCompass.open()], breath: ["सास", "Breathing", () => window.MeroBreath.open()], torch: ["टर्च", "Torch", () => window.MeroTorch.open()], passport: ["यात्रा पासपोर्ट", "Travel passport", () => window.MeroPassport.open()] }, NEW = ["torch", "passport", "breath", "himal", "compass", "baro", "khoj", "story", "week", "sky", "chat", "radio"], FAV = ["feed", "chat", "radio", "poetry", "calendar", "expenses", "reminders", "records", "passport", "mind", "breath", "himal", "compass", "baro"];
   const read = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return Array.isArray(v) ? v : d; } catch { return d; } };
   // how often each feature is opened; older use counts for less (half after three weeks)
   const USE = "mero.menu.use", uses = () => { try { const v = JSON.parse(localStorage.getItem(USE)); return v && typeof v === "object" ? v : {}; } catch { return {}; } }, worth = u => u ? u.n * Math.pow(.5, (Date.now() - u.t) / 18e8) : 0;
@@ -50,7 +50,7 @@
     drawer.innerHTML = view === "all"
       ? `<div class="md-head"><button type="button" data-menu-back aria-label="फर्कनुहोस्">‹</button><b>सबै सुविधा</b><button type="button" class="md-edit" data-menu-edit aria-pressed="${editing}">${editing ? "सकियो" : "★ छान्नुहोस्"}</button></div>
       ${editing ? `<p class="md-tip">मेनुमा राख्न वा हटाउन थिच्नुहोस्</p>` : '<input type="search" class="md-find" placeholder="सुविधा खोज्नुहोस्…" aria-label="सुविधा खोज्नुहोस्">'}
-      <button type="button" class="md-wide" data-menu-khoj data-no-i18n hidden></button><div class="md-all">${all.map(([t, l]) => `<section><h3>${t}</h3><div class="md-grid">${l.map(p => `<button type="button" data-menu-page="${p}"${p === here ? ' class="on" aria-current="page"' : ""}${editing ? ` aria-pressed="${list.includes(p)}"` : ""}><span aria-hidden="true">${nav().icon(p)}</span><b>${esc(label(p))}</b>${editing ? `<em aria-hidden="true">${list.includes(p) ? "★" : "☆"}</em>` : fresh(p) ? '<em class="new">नयाँ</em>' : badge(p)}</button>`).join("")}</div></section>`).join("")}</div>`
+      <button type="button" class="md-wide" data-menu-khoj data-no-i18n hidden></button><div class="md-all">${all.map(([t, l]) => `<section${t === "औजार" ? ' class="tools"' : ""}><h3>${t}</h3><div class="md-grid">${l.map(p => `<button type="button" data-menu-page="${p}"${p === here ? ' class="on" aria-current="page"' : ""}${editing ? ` aria-pressed="${list.includes(p)}"` : ""}><span aria-hidden="true">${nav().icon(p)}</span><b>${esc(label(p))}</b>${editing ? `<em aria-hidden="true">${list.includes(p) ? "★" : "☆"}</em>` : fresh(p) ? '<em class="new">नयाँ</em>' : badge(p)}</button>`).join("")}</div></section>`).join("")}</div>`
       : `<button type="button" class="md-me" data-menu-tool="profile"><i aria-hidden="true">${photo ? `<img src="${esc(photo)}" alt="">` : esc(window.meroInitial(name))}</i><span><b data-no-i18n>${esc(name)}</b><small>प्रोफाइल हेर्नुहोस्</small></span><em aria-hidden="true">›</em></button><button type="button" class="md-khoj" data-menu-khoj aria-label="सबैतिर खोज">${nav().icon("khoj")}</button>
       <div class="md-list two" style="--n:${lay.n}">${lay.l.map(p => `<button type="button" data-menu-page="${p}"${p === here ? ' class="on" aria-current="page"' : ""}><span aria-hidden="true">${nav().icon(p)}</span><b>${esc(label(p))}</b>${badge(p)}</button>`).join("")}</div>
       <button type="button" class="md-more" data-menu-all><span aria-hidden="true">${nav().icon("all")}</span><b>सबै सुविधा<small>${np(count)} वटा${news ? " · " + np(news) + " नयाँ" : ""}</small></b><em aria-hidden="true">›</em></button>
@@ -86,8 +86,8 @@
       if ("menuBack" in d) { view = "fav"; editing = false; drawMenu(); return; }
       if ("menuEdit" in d) { editing = !editing; return again(); }
       if (editing && p) { if (toggleFav(p)) again(); return; }
-      drawer.close(); if ("menuKhoj" in d) { used("khoj"); return window.MeroKhoj.open(d.q || ""); }
-      if (p) { if (fresh(p)) localStorage.setItem("mero.menu.seen", JSON.stringify([...read("mero.menu.seen", []), p])); if (TOOL[p]) used(p); return TOOL[p] ? TOOL[p][2]() : app().showPage(p); }
+      const top = drawer.scrollTop; drawer.close(); if ("menuKhoj" in d) { used("khoj"); return window.MeroKhoj.open(d.q || ""); }
+      if (p) { if (fresh(p)) localStorage.setItem("mero.menu.seen", JSON.stringify([...read("mero.menu.seen", []), p])); const t = { view, top, p, on: page() }; if (TOOL[p]) used(p); TOOL[p] ? TOOL[p][2]() : app().showPage(p); return came(t); }
       const press = { theme: "#themeToggle", lang: "#langToggle", lock: "#accLock", out: "#accOut" }[d.menuTool]; if (press) return $(press)?.click();
       app().showPage("settings"); window.MeroSettings?.shut();
     });
@@ -225,6 +225,21 @@
     exitBox.innerHTML = `<h2>साँच्चै निस्कने?</h2><p>${t.wrote ? "आजको डायरी लेखिसक्नुभयो।" : "आज केही लेख्न वा अपडेट गर्न बिर्सनुभयो कि?"}</p><ul class="exit-list"><li${t.wrote ? ' class="ok"' : ""}>आजको डायरी</li><li${t.mood ? ' class="ok"' : ""}>आजको मन</li></ul>${left()}${ask ? '<button type="button" class="exit-ask" data-allow>एप बन्द गर्दा पनि सम्झाउनुहोस्</button>' : ""}<div><button type="button" class="btn secondary" data-exit>निस्कनुहोस्</button><button type="button" class="btn primary" data-write>✎ लेख्छु</button></div>`;
     asking = true; exitBox.showModal();
   }
+  /* One step at a time, everywhere. What was opened from the menu goes back to the menu, at the same place in it; inside a page or a window the way back
+     leads first through its own "‹", then through the tabs in the order they were chosen. trail: what was opened from the menu, the last one at the end */
+  let trail = []; const top = () => [...document.querySelectorAll("dialog[open]")].filter(d => d !== exitBox).pop(), sees = b => b.offsetWidth > 0 && getComputedStyle(b).visibility !== "hidden" && !b.closest("[hidden],[inert]");
+  function came(t) { const put = () => { const d = top(); if (page() !== t.on) trail.push({ ...t, page: page() }); else if (d) { const x = { ...t, d }; trail.push(x); d.addEventListener("close", () => setTimeout(() => { trail = trail.filter(y => y !== x); }, 60), { once: true }); } }; if (top() || page() !== t.on) put(); else setTimeout(put, 250); }
+  function menuAgain(t) { trail = trail.filter(x => x !== t); if (drawer.open || top()) return; view = t.view; first = "fav"; editing = false; drawMenu(); drawer.showModal(); drawer.scrollTop = t.top; $("#menuToggle").setAttribute("aria-expanded", "true"); }
+  const tabs = new WeakMap(), rootOf = e => e.closest("dialog[open]") || e.closest(".page"), nameOf = b => { const a = [...b.attributes].find(x => x.name.startsWith("data-")); return a ? `[role="tab"][${a.name}="${CSS.escape(a.value)}"]` : ""; };
+  addEventListener("click", e => { const b = e.isTrusted ? e.target.closest?.('[role="tab"]') : null, r = b && rootOf(b), l = b?.closest('[role="tablist"]'); if (!r || !l) return; const was = [...l.querySelectorAll('[role="tab"]')].find(x => x.getAttribute("aria-selected") === "true" || x.classList.contains("on")), a = was && nameOf(was), z = nameOf(b); if (!a || !z || a === z) return; const k = tabs.get(r) || [], i = k.indexOf(z); tabs.set(r, i >= 0 ? k.slice(0, i) : [...k, a]); }, true);
+  function tabBack(r) { const k = tabs.get(r) || []; while (k.length) { const b = [...r.querySelectorAll(k.pop())].find(sees); if (b && b.getAttribute("aria-selected") !== "true" && !b.classList.contains("on")) { b.click(); return true; } } return false; }
+  const ownBack = r => { const b = [...r.querySelectorAll('[data-back],[data-a="back"],.tt-back')].find(x => x.closest("dialog") === r.closest("dialog") && sees(x)); if (b) b.click(); return !!b; };
+  // a window on top: one step inside it, or it closes and what lay under it is there again
+  function windowBack(d) {
+    if (!d.dispatchEvent(new Event("cancel", { cancelable: true }))) return; const t = trail.find(x => x.d === d); if (!tabBack(d) && !ownBack(d)) d.close(); if (d.open) return; tabs.delete(d); if (t) menuAgain(t);
+  }
+  const pageBack = () => { const r = $(".page.active"); return !!r && page() !== "home" && (ownBack(r) || page() === "settings" && !!window.MeroSettings?.list() || tabBack(r)); };
+  function arrived(from) { const t = trail.findLast(x => x.page === from); document.querySelectorAll(".page:not(.active)").forEach(p => tabs.delete(p)); if (t && t.on === page()) { trail = trail.slice(0, trail.indexOf(t)); menuAgain(t); return true; } return false; }
   function bootBack() {
     exitBox = dialog("exitBox", "exit-box", "साँच्चै निस्कने?");
     exitBox.addEventListener("click", e => {
@@ -250,17 +265,17 @@
       const s = ours(e.state);
       if (moving) { clearTimeout(moving); moving = 0; if (s) cur = s; return setTimeout(sync); }
       if (leaving || locked() || (e.state && !s) || (s && cur && s.d === cur.d)) return;   // a sheet with its own step has just closed
-      const open = [...document.querySelectorAll("dialog[open]")].pop();
-      if (open) { if (open.dispatchEvent(new Event("cancel", { cancelable: true }))) open.close(); return walk(1); }
-      if (page() === "settings" && window.MeroSettings?.list()) return walk(1);
-      if (s) { cur = s; if (page() !== s.page) app().showPage(s.page, true); return; }
-      if (page() !== "home") { app().showPage("home"); return walk(1); }
+      const open = top(); if (exitBox.open) { exitBox.dispatchEvent(new Event("cancel", { cancelable: true })); exitBox.close(); return; }
+      if (open) { windowBack(open); return walk(1); }
+      if (pageBack()) return walk(1);
+      const from = page(); if (s) { cur = s; if (from !== s.page) { app().showPage(s.page, true); arrived(from); } return; }
+      if (from !== "home") { app().showPage("home"); arrived(from); return walk(1); }
       cur = null; askExit();
     });
   }
 
   // Android app: back with nothing left behind it. Asks once; back again leaves
-  window.MeroExit = () => { const open = [...document.querySelectorAll("dialog[open]")].pop(); if (open && open !== exitBox) { if (open.dispatchEvent(new Event("cancel", { cancelable: true }))) open.close(); return; } if (locked() || asking || exitBox?.open || !exitBox) return void window.MeroNative?.call("exit"); if (page() === "settings" && window.MeroSettings?.list()) return; if (page() !== "home") return app().showPage("home"); cur = null; askExit(); };
+  window.MeroExit = () => { const open = top(); if (open) return windowBack(open); if (locked() || asking || exitBox?.open || !exitBox) return void window.MeroNative?.call("exit"); if (pageBack()) return; const from = page(); if (from !== "home") { app().showPage("home"); return void arrived(from); } cur = null; askExit(); };
 
   // height taken by the phone keyboard, in the page's own units: sheets at the bottom stand on top of it
   function bootKeys() {

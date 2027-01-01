@@ -126,7 +126,7 @@ public class DiaryActivity extends ComponentActivity {
     @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); if (gave(i)) { tell("text.in"); return; } if (i.getBooleanExtra("trip", false)) tell("trip.open"); if (i.getBooleanExtra("rec", false)) tell("track.rec"); String g = goOf(i); if (!g.isEmpty()) tell("home." + g); }
     private static String goOf(Intent i) { String g = i.getStringExtra("go"); return g != null && g.matches("exp|txt|write|trip|mind|baro|compass|news|kam|bani|money|patro|paila|radio|feed") ? g : ""; }
     // a trip that Android had stopped recording goes on as soon as the diary is in sight again
-    @Override protected void onStart() { super.onStart(); News.seen = true; steps.listen(); if (TrackService.box(this).getBoolean("on", false) && TrackService.allowed(this)) try { startForegroundService(new Intent(this, TrackService.class)); } catch (IllegalStateException ignored) { } }
+    @Override protected void onStart() { super.onStart(); News.seen = true; steps.listen(); if (AutoPlace.wanted(this)) { stopService(new Intent(this, TrackService.class)); AutoPlace.plan(this, 3000); } else if (TrackService.box(this).getBoolean("on", false) && TrackService.allowed(this)) try { startForegroundService(new Intent(this, TrackService.class)); } catch (IllegalStateException ignored) { } }
     @Override protected void onStop() {
         News.seen = false;
         steps.stop(); super.onStop();
@@ -135,7 +135,8 @@ public class DiaryActivity extends ComponentActivity {
     /* The cover over the diary while it is away: put on when it is really left, taken off by the page itself (auth.js) once the lock, if one is due, is drawn.
        Only for a diary that has an owner; the page says so each time. */
     private boolean owned = true; private View cover; private final Runnable bare = () -> { if (cover != null) { root.removeView(cover); cover = null; } };
-    private void hide() { if (!owned || cover != null || root == null) return; TextView t = new TextView(this); t.setText("Mero Diary"); t.setTextColor(Color.parseColor("#8b9096")); t.setTextSize(20); t.setGravity(android.view.Gravity.CENTER); t.setBackgroundColor(Color.parseColor("#080b10")); t.setClickable(true); cover = t; root.addView(t, new FrameLayout.LayoutParams(-1, -1)); }
+    private int back = Color.parseColor("#080b10"), main = Color.parseColor("#4caf50");      // the colours of the theme, told by the page
+    private void hide() { if (!owned || cover != null || root == null) return; cover = new PenCover(this, back, main); root.addView(cover, new FrameLayout.LayoutParams(-1, -1)); }
     private boolean away() { return then == null && chosen == null && saved == null && spoken == null && toned == null && !isChangingConfigurations(); }
     // the phone takes its small picture for the list of open apps as the diary goes: it may not hold a page
     @Override protected void onPause() { super.onPause(); if (Build.VERSION.SDK_INT < 33 && owned && away()) getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE); }
@@ -237,6 +238,7 @@ public class DiaryActivity extends ComponentActivity {
             case "trip.take": ok(reply, id, TripNote.take(this)); break;
             case "trip.allow": if (Build.VERSION.SDK_INT < 33) { ok(reply, id, TripNote.allowed(this)); break; } need(r -> ok(reply, id, TripNote.allowed(this)), Manifest.permission.POST_NOTIFICATIONS); break;
             case "track.start": need(r -> { if (!TrackService.allowed(this)) { no(reply, id, "लोकेसन अनुमति छैन।", "NotAllowedError"); return; } try { TrackService.start(this, q); ok(reply, id, TrackService.state(this)); } catch (IllegalStateException e) { no(reply, id, "track", "Error"); } }, TrackService.allowed(this) ? new String[0] : new String[]{Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION}); break;
+            case "track.always": if (Build.VERSION.SDK_INT < 29 || AutoPlace.always(this)) { ok(reply, id, true); break; } need(r -> { if (!TrackService.allowed(this)) { ok(reply, id, false); return; } need(q2 -> ok(reply, id, AutoPlace.always(this)), Manifest.permission.ACCESS_BACKGROUND_LOCATION); }, Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION); break;
             case "track.stop": TrackService.stop(this); ok(reply, id, TrackService.state(this)); break;
             case "track.status": ok(reply, id, TrackService.state(this)); break;
             case "track.points": work.execute(() -> { try { ok(reply, id, TrackService.points(this, q.optLong("since"))); } catch (Exception e) { no(reply, id, "track", "Error"); } }); break;
@@ -258,7 +260,7 @@ public class DiaryActivity extends ComponentActivity {
                 if (spoken != null) { no(reply, id, "voice", "AbortError"); break; } spoken = t -> ok(reply, id, t); String lang = "en-US".equals(q.optString("lang")) ? "en-US" : "ne-NP";
                 try { hearer.launch(new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM).putExtra(RecognizerIntent.EXTRA_LANGUAGE, lang).putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, lang)); } catch (ActivityNotFoundException e) { spoken = null; no(reply, id, "voice", "NotSupportedError"); } break;
             case "bio.state": { JSONObject o = new JSONObject(); try { o.put("has", bio()); } catch (JSONException ignored) { } ok(reply, id, o); break; }
-            case "veil": owned = q.optBoolean("on", true); if (Build.VERSION.SDK_INT >= 33) setRecentsScreenshotEnabled(!owned); root.removeCallbacks(bare); bare.run(); ok(reply, id, true); break;
+            case "veil": owned = q.optBoolean("on", true); back = PenCover.colour(q.optString("b"), back); main = PenCover.colour(q.optString("c"), main); if (Build.VERSION.SDK_INT >= 33) setRecentsScreenshotEnabled(!owned); root.removeCallbacks(bare); bare.run(); ok(reply, id, true); break;
             case "bio.ask": finger(q, id, reply); break;
             case "settings": startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", getPackageName(), null))); ok(reply, id, true); break;
             case "file.part": work.execute(() -> part(q, id, reply)); break;

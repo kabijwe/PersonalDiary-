@@ -35,14 +35,16 @@ final class Gauge {
         g.drawCircle(m, m, w * .025f, fill(ink)); Path t = new Path(); t.moveTo(m, w * .075f); t.lineTo(m + w * .035f, 0); t.lineTo(m - w * .035f, 0); t.close(); g.drawPath(t, fill(main));
     }
 
-    /** The pressure here, on a dial of 20 hPa to each side of what is usual at this height (mid); before = three hours ago, paler. NaN leaves a hand out. */
+    /** The pressure here, on a dial where what is usual at this height (mid) stands a little to the right; before = three hours ago, paler. NaN leaves a hand out. */
     static void baro(Canvas g, float w, float now, float before, float mid, int ink, int soft, int main, boolean np) {
-        float m = w / 2, r = m * .9f; RectF o = new RectF(m - r, m - r, m + r, m + r); g.drawArc(o, 135, 270, false, line(soft, w * .02f));
-        for (int i = -20; i <= 20; i += 2) { boolean big = i % 10 == 0; g.save(); g.rotate(i / 20f * 135, m, m); g.drawLine(m, m - r * .93f, m, m - r * (big ? .78f : .85f), line(big ? ink : soft, w * (big ? .012f : .008f))); g.restore(); }
-        for (int i = -20; i <= 20; i += 10) { double a = Math.toRadians(i / 20f * 135); middle(g, Track.digits(String.valueOf(Math.round(mid) + i), np), (float) (m + Math.sin(a) * r * .56), (float) (m - Math.cos(a) * r * .56), word(soft, w * .085f, false)); }
+        float m = w / 2, r = m * .68f; RectF o = new RectF(m - r, m - r, m + r, m + r); g.drawArc(o, 135, 270, false, line(soft, w * .02f));
+        for (int i = -24; i <= 15; i++) { boolean big = i % 10 == 0; if (!big && i % 5 != 0 && i % 2 != 0) continue; g.save(); g.rotate(slant(i), m, m); g.drawLine(m, m - r * .93f, m, m - r * (big ? .7f : .8f), line(big ? ink : soft, w * (big ? .016f : .009f))); g.restore(); }
+        for (int i = -20; i <= 10; i += 10) { double a = Math.toRadians(slant(i)); middle(g, Track.digits(String.valueOf(Math.round(mid) + i), np), (float) (m + Math.sin(a) * r * 1.22), (float) (m - Math.cos(a) * r * 1.22), word(ink, w * .108f, true)); }
         if (!Float.isNaN(before)) hand(g, m, r, turn(before, mid), soft, w * .014f); if (!Float.isNaN(now)) hand(g, m, r, turn(now, mid), main, w * .026f); g.drawCircle(m, m, w * .045f, fill(ink));
     }
-    private static float turn(float v, float mid) { return Math.max(-20, Math.min(20, v - mid)) / 20 * 135; }
+    // what is usual stands at a slant, as in the diary's own dial (baro.js): 30° to the right, 6.75° for each hPa
+    private static float slant(float d) { return 30 + d * 6.75f; }
+    private static float turn(float v, float mid) { return Math.max(-135, Math.min(135, slant(v - mid))); }
     /** The middle of the dial: as the diary told it, unless the phone has gone up or down since. */
     static float mid(Air a, double p) { if (Double.isNaN(p)) return Double.isNaN(a.mid) ? 1013 : (float) a.mid; return !Double.isNaN(a.mid) && Math.abs(a.mid - p) < 18 ? (float) a.mid : Math.round(p / 5) * 5f; }
     private static void hand(Canvas g, float m, float r, float a, int c, float w) { g.save(); g.rotate(a, m, m); g.drawLine(m, m + r * .16f, m, m - r * .72f, line(c, w)); g.restore(); }

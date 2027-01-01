@@ -1,8 +1,8 @@
 /* Mero Diary · the road of the film: the way bends along the real road (FOSSGIS routing, OpenStreetMap data) where the internet can tell it, in a soft curve
-   where not; green boards, as they stand beside Nepal's roads, fall from above and are planted where one passes; the name of the highway one drives on. */
+   where not; what stands beside Nepal's roads (names, arrows at the crossing, kilometre stones) and one strip with the whole way. */
 (() => {
   "use strict";
-  const en = () => localStorage.getItem("mero.lang") === "en", T = (n, e) => en() ? e : n, np = s => en() ? String(s) : String(s).replace(/\d/g, d => "०१२३४५६७८९"[d]), F = (w, z) => `${w} ${z}px Mukta,"Noto Sans Devanagari",sans-serif`, GREEN = "#00693e";
+  const en = () => localStorage.getItem("mero.lang") === "en", T = (n, e) => en() ? e : n, np = s => en() ? String(s) : String(s).replace(/\d/g, d => "०१२३४५६७८९"[d]), F = (w, z) => `${w} ${z}px Mukta,"Noto Sans Devanagari",sans-serif`, WHITE = "#fff", INK = "#14171a";
   /* ── the way between two records ── */
   // a soft curve through the points (Catmull–Rom, drawn in so that it never swings far out)
   function curve(P, i) {
@@ -108,58 +108,63 @@
     }
   }
 
-  /* ── what stands beside and over the road. Nepal's main-road signs: green plate, white letters and a white line inside its edge, the name in Nepali with
-     English under it, grey steel posts. age = seconds since one came to its place ── */
-  const ease = k => k * k, out = k => 1 - (1 - k) ** 3, one = k => Math.max(0, Math.min(1, k)), box_ = (g, x, y, w, h, r) => { g.beginPath(); g.roundRect ? g.roundRect(x, y, w, h, r) : g.rect(x, y, w, h); };
-  function plate(g, x, y, w, h, s) { g.save(); g.shadowColor = "#0007"; g.shadowBlur = 9 * s; g.shadowOffsetY = 2.5 * s; g.fillStyle = GREEN; box_(g, x, y, w, h, 5 * s); g.fill(); g.restore(); g.strokeStyle = "#fff"; g.lineWidth = 1.5 * s; box_(g, x + 2.8 * s, y + 2.8 * s, w - 5.6 * s, h - 5.6 * s, 3.4 * s); g.stroke(); }
-  function post(g, x, y0, y1, w) { const q = g.createLinearGradient(x - w / 2, 0, x + w / 2, 0); q.addColorStop(0, "#8d959c"); q.addColorStop(.4, "#eef1f3"); q.addColorStop(1, "#79828a"); g.fillStyle = q; g.fillRect(x - w / 2, y0, w, y1 - y0); }
-  function streak(g, x, y, s, fall, land) {
-    if (fall < 1 || land < .5) { const k = fall < 1 ? .6 * fall : .6 * (1 - land / .5), q = g.createLinearGradient(0, 0, 0, y); q.addColorStop(0, "rgba(255,255,255,0)"); q.addColorStop(1, `rgba(255,255,255,${k})`); g.fillStyle = q; g.beginPath(); g.moveTo(x - s, 0); g.lineTo(x + s, 0); g.lineTo(x + 7 * s, y); g.lineTo(x - 7 * s, y); g.fill(); }
-    if (land > 0 && land < .9) { const k = land / .9; g.strokeStyle = `rgba(255,255,255,${.85 * (1 - k)})`; g.lineWidth = 2.5 * s * (1 - k) + .5; g.beginPath(); g.ellipse(x, y, (8 + 46 * out(k)) * s, (3 + 17 * out(k)) * s, 0, 0, 7); g.stroke(); }
+  /* ── what the film shows of the way, each to be turned on or off by itself: names, a post with arrows, kilometre stones, and one strip with the whole way.
+     Nothing drives along it: a dot in the colour of the theme is oneself. k = how far a thing has come out (0–1), a = how visible it is ── */
+  const out = k => 1 - (1 - k) ** 3, one = k => Math.max(0, Math.min(1, k)), rr = (g, x, y, w, h, r) => { g.beginPath(); g.roundRect ? g.roundRect(x, y, w, h, r) : g.rect(x, y, w, h); }, wide = (g, f, t) => (g.font = f, g.measureText(t).width);
+  const spring = k => { k = one(k); return k === 1 ? 1 : 1 - Math.exp(-5.5 * k) * Math.cos(9 * k); };
+  function put(g, t, x, y, f, c, al = "left") { g.font = f; g.textAlign = al; g.textBaseline = "alphabetic"; g.fillStyle = c; g.fillText(t, x, y); }
+  function halo(g, t, x, y, f, al = "left") { g.font = f; g.textAlign = al; g.textBaseline = "alphabetic"; g.lineJoin = "round"; g.lineWidth = 3.6; g.strokeStyle = "rgba(0,0,0,.72)"; g.strokeText(t, x, y); g.fillStyle = "#fff"; g.fillText(t, x, y); }
+  // oneself, or a place one was at
+  function dot(g, x, y, r, c, beat) { if (beat != null) { g.save(); g.globalAlpha = .38 * (1 - beat); g.fillStyle = c; g.beginPath(); g.arc(x, y, r + 15 * beat, 0, 7); g.fill(); g.restore(); } g.save(); g.shadowColor = "rgba(0,0,0,.45)"; g.shadowBlur = 4; g.fillStyle = "#fff"; g.beginPath(); g.arc(x, y, r + 2.4, 0, 7); g.fill(); g.restore(); g.fillStyle = c; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); }
+
+  /* The stone at the roadside: cut granite on a plinth, its side in shadow, whitewashed all over as on the roads of Nepal, the place, the number and the road in black, grass around it.
+     o = { n: name, km, unit, no: road, k, a }; without a name it is the small stone of a round kilometre. Returns its box */
+  function stoneBox(g, x, y, s, o) { const w = o.n ? Math.max(50, wide(g, F(700, 13), o.n) + 15) * s : Math.max(21, wide(g, F(700, 12), o.km) + 10) * s, h = (o.n ? 68 : 30) * s; return { w, h, x: x - w / 2 - 4 * s, y: y - h, W: w + 12 * s, H: h + 5 * s }; }
+  function stone(g, x, y, s, o) {
+    const k = spring(o.k), { w, h } = stoneBox(g, x, y, s, o); if (o.k <= 0 || o.a <= 0) return; const L = x - w / 2, R = x + w / 2, d = (o.n ? 6 : 3.4) * s, top = y - h, c = (o.n ? 19 : 9) * s, base = (o.n ? 7 : 3) * s, rnd = i => { const v = Math.sin(i * 127.1 + (o.n ? o.n.length : +o.seed || 1) * 311.7) * 43758.5; return v - Math.floor(v); };
+    g.save(); g.globalAlpha *= o.a; const sh = g.createRadialGradient(x + 5 * s, y + 1 * s, 1, x + 5 * s, y + 1 * s, w * .8); sh.addColorStop(0, "rgba(0,0,0,.55)"); sh.addColorStop(1, "rgba(0,0,0,0)"); g.save(); g.translate(0, y); g.scale(1, .2); g.translate(0, -y); g.fillStyle = sh; g.beginPath(); g.arc(x + 5 * s, y + 1 * s, w * .8, 0, 7); g.fill(); g.restore();
+    g.beginPath(); g.rect(L - 30 * s, top - 40 * s, w + 60 * s, h + 40 * s + 4 * s); g.clip(); g.translate(0, h * (1 - k));
+    const face = (dx, dy) => { g.beginPath(); g.moveTo(L + dx, y - base + dy); g.lineTo(L + dx, top + c + dy); g.bezierCurveTo(L + dx, top + c * .3 + dy, L + w * .2 + dx, top + dy, x + dx, top + dy); g.bezierCurveTo(R - w * .2 + dx, top + dy, R + dx, top + c * .3 + dy, R + dx, top + c + dy); g.lineTo(R + dx, y - base + dy); g.closePath(); };
+    // the side of the stone, away from the light
+    for (let i = 6; i > 0; i--) { face(d * i / 6, -d * .42 * i / 6); g.fillStyle = i > 4 ? "#77736a" : "#8a867c"; g.fill(); }
+    face(0, 0); const q = g.createLinearGradient(L, top, R, y); q.addColorStop(0, "#ffffff"); q.addColorStop(.55, "#f6f5f1"); q.addColorStop(1, "#dedbd2"); g.fillStyle = q; g.fill(); g.save(); g.clip();
+    const H = o.n ? 26 * s : 0; if (o.n) { g.fillStyle = INK; g.fillRect(x - w * .36, top + H, w * .72, 1.3 * s); }
+    for (let i = 0; i < (o.n ? 46 : 12); i++) { g.fillStyle = rnd(i) > .5 ? "rgba(60,54,40,.1)" : "rgba(255,255,255,.55)"; g.beginPath(); g.arc(L + rnd(i + 50) * w, top + H + rnd(i + 90) * (h - H), (.35 + rnd(i + 7) * .6) * s, 0, 7); g.fill(); }   // grains of the granite
+    if (o.n) { g.strokeStyle = "rgba(60,54,40,.42)"; g.lineWidth = .8 * s; g.beginPath(); g.moveTo(R, top + h * .62); g.lineTo(R - 5 * s, top + h * .66); g.lineTo(R - 7 * s, top + h * .74); g.lineTo(R - 11 * s, top + h * .77); g.stroke(); const m = g.createLinearGradient(0, y - 16 * s, 0, y); m.addColorStop(0, "rgba(96,110,52,0)"); m.addColorStop(1, "rgba(96,110,52,.42)"); g.fillStyle = m; g.fillRect(L, y - 16 * s, w, 16 * s); }
+    g.restore(); face(0, 0); g.strokeStyle = "rgba(40,36,26,.55)"; g.lineWidth = .9 * s; g.stroke(); g.strokeStyle = "rgba(255,255,255,.7)"; g.lineWidth = .9 * s; g.beginPath(); g.moveTo(L + 1.6 * s, y - base - 2 * s); g.lineTo(L + 1.6 * s, top + c); g.stroke();
+    const cut = (t, X, Y, f) => { put(g, t, X, Y + .9 * s, f, "rgba(255,255,255,.95)", "center"); put(g, t, X, Y, f, "#191710", "center"); };      // the letters are cut in: light on their lower edge
+    if (o.n) { cut(o.n, x, top + 20 * s, F(700, 13 * s)); cut(o.km, x, top + 46 * s, F(700, 21 * s)); cut(o.no ? o.unit + " · " + o.no : o.unit, x, top + 56.5 * s, F(600, 8.4 * s)); } else cut(o.km, x, top + 23 * s, F(700, 12 * s));
+    // the plinth, and grass
+    g.fillStyle = "#a5a093"; g.fillRect(L - 3 * s, y - base, w + 6 * s, base); g.fillStyle = "#c5c0b2"; g.fillRect(L - 3 * s, y - base, w + 6 * s, 1.4 * s); g.beginPath(); g.moveTo(R + 3 * s, y - base); g.lineTo(R + 3 * s + d, y - base - d * .42); g.lineTo(R + 3 * s + d, y - d * .42); g.lineTo(R + 3 * s, y); g.fillStyle = "#7d796e"; g.fill();
+    g.lineCap = "round"; const n = o.n ? 11 : 5; for (let i = 0; i < n; i++) { const X = L - 5 * s + (w + 12 * s) * i / (n - 1) + (rnd(i) - .5) * 3 * s, t = (o.n ? 5 + rnd(i + 20) * 6 : 3 + rnd(i) * 3) * s; for (const e of [-1, 0, 1]) { g.strokeStyle = e ? "#4d7a34" : "#6fa046"; g.lineWidth = 1.1 * s; g.beginPath(); g.moveTo(X, y + 1.5 * s); g.quadraticCurveTo(X + e * s, y - t * .6, X + e * 2.6 * s, y - t); g.stroke(); } } g.restore();
   }
-  // the board at the roadside. It falls with a streak of light, sinks a little into the ground, and stands
-  function board(g, x, y, s, o) {      // o = { name, en, sub, far, icon, age, leave (0–1), W, H }
-    const fall = Math.min(1, o.age / .55), up = (1 - ease(fall)) * Math.max(200, y + 120), land = Math.max(0, o.age - .55), hit = Math.exp(-land * 5.5) * Math.cos(land * 24), sq = 1 - (land > 0 ? .1 * hit : 0), a = 1 - (o.leave || 0); if (a <= 0) return;
-    g.save(); g.globalAlpha = a; g.font = F(700, 17 * s); const tw = g.measureText(o.name).width; g.font = F(600, 11 * s); const e = o.en && o.en !== o.name ? o.en : "", ew = e ? g.measureText(e).width : 0; g.font = F(700, 13.5 * s); const fw = o.far ? g.measureText(o.far).width + 15 * s : 0, ic = o.icon ? 25 * s : 0, tx = Math.max(tw, ew, 40 * s), w = tx + ic + fw + 24 * s, h = (e ? 45 : 33) * s, pole = 36 * s, cx = Math.max(w / 2 + 6, Math.min(o.W - w / 2 - 6, x));
-    streak(g, x, y, s, fall, land); g.fillStyle = `rgba(0,0,0,${.3 * fall})`; g.beginPath(); g.ellipse(x, y, 13 * s * fall, 3.5 * s * fall, 0, 0, 7); g.fill();
-    g.translate(0, y - up); g.scale(1, sq); const top = -pole - h; if (w > 96 * s && Math.abs(cx - x) < 4) { post(g, x - 9 * s, top + h - 2 * s, 0, 3 * s); post(g, x + 9 * s, top + h - 2 * s, 0, 3 * s); } else post(g, x, top + h - 2 * s, 0, 3.4 * s);
-    plate(g, cx - w / 2, top, w, h, s); const L = cx - w / 2 + 12 * s; if (o.icon) { g.save(); g.translate(L - 2 * s, top + h / 2 - 11 * s); g.scale(22 * s / 24, 22 * s / 24); g.strokeStyle = "#fff"; g.lineWidth = 1.9; g.lineCap = g.lineJoin = "round"; g.stroke(new Path2D(o.icon)); g.restore(); }
-    g.fillStyle = "#fff"; g.textAlign = "left"; g.textBaseline = "alphabetic"; g.font = F(700, 17 * s); g.fillText(o.name, L + ic, top + (e ? 21.5 : 22.5) * s); if (e) { g.font = F(600, 11 * s); g.fillText(e, L + ic, top + 36.5 * s); }
-    if (o.far) { const X = L + ic + tx + 8 * s; g.fillRect(X - 1 * s, top + 8 * s, 1 * s, h - 16 * s); g.font = F(700, 13.5 * s); g.fillText(o.far, X + 6 * s, top + h / 2 + 5 * s); } g.restore();
+
+  /* The post where roads part: one arrow for each way. rows = [[name, distance, −1 to the left | 1 to the right]…] */
+  function postBox(g, x, y, s, rows) { const w = Math.max(...rows.map(r => wide(g, F(700, 13), r[0]) + wide(g, F(700, 13), r[1]) + 44)) * s, h = (rows.length * 27 + 34) * s; return { w, h, x: x - w / 2 - 6 * s, y: y - h, W: w + 12 * s, H: h + 3 * s }; }
+  function post(g, x, y, s, rows, o) {
+    if (!rows.length || o.k <= 0 || o.a <= 0) return; const { w, h } = postBox(g, x, y, s, rows), up = out(one(o.k / .45)); g.save(); g.globalAlpha *= o.a; g.fillStyle = "rgba(0,0,0,.45)"; g.beginPath(); g.ellipse(x + 2 * s, y, 9 * s, 2.8 * s, 0, 0, 7); g.fill();
+    const q = g.createLinearGradient(x - 2.6 * s, 0, x + 2.6 * s, 0); q.addColorStop(0, "#8d959c"); q.addColorStop(.35, "#f3f5f6"); q.addColorStop(1, "#727b83"); g.fillStyle = q; g.fillRect(x - 2.6 * s, y - h * up, 5.2 * s, h * up); g.fillStyle = "#dfe3e6"; g.beginPath(); g.arc(x, y - h * up, 3.8 * s, 0, 7); g.fill(); g.strokeStyle = "rgba(0,0,0,.3)"; g.lineWidth = .7 * s; g.stroke();
+    rows.forEach((r, i) => { const t = spring((o.k - .3 - i * .16) / .5); if (o.k < .3 + i * .16) return; const H = 23 * s, Y = y - h + 7 * s + i * 27 * s, tip = 12 * s, e = r[2], X0 = x - w / 2 - e * 3 * s, X1 = x + w / 2 - e * 3 * s; g.save(); g.translate(x, 0); g.scale(Math.max(.02, t), 1); g.translate(-x, 0);
+      g.beginPath(); if (e > 0) { g.moveTo(X0, Y); g.lineTo(X1 - tip, Y); g.lineTo(X1, Y + H / 2); g.lineTo(X1 - tip, Y + H); g.lineTo(X0, Y + H); } else { g.moveTo(X1, Y); g.lineTo(X0 + tip, Y); g.lineTo(X0, Y + H / 2); g.lineTo(X0 + tip, Y + H); g.lineTo(X1, Y + H); } g.closePath(); g.save(); g.shadowColor = "rgba(0,0,0,.5)"; g.shadowBlur = 5 * s; g.shadowOffsetY = 1.5 * s; g.fillStyle = WHITE; g.fill(); g.restore(); g.strokeStyle = INK; g.lineWidth = 1.6 * s; g.lineJoin = "round"; g.stroke();
+      put(g, r[0], e > 0 ? X0 + 9 * s : X0 + tip + 7 * s, Y + 16.4 * s, F(700, 13 * s), INK); put(g, r[1], e > 0 ? X1 - tip - 5 * s : X1 - 9 * s, Y + 16.4 * s, F(700, 13 * s), INK, "right"); g.restore(); }); g.restore();
   }
-  // the arch over the road where one enters a town: what it is called, how far one has come, how far the next ones are
-  function arch(g, x, y, s, o) {      // o = { name, en, rows: [[words, distance]…], age, leave, W, H }
-    const a = 1 - (o.leave || 0); if (a <= 0) return; const rows = o.rows || [], meas = (f, t) => (g.font = f, g.measureText(t).width), want = () => Math.max(meas(F(700, 18 * s), o.name) + (o.en ? meas(F(600, 11.5 * s), o.en) + 9 * s : 0), ...rows.map(r => meas(F(600, 13 * s), r[0]) + meas(F(700, 13.5 * s), r[1]) + 26 * s), 92 * s) + 26 * s; let w = want(); if (w + 26 * s > o.W - 10) { s *= (o.W - 10) / (w + 26 * s); w = want(); }
-    const h = (31 + rows.length * 19 + (rows.length ? 5 : 0)) * s, leg = 34 * s, span = w + 20 * s, cx = Math.max(span / 2 + 5, Math.min(o.W - span / 2 - 5, x)), rise = out(one(o.age / .38)), drop = one((o.age - .22) / .5), land = Math.max(0, o.age - .72), bob = land > 0 ? Math.exp(-land * 6) * Math.cos(land * 26) * 5 * s : 0, hi = h + leg + 9 * s, by = y - (1 - ease(drop)) * Math.max(160, y) + bob;
-    g.save(); g.globalAlpha = a * one(o.age / .12); for (const q of [-1, 1]) { const X = cx + q * span / 2; g.fillStyle = `rgba(0,0,0,${.32 * rise})`; g.beginPath(); g.ellipse(X, y, 8 * s, 3 * s, 0, 0, 7); g.fill(); g.fillStyle = "#6f777e"; g.fillRect(X - 5 * s, y - 4 * s, 10 * s, 4 * s); post(g, X, y - hi * rise, y - 3 * s, 5 * s); }
-    if (drop > 0) {
-      const top = by - leg - h, bar = top + 6 * s; g.strokeStyle = "#dfe3e6"; g.lineWidth = 2 * s; g.lineCap = "round"; g.beginPath(); for (const d of [0, 9 * s]) { g.moveTo(cx - span / 2, bar - 9 * s + d); g.lineTo(cx + span / 2, bar - 9 * s + d); } g.stroke(); g.lineWidth = 1.1 * s; g.beginPath(); const n = Math.max(6, Math.round(span / (13 * s))); for (let i = 0; i <= n; i++) { const X = cx - span / 2 + span * i / n; g[i ? "lineTo" : "moveTo"](X, bar - (i % 2 ? 9 * s : 0)); } g.stroke();
-      plate(g, cx - w / 2, top, w, h, s); g.fillStyle = "#fff"; g.textBaseline = "alphabetic"; g.textAlign = "left"; const L = cx - w / 2 + 13 * s, R = cx + w / 2 - 13 * s, nw = meas(F(700, 18 * s), o.name); g.fillText(o.name, L, top + 22.5 * s); if (o.en) { g.font = F(600, 11.5 * s); g.fillText(o.en, L + nw + 9 * s, top + 22 * s); }
-      if (rows.length) g.fillRect(cx - w / 2 + 3 * s, top + 30 * s, w - 6 * s, 1.2 * s); rows.forEach((r, i) => { const yy = top + (47 + i * 19) * s; g.font = F(600, 13 * s); g.textAlign = "left"; g.fillText(r[0], L, yy); g.font = F(700, 13.5 * s); g.textAlign = "right"; g.fillText(r[1], R, yy); });
-    }
-    if (land > 0 && land < .7) { const k = land / .7; g.strokeStyle = `rgba(255,255,255,${.7 * (1 - k)})`; g.lineWidth = 2 * s; for (const q of [-1, 1]) { g.beginPath(); g.ellipse(cx + q * span / 2, y, (6 + 22 * out(k)) * s, (2 + 8 * out(k)) * s, 0, 0, 7); g.stroke(); } } g.restore();
+
+  // one thin line at the top: the road, and the next town with the distance still to go
+  function pill(g, x, y, w, s, road, next, a) {
+    if (a <= 0 || !road && !next) return; const h = 32 * s; g.save(); g.globalAlpha *= a; g.fillStyle = WHITE; rr(g, x, y, w, h, 7 * s); g.fill(); g.strokeStyle = INK; g.lineWidth = 1.5 * s; rr(g, x + 2.2 * s, y + 2.2 * s, w - 4.4 * s, h - 4.4 * s, 5 * s); g.stroke(); let L = x + 14 * s; if (road?.no) { const t = road.no, b = wide(g, F(700, 12 * s), t) + 15 * s; g.fillStyle = INK; rr(g, x + 6 * s, y + 6 * s, b, h - 12 * s, 3 * s); g.fill(); put(g, t, x + 5 * s + b / 2, y + 20.4 * s, F(700, 12 * s), "#fff", "center"); L = x + b + 13 * s; }
+    const n = next ? next[0] + "  " + next[1] : "", nw = n ? wide(g, F(700, 13.5 * s), n) : 0; if (n) put(g, n, x + w - 14 * s, y + 21 * s, F(700, 13.5 * s), INK, "right"); if (road) { const room = x + w - 24 * s - nw - L; let z = 13.5; while (z > 10 && wide(g, F(600, z * s), road.n) > room) z -= .5; if (wide(g, F(600, z * s), road.n) <= room) put(g, road.n, L, y + 21 * s, F(600, z * s), INK); } g.restore();
   }
-  // the kilometre stone: white, round on top, a green head; k = how far it has come out of the ground
-  function stone(g, x, y, s, n, k) {
-    k = out(one(k)); if (k <= 0) return; const w = Math.max(17, 9 + n.length * 6.6) * s, h = 23 * s * k; g.save(); g.fillStyle = "#0005"; g.beginPath(); g.ellipse(x + 2 * s, y, w * .62, 3 * s, 0, 0, 7); g.fill(); g.beginPath(); g.rect(x - w, y - 40 * s, w * 2, 40 * s); g.clip(); const t = y - h, r = Math.min(w / 2, 8.5 * s);
-    g.beginPath(); g.moveTo(x - w / 2, y); g.lineTo(x - w / 2, t + r); g.quadraticCurveTo(x - w / 2, t, x - w / 2 + r, t); g.lineTo(x + w / 2 - r, t); g.quadraticCurveTo(x + w / 2, t, x + w / 2, t + r); g.lineTo(x + w / 2, y); g.closePath(); g.fillStyle = "#fbfbf8"; g.fill(); g.save(); g.clip(); g.fillStyle = GREEN; g.fillRect(x - w, t, w * 2, 7 * s); g.fillStyle = "#0000001c"; g.fillRect(x + w / 2 - 3 * s, t, 3 * s, 40 * s); g.restore(); g.strokeStyle = "#1a1d20b0"; g.lineWidth = .9 * s; g.stroke();
-    g.fillStyle = "#15181b"; g.font = F(700, 11 * s); g.textAlign = "center"; g.textBaseline = "alphabetic"; g.fillText(n, x, t + 18 * s); g.restore();
+
+  /* The strip: a white road board with black letters lying along the edge of the picture. o = { road, title, left, f: how much of the way is done, stops: [{ n, f }] } */
+  function strip(g, x, y, w, s, o) {
+    const h = 84 * s; g.save(); g.save(); g.shadowColor = "rgba(0,0,0,.5)"; g.shadowBlur = 10 * s; g.fillStyle = WHITE; rr(g, x, y, w, h, 8 * s); g.fill(); g.restore(); g.strokeStyle = INK; g.lineWidth = 1.7 * s; rr(g, x + 3.2 * s, y + 3.2 * s, w - 6.4 * s, h - 6.4 * s, 5.500 * s); g.stroke();
+    let L = x + 14 * s; if (o.road?.no) { const b = wide(g, F(700, 12.5 * s), o.road.no) + 13 * s; g.fillStyle = INK; rr(g, L, y + 11.5 * s, b, 19 * s, 3 * s); g.fill(); put(g, o.road.no, L + b / 2, y + 25.4 * s, F(700, 12.5 * s), WHITE, "center"); L += b + 8 * s; }
+    const lw = wide(g, F(700, 14.5 * s), o.left); put(g, o.left, x + w - 14 * s, y + 26.5 * s, F(700, 14.5 * s), INK, "right"); const nm = o.road?.n || o.title, room = x + w - 24 * s - lw - L; let z = 15.5; while (z > 10.5 && wide(g, F(700, z * s), nm) > room) z -= .5; let t = nm; while (t.length > 3 && wide(g, F(700, z * s), t) > room) t = t.slice(0, -2) + "…"; put(g, t, L, y + 26.5 * s, F(700, z * s), INK);
+    const A = x + 20 * s, B = x + w - 20 * s, Y = y + 50 * s, at = f => A + (B - A) * one(f); g.lineCap = "round"; g.lineWidth = 4.6 * s; g.strokeStyle = "rgba(20,23,26,.2)"; g.beginPath(); g.moveTo(A, Y); g.lineTo(B, Y); g.stroke(); g.strokeStyle = o.c; g.beginPath(); g.moveTo(A, Y); g.lineTo(at(o.f), Y); g.stroke();
+    // as many names as there is room for: where one is between comes first, then the two ends, then the rest
+    const l = o.stops, now = l.filter(q => q.f <= o.f + .002).length - 1, order = [...new Set([now, now + 1, l.length - 1, 0, ...l.map((_, i) => i)])].filter(i => l[i]), taken = []; for (const i of order) { const q = l[i], f = F(i === now ? 700 : 500, 12 * s), b = wide(g, f, q.n), X = Math.max(x + 12 * s + b / 2, Math.min(x + w - 12 * s - b / 2, at(q.f))); if (taken.some(u => Math.abs(u[0] - X) < (u[1] + b) / 2 + 7 * s)) continue; taken.push([X, b]); put(g, q.n, X, y + 72.5 * s, f, INK, "center"); }
+    l.forEach(q => { g.beginPath(); g.arc(at(q.f), Y, 4.4 * s, 0, 7); g.fillStyle = q.f <= o.f + .002 ? o.c : WHITE; g.fill(); g.strokeStyle = INK; g.lineWidth = 1.8 * s; g.stroke(); });
+    const X = at(o.f); g.fillStyle = WHITE; g.beginPath(); g.arc(X, Y, 8.6 * s, 0, 7); g.fill(); g.strokeStyle = INK; g.lineWidth = 1.2 * s; g.stroke(); g.fillStyle = o.c; g.beginPath(); g.arc(X, Y, 6 * s, 0, 7); g.fill(); g.restore();
   }
-  // the hanging sign at the top: the highway one is on, and the next town with the distance still to go
-  function gantry(g, x, y, s, r, k, next) {
-    if (!r || k <= 0) return; g.save(); g.globalAlpha = Math.min(1, k); g.translate(0, -(1 - out(Math.min(1, k))) * 30 * s); const M = (f, t) => (g.font = f, g.measureText(t).width), a = M(F(700, 14.5 * s), r.n), b = r.no ? M(F(700, 12 * s), r.no) + 13 * s : 0, c = next ? M(F(600, 12.5 * s), next[0]) + M(F(700, 13 * s), next[1]) + 34 * s : 0, w = Math.max(a + b + (b ? 8 * s : 0), c) + 24 * s, h = (next ? 51 : 31) * s, x0 = x - w;
-    for (const q of [.2, .8]) post(g, x0 + w * q, y - 30 * s, y + 3 * s, 3 * s); plate(g, x0, y, w, h, s); g.textBaseline = "middle"; g.textAlign = "left"; let L = x0 + 12 * s; if (b) { g.fillStyle = "#fff"; box_(g, L - 2 * s, y + 7.5 * s, b, 17 * s, 3 * s); g.fill(); g.fillStyle = GREEN; g.font = F(700, 12 * s); g.fillText(r.no, L + 4.5 * s, y + 16.8 * s); L += b + 6 * s; }
-    g.fillStyle = "#fff"; g.font = F(700, 14.5 * s); g.fillText(r.n, L, y + 16.5 * s);
-    if (next) { const Y = y + 37.5 * s, A = x0 + 15 * s; g.globalAlpha *= .5; g.fillRect(x0 + 3 * s, y + 27.5 * s, w - 6 * s, 1 * s); g.globalAlpha *= 2; g.strokeStyle = "#fff"; g.lineWidth = 2 * s; g.lineCap = g.lineJoin = "round"; g.beginPath(); g.moveTo(A, Y + 5 * s); g.lineTo(A, Y - 5 * s); g.moveTo(A - 4 * s, Y - 1 * s); g.lineTo(A, Y - 5 * s); g.lineTo(A + 4 * s, Y - 1 * s); g.stroke(); g.font = F(600, 12.5 * s); g.fillText(next[0], A + 11 * s, Y); g.font = F(700, 13 * s); g.textAlign = "right"; g.fillText(next[1], x0 + w - 12 * s, Y); }
-    g.restore();
-  }
-  // oneself on the way: a painted truck of the Nepali road, or a walker; side = −1 to the left, 1 to the right
-  function traveller(g, x, y, s, side, foot, t) {
-    g.save(); g.translate(x, y); g.fillStyle = "#0005"; g.beginPath(); g.ellipse(0, 1 * s, (foot ? 7 : 17) * s, 3 * s, 0, 0, 7); g.fill(); g.scale(side, 1); const b = Math.sin(t * 11) * .5 * s; g.lineJoin = g.lineCap = "round";
-    if (foot) { const q = Math.sin(t * 7) * 4.5 * s; g.strokeStyle = "#fff"; const body = () => { g.beginPath(); g.moveTo(-q, 0); g.lineTo(0, -8 * s); g.lineTo(q, 0); g.moveTo(0, -8 * s); g.lineTo(.5 * s, -16 * s); g.moveTo(.5 * s, -14.5 * s); g.lineTo(q * .8 + 2 * s, -9.5 * s); g.stroke(); }; g.lineWidth = 6 * s; body(); g.strokeStyle = "#b3202a"; g.lineWidth = 3 * s; body(); g.fillStyle = "#fff"; g.beginPath(); g.arc(1 * s, -20 * s, 4.4 * s, 0, 7); g.fill(); g.fillStyle = "#b3202a"; g.beginPath(); g.arc(1 * s, -20 * s, 3 * s, 0, 7); g.fill(); return g.restore(); }
-    const R = (c, x, y, w, h, r = 0) => { g.fillStyle = c; box_(g, x * s, y * s + b, w * s, h * s, r * s); g.fill(); }; g.strokeStyle = "#fff"; g.lineWidth = 3 * s; box_(g, -17 * s, -20 * s + b, 34 * s, 17 * s, 2.5 * s); g.stroke();
-    R("#1a4f8b", -17, -18, 22, 14, 1.5); R("#c8202f", -17, -18, 22, 3); R("#f2f2ee", -17, -15, 22, 1.2); R("#2c8a4a", -17, -6.5, 22, 2.5); for (let i = 0; i < 4; i++) { g.fillStyle = i % 2 ? "#f2f2ee" : "#f08a24"; g.beginPath(); const X = (-14.3 + i * 5.5) * s, Y = -10.3 * s + b; g.moveTo(X, Y - 2.6 * s); g.lineTo(X + 2.4 * s, Y); g.lineTo(X, Y + 2.6 * s); g.lineTo(X - 2.4 * s, Y); g.fill(); }
-    R("#c8202f", 5.5, -20, 11.5, 16, 2); R("#f08a24", 4.5, -20.5, 13.5, 2.6, 1.2); R("#cfe6f2", 9.5, -16, 6, 5.5, 1); R("#f2f2ee", 5.5, -8.2, 11.5, 1.2); for (const X of [-11, -5.5, 11]) { g.fillStyle = "#17191b"; g.beginPath(); g.arc(X * s, -2.6 * s, 3.4 * s, 0, 7); g.fill(); g.fillStyle = "#cfd4d8"; g.beginPath(); g.arc(X * s, -2.6 * s, 1.4 * s, 0, 7); g.fill(); } g.restore();
-  }
-  window.MeroFilmRoad = { curve, leg, at, ways, road, board, arch, stone, gantry, traveller, known, STOPS, SPELT, HW, GREEN };
+  window.MeroFilmRoad = { curve, leg, at, ways, road, known, STOPS, SPELT, HW, F, wide, halo, dot, stone, stoneBox, post, postBox, pill, strip };
 })();

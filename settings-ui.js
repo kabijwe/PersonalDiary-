@@ -62,8 +62,25 @@
     ["#ftSettings", "#f2Settings", "#f3Settings"].forEach(s => { const el = $(s); if (el && !el.querySelector(".st-group, h4")) el.remove(); });
     host.querySelectorAll("[data-page-go]").forEach(b => b.onclick = () => window.MeroApp?.showPage(b.dataset.pageGo));
     const about = wrap.querySelector(".st-about"); if (about) wrap.appendChild(about);
+    notify(host.querySelector('[data-sec="notify"] .st-sec-body')); server(host);
     profileCard();
     searchBox(host);
+  }
+
+  /* ── the page of notifications: a bell under the evening sky, and beside it what will ring and when ── */
+  const np = s => T(String(s).replace(/\d/g, d => "०१२३४५६७८९"[d]), String(s)), R = {
+    bell: I.notify, clock: '<circle cx="12" cy="12" r="8.500"/><path d="M12 7v5l3.500 2"/>', alarm: '<circle cx="12" cy="13" r="7"/><path d="M12 9v4l2.500 1.500M4.500 6.500 7.500 4M19.500 6.500 16.500 4"/>', box: '<rect x="4" y="4" width="7" height="9" rx="2"/><rect x="13" y="4" width="7" height="5" rx="2"/><rect x="13" y="11" width="7" height="9" rx="2"/><rect x="4" y="15" width="7" height="5" rx="2"/>', star: '<path d="m12 4 2.300 5 5.400.6-4 3.700 1.100 5.400L12 16l-4.800 2.700 1.100-5.400-4-3.700 5.400-.6Z"/>', phone: '<rect x="7" y="3" width="10" height="18" rx="2.500"/><path d="M12 8v6M9.500 11.500 12 14l2.500-2.500"/>', sun: '<path d="M5 17a7 7 0 0 1 14 0M3 20h18M12 4v3M4.500 9l2 1.500M19.500 9l-2 1.500"/>', pin: '<path d="M12 21c4.500-5 6.500-8 6.500-11a6.500 6.500 0 0 0-13 0c0 3 2 6 6.500 11Z"/><circle cx="12" cy="10" r="2.300"/>' };
+  const SKY = `<svg class="st-sky" viewBox="0 0 340 128" preserveAspectRatio="xMaxYMax slice" aria-hidden="true"><g class="w"><circle cx="208" cy="22" r="1.600"/><circle cx="318" cy="30" r="1.800"/><circle cx="236" cy="48" r="1.200"/><circle cx="188" cy="58" r="1.300"/><circle cx="330" cy="72" r="1.300"/></g><path class="m2" d="M120 128l52-38 26 15 40-44 34 30 22-17 46 36v18z"/><path class="m1" d="M70 128l66-22 44 12 52-26 46 20 62-16v32z"/><g class="b"><path d="M278 24a4 4 0 0 1 8 0c12 3 17 12 17 25v13l7 10h-56l7-10V49c0-13 5-22 17-25z"/><path class="c" d="M274 76a8 8 0 0 0 16 0z"/><path class="g" d="M268 50c0-8 3-14 9-17"/></g><path class="r" d="M250 40c-3 6-3 14 0 20M314 40c3 6 3 14 0 20"/></svg>`;
+  function notify(body) {
+    if (!body) return; const q = s => body.querySelector(s), hero = document.createElement("div"); hero.className = "st-hero"; hero.dataset.noI18n = ""; body.prepend(hero);
+    [["#remOn", "bell"], ["#remTime", "clock"], ["[onclick*=MeroRinger]", "alarm"], ["[onclick*=MeroBoxes]", "box"], ["[href*=download]", "star"], ["#ftInstall", "phone"], ["#ftMorning", "sun"], ["#ftMorningTime", "clock"], ["#ftAutoGps", "pin"]].forEach(([s, i]) => { const l = q(s)?.closest("label,button,a"); if (l && !l.querySelector(".st-i")) { l.classList.add("st-has"); l.insertAdjacentHTML("afterbegin", `<svg class="st-i" viewBox="0 0 24 24" aria-hidden="true">${R[i]}</svg>`); } });
+    const hm = v => { const [h, m] = String(v || "0:0").split(":").map(Number), w = h < 4 ? T("राति", "") : h < 11 ? T("बिहान", "") : h < 16 ? T("दिउँसो", "") : h < 20 ? T("बेलुका", "") : T("राति", ""); return T(`${w} ${np(h % 12 || 12)}:${np(String(m).padStart(2, "0"))} बजे`, `${h % 12 || 12}:${String(m).padStart(2, "0")} ${h < 12 ? "am" : "pm"}`); };
+    const draw = () => { const ev = q("#remOn")?.checked, mo = q("#ftMorning")?.checked, n = +!!ev + +!!mo; hero.classList.toggle("on", n > 0); hero.innerHTML = `${SKY}<div><b>${n ? T("सम्झाउन तयार छ", "Ready to remind") : T("अहिले चुपचाप छ", "Quiet for now")}</b><p>${mo ? T("बिहानको तिथि र मौसम, ", "Morning note, ") + hm(q("#ftMorningTime")?.value) : T("बिहानको सूचना बन्द", "Morning note off")}</p><p>${ev ? T("डायरी सम्झाउने, ", "Diary reminder, ") + hm(q("#remTime")?.value) : T("डायरी सम्झाउने बन्द", "Diary reminder off")}</p></div>`; };
+    draw(); body.addEventListener("change", () => setTimeout(draw, 60)); body.closest("details").addEventListener("toggle", draw);
+  }
+  /* ── the server, for those who may see it: a card of its own among the settings ── */
+  function server(host) {
+    const b = $("#kpRow"), g = host.querySelector('[data-sec="notify"]')?.closest(".st-gr"); if (!b || !g) return; b.className = "st-srv"; b.innerHTML = `<svg viewBox="0 0 120 84" aria-hidden="true"><path class="w" d="M88 20a22 22 0 0 1 0 26M97 12a34 34 0 0 1 0 42"/><rect x="14" y="8" width="64" height="20" rx="6"/><rect x="14" y="32" width="64" height="20" rx="6"/><rect x="14" y="56" width="64" height="20" rx="6"/><path class="t" d="M44 18h24M44 42h24M44 66h24"/><g class="l"><circle cx="25" cy="18" r="3.200"/><circle cx="25" cy="42" r="3.200"/><circle cx="25" cy="66" r="3.200"/></g></svg><span><b>सर्भरको अवस्था</b><small id="kpSay">मान्छे, ब्याकअप र कम्प्युटर हेर्नुहोस्</small></span><i>›</i>`; g.append(b);
   }
 
   // one group at a time, as its own page: the rest steps aside, and the arrow (or the phone's back) returns to the list

@@ -10,9 +10,10 @@
   const span = s => s == null ? "—" : s < 3600 ? T(`${np(Math.max(1, Math.round(s / 60)))} मिनेट`, `${Math.max(1, Math.round(s / 60))} min`) : s < 86400 ? T(`${np(Math.round(s / 3600))} घण्टा`, `${Math.round(s / 3600)} h`) : T(`${np(Math.floor(s / 86400))} दिन`, `${Math.floor(s / 86400)} days`);
   const ago = (t, now) => t ? now - t < 60 ? T("भर्खरै", "just now") : T(span(now - t) + "अघि", span(now - t) + " ago") : T("छैन", "none");
 
+  let d = null, clock = 0, seen = null;
   function paint() {
     document.querySelectorAll("[data-can]").forEach(x => { x.hidden = !can(x.dataset.can); });
-    const r = document.getElementById("kpRow"), b = r?.querySelector("i"); if (b) b.textContent = "›";
+    const r = document.getElementById("kpRow"), t = r?.querySelector("small"); if (t && seen) { const W = word(seen); r.classList.toggle("warn", !!W.length); t.dataset.noI18n = ""; t.textContent = W.length ? T("हेर्नुपर्ने कुरा छ", "Needs a look") : T(`सबै ठिक, अहिले ${np(seen.users.now)} जना अनलाइन`, `All well, ${seen.users.now} online now`); }
   }
   async function ask() {
     const h = { Authorization: "Bearer " + localStorage.getItem("mero.server.token") }, r = await fetch("/api/keeper/state", { headers: h, signal: AbortSignal.timeout?.(15000) });
@@ -24,7 +25,6 @@
     try { const r = await fetch("/api/me", { headers: { Authorization: "Bearer " + t }, signal: AbortSignal.timeout?.(15000) }), d = r.ok && await r.json(); if (d?.user && localStorage.getItem("mero.server.token") === t) localStorage.setItem("mero.server.user", JSON.stringify({ ...me(), ...d.user })); } catch {} paint();
   }
 
-  let d = null, clock = 0, seen = null;
   const line = (v, W = 300, H = 56) => { const m = Math.max(1, ...v), x = i => (i / Math.max(1, v.length - 1) * W).toFixed(1), y = n => (H - 3 - n / m * (H - 8)).toFixed(1), p = v.map((n, i) => `${x(i)} ${y(n)}`).join("L"); return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><path class="a" d="M0 ${H}L${p}L${W} ${H}Z"/><path class="l" d="M${p}"/></svg>`; };
   const bars = v => { const m = Math.max(1, ...v); return `<div class="kp-bars" aria-hidden="true">${v.map(n => `<i style="height:${Math.max(4, n / m * 100).toFixed(0)}%"></i>`).join("")}</div>`; };
   const meter = (name, pct, more, high = 85) => `<div class="kp-m${pct >= high ? " hi" : ""}"><span>${name}</span><b>${pct == null ? "—" : np(Math.round(pct)) + "%"}</b><div><i style="width:${Math.min(100, pct || 0).toFixed(0)}%"></i></div><small>${more}</small></div>`;
@@ -35,7 +35,7 @@
   }
   function draw(s) {
     const B = d.querySelector(".sheet1-in"), W = word(s), kv = r => `<dl>${r.filter(Boolean).map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join("")}</dl>`, top = B.scrollTop;
-    B.innerHTML = `<div class="kp-top ${W.length ? "warn" : ""}"><i aria-hidden="true"></i><div><b>${W.length ? T("हेर्नुपर्ने कुरा छ", "Needs a look") : T("सबै ठिक चलिरहेको छ", "All is running well")}</b><p>${W.length ? esc(W.join(", ")) + (en() ? "." : "।") : T(`सर्भर ${span(s.up)}देखि चालु`, `Up for ${span(s.up)}`)}</p></div></div>
+    B.innerHTML = `<div class="kp-top ${W.length ? "warn" : ""}"><svg viewBox="0 0 120 84" aria-hidden="true"><path class="w" d="M88 20a22 22 0 0 1 0 26M97 12a34 34 0 0 1 0 42"/><rect x="14" y="8" width="64" height="20" rx="6"/><rect x="14" y="32" width="64" height="20" rx="6"/><rect x="14" y="56" width="64" height="20" rx="6"/><path class="t" d="M44 18h24M44 42h24M44 66h24"/><g class="l"><circle cx="25" cy="18" r="3.200"/><circle cx="25" cy="42" r="3.200"/><circle cx="25" cy="66" r="3.200"/></g></svg><i aria-hidden="true"></i><div><b>${W.length ? T("हेर्नुपर्ने कुरा छ", "Needs a look") : T("सबै ठिक चलिरहेको छ", "All is running well")}</b><p>${W.length ? esc(W.join(", ")) + (en() ? "." : "।") : T(`सर्भर ${span(s.up)}देखि चालु`, `Up for ${span(s.up)}`)}</p></div></div>
       <div class="kp-n">${[[s.users.now, T("अहिले अनलाइन", "online now")], [s.today, T("आज चलाए", "used today")], [s.users.act30, T("यो महिना", "this month")], [s.users.all, T("जम्मा खाता", "accounts")]].map(x => `<div><b>${np(x[0])}</b><span>${x[1]}</span></div>`).join("")}</div>
       <section><h3>${T("कम्प्युटर", "The machine")}</h3><div class="kp-ms">${meter("CPU", s.cpu, s.load ? T("भार ", "load ") + np(s.load[0]) + " / " + np(s.cores) : np(s.cores) + " core")}${meter("RAM", used(s.mem), T(`${size(s.mem?.free)} बाँकी`, `${size(s.mem?.free)} free`), 92)}${meter(T("डिस्क", "Disk"), used(s.disk), T(`${size(s.disk?.free)} बाँकी`, `${size(s.disk?.free)} free`), 90)}</div>${s.line?.length > 3 ? `<figure>${line(s.line)}<figcaption>CPU</figcaption></figure>` : ""}${kv([s.heat && [T("ताप", "Heat"), np(Math.round(s.heat)) + "°C"], s.battery && [T("ब्याट्री", "Battery"), np(s.battery.pct) + "%"], [T("मेसिन चालु भएको", "Machine up"), span(s.machine_up)], [T("प्रणाली", "System"), esc(s.os)]])}</section>
       <section><h3>${T("अनुरोध, २४ घण्टा", "Requests, 24 hours")}</h3><figure>${line(s.hours)}<figcaption>${T("हिजो यतिबेलादेखि अहिलेसम्म", "from this time yesterday until now")}</figcaption></figure>${kv([[T("पछिल्लो घण्टा", "Last hour"), np(s.requests)], [T("साधारण गति", "Usual speed"), s.ms == null ? "—" : np(s.ms) + " ms"], [T("ढिलो हुँदा", "When slow"), s.slow == null ? "—" : np(s.slow) + " ms"], [T("बिग्रिएका", "Failed"), np(s.bad)]])}</section>
@@ -47,7 +47,7 @@
   }
   async function turn() {
     clearTimeout(clock); if (!d?.open) return; const b = d.querySelector("[data-again]"); b?.classList.add("on");
-    try { seen = await ask(); if (d?.open) draw(seen); }
+    try { seen = await ask(); if (d?.open) draw(seen); paint(); }
     catch (e) { if (!d?.open) return; if (e.status === 404) { renew(); d.querySelector(".sheet1-in").innerHTML = `<p class="kp-f">${T("यो खातालाई सर्भर हेर्ने अधिकार दिइएको छैन।", "This account may not see the server.")}</p>`; return; }
       const o = d.querySelector(".kp-top"), t = e.status ? T("सर्भरले ठिक जवाफ दिएन।", "The server gave no proper answer.") : navigator.onLine === false ? T("यो फोनमा इन्टरनेट छैन।", "This phone is offline.") : T("सर्भर भेटिएन। कम्प्युटर बन्द वा इन्टरनेट काटिएको हुन सक्छ।", "The server was not reached. The computer may be off or offline."), h = `<i aria-hidden="true"></i><div><b>${t}</b><p>${seen ? T("तलको अङ्क अघिल्लो पटकको हो।", "The numbers below are from before.") : T("फेरि प्रयास हुँदै छ…", "Trying again…")}</p></div>`; if (o) { o.className = "kp-top warn"; o.innerHTML = h; } else d.querySelector(".sheet1-in").innerHTML = `<div class="kp-top warn">${h}</div>`; }
     finally { b?.classList.remove("on"); }

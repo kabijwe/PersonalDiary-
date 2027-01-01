@@ -48,9 +48,11 @@ public class TrackService extends Service implements LocationListener {
     private static File file(Context c) { return new File(c.getFilesDir(), "track.jsonl"); }
     static boolean allowed(Context c) { return c.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED || c.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED; }
 
-    static void start(Context c, JSONObject q) { box(c).edit().putBoolean("on", true).putString("trip", q.optString("trip")).putString("name", q.optString("name")).putInt("every", Math.max(1, Math.min(120, q.optInt("interval", 15)))).putInt("from", q.optInt("from")).putInt("to", q.optInt("to")).putLong("last", 0).apply(); c.startForegroundService(new Intent(c, TrackService.class)); }
-    static void stop(Context c) { box(c).edit().putBoolean("on", false).apply(); c.stopService(new Intent(c, TrackService.class)); }
-    static JSONObject state(Context c) { try { SharedPreferences b = box(c); return new JSONObject().put("available", true).put("on", b.getBoolean("on", false) && allowed(c)).put("trip", b.getString("trip", "")).put("last", b.getLong("last", 0) > 0 ? b.getLong("last", 0) : JSONObject.NULL); } catch (JSONException e) { return new JSONObject(); } }
+    static void start(Context c, JSONObject q) { box(c).edit().putBoolean("on", true).putString("trip", q.optString("trip")).putString("name", q.optString("name")).putInt("every", Math.max(1, Math.min(120, q.optInt("interval", 15)))).putInt("from", q.optInt("from")).putInt("to", q.optInt("to")).putLong("last", 0).apply(); if (trip(c)) { AutoPlace.off(c); c.startForegroundService(new Intent(c, TrackService.class)); } else { c.stopService(new Intent(c, TrackService.class)); AutoPlace.plan(c, 2000); } }
+    /** A trip is recorded by this service, with its notification; the place kept every so often by {@link AutoPlace}, without one. */
+    static boolean trip(Context c) { return !box(c).getString("trip", "").isEmpty(); }
+    static void stop(Context c) { box(c).edit().putBoolean("on", false).apply(); AutoPlace.off(c); c.stopService(new Intent(c, TrackService.class)); }
+    static JSONObject state(Context c) { try { SharedPreferences b = box(c); return new JSONObject().put("available", true).put("on", b.getBoolean("on", false) && allowed(c)).put("trip", b.getString("trip", "")).put("always", AutoPlace.always(c)).put("last", b.getLong("last", 0) > 0 ? b.getLong("last", 0) : JSONObject.NULL); } catch (JSONException e) { return new JSONObject(); } }
     /** Points after `since`; everything up to it has been taken by the diary and is let go. */
     static JSONObject points(Context c, long since) throws JSONException, IOException {
         JSONArray a = new JSONArray(); synchronized (LOCK) {
@@ -62,53 +64,44 @@ public class TrackService extends Service implements LocationListener {
     @Override public IBinder onBind(Intent i) { return null; }
     @SuppressLint("MissingPermission")
     @Override public int onStartCommand(Intent i, int flags, int id) {
-        boolean one = i != null && ONCE.equals(i.getAction()), on = box(this).getBoolean("on", false); if (one) once = true;
+        boolean one = i != null && ONCE.equals(i.getAction()), on = box(this).getBoolean("on", false) && trip(this); if (one) once = true;
         if (!on && !once || !allowed(this)) { stopSelf(); return START_NOT_STICKY; }
         // Android may refuse when it brings the service back by itself: then recording goes on the next time the diary is opened
         try { ServiceCompat.startForeground(this, ID, note(on), Build.VERSION.SDK_INT >= 29 ? ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION : 0); } catch (RuntimeException e) { stopSelf(); return START_NOT_STICKY; }
         if (gps == null) gps = getSystemService(LocationManager.class); else gps.removeUpdates(this);
-        if (on && !once && !awake(true)) return START_STICKY;      // outside the hours that were set nothing is asked of the GPS
         if (one) { best = null; clock.removeCallbacks(enough); clock.postDelayed(enough, WAIT); DayWidget.say(this, "find"); }
         long ms = once ? 0 : box(this).getInt("every", 15) * 60_000L; for (String p : new String[]{LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER}) try { if (gps.getAllProviders().contains(p)) gps.requestLocationUpdates(p, ms, 0, this, Looper.getMainLooper()); } catch (SecurityException | IllegalArgumentException ignored) { }
         if (steps == null) { steps = new Steps(this); steps.listen(); } return on ? START_STICKY : START_NOT_STICKY;
     }
-    private static int today() { java.util.Calendar c = java.util.Calendar.getInstance(); return c.get(java.util.Calendar.HOUR_OF_DAY) * 60 + c.get(java.util.Calendar.MINUTE); }
-    private boolean rests() { SharedPreferences b = box(this); return b.getString("trip", "").isEmpty() && !Track.within(today(), b.getInt("from", 0), b.getInt("to", 0)); }
-    /** Whether it is time to record; and lets the phone wake this service when that changes. */
-    private boolean awake(boolean plan) {
-        SharedPreferences b = box(this); int f = b.getInt("from", 0), t = b.getInt("to", 0); boolean rest = rests(); if (!plan || f == t || !b.getString("trip", "").isEmpty()) return !rest;
-        long at = FmClock.next(System.currentTimeMillis(), rest ? f : t, new boolean[7], java.util.TimeZone.getDefault()); getSystemService(android.app.AlarmManager.class).setAndAllowWhileIdle(android.app.AlarmManager.RTC_WAKEUP, at + 5000, PendingIntent.getService(this, 73, new Intent(this, TrackService.class), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE)); return !rest;
-    }
     /** The place asked for from the home screen: the first good one, or the best that came in time. */
     private void finish(Location l) {
-        clock.removeCallbacks(enough); once = false; best = null; boolean ok = l != null && write(l, System.currentTimeMillis()); DayWidget.say(this, ok ? "kept" : "none");
-        if (box(this).getBoolean("on", false)) onStartCommand(null, 0, 0); else stopSelf();
+        clock.removeCallbacks(enough); once = false; best = null; boolean ok = l != null && write(this, l, System.currentTimeMillis()); DayWidget.say(this, ok ? "kept" : "none");
+        if (box(this).getBoolean("on", false) && trip(this)) onStartCommand(null, 0, 0); else stopSelf();
     }
     private Notification note(boolean on) {
         NotificationChannel ch = new NotificationChannel(QUIET, "बाटो रेकर्ड", NotificationManager.IMPORTANCE_LOW); getSystemService(NotificationManager.class).createNotificationChannel(ch);
         PendingIntent go = PendingIntent.getActivity(this, 5, new Intent(this, DiaryActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-        return new NotificationCompat.Builder(this, QUIET).setSmallIcon(R.drawable.ic_trip).setContentTitle(on ? box(this).getString("name", "यात्रा") : "Mero diary").setContentText(on && box(this).getString("trip", "").isEmpty() && rests() ? "अहिले विश्राममा, तोकेको समयमा आफैँ सुरु हुन्छ।" : on && box(this).getString("trip", "").isEmpty() ? "हरेक " + Track.digits(String.valueOf(box(this).getInt("every", 30)), true) + " मिनेटमा ठाउँ रेकर्ड हुँदै छ। एपको सेटिङबाट बन्द गर्न मिल्छ।" : on ? "यात्राको बाटो रेकर्ड हुँदै छ। यात्रा सकिएपछि आफैँ रोकिन्छ।" : "यो ठाउँ राख्दै छ…").setOngoing(true).setShowWhen(false).setContentIntent(go).setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE).build();
+        return new NotificationCompat.Builder(this, QUIET).setSmallIcon(R.drawable.ic_trip).setContentTitle(on ? box(this).getString("name", "यात्रा") : "Mero diary").setContentText(on ? "यात्राको बाटो रेकर्ड हुँदै छ। यात्रा सकिएपछि आफैँ रोकिन्छ।" : "यो ठाउँ राख्दै छ…").setOngoing(true).setShowWhen(false).setContentIntent(go).setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE).build();
     }
 
     @Override public void onLocationChanged(Location l) {
-        SharedPreferences b = box(this); long now = System.currentTimeMillis(); arrived(l);
+        SharedPreferences b = box(this); long now = System.currentTimeMillis(); arrived(this, l);
         if (once) { if (now - l.getTime() > 120_000L) return; if (best == null || acc(l) < acc(best)) best = l; if (acc(l) <= 40) finish(l); return; }
-        if (rests()) { onStartCommand(null, 0, 0); return; }
         if (!Track.keep(now, b.getLong("last", 0), b.getInt("every", 15) * 60_000L, l.hasAccuracy() ? l.getAccuracy() : 999)) return;
-        write(l, now);
+        write(this, l, now);
     }
-    private static float acc(Location l) { return l.hasAccuracy() ? l.getAccuracy() : 999; }
-    private boolean write(Location l, long now) {
-        SharedPreferences b = box(this); if (acc(l) > 1000) return false;
+    static float acc(Location l) { return l.hasAccuracy() ? l.getAccuracy() : 999; }
+    static boolean write(Context c, Location l, long now) {
+        SharedPreferences b = box(c); if (acc(l) > 1000) return false;
         try { JSONObject o = new JSONObject().put("id", Long.toString(now, 36)).put("t", now).put("lat", l.getLatitude()).put("lon", l.getLongitude()).put("acc", Math.round(l.getAccuracy())).put("trip", b.getBoolean("on", false) ? b.getString("trip", "") : ""); if (l.hasAltitude()) o.put("alt", Math.round(l.getAltitude())); if (l.hasSpeed()) o.put("speed", l.getSpeed());
-            synchronized (LOCK) { try (FileOutputStream f = new FileOutputStream(file(this), true)) { f.write((o + "\n").getBytes(StandardCharsets.UTF_8)); } } b.edit().putLong("last", now).apply(); if (fresh != null) fresh.run(); return true;
+            synchronized (LOCK) { try (FileOutputStream f = new FileOutputStream(file(c), true)) { f.write((o + "\n").getBytes(StandardCharsets.UTF_8)); } } b.edit().putLong("last", now).apply(); if (fresh != null) fresh.run(); return true;
         } catch (JSONException | IOException e) { return false; }
     }
     /** Reminders written for a place. */
-    private void arrived(Location l) {
-        if (l.hasAccuracy() && l.getAccuracy() > 500) return; try { JSONArray a = new JSONArray(box(this).getString("arrive", "[]")); if (a.length() == 0) return; String was = a.toString(); JSONArray hit = Track.reached(a, l.getLatitude(), l.getLongitude()); if (!was.equals(a.toString())) box(this).edit().putString("arrive", a.toString()).apply(); if (hit.length() == 0 || !TripNote.allowed(this)) return;
-            NotificationManager m = getSystemService(NotificationManager.class); m.createNotificationChannel(new NotificationChannel("arrive", "पुगेपछि सम्झाउनुहोस्", NotificationManager.IMPORTANCE_HIGH)); PendingIntent go = PendingIntent.getActivity(this, 5, new Intent(this, DiaryActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-            for (int i = 0; i < hit.length(); i++) { JSONObject r = hit.getJSONObject(i); m.notify(r.optString("id"), 73, new NotificationCompat.Builder(this, "arrive").setSmallIcon(R.drawable.ic_trip).setContentTitle(r.optString("name")).setContentText(r.optString("x")).setVisibility(NotificationCompat.VISIBILITY_PRIVATE).setAutoCancel(true).setContentIntent(go).build()); }
+    static void arrived(Context c, Location l) {
+        if (l.hasAccuracy() && l.getAccuracy() > 500) return; try { JSONArray a = new JSONArray(box(c).getString("arrive", "[]")); if (a.length() == 0) return; String was = a.toString(); JSONArray hit = Track.reached(a, l.getLatitude(), l.getLongitude()); if (!was.equals(a.toString())) box(c).edit().putString("arrive", a.toString()).apply(); if (hit.length() == 0 || !TripNote.allowed(c)) return;
+            NotificationManager m = c.getSystemService(NotificationManager.class); m.createNotificationChannel(new NotificationChannel("arrive", "पुगेपछि सम्झाउनुहोस्", NotificationManager.IMPORTANCE_HIGH)); PendingIntent go = PendingIntent.getActivity(c, 5, new Intent(c, DiaryActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+            for (int i = 0; i < hit.length(); i++) { JSONObject r = hit.getJSONObject(i); m.notify(r.optString("id"), 73, new NotificationCompat.Builder(c, "arrive").setSmallIcon(R.drawable.ic_trip).setContentTitle(r.optString("name")).setContentText(r.optString("x")).setVisibility(NotificationCompat.VISIBILITY_PRIVATE).setAutoCancel(true).setContentIntent(go).build()); }
         } catch (JSONException ignored) { }
     }
     @Override public void onStatusChanged(String p, int s, Bundle b) { }

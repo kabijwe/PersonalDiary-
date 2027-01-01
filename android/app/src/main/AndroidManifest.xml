@@ -5,6 +5,8 @@
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <!-- only for the place kept every so often, and only asked for when the person turns that on -->
+    <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" />
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
@@ -547,6 +549,7 @@
         <service android:name=".News" android:exported="false" android:permission="android.permission.BIND_JOB_SERVICE" />
         <service android:name=".Live" android:exported="false" android:foregroundServiceType="location" />
         <service android:name=".Fm" android:exported="false" android:foregroundServiceType="mediaPlayback" />
+        <receiver android:name=".AutoPlace" android:exported="false"><intent-filter><action android:name="android.intent.action.BOOT_COMPLETED" /><action android:name="android.intent.action.MY_PACKAGE_REPLACED" /></intent-filter></receiver>
         <receiver android:name=".FmBell" android:exported="false"><intent-filter><action android:name="android.intent.action.BOOT_COMPLETED" /><action android:name="android.intent.action.MY_PACKAGE_REPLACED" /><action android:name="android.intent.action.TIME_SET" /><action android:name="android.intent.action.TIMEZONE_CHANGED" /></intent-filter></receiver>
         <service android:name=".TrackService" android:exported="false" android:foregroundServiceType="location" />
         <receiver android:name=".DayWidget" android:exported="false" android:label="आज र रेकर्ड"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/day_widget" /></receiver>

@@ -161,20 +161,14 @@
     place();
   }
   const esc = (s = "") => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-  /* Larger letters, and nothing else: the card keeps its lines, their order, what stands on each, and its height. The small size is measured first;
-     then every part grows as long as the same words stay on the same line */
-  const PARTS = [["--g1", [".hc-tithi"], 15], ["--g2", [".hc-items"], 14], ["--g3", [".hc-ritu"], 14.6]];
+  /* The line of the lunar day stands on one line: it is as large as the width allows, never larger than the lines under it */
   function rows(e) {      // what begins each line
     if (!e) return ""; const r = document.createRange(), w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT), o = []; let last = null, i = 0;
     while (w.nextNode()) for (const m of w.currentNode.data.matchAll(/\S+/g)) { r.setStart(w.currentNode, m.index); r.setEnd(w.currentNode, m.index + m[0].length); const q = r.getBoundingClientRect(); if (last == null || q.top > last + q.height * .6) { o.push(i); last = q.top; } i++; } return o.join();
   }
   let grown = 0;
   function grow() {
-    const card = $("#timeCard"); if (!block?.offsetWidth || !card) return; grown = block.offsetWidth; const on = s => block.querySelector(s), set = (k, v) => block.style.setProperty(k, v + "px"); block.classList.remove("big"); set("--gp", 0);
-    const high = block.offsetHeight, was = PARTS.map(([k, l]) => [parseFloat(getComputedStyle(on(l[0]) || block).fontSize), l.map(s => rows(on(s)))]), now = was.map(x => x[0]); was.forEach((x, i) => set(PARTS[i][0], x[0])); block.classList.add("big");
-    PARTS.forEach(([k, l, most], i) => { if (!on(l[0])) return; let a = was[i][0], b = most, same = () => l.every((s, j) => rows(on(s)) === was[i][1][j]); for (let n = 0; n < 5; n++) { const m = (a + b) / 2; set(k, m); same() ? a = m : b = m; } now[i] = a; set(k, a); });
-    for (let n = 0; n < 12 && block.offsetHeight > high; n++) PARTS.forEach(([k], i) => { now[i] = Math.max(was[i][0], now[i] - .25); set(k, now[i]); }); if (block.offsetHeight > high) return block.classList.remove("big");
-    const n = new Set([...block.querySelectorAll(".hc-items>span")].map(x => x.offsetTop)).size + (on(".hc-ritu") ? 1 : 0); if (n) { set("--gp", Math.max(0, high - 9 - block.offsetHeight) / n); if (block.offsetHeight > high) set("--gp", 0); }      // and the card stays as tall as it was
+    const e = block && $(".hc-tithi", block); if (!block?.offsetWidth) return; grown = block.offsetWidth; if (!e) return; const set = v => block.style.setProperty("--g1", v + "px"); let a = 12.5, b = 16; set(b); const one = () => rows(e).split(",").length === 1; if (one()) return; for (let n = 0; n < 6; n++) { const m = (a + b) / 2; set(m); one() ? a = m : b = m; } set(a);
   }
   document.fonts?.ready.then(() => grow());
   function boot() {

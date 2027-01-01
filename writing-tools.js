@@ -249,7 +249,7 @@
   function runGen(id) {
     const g = genById(id); if (!g) return; remember(id);
     const text = g[3](); if (text === null) { setCat(g[4]); closePanel(); return; }
-    if ($("#editorDialog").classList.contains("poem-mode") && g[4] === "poem") { const body = $("#entryContent"); if (body && !body.value.trim()) { body.value = text; body.dispatchEvent(new Event("input", { bubbles: true })); body.focus(); body.setSelectionRange(0, 0); } closePanel(); toast(g[1] + "को ढाँचा राखियो। हरेक नमुना हरफको ठाउँमा आफ्नै हरफ लेख्नुहोस्।"); return; }
+    if ($("#editorDialog").classList.contains("poem-mode") && g[4] === "poem") { const body = $("#entryContent"); if (body && !body.value.trim()) { body.value = text; body.dispatchEvent(new Event("input", { bubbles: true })); body.focus(); body.setSelectionRange(0, 0); } closePanel(); toast(g[1] + " को नमुना राखियो। हरेक नमुना हरफको ठाउँमा आफ्नै हरफ लेख्नुहोस्।"); return; }
     if (!text) { toast("यसका लागि दिनको विवरण अझै आएको छैन।"); return; }
     const tagLine = addTags(id);
     insertBlock(tagLine && !/(^|\s)#[^\s#]/.test(text) ? text + "\n\n" + tagLine : text); setCat(g[4]);
@@ -272,11 +272,11 @@
   function openPanel(by) {
     if (panel) return closePanel();
     const host = $("#editorDialog .ft-chips"); if (!host) return;
-    panel = document.createElement("div"); panel.className = "wt-panel"; panel.setAttribute("role", "dialog"); panel.setAttribute("aria-label", "ढाँचा"); anchor = by || null;
+    panel = document.createElement("div"); panel.className = "wt-panel"; panel.setAttribute("role", "dialog"); panel.setAttribute("aria-label", "तयार पाना"); anchor = by || null;
     const btn = ([id, name, sub]) => `<button type="button" data-gen="${id}" data-q="${(name + " " + sub).toLowerCase()}"><b>${name}</b><small>${sub}</small></button>`;
     const rec = recent().map(genById).filter(Boolean);
     const K = $("#dayLines") && !$("#dayLines").hidden ? [["tale", "कथा"], ["points", "बुँदा"], ...(window.MeroKinds?.KINDS || []).map(k => [k[0], k[1]])] : [];
-    panel.innerHTML = `<div class="wt-top"><div class="wt-panel-head"><input type="search" class="wt-find" placeholder="के थप्ने? खर्च, गजल…" aria-label="ढाँचा खोज्नुहोस्"><button type="button" class="wt-x" aria-label="बन्द">×</button></div><button type="button" class="wt-ai-btn" data-ai><b>कलम साथी</b><small>दुई शब्द दिनुहोस्, पाना बन्छ। राख्नुअघि हेर्न मिल्छ।</small></button>
+    panel.innerHTML = `<div class="wt-top"><div class="wt-panel-head"><input type="search" class="wt-find" placeholder="के थप्ने? खर्च, गजल…" aria-label="तयार पाना खोज्नुहोस्"><button type="button" class="wt-x" aria-label="बन्द">×</button></div><button type="button" class="wt-ai-btn" data-ai><b>कलम साथी</b><small>दुई शब्द दिनुहोस्, पाना बन्छ। राख्नुअघि हेर्न मिल्छ।</small></button>
       <div class="wt-tabs">${["सबै", ...GEN.map(g => g[0])].map((g, i) => `<button type="button" data-tab="${i ? g : ""}" class="${i ? "" : "on"}">${g}</button>`).join("")}</div></div><div class="wt-body">` +
       (K.length ? `<div class="wt-group" data-group="__auto"><p>आजको रेकर्डबाट आफैँ लेखिने</p><div class="wt-grid">${K.map(([k, n]) => `<button type="button" data-gen="" data-kind="${k}" data-q="${n}"><b>${n}</b></button>`).join("")}<button type="button" data-gen="" data-kind="week" data-q="दिनको कथा हप्ता अघिल्लो दिन"><b>अघिल्ला दिनको कथा ›</b></button></div><label class="wt-auto dl-sw"><span>सुरक्षित गर्दा आजका कुरा आफैँ थप्ने</span><input type="checkbox" role="switch" data-auto${window.MeroDayLines?.auto() ? " checked" : ""}><i></i></label></div>` : "") +
       (rec.length ? `<div class="wt-group" data-group="__recent"><p>हालै प्रयोग गरेका</p><div class="wt-grid">${rec.map(btn).join("")}</div></div>` : "") +
@@ -349,7 +349,7 @@
   function bootComposer() {
     const bar = $("#editorDialog .ft-chips"), dlg = $("#editorDialog"); if (!bar || bar.dataset.wt) return false;
     bar.dataset.wt = "1";
-    bar.insertAdjacentHTML("afterbegin", `<button type="button" data-wt="hint" class="wt-hint" hidden></button><button type="button" data-wt="gen" class="wt-keep">▤ ढाँचा</button><button type="button" data-wt="poem" class="wt-keep">✎ कविता</button><span class="wt-forms wt-keep">${[["gajal", "गजल"], ["muktak", "मुक्तक"], ["haiku", "हाइकु"], ["song", "गीत"]].map(([k, l]) => `<button type="button" data-wt="form" data-gen="${k}" class="wt-keep">${l}</button>`).join("")}</span>`);
+    bar.insertAdjacentHTML("afterbegin", `<button type="button" data-wt="hint" class="wt-hint" hidden></button><button type="button" data-wt="gen" class="wt-keep">▤ तयार पाना</button><button type="button" data-wt="poem" class="wt-keep">✎ कविता</button><span class="wt-forms wt-keep">${[["gajal", "गजल"], ["muktak", "मुक्तक"], ["haiku", "हाइकु"], ["song", "गीत"]].map(([k, l]) => `<button type="button" data-wt="form" data-gen="${k}" class="wt-keep">${l}</button>`).join("")}</span>`);
     // the templates now live inside the स्वतः लेख panel, so the chip row stays short
     bar.querySelectorAll('[data-ft-tpl],[data-ft-prompt],[data-f2c="week"],[data-f2c="letter"],[data-f3="site"]').forEach(b => b.classList.add("wt-moved"));
     bar.addEventListener("click", e => {
