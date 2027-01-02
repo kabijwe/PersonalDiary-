@@ -23,7 +23,7 @@
   const ORDER = ["poetry", "calendar", "expenses", "reminders", "feed", "records", "tasks", "habits", "mind", "album", "sky", "letterpad"];
   /* The menu never grows: the chosen favourites (any number), everything else under "सबै सुविधा" by group.
      A new feature only needs a line in GROUPS (or none: then it lands in the last group). */
-  const GROUPS = [["मेरो दिन", ["calendar", "reminders", "tasks", "habits", "mind", "breath", "dhyan", "riyaz", "expenses"]], ["लेख्ने र पढ्ने", ["poetry", "letterpad", "album", "book", "story", "week", "khoj"]], ["औजार", ["radio", "compass", "torch", "baro", "alarm"]], ["घुमफिर र आकाश", ["records", "passport", "himal", "sky"]], ["मान्छे", ["feed", "chat"]]];
+  const GROUPS = [["मेरो दिन", ["calendar", "reminders", "tasks", "habits", "mind", "breath", "dhyan", "expenses"]], ["लेख्ने, पढ्ने, गाउने", ["poetry", "letterpad", "album", "book", "story", "week", "khoj", "riyaz"]], ["औजार", ["radio", "compass", "torch", "baro", "alarm"]], ["घुमफिर र आकाश", ["records", "passport", "himal", "sky"]], ["मान्छे", ["feed", "chat"]]];
   const TOOL = { radio: ["रेडियो", "Radio", () => window.MeroFm.open()], chat: ["च्याट", "Chat", () => window.MeroHub.go("chat")], book: ["वर्षको किताब", "Year book", () => window.MeroBook.open()], baro: ["ब्यारोमिटर", "Barometer", () => window.MeroBaro.open()], khoj: ["सबैतिर खोज", "Search everything", () => window.MeroKhoj.open()], story: ["दिनको कथा", "Story of the day", () => window.MeroStory.open()], week: ["साताको कथा", "Story of the week", () => window.MeroWeek.open()], alarm: ["अलार्म", "Alarm, ringtone", () => window.MeroRinger.open()], himal: ["हिमाल चिन्ने", "Name peaks", () => window.MeroHimal.open()], compass: ["कम्पास", "Compass", () => window.MeroCompass.open()], breath: ["सास", "Breathing", () => window.MeroBreath.open()], dhyan: ["ध्यान", "Meditation", () => window.MeroDhyan.open()], riyaz: ["रियाज", "Singing practice", () => window.MeroRiyaz.open()], torch: ["टर्च", "Torch", () => window.MeroTorch.open()], passport: ["यात्रा पासपोर्ट", "Travel passport", () => window.MeroPassport.open()] }, NEW = ["dhyan", "riyaz", "torch", "passport", "breath", "himal", "compass", "baro", "khoj", "story", "week", "sky", "chat", "radio"], FAV = ["feed", "chat", "radio", "poetry", "calendar", "expenses", "reminders", "records", "passport", "mind", "breath", "dhyan", "himal", "compass", "baro"];
   const read = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return Array.isArray(v) ? v : d; } catch { return d; } };
   // how often each feature is opened; older use counts for less (half after three weeks)
@@ -42,6 +42,7 @@
   const fresh = p => NEW.includes(p) && !read("mero.menu.seen", []).includes(p);
   const label = p => { const en = document.documentElement.lang === "en"; return TOOL[p] ? TOOL[p][0] : nav().feature(p)[en && !["letterpad", "calendar", "records"].includes(p) ? 3 : 2]; };
   const badge = p => { const b = p === "chat" ? $("[data-hub-msgs]") : $(`#sidebar [data-page="${p}"] .fr-badge`); return b && !b.hidden ? `<i class="fr-badge">${esc(b.textContent)}</i>` : ""; };
+  const go = p => { if (fresh(p)) localStorage.setItem("mero.menu.seen", JSON.stringify([...read("mero.menu.seen", []), p])); if (TOOL[p]) used(p); TOOL[p] ? TOOL[p][2]() : app().showPage(p); };
   let drawer, view = "fav", first = "fav", editing = false;
   function drawMenu() {
     const here = page(), all = every(), list = favs(), lay = laid(), news = all.flatMap(g => g[1]).filter(fresh).length, count = all.reduce((n, g) => n + g[1].length, 0);
@@ -72,7 +73,7 @@
   function addRadio() { try { if (localStorage.getItem("mero.menu.add354")) return; localStorage.setItem("mero.menu.add354", "1"); const l = read("mero.menu.fav", null); if (!localStorage.getItem("mero.menu.fav") || !Array.isArray(l) || l.includes("radio")) return; const i = l.indexOf("chat"); l.splice(i < 0 ? l.length : i + 1, 0, "radio"); localStorage.setItem("mero.menu.fav", JSON.stringify(l)); } catch {} }
   function bootMenu() {
     addOnce(); addPassport(); joinThree(); addRadio();
-    drawer = dialog("menuDrawer", "menu-drawer", "मेनु"); window.MeroMenu = { all: () => openMenu("all") };
+    drawer = dialog("menuDrawer", "menu-drawer", "मेनु"); window.MeroMenu = { all: () => openMenu("all"), favs, label, badge, go, tool: k => document.querySelector({ theme: "#themeToggle", lang: "#langToggle", lock: "#accLock", out: "#accOut" }[k])?.click() }; dispatchEvent(new Event("mero-menu"));
     drawer.addEventListener("close", () => $("#menuToggle").setAttribute("aria-expanded", "false"));
     let timer = 0, held = false; const stop = () => clearTimeout(timer);
     const again = () => { const y = drawer.scrollTop; drawMenu(); drawer.scrollTop = y; };
@@ -87,7 +88,7 @@
       if ("menuEdit" in d) { editing = !editing; return again(); }
       if (editing && p) { if (toggleFav(p)) again(); return; }
       const top = drawer.scrollTop; drawer.close(); if ("menuKhoj" in d) { used("khoj"); return window.MeroKhoj.open(d.q || ""); }
-      if (p) { if (fresh(p)) localStorage.setItem("mero.menu.seen", JSON.stringify([...read("mero.menu.seen", []), p])); const t = { view, top, p, on: page() }; if (TOOL[p]) used(p); TOOL[p] ? TOOL[p][2]() : app().showPage(p); return came(t); }
+      if (p) { const t = { view, top, p, on: page() }; go(p); return came(t); }
       const press = { theme: "#themeToggle", lang: "#langToggle", lock: "#accLock", out: "#accOut" }[d.menuTool]; if (press) return $(press)?.click();
       app().showPage("settings"); window.MeroSettings?.shut();
     });
@@ -154,7 +155,7 @@
     cancelAnimationFrame(fitting);
     fitting = requestAnimationFrame(() => {
       const home = $("#page-home"), bar = $(".mobile-nav"); if (!home.classList.contains("active")) return;
-      if (!bar || getComputedStyle(bar).display === "none") return home.removeAttribute("data-fit"); home.classList.remove("roll");
+      if (!bar || getComputedStyle(bar).display === "none") return home.removeAttribute("data-fit"); home.removeAttribute("data-roll");
       // lying on its side: two columns that scroll, nothing to squeeze
       if (matchMedia("(orientation:landscape) and (pointer:coarse) and (min-width:560px)").matches) { home.removeAttribute("data-fit"); for (const v of ["--home-h", "--sun-h", "--sun-own", "--sun-min"]) home.style.removeProperty(v); return; }
       // whatever stands between the top line and the page (a trip, a place shown, the radio, an update) takes its room from the page
@@ -165,12 +166,12 @@
       if (home.classList.contains("arr")) { home.dataset.fit = ""; home.style.setProperty("--home-h", want + "px"); home.style.removeProperty("--sun-min"); const w = home.clientWidth, z = home.dataset.sun || "m", base = Math.round(z === "l" ? w * .5 + 30 : z === "s" ? 96 : w * .285 + 29); home.style.setProperty("--sun-own", base + "px"); if (z !== "m") return; const low = Math.max(...[...home.querySelectorAll("[data-hc]")].map(e => e.getBoundingClientRect().bottom)), left = want - (low - home.getBoundingClientRect().top) / zoom; return home.style.setProperty("--sun-own", Math.round(Math.max(104, Math.min(base + 130, base + left - 2))) + "px"); }
       home.style.removeProperty("--sun-own");
       // on a trip the bar above and the note below want room as well: the boxes around give way, the wave of the sun does not
-      const trip = !!$("#homeSteps.tw"), wave = Math.round(home.clientWidth * .285) + 29; trip ? home.style.setProperty("--sun-min", (above > 20 ? Math.min(wave, 84) : wave) + "px") : home.style.removeProperty("--sun-min");
+      const tiny = innerWidth <= 340 && above <= 20, trip = !!$("#homeSteps.tw"), wave = Math.round(home.clientWidth * .285) + 29; trip ? home.style.setProperty("--sun-min", (above > 20 ? Math.min(wave, 84) : wave) + "px") : home.style.removeProperty("--sun-min");
       // the height of the page itself, so where the page is scrolled to does not matter
       const tail = ["#homeFeatures", "#homeOwn", ".home-pages", "#homeSteps", ".hero-grid"].map(s => $(s)).filter(e => e && e.getBoundingClientRect().height), tall = () => (Math.max(...tail.map(e => e.getBoundingClientRect().bottom)) - home.getBoundingClientRect().top) / zoom;
-      for (let n = 0; n <= (trip ? 6 : 2); n++) { home.dataset.fit = Array.from({ length: n }, (_, i) => i + 1).join(" "); if (tall() <= want + 1.5) break; }
-      // a short phone hides nothing: the page is a little longer than the screen instead, and the wave of the sun stays a wave
-      if (!trip && !home.classList.contains("own") && tall() > want + 1.5) { home.dataset.fit = "1"; home.style.removeProperty("--home-h"); home.classList.add("roll"); return; }
+      for (let n = 0; n <= (trip ? 6 : tiny ? 2 : 5); n++) { home.dataset.fit = Array.from({ length: n }, (_, i) => i + 1).join(" "); if (tall() <= want + 1.5) break; }
+      // a very small phone hides nothing: the page is a little longer than the screen instead, and the wave of the sun stays a wave
+      if (!trip && tiny && !home.classList.contains("own") && tall() > want + 1.5) { home.dataset.fit = "1"; home.style.removeProperty("--home-h"); home.dataset.roll = ""; return; }
       // with cards added by hand it may not fit any more: then it stands at its usual size and scrolls
       if (home.classList.contains("own") && tall() > want + 1.5) { home.dataset.fit = ""; home.style.removeProperty("--home-h"); home.style.setProperty("--sun-min", wave + "px"); }
       const sun = ($(".sun-card.sun-v2")?.getBoundingClientRect().height || 0) / zoom;
