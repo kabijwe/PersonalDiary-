@@ -29,7 +29,7 @@ import java.io.IOException;
 public class BellRing extends Service {
     private static final int ID = 97; private static final long MOST = 3 * 60_000L;
     private static volatile BellRing me; private final Handler h = new Handler(Looper.getMainLooper());
-    private MediaPlayer p; private JSONObject now; private boolean once; private float loud;
+    private MediaPlayer p; private JSONObject now; private boolean once; private float loud; private Keys keys;
     private final Runnable over = () -> end(true);
 
     static void ring(Context c, JSONObject a) { try { c.startForegroundService(new Intent(c, BellRing.class).putExtra("item", a.toString())); } catch (RuntimeException e) { Bell.tell(c, a, false); } }
@@ -48,7 +48,7 @@ public class BellRing extends Service {
         try { ServiceCompat.startForeground(this, ID, n.setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE).build(), Build.VERSION.SDK_INT >= 29 ? ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK : 0); } catch (RuntimeException e) { if (a != null) Bell.tell(this, a, false); stopSelf(); return START_NOT_STICKY; }
         if (i == null) { stopSelf(); return START_NOT_STICKY; }
         if (was != null && !wasOnce && a != null && !was.optString("id").equals(a.optString("id"))) Bell.tell(this, was, true);      // two at once: the first stays as a notice
-        h.removeCallbacksAndMessages(null); drop(); loud = a != null ? .12f : 1; if (!play(now.optString("tone")) && a == null) { end(false); return START_NOT_STICKY; } if (a != null) { rise(); if (Bell.buzz(this)) shake(); h.postDelayed(over, MOST); } else h.postDelayed(over, 45_000L);
+        h.removeCallbacksAndMessages(null); drop(); loud = a != null ? .12f : 1; if (!play(now.optString("tone")) && a == null) { end(false); return START_NOT_STICKY; } if (a != null) { if (keys == null) keys = new Keys(this, h, new Keys.Hands() { public void flip() { } public void turn(int d) { } public void stop() { BellRing.this.end(true); } }); keys.say(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build(), text, true); rise(); if (Bell.buzz(this)) shake(); h.postDelayed(over, MOST); } else h.postDelayed(over, 45_000L);
         return START_NOT_STICKY;
     }
 
@@ -68,5 +68,6 @@ public class BellRing extends Service {
         h.removeCallbacksAndMessages(null); drop(); if (!once && now != null && late) Bell.tell(this, now, true);
         boolean stay = once && now != null && !now.optString("text").isEmpty() && !now.optBoolean("taste"); stopForeground(stay ? STOP_FOREGROUND_DETACH : STOP_FOREGROUND_REMOVE); stopSelf();
     }
-    @Override public void onDestroy() { h.removeCallbacksAndMessages(null); drop(); if (me == this) me = null; super.onDestroy(); }
+    static boolean sounds() { BellRing b = me; return b != null && !b.once; }
+    @Override public void onDestroy() { h.removeCallbacksAndMessages(null); drop(); if (keys != null) keys.end(); if (me == this) me = null; super.onDestroy(); }
 }

@@ -32,6 +32,8 @@
     bell: '<path d="M6 16V11a6 6 0 0112 0v5l2 2H4z"/><path d="M10 20a2 2 0 004 0"/>',
     cal: '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>',
     star: '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>',
+    press: '<path d="M4 17a9 9 0 1 1 16 0"/><path d="M12 14l4-5M4 17h3M17 17h3"/>',
+    dew: '<path d="M9 4c3 4 5 6 5 9a5 5 0 0 1-10 0c0-3 2-5 5-9zM15 20h6M17 16h4"/>',
     eye: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
     umb: '<path d="M3 12a9 9 0 0118 0z"/><path d="M12 12v7a2 2 0 004 0"/>',
     gust: '<path d="M3 7h9a2.5 2.5 0 10-2.5-2.5M3 12h14a2.5 2.5 0 11-2.5 2.5M3 17h5M12 17h3"/>',
@@ -129,9 +131,9 @@
     // GPS गति: app.js को पाठबाट, नभए पछिल्लो GPS fix बाट, नभए "—"
     let speed = (txt("locationMotion").match(/मेरो गति\s*([^·(]*)/) || [])[1] || "";
     if (!speed.trim()) { try { const f = JSON.parse(localStorage.getItem("kabijwe.location.fix") || "null"); if (f && Number.isFinite(f.speed)) speed = np((f.speed * 3.6).toFixed(1)).replace(/\.०$/, "") + " km/h"; } catch {} }
-    speed = "गति " + (speed.trim() || "—");
+    const KMH = document.documentElement.lang === "en" ? " km/h" : " कि.मि./घण्टा"; speed = "गति " + (speed.trim().replace(/\s*km\/h/, KMH) || "—");
     const n1 = v => np(Number(v).toFixed(1)).replace(/\.०$/, ""), DIRS = ["उत्तर", "उत्तर-पूर्व", "पूर्व", "दक्षिण-पूर्व", "दक्षिण", "दक्षिण-पश्चिम", "पश्चिम", "उत्तर-पश्चिम"];
-    const wind = w && Number.isFinite(w.wind) ? n1(w.wind) + " km/h" : "";
+    const wind = w && Number.isFinite(w.wind) ? "हावा " + n1(w.wind) + KMH : "";
     const gust = w && Number.isFinite(w.gust) ? "झोक्का " + n1(w.gust) : "";
     const minmax = w && Number.isFinite(w.tempMin) && Number.isFinite(w.tempMax) ? np(Math.round(w.tempMin)) + "°/" + np(Math.round(w.tempMax)) + "°" : "";
     const tempOk = Number.isFinite(w?.temp) || ok(tTxt) && Number.isFinite(t);      // while newer weather is on its way, what is known stays in its place
@@ -155,7 +157,7 @@
       ${ups.length ? `<div class="hc-up hc-upline">${ups.map(u => `<button type="button" class="hc-upi" data-hc-page="${u.page}">${ic(u.icon)}<span class="hc-upt">${esc(u.title.split(/\s+/).slice(0, 3).join(" "))}</span><small>${esc(u.when)}</small></button>`).join("")}</div>` : ""}
       <div class="hc-row"><span>${esc(monthYear)}</span>${eng ? `<span class="hc-en" lang="en" aria-label="${eng[1]} ${eng[2]} ${eng[3]}"><b>${eng[1]}</b><span><i>${eng[2]}</i><i>${eng[3]}</i></span></span>` : ad ? `<span>${esc(ad)}</span>` : ""}</div>
       ${ok(txt("timeTithi")) ? `<div class="hc-tithi">${ic("moon")}${esc(txt("timeTithi"))}${ok(txt("pNakshatra")) && txt("pNakshatra") !== "—" ? " · " + esc(txt("pNakshatra").replace(/\s*नक्षत्र$/, "")) + " नक्षत्र" : ""}</div>` : ""}
-      <div class="hc-items">${item("pin", (n => { const l = window.MeroTools?.last(), o = l && l.place === n && window.MeroThau?.own(l); return o ? o + " · " + n : n; })(txt("placeName")), true)}${item("mount", alt ? alt + " मि." : "")}${item("target", acc ? acc + " मि." : "")}${item("walk", speed)}${item("therm", w && Number.isFinite(w.apparent) ? "महसुस " + np(Math.round(w.apparent)) + "°" : "")}${item("wind", wind)}${item("gust", gust)}${item("umb", w && Number.isFinite(w.rainProbability) ? "वर्षा " + np(Math.round(w.rainProbability)) + "%" : "")}${item("cloud", w && Number.isFinite(w.cloud) ? "बादल " + np(Math.round(w.cloud)) + "%" : "")}${item("drop", w && Number.isFinite(w.hum) ? "आर्द्रता " + np(Math.round(w.hum)) + "%" : "")}${item("eye", w && Number.isFinite(w.visibility) ? "दृश्यता " + (w.visibility >= 1000 ? np(Math.round(w.visibility / 1000)) + " कि.मि." : np(Math.round(w.visibility)) + " मि.") : "")}${item("globe", coords && ok(coords) ? coords + " · Asia/Kathmandu" : "")}</div>
+      <div class="hc-items">${item("pin", (n => { const l = window.MeroTools?.last(), o = l && l.place === n && window.MeroThau?.own(l); return o ? o + " · " + n : n; })(txt("placeName")), true)}${item("mount", alt ? alt + " मि." : "")}${item("target", acc ? acc + " मि." : "")}${item("walk", speed)}${item("therm", w && Number.isFinite(w.apparent) ? "महसुस " + np(Math.round(w.apparent)) + "°" : "")}${item("wind", wind)}${item("gust", gust)}${item("umb", w && Number.isFinite(w.rainProbability) ? "वर्षा " + np(Math.round(w.rainProbability)) + "%" : "")}${item("cloud", w && Number.isFinite(w.cloud) ? "बादल " + np(Math.round(w.cloud)) + "%" : "")}${item("drop", w && Number.isFinite(w.hum) ? "आर्द्रता " + np(Math.round(w.hum)) + "%" : "")}${item("eye", w && Number.isFinite(w.visibility) ? "दृश्यता " + (w.visibility >= 1000 ? np(Math.round(w.visibility / 1000)) + " कि.मि." : np(Math.round(w.visibility)) + " मि.") : "")}${item("press", w && Number.isFinite(w.pressure) ? "वायुचाप " + np(Math.round(w.pressure)) + " hPa" : "")}${item("dew", w && Number.isFinite(w.dewPoint) ? "शीत बिन्दु " + np(Math.round(w.dewPoint)) + "°" : "")}${item("globe", coords && ok(coords) ? coords + " · Asia/Kathmandu" : "")}</div>
       ${season || tp ? `<div class="hc-ritu"><span class="hc-rl">${ic(Number.isFinite(t) && t < 12 ? "snow" : Number.isFinite(t) && t > 27 ? "therm" : "leaf")}ऋतु विचार${season ? " · " + esc(season) : ""}</span> ${esc(tp)}</div>` : ""}`;
     grow();
     place();

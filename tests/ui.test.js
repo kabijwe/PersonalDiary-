@@ -107,6 +107,7 @@ const go = (page, n) => page.evaluate(n => document.querySelector(`.nav-item[dat
   await go(page, "home"); await page.click("#menuToggle"); await page.click('[data-menu-tool="settings"]'); await page.waitForTimeout(300);
   ok("menu shows profile", (await page.locator("#profName").innerText()) === "परीक्षक");
   await page.click("#navMenu"); await page.click('[data-menu-tool="out"]'); await page.waitForTimeout(1500);
+  await page.waitForFunction(() => !document.querySelector("#meroWait"));
   ok("logout returns to the password screen", await page.locator(".auth-wrap").count() === 1);
   ok("login logo is the first letter of the name", await logo() === "प", await logo());
 

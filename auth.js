@@ -318,7 +318,7 @@ window.meroFit=function(c,on,want,dark){
         finally { btn.classList.remove("wait"); }
       };
       // asked by itself once; if that is waved away, the button waits and nothing is scolded
-      btn.onclick = () => go(false); setTimeout(() => { if (box === b && !document.hidden) go(true); }, 350);
+      btn.onclick = () => go(false); (function soon() { setTimeout(() => { if (box !== b) return; if (document.querySelector("#meroWait:not(.go)")) return soon(); if (!document.hidden) go(true); }, 350); })();
     }
     b.querySelector("form").onsubmit = async e => {
       e.preventDefault(); err("");

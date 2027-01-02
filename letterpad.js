@@ -101,6 +101,7 @@
   const SIDE = [["left", "बायाँ"], ["center", "बीच"], ["right", "दायाँ"]];
   const TABS = [
     ["थिम", []],
+    ["सजिलो", []],      // what is changed most, filled below from the others
     ["अक्षर", [["f", "लेखाइको अक्षर", "font"], ["hf", "नाम र शीर्षकको अक्षर", "font", "लेखाइ जस्तै"], ["fs", "लेखाइको आकार", "range", 13, 24, 1], ["hs", "शीर्षकको आकार", "range", 1, 2.2, .1], ["sp", "हरफको दूरी", "range", 1.5, 2.4, .05], ["iw", "मसीको गाढापन", "range", 0, .6, .1], ["pr", "अक्षरको दाब", "range", 0, 3, 1], ["ik", "मसीको छाप", "seg", [["none", "सफा"], ["press", "डटपेनले थिचेको"], ["pen", "मसीकलम"], ["pencil", "सिसाकलम"], ["type", "टाइप मेसिन जस्तो"]]], ["ha", "शीर्षकको ठाउँ", "seg", SIDE], ["ta", "लेखाइ मिलाउने", "seg", [["auto", "आफैँ"], ["left", "बायाँ"], ["justify", "दुवै छेउ"], ["center", "बीच"]]], ["ls", "अक्षर बीचको दूरी", "range", 0, 3, .25], ["dc", "ठुलो पहिलो अक्षर", "check"], ["tt", "शीर्षक देखाउने", "check"]]],
     ["कागज", [["shp", "पानाको आकार", "seg", [["auto", "लेख अनुसार"], ["a5", "किताब"], ["sq", "१:१ चौकोस"]]], ["cols", "लेखका स्तम्भ", "seg", [["1", "१"], ["2", "२"], ["3", "३"], ["4", "४"]]], ["pat", "धर्का", "seg", [["none", "सादा"], ["ruled", "धर्का"], ["double", "दोहोरो धर्का"], ["dots", "थोप्ला"], ["grid", "कोठा"]]], ["edge", "छेउ", "seg", [["none", "सादा"], ["line", "रातो धर्का"], ["holes", "प्वाल"], ["khata", "खाताको धर्का"], ["spiral", "स्पाइरल तार"]]], ["pic", "कागजको चित्र", "seg", [["none", "छैन"], ...Object.entries(PICS).map(([k, v]) => [k, v[0]])]], ["tex", "कागजको किसिम", "seg", [["none", "सादा"], ["lokta", "नेपाली कागज"], ["kapi", "कापीको पाना"], ["grad", "मिसिने रङ"], ["tara", "तारा"]]], ["p2", "माथिको रङ (मिसिने रङमा)", "color"], ["bg", "पछाडि आफ्नो फोटो", "bgi"], ["bga", "पछाडिको फोटोको गाढापन", "range", .05, .6, .05], ["mar", "छेउको खाली ठाउँ", "range", 18, 84, 2], ["pt", "माथिको खाली ठाउँ", "range", 16, 130, 2], ["grain", "कागजको बनोट", "check"]]],
     ["घेरा", [["fr", "घेरा", "seg", [["none", "छैन"], ["thin", "पातलो"], ["dbl", "दोहोरो"], ["cor", "कुना"], ["side", "दुवै छेउ"], ["band", "ढाका"]]], ["frd", "घेराको दूरी", "range", 6, 20, 1], ["frc", "घेराको रङ", "color", "dot"], ["rad", "कुनाको गोलाइ", "range", 0, 28, 2]]],
@@ -110,8 +111,10 @@
     ["फुटर", [["sg", "हस्ताक्षर", "seg", [["none", "छैन"], ["name", "उपनाम"], ["draw", "मेरो सही"]]], ["sign", "औँलाले सही गर्ने", "sign"], ["sgs", "हस्ताक्षरको आकार", "range", .8, 2.4, .1], ["sga", "हस्ताक्षरको ठाउँ", "seg", SIDE], ["sgc", "हस्ताक्षरको रङ", "color", "dot"], ["ft", "फुटरमा आफ्नो वाक्य", "line"], ["forn", "सजावट", "seg", orn], ["i", "", "info"], ["num", "पाना नम्बर", "check"]]],
     ["रङ", [["pal", "तयार रङ", "pal"], ["paper", "कागजको रङ", "color"], ["pi", "मसीको रङ", "color"], ["ac", "नामको रङ", "color"], ["tc", "शीर्षकको रङ", "color", "ac"], ["dot", "सानो चिह्नको रङ", "color"]]]
   ];
+  const pickC = k => { for (const t of TABS) for (const c of t[1]) if (c[0] === k) return c; }; const EASY = ["fs", "sp", "ta", "pal", "pat", "fr", "shp", "hs"].map(pickC);
   const RULES = {}, STORED = { sign: 1, logo: 1 }; TABS.forEach(t => t[1].forEach(c => { if (!STORED[c[2]]) RULES[c[0]] = c; }));
 
+  TABS[1][1] = EASY;
   // settings that only mean something together with another one
   const HANGS = { sx: t => t.seal && t.slp === "free", sy: t => t.seal && t.slp === "free", stx: t => t.seal && t.sic === "letter", logo: t => t.seal, frc: t => t.fr !== "none", dp: t => t.date, dw: t => t.date, ds: t => t.date, sga: t => t.sg !== "none", sgc: t => t.sg !== "none", sgs: t => t.sg !== "none", tc: () => true };
   ["slp", "sic", "ss", "sst", "sc", "srot", "sop"].forEach(k => { HANGS[k] = t => t.seal; });
@@ -329,6 +332,14 @@
     document.addEventListener("pointermove", move, true); document.addEventListener("pointerup", end, true); document.addEventListener("pointercancel", end, true);
   }, true);
 
+  // while the design is open, touching a part of the page brings the settings of that part
+  let pressed = null; document.addEventListener("pointerdown", e => { pressed = [e.clientX, e.clientY]; }, true);
+  document.addEventListener("click", e => {
+    const at = e.target.closest?.("#lpStage,.lpg-editing .lpg-stage"); if (!at || !e.target.closest(".lpg") || e.target.closest("button,a,input,[contenteditable=true]") || pressed && Math.hypot(e.clientX - pressed[0], e.clientY - pressed[1]) > 8) return;
+    const box = at.closest("#page-letterpad,#postViewContent")?.querySelector(".lpg-panel"), q = s => e.target.closest(s); if (!box?.goTab || !box.offsetHeight) return;
+    const to = q(".lpg-seal") ? ["गोल चिह्न", "ss"] : q(".book-media") ? ["फोटो", "phs"] : q("h1") ? ["सजिलो", "hs"] : q(".lpg-hd b") ? ["शिर", "ns"] : q(".lpg-hd,.lpg-dt") ? ["शिर", "ds"] : q("footer") ? ["फुटर"] : q(".lpg-text") ? ["सजिलो", "fs"] : ["कागज"]; box.goTab(...to);
+  });
+
   // bar: where save and undo stand when they are not inside the panel (the Letterpad page keeps them in its heading)
   function panel(box, { settings, getEntry, changed, scopes, onScope, preview, done, bar }) {
     let steps = [], last = "", when = 0, kept = false;
@@ -369,7 +380,7 @@
     }
     function control([k, l, ty, a, b, st], t) {
       const id = "lpc-" + k, v = k === "nick" ? nickname(settings) : t[k];
-      if (ty === "range") return `<label class="lpg-ctl"><span>${l}</span><input id="${id}" type="range" min="${a}" max="${b}" step="${st}" value="${v}"></label>`;
+      if (ty === "range") return `<div class="lpg-ctl rg"><label for="${id}">${l}</label><button type="button" data-nudge="-1" aria-label="${l} घटाउनुहोस्">−</button><input id="${id}" type="range" min="${a}" max="${b}" step="${st}" value="${v}"><button type="button" data-nudge="1" aria-label="${l} बढाउनुहोस्">+</button></div>`;
       if (ty === "check") return `<label class="lpg-ctl"><span>${l}</span><input id="${id}" type="checkbox"${v ? " checked" : ""}></label>`;
       if (ty === "color" || ty === "text" || ty === "line") return `<label class="lpg-ctl"><span>${l}</span><input id="${id}" type="${ty === "line" ? "text" : ty}" maxlength="${k === "stx" ? 12 : ty === "line" ? 60 : 40}" value="${esc(ty === "color" ? v || t[a] : v)}"></label>`;
       if (ty === "pal") return `<div class="lpg-ctl col"><span>${l}</span><div class="lpg-pal">${PALETTES.map((p, i) => `<button type="button" data-pal="${i}" aria-label="रङ ${np(i + 1)}" style="background:${p[0]};color:${p[3]}">अ</button>`).join("")}</div></div>`;
@@ -398,6 +409,7 @@
     }
     box.onclick = async e => {
       const b = e.target.closest("button"); if (!b) return; const d = b.dataset;
+      if (d.nudge) { const r = b.parentNode.querySelector("input"); r.value = +r.value + d.nudge * Math.max(+r.step, (r.max - r.min) / 20); r.dispatchEvent(new Event("input", { bubbles: true })); return; }
       if (onBar(d)) return; const was = snap();
       if (d.tab) { tab = +d.tab; box.scrollTop = 0; draw(); setTimeout(() => { const s = box.querySelector(".lpg-tabs"), x = s?.querySelector(`[data-tab="${tab}"]`); if (x) s.scrollLeft = x.offsetLeft - s.offsetLeft - (s.clientWidth - x.offsetWidth) / 2; }, 60); return preview?.(TABS[tab][0]); }
       if ("keepTheme" in d) { await keepTheme(); return did(was); }
@@ -422,6 +434,8 @@
       else if (k) put({ [k]: x.type === "checkbox" ? x.checked : x.type === "range" ? +x.value : x.value });
       did(was, x.type === "checkbox" ? "" : x.id); if (k === "sy") preview?.(+x.value > 55 ? "फुटर" : "शिर"); if (k === "seal") { draw(); box.querySelector("#lpc-seal")?.focus(); }
     };
+    // a part of the page was touched: its settings come up
+    box.goTab = (name, k) => { const i = TABS.findIndex(t => t[0] === name); if (i < 0) return; tab = i; box.scrollTop = 0; draw(); const s = box.querySelector(".lpg-tabs"), x = s?.querySelector(`[data-tab="${i}"]`), c = k && (box.querySelector("#lpc-" + k) || box.querySelector(`[data-k="${k}"]`))?.closest(".lpg-ctl"); if (x) s.scrollLeft = x.offsetLeft - s.offsetLeft - (s.clientWidth - x.offsetWidth) / 2; if (c) { box.scrollTop = c.offsetTop - (box.querySelector(".lpg-top")?.offsetHeight || 0) - 6; c.classList.add("hit"); setTimeout(() => c.classList.remove("hit"), 1400); } };
     return { draw, fresh: () => { steps = []; kept = false; }, scope: () => now(), tab: () => TABS[tab][0] };
   }
 
