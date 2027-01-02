@@ -225,6 +225,7 @@ public class DiaryActivity extends ComponentActivity {
             case "torch.set": ok(reply, id, lamp(q.optBoolean("on"), q.optDouble("v", 1))); break;
             case "screen.light": { final float l = (float) q.optDouble("v", -1); runOnUiThread(() -> { android.view.WindowManager.LayoutParams p = getWindow().getAttributes(); p.screenBrightness = l < 0 ? -1f : Math.max(.01f, Math.min(1f, l)); getWindow().setAttributes(p); }); ok(reply, id, true); break; }
             case "pic.get": new Thread(() -> picture(q, id, reply)).start(); break;
+            case "note.show": TrackService.note(this, q.optString("id"), q.optString("title"), q.optString("body")); ok(reply, id, true); break;
             case "bell.set": work.execute(() -> { Bell.set(this, q); ok(reply, id, true); }); break;
             case "bell.take": ok(reply, id, Bell.take(this)); break;
             case "bell.has": ok(reply, id, Bell.has(this, q.optString("tone"), q.optString("v"))); break;

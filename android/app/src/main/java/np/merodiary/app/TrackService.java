@@ -104,6 +104,12 @@ public class TrackService extends Service implements LocationListener {
             for (int i = 0; i < hit.length(); i++) { JSONObject r = hit.getJSONObject(i); m.notify(r.optString("id"), 73, new NotificationCompat.Builder(c, "arrive").setSmallIcon(R.drawable.ic_trip).setContentTitle(r.optString("name")).setContentText(r.optString("x")).setVisibility(NotificationCompat.VISIBILITY_PRIVATE).setAutoCancel(true).setContentIntent(go).build()); }
         } catch (JSONException ignored) { }
     }
+    /** What the diary remembers: one was here before, this day of another year. Shown while it is open or has just been; a touch opens the list. */
+    static void note(Context c, String tag, String title, String body) {
+        if (title.isEmpty() || !TripNote.allowed(c)) return; NotificationManager m = c.getSystemService(NotificationManager.class); m.createNotificationChannel(new NotificationChannel("memory", "डायरीले सम्झाएको", NotificationManager.IMPORTANCE_DEFAULT));
+        PendingIntent go = PendingIntent.getActivity(c, 74, new Intent(c, DiaryActivity.class).putExtra("go", "news").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        m.notify(tag, 74, new NotificationCompat.Builder(c, "memory").setSmallIcon(R.drawable.ic_trip).setContentTitle(title).setContentText(body).setStyle(new NotificationCompat.BigTextStyle().bigText(body)).setVisibility(NotificationCompat.VISIBILITY_PRIVATE).setAutoCancel(true).setContentIntent(go).build());
+    }
     @Override public void onStatusChanged(String p, int s, Bundle b) { }
     @Override public void onProviderEnabled(String p) { }
     @Override public void onProviderDisabled(String p) { }

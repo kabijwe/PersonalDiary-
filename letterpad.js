@@ -193,8 +193,34 @@
   }
   /* A square page: the writing becomes smaller until everything fits (to about 60 %); longer than that, the page grows.
      Returns false when it did not fit. */
+  // a heading stands on one line: too long, its letters become smaller, down to half; only what is longer still takes a second line
+  function line(el) {
+    for (const h of el.querySelectorAll(".lpg-bd h1,.lpg-hd b")) { h.style.setProperty("--one", 1); h.style.whiteSpace = "nowrap"; const s = h.clientWidth / h.scrollWidth; if (!(s < 1)) continue; const k = Math.floor(s * 98) / 100; if (k >= .5) { h.style.setProperty("--one", k); if (h.scrollWidth > h.clientWidth + 1) h.style.setProperty("--one", (k * .95).toFixed(3)); } else { h.style.whiteSpace = ""; h.style.setProperty("--one", .8); } }
+  }
+  /* The open page keeps its size and its design; what does not fit is made to fit inside it, in this order: the room between lines and paragraphs, the photos (side by side, smaller), the letters.
+     Letters stay readable: when even that is not enough, everything stands as before and the page is scrolled. */
+  const EASE = [[1, 1], [.94, 1], [.88, 1], [.86, .95], [.85, .9], [.84, .85], [.83, .8], [.82, .75], [.82, .7], [.81, .66]];
+  function whole(el, bd) {
+    const st = el.style, pics = bd.querySelector(".book-photos"), ok = () => bd.scrollHeight <= bd.clientHeight + 1, z = parseFloat(getComputedStyle(document.body).zoom) || 1;
+    if (!el.dataset.fs) { el.dataset.fs = st.getPropertyValue("--fs"); el.dataset.lh = st.getPropertyValue("--lhn"); }
+    const set = (l, f) => { st.setProperty("--fs", (el.dataset.fs * f).toFixed(2)); st.setProperty("--lhn", (el.dataset.lh * l * f).toFixed(2)); }, back = () => { set(1, 1); el.classList.remove("lpg-tight"); st.removeProperty("--php"); el.dataset.fit = ""; };
+    back(); if (!bd.clientHeight || ok()) return true; const H = bd.clientHeight, tall = pics && pics.offsetHeight > 60 ? Math.max(pics.offsetHeight, H * .3) : H * .5, used = () => { const g = document.createRange(), b = bd.getBoundingClientRect(), k = b.height / (bd.offsetHeight || 1) || 1; g.selectNodeContents(bd); return (g.getBoundingClientRect().bottom - b.top) / k + bd.scrollTop + parseFloat(getComputedStyle(bd).paddingBottom); }; el.classList.add("lpg-tight");
+    if (!el.dataset.gaps) { el.dataset.gaps = 1; bd.querySelectorAll(".lpg-text br").forEach(x => { let q = x.previousSibling; while (q && q.nodeType === 3 && !q.data.trim()) q = q.previousSibling; if (q?.nodeName === "BR" || q?.className === "lpg-gp") { const g = document.createElement("i"); g.className = "lpg-gp"; x.replaceWith(g); } }); }      // an empty line between paragraphs becomes a smaller room
+    for (let i = 0; i < EASE.length; i++) {
+      const [l, f] = EASE[i]; set(l, f); if (i && parseFloat(getComputedStyle(bd).fontSize) * z < 11.5) break;
+      if (!pics) { if (ok()) { el.dataset.fit = i; return true; } continue; }
+      // the photos take the room that the words leave, if it is enough to see them
+      st.setProperty("--php", "0px"); const left = Math.floor(H - used()) - 2, want = H * Math.max(.16, .4 - i * .05); if (left >= want) { st.setProperty("--php", Math.min(left, tall) + "px"); if (!ok()) st.setProperty("--php", Math.max(40, Math.min(left, tall) - (bd.scrollHeight - H) - 2) + "px"); if (ok()) { el.dataset.fit = i; return true; } }
+    }
+    back(); return false;
+  }
   function fit(el) {
-    if (!el || el.dataset.shape !== "sq") return true;
+    if (!el) return true; line(el); const open_ = el.closest(".lpg-read") && el.querySelector(".lpg-bd");
+    if (el.dataset.shape !== "sq") {
+      if (!open_ || +el.style.getPropertyValue("--zm") > 1 || el.closest(".lpg-editing")) return true;      // while a design is chosen, its sizes are shown as they are
+      if (!open_.__fit) { open_.__fit = 1; open_.addEventListener("load", e => { if (e.target.tagName === "IMG" && el.isConnected) whole(el, open_); }, true); document.fonts?.ready.then(() => { if (el.isConnected) { line(el); whole(el, open_); } }); }
+      return whole(el, open_);
+    }
     const st = el.style, bd = el.closest(".lpg-read") && el.querySelector(".lpg-bd"); if (bd && +st.getPropertyValue("--zm") > 1) return true;
     if (!el.dataset.fs) { el.dataset.fs = st.getPropertyValue("--fs"); el.dataset.lh = st.getPropertyValue("--lhn"); }
     const set = k => { st.setProperty("--fs", (el.dataset.fs * k).toFixed(2)); st.setProperty("--lhn", (el.dataset.lh * k).toFixed(2)); st.setProperty("--fit", k.toFixed(2)); };

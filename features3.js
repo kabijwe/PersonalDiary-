@@ -199,13 +199,22 @@
   let lastGps = 0;
   function checkRevisit() {
     const gps = (st().locationHistory || []).filter(h => h.source === "gps" && Number.isFinite(h.latitude)).sort((a, b) => b.timestamp - a.timestamp);
-    if (!gps.length || gps[0].timestamp === lastGps) return; const first = !lastGps; lastGps = gps[0].timestamp; if (first) return;
+    lastGps ||= +localStorage.getItem("mero.visit.at") || 0; if (!gps.length || gps[0].timestamp <= lastGps) return; const first = !lastGps; lastGps = gps[0].timestamp; localStorage.setItem("mero.visit.at", lastGps); if (first || Date.now() - lastGps > 6 * 36e5) return;
     const now = gps[0], d = today(now.timestamp);
-    const before = gps.find(h => today(h.timestamp) !== d && km(h, now) < .3);
+    const near = gps.filter(h => today(h.timestamp) !== d && km(h, now) < .3), before = near[0];
     if (before) {
-      const e = st().entries.find(x => x.date === today(before.timestamp));
+      const e = st().entries.find(x => x.date === today(before.timestamp) && !x.locked), week = Math.floor(now.timestamp / 6048e5), days = new Set(near.filter(h => now.timestamp - h.timestamp < 14 * 864e5).map(h => today(h.timestamp))).size;
+      // once a day for a place; where one is nearly every day (home, work) once a week
+      if (window.MeroTalk?.note) { const en = localStorage.getItem("mero.lang") === "en", bs = (() => { try { const b = window.KabijwePanchang.bsEstimate(before.timestamp, 12); return en ? new Date(before.timestamp + 207e5).toISOString().slice(0, 10) : `${np(b.day)} ${b.monthName} ${np(b.year)}`; } catch { return np(today(before.timestamp)); } })(), at = now.placeName || now.place || before.placeName || before.place || "", spot = now.latitude.toFixed(2) + "," + now.longitude.toFixed(2), many = new Set(near.map(h => today(h.timestamp))).size;
+        return void window.MeroTalk.note({ id: `here-${spot}-${days >= 4 ? "w" + week : d}`, ic: "📍", day: today(before.timestamp), entry: e?.id || "", title: en ? `You have been here before${at ? ": " + at : ""}` : `तपाईं पहिले पनि यहाँ आउनुभएको थियो${at ? ": " + at : ""}`, body: en ? `Last on ${bs}${many > 1 ? `, ${many} days in all` : ""}.${e ? ` That day you wrote “${e.title || "a page"}”.` : ""}` : `पछिल्लो पटक ${bs}${many > 1 ? `, जम्मा ${np(many)} दिन` : ""}।${e ? ` त्यो दिन “${e.title || "पाना"}” लेख्नुभएको थियो।` : ""}` }); }
       toast(`तपाईँ यहाँ ${np(today(before.timestamp))} मा पनि आउनुभएको थियो${e ? ` — त्यो दिन “${e.title || "पाना"}” लेख्नुभएको थियो` : ""}।`);
     }
+  }
+
+  // what one wrote on this day of an earlier year: told once, on the first opening of the day
+  function thisDay() {
+    const d = today(Date.now()), l = (st().entries || []).filter(e => !e.locked && !e.tripNote && !(e.openOn > d) && String(e.date).slice(5) === d.slice(5) && String(e.date).slice(0, 4) < d.slice(0, 4)).sort((a, b) => String(b.date).localeCompare(String(a.date))); if (!l.length || !window.MeroTalk?.note) return; const e = l[0], n = d.slice(0, 4) - e.date.slice(0, 4), en = localStorage.getItem("mero.lang") === "en";
+    window.MeroTalk.note({ id: "day-" + d, ic: "🕰", day: e.date, entry: e.id, title: en ? `On this day, ${n} year${n > 1 ? "s" : ""} ago` : `${np(n)} वर्षअघि यही दिन`, body: (e.title || String(e.content || "").slice(0, 80)) + (l.length > 1 ? (en ? `, and ${l.length - 1} more` : `, र अरू ${np(l.length - 1)} पाना`) : "") });
   }
 
   /* ───── पात्रो: 26 हप्ताको दृश्य, 70 राहुकाल, 69 नेपाल संवत्, छाप्ने ───── */
@@ -324,7 +333,7 @@
     if (window.MeroPatro && !window.MeroPatro.__f3) { const r = window.MeroPatro.render; window.MeroPatro.render = function (...a) { const out = r.apply(this, a); try { decoratePatro(); } catch {} return out; }; window.MeroPatro.__f3 = true; }
     onPage("home", () => { renderExpense(); }); renderExpense();
     window.addEventListener("mero:entry-saved", () => setTimeout(renderExpense, 200));
-    setInterval(() => { try { checkRevisit(); } catch {} }, 20000); checkRevisit();
+    setInterval(() => { try { checkRevisit(); } catch {} }, 20000); setTimeout(() => { try { checkRevisit(); thisDay(); } catch {} }, 9000);
     setInterval(() => { const r = $(".f3-rahu"); if (r && $("#page-calendar")?.classList.contains("active")) { r.textContent = rahuNow(); r.classList.toggle("on", r.textContent.startsWith("⚠")); } }, 60000);
   }
   window.MeroF3 = { nepalSambat, exportSites, rahuNow };
