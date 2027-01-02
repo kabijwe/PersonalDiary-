@@ -9,7 +9,7 @@
   async function fit() {
     let m = $()?.textContent.trim() || ""; const same = m;
     // the logo says "मेरो" while the diary is still locked or being built: the name given at sign-up counts, and a letter once found is not thrown away for that
-    if (!m || m === "मेरो") { let n = ""; try { n = (JSON.parse(localStorage.getItem("mero.auth")) || {}).name || ""; } catch {} m = window.meroInitial?.(n) || ""; if (!m || m === "मेरो") { if (window.MeroApp?.state) localStorage.removeItem(KEY); return; } } if (read()?.m === m || busy === m) return; busy = m;
+    if (!m || m === "मेरो") { let n = ""; try { n = (JSON.parse(localStorage.getItem("mero.auth")) || {}).name || ""; } catch {} m = window.meroInitial?.(n) || ""; if (!m || m === "मेरो") { if (window.MeroApp?.state) localStorage.removeItem(KEY); return; } } if (read()?.m === m && "e" in read() || busy === m) return; busy = m;
     try { for (const t of tries(m)) { const r = await fetch("img/akshar/" + code(t) + ".json"); if (r.status === 404) continue; if (!r.ok) break; const p = await r.json(); if (!p.w || !p.s?.length || ($()?.textContent.trim() || "") !== same) break; try { localStorage.setItem(KEY, JSON.stringify({ m, ...p })); } catch {} told?.(); window.MeroAuth?.veil?.(); return; } localStorage.removeItem(KEY); } catch {} finally { busy = ""; }
   }
   const boot = () => { const m = $(); if (!m) return setTimeout(boot, 400); let t = 0; const soon = () => { clearTimeout(t); t = setTimeout(fit, 900); }; new MutationObserver(soon).observe(m, { childList: true, characterData: true, subtree: true }); addEventListener("online", soon); soon(); };

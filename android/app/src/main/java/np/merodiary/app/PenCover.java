@@ -33,18 +33,20 @@ final class PenCover extends View {
         super(c); setBackgroundColor(back); setClickable(true); setContentDescription("Mero Diary");
         for (Paint p : new Paint[]{pen, ink, under}) { p.setStyle(Paint.Style.STROKE); p.setStrokeCap(Paint.Cap.ROUND); p.setStrokeJoin(Paint.Join.ROUND); p.setColor(main); } under.setColor(back); under.setStyle(Paint.Style.FILL_AND_STROKE); under.setStrokeWidth(3.2f); pen.setStrokeWidth(1.8f);
         Path[] drawn = letter == null ? null : own(letter);
-        if (drawn == null) { word = PathParser.createPathFromPathData(WORD); drawn = new Path[STROKES.length]; for (int i = 0; i < STROKES.length; i++) { float[] s = STROKES[i]; Path p = drawn[i] = new Path(); p.moveTo(s[0], s[1]); for (int k = 2; k < s.length; k += 6) p.cubicTo(s[k], s[k + 1], s[k + 2], s[k + 3], s[k + 4], s[k + 5]); } }
+        if (drawn == null) { word = bold(PathParser.createPathFromPathData(WORD), .9f); brush = 7.4f; drawn = new Path[STROKES.length]; for (int i = 0; i < STROKES.length; i++) { float[] s = STROKES[i]; Path p = drawn[i] = new Path(); p.moveTo(s[0], s[1]); for (int k = 2; k < s.length; k += 6) p.cubicTo(s[k], s[k + 1], s[k + 2], s[k + 3], s[k + 4], s[k + 5]); } }
         ways = new PathMeasure[drawn.length]; ends = new float[drawn.length][4]; float[] q = new float[2];
         for (int i = 0; i < drawn.length; i++) { ways[i] = new PathMeasure(drawn[i], false); ways[i].getPosTan(0, q, null); ends[i][0] = q[0]; ends[i][1] = q[1]; ways[i].getPosTan(ways[i].getLength(), q, null); ends[i][2] = q[0]; ends[i][3] = q[1]; all += ways[i].getLength() + gap(i); }
         keep.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.DST_IN)); line.moveTo(30, low); line.quadTo(54, low - 2, 78, low);
         still = Settings.Global.getFloat(c.getContentResolver(), Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f;
     }
+    /** Every name fills the same room, so joined letters have thinner strokes: what is missing is added, and the cover is always equally bold. */
+    private static Path bold(Path thin, float more) { if (more <= 0) return thin; Paint p = new Paint(Paint.ANTI_ALIAS_FLAG); p.setStyle(Paint.Style.FILL_AND_STROKE); p.setStrokeWidth(more); p.setStrokeJoin(Paint.Join.ROUND); Path w = new Path(); return p.getFillPath(thin, w) && !w.isEmpty() ? w : thin; }
     /** The letter told by the page, or null when it cannot be read: then the word stands. */
     private Path[] own(JSONObject o) {
         try {
             Path w = PathParser.createPathFromPathData(o.getString("w")); JSONArray l = o.getJSONArray("s"); if (w == null || w.isEmpty() || l.length() == 0 || l.length() > 40) return null; Path[] d = new Path[l.length()]; float deep = 81;
             for (int i = 0; i < d.length; i++) { JSONArray s = l.getJSONArray(i); Path p = d[i] = new Path(); for (int k = 0; k + 1 < s.length(); k += 2) { float x = (float) s.getDouble(k), y = (float) s.getDouble(k + 1); if (k == 0) p.moveTo(x, y); else p.lineTo(x, y); deep = Math.max(deep, y + 7); } }
-            word = w; brush = (float) o.optDouble("b", 6.4); low = deep; write = 1450; return d;
+            float more = (float) Math.max(0, Math.min(2, o.optDouble("e", 0))); word = bold(w, more); brush = (float) o.optDouble("b", 6.4) + more; low = deep; write = 1450; return d;
         } catch (JSONException | RuntimeException e) { return null; }
     }
     /** The way of the pen through the air to where a stroke begins. */

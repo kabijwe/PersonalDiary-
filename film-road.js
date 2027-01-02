@@ -138,11 +138,16 @@
   // a green sheet with a white line inside its edge, as the boards of the highways of Nepal
   function sheet(g, x, y, w, h, s) { g.save(); g.shadowColor = "rgba(0,0,0,.55)"; g.shadowBlur = 9 * s; g.shadowOffsetY = 2 * s; const q = g.createLinearGradient(0, y, 0, y + h); q.addColorStop(0, "#0e6c46"); q.addColorStop(1, "#0a5537"); g.fillStyle = q; rr(g, x, y, w, h, 6 * s); g.fill(); g.restore(); g.strokeStyle = WHITE; g.lineWidth = 1.5 * s; rr(g, x + 2.8 * s, y + 2.8 * s, w - 5.6 * s, h - 5.6 * s, 4 * s); g.stroke(); }
   const plate = (g, t, x, y, z, s) => { const b = wide(g, F(700, z * s), t) + 10 * s; g.fillStyle = WHITE; rr(g, x, y - z * 1.02 * s, b, z * 1.36 * s, 2.5 * s); g.fill(); put(g, t, x + b / 2, y, F(700, z * s), "#0a5537", "center"); return b; };
-  /* The board of a place, without poles: the place, and under it the highway. o = { n, road: { no, n } | null, k, a }; x, y = middle of its lower edge */
-  function boardBox(g, x, y, s, o) { const under = o.road ? wide(g, F(600, 11.5), o.road.n) + (o.road.no ? wide(g, F(700, 10.5), o.road.no) + 16 : 0) : 0, w = (Math.max(wide(g, F(700, 20), o.n), under, 44) + 26) * s, h = (o.road ? 54 : 37) * s; return { w, h, x: x - w / 2, y: y - h, W: w, H: h }; }
+  /* The board of a place, as it stands beside the road: a flat green sheet with one white line, only the name on it, on two steel posts that go into the ground.
+     Which highway it is stands on the strip and on the stones, not here. o = { n, k, a }; x, y = where it stands, the middle between its feet */
+  const LEG = 13;
+  function boardBox(g, x, y, s, o) { const w = (Math.max(wide(g, F(700, 19), o.n), 40) + 24) * s, h = (32 + LEG) * s; return { w, h, x: x - w / 2, y: y - h, W: w, H: h }; }
   function board(g, x, y, s, o) {
-    if (o.k <= 0 || o.a <= 0) return; const { w, h } = boardBox(g, x, y, s, o), t = spring(o.k); g.save(); g.globalAlpha *= o.a * one(o.k * 3); g.translate(x, y); g.scale(.6 + .4 * t, .6 + .4 * t); g.translate(-x, -y); const X = x - w / 2, Y = y - h; sheet(g, X, Y, w, h, s); put(g, o.n, x, Y + 26 * s, F(700, 20 * s), WHITE, "center");
-    if (o.road) { const n = wide(g, F(600, 11.5 * s), o.road.n), b = o.road.no ? wide(g, F(700, 10.5 * s), o.road.no) + 16 * s : 0; let L = x - (n + b) / 2; if (b) { plate(g, o.road.no, L, Y + 43.5 * s, 10.5, s); L += b; } put(g, o.road.n, L, Y + 43.5 * s, F(600, 11.5 * s), WHITE); } g.restore();
+    if (o.k <= 0 || o.a <= 0) return; const { w, h } = boardBox(g, x, y, s, o), t = spring(o.k), X = x - w / 2, Y = y - h, H = 32 * s, feet = [x - w * .29, x + w * .29]; g.save(); g.globalAlpha *= o.a * one(o.k * 3);
+    // the shadow lies on the ground, the posts grow out of it
+    for (const f of feet) { const q = g.createRadialGradient(0, 0, 0, 0, 0, 9 * s); q.addColorStop(0, "rgba(0,0,0,.5)"); q.addColorStop(1, "rgba(0,0,0,0)"); g.save(); g.translate(f + 2 * s, y); g.scale(1, .32); g.fillStyle = q; g.beginPath(); g.arc(0, 0, 9 * s, 0, 7); g.fill(); g.restore(); }
+    g.translate(x, y); g.scale(1, .2 + .8 * t); g.translate(-x, -y); for (const f of feet) { const q = g.createLinearGradient(f - 1.5 * s, 0, f + 1.5 * s, 0); q.addColorStop(0, "#8f979c"); q.addColorStop(.45, "#e3e7e9"); q.addColorStop(1, "#7b8388"); g.fillStyle = q; g.fillRect(f - 1.5 * s, Y + H - 2 * s, 3 * s, LEG * s + 2 * s); }
+    g.save(); g.shadowColor = "rgba(0,0,0,.45)"; g.shadowBlur = 6 * s; g.shadowOffsetY = 1.5 * s; g.fillStyle = "#006a4a"; rr(g, X, Y, w, H, 3.5 * s); g.fill(); g.restore(); g.strokeStyle = WHITE; g.lineWidth = 1.3 * s; rr(g, X + 2.6 * s, Y + 2.6 * s, w - 5.2 * s, H - 5.2 * s, 2.2 * s); g.stroke(); put(g, o.n, x, Y + 22.6 * s, F(700, 19 * s), WHITE, "center"); g.restore();
   }
 
   // one thin line at the top: the road, and the next town with the distance still to go

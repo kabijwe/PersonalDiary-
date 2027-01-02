@@ -153,6 +153,8 @@
   let fitting = 0;
   function fitHome() {
     cancelAnimationFrame(fitting);
+    // what plays stands in the top bar of the home page, left of the buttons (theme.css): how much room there is
+    { const z = parseFloat(getComputedStyle(document.body).zoom) || 1, t = $(".topbar").getBoundingClientRect(), b = [...document.querySelectorAll(".topbar .top-actions>*")].map(e => e.getBoundingClientRect()).filter(r => r.width).sort((p, q) => p.left - q.left)[0], w = b ? Math.round((b.left - t.left) / z - 20) + "px" : ""; if (w && document.body.style.getPropertyValue("--bar-w") !== w) document.body.style.setProperty("--bar-w", w); }
     fitting = requestAnimationFrame(() => {
       const home = $("#page-home"), bar = $(".mobile-nav"); if (!home.classList.contains("active")) return;
       if (!bar || getComputedStyle(bar).display === "none") return home.removeAttribute("data-fit"); home.removeAttribute("data-roll");

@@ -148,7 +148,10 @@ def way(text):
     seen = np.zeros(M.shape, np.uint8)
     for p in out: cv2.polylines(seen, [np.round(p * Z).astype(np.int32)], False, 1, int(B * Z))
     miss = (M & (seen == 0)).sum() / M.sum()
-    return dict(w=path, s=[[round(float(v), 1) for v in p.ravel()] for p in out], b=B), miss
+    return dict(e=stem(M), w=path, s=[[round(float(v), 1) for v in p.ravel()] for p in out], b=B), miss
+
+def stem(M):      # what its strokes lack to be as thick as those of the others: 0 to 1.3
+    runs = sorted(e - s for r in M for s, e in spans(r) if (e - s) / Z > .9); return round(min(1.3, max(0, 4.2 - runs[int(len(runs) * .4)] / Z)), 1)
 
 def spans(r):
     d = np.diff(np.concatenate([[0], r.astype(np.int8), [0]])); return list(zip(np.nonzero(d == 1)[0].tolist(), np.nonzero(d == -1)[0].tolist()))
