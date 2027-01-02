@@ -154,7 +154,9 @@
     cancelAnimationFrame(fitting);
     fitting = requestAnimationFrame(() => {
       const home = $("#page-home"), bar = $(".mobile-nav"); if (!home.classList.contains("active")) return;
-      if (!bar || getComputedStyle(bar).display === "none") return home.removeAttribute("data-fit");
+      if (!bar || getComputedStyle(bar).display === "none") return home.removeAttribute("data-fit"); home.classList.remove("roll");
+      // lying on its side: two columns that scroll, nothing to squeeze
+      if (matchMedia("(orientation:landscape) and (pointer:coarse) and (min-width:560px)").matches) { home.removeAttribute("data-fit"); for (const v of ["--home-h", "--sun-h", "--sun-own", "--sun-min"]) home.style.removeProperty(v); return; }
       // whatever stands between the top line and the page (a trip, a place shown, the radio, an update) takes its room from the page
       const above = Math.max(0, $(".app-shell").getBoundingClientRect().top + scrollY - $(".topbar").getBoundingClientRect().height);
       const zoom = parseFloat(getComputedStyle(document.body).zoom) || 1, want = Math.floor((innerHeight - bar.getBoundingClientRect().height - $(".topbar").getBoundingClientRect().height - above) / zoom - 16);
@@ -166,7 +168,9 @@
       const trip = !!$("#homeSteps.tw"), wave = Math.round(home.clientWidth * .285) + 29; trip ? home.style.setProperty("--sun-min", (above > 20 ? Math.min(wave, 84) : wave) + "px") : home.style.removeProperty("--sun-min");
       // the height of the page itself, so where the page is scrolled to does not matter
       const tail = ["#homeFeatures", "#homeOwn", ".home-pages", "#homeSteps", ".hero-grid"].map(s => $(s)).filter(e => e && e.getBoundingClientRect().height), tall = () => (Math.max(...tail.map(e => e.getBoundingClientRect().bottom)) - home.getBoundingClientRect().top) / zoom;
-      for (let n = 0; n <= (trip ? 6 : 5); n++) { home.dataset.fit = Array.from({ length: n }, (_, i) => i + 1).join(" "); if (tall() <= want + 1.5) break; }
+      for (let n = 0; n <= (trip ? 6 : 2); n++) { home.dataset.fit = Array.from({ length: n }, (_, i) => i + 1).join(" "); if (tall() <= want + 1.5) break; }
+      // a short phone hides nothing: the page is a little longer than the screen instead, and the wave of the sun stays a wave
+      if (!trip && !home.classList.contains("own") && tall() > want + 1.5) { home.dataset.fit = "1"; home.style.removeProperty("--home-h"); home.classList.add("roll"); return; }
       // with cards added by hand it may not fit any more: then it stands at its usual size and scrolls
       if (home.classList.contains("own") && tall() > want + 1.5) { home.dataset.fit = ""; home.style.removeProperty("--home-h"); home.style.setProperty("--sun-min", wave + "px"); }
       const sun = ($(".sun-card.sun-v2")?.getBoundingClientRect().height || 0) / zoom;

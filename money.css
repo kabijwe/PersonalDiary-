@@ -4,11 +4,11 @@
 .mn-top h1{margin:0}
 .mn-mon{display:flex;align-items:center;gap:6px;border:1px solid var(--line,#2a2a2a);border-radius:999px;padding:3px}
 .mn-mon b{font-size:.9rem;padding:0 4px;white-space:nowrap}
-.mn-mon button{width:30px;height:30px;border-radius:50%;border:0;background:var(--b141414,#141414);color:inherit;font-size:1.1rem;line-height:1}
+.mn-mon button{width:44px;height:44px;border-radius:50%;border:0;background:var(--b141414,#141414);color:inherit;font-size:1.1rem;line-height:1}
 .mn-mon button:disabled{opacity:.3}
 .mn-tabs{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;background:var(--b0f0f0f,#0f0f0f);border:1px solid var(--line,#222);border-radius:999px;padding:4px;margin-bottom:12px}
 .mn-tabs::-webkit-scrollbar{display:none}
-.mn-tabs button{flex:1 0 auto;border:0;background:none;color:var(--tbdbdbd,#bdbdbd);font:inherit;font-size:.85rem;padding:8px 12px;border-radius:999px;white-space:nowrap}
+.mn-tabs button{flex:1 0 auto;border:0;background:none;color:var(--tbdbdbd,#bdbdbd);font:inherit;font-size:.85rem;padding:8px 12px;min-height:44px;border-radius:999px;white-space:nowrap}
 .mn-tabs button.on{background:var(--theme-accent,#C40014);color:#fff;font-weight:700}
 .mn-sub{display:flex;gap:6px;margin:-4px 0 10px}
 .mn-sub button,.mn-chips button{border:1px solid var(--line,#2a2a2a);background:none;color:inherit;border-radius:999px;padding:5px 12px;font:inherit;font-size:.8rem}
