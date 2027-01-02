@@ -133,7 +133,8 @@
     if (!speed.trim()) { try { const f = JSON.parse(localStorage.getItem("kabijwe.location.fix") || "null"); if (f && Number.isFinite(f.speed)) speed = np((f.speed * 3.6).toFixed(1)).replace(/\.०$/, "") + " km/h"; } catch {} }
     const KMH = document.documentElement.lang === "en" ? " km/h" : " कि.मि./घण्टा"; speed = "गति " + (speed.trim().replace(/\s*km\/h/, KMH) || "—");
     const n1 = v => np(Number(v).toFixed(1)).replace(/\.०$/, ""), DIRS = ["उत्तर", "उत्तर-पूर्व", "पूर्व", "दक्षिण-पूर्व", "दक्षिण", "दक्षिण-पश्चिम", "पश्चिम", "उत्तर-पश्चिम"];
-    const wind = w && Number.isFinite(w.wind) ? "हावा " + n1(w.wind) + KMH : "";
+    const inEn = document.documentElement.lang === "en", side = w && w.wind >= 1 && Number.isFinite(w.windDirection) ? Math.round(w.windDirection / 45) % 8 : -1;      // where the wind comes from
+    const wind = w && Number.isFinite(w.wind) ? inEn ? `Wind ${w.wind.toFixed(1).replace(/\.0$/, "")} km/h${side < 0 ? "" : " from " + ["N", "NE", "E", "SE", "S", "SW", "W", "NW"][side]}` : "हावा " + n1(w.wind) + KMH + (side < 0 ? "" : " " + DIRS[side] + "बाट") : "";
     const gust = w && Number.isFinite(w.gust) ? "झोक्का " + n1(w.gust) : "";
     const minmax = w && Number.isFinite(w.tempMin) && Number.isFinite(w.tempMax) ? np(Math.round(w.tempMin)) + "°/" + np(Math.round(w.tempMax)) + "°" : "";
     const tempOk = Number.isFinite(w?.temp) || ok(tTxt) && Number.isFinite(t);      // while newer weather is on its way, what is known stays in its place

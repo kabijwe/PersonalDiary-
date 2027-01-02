@@ -67,7 +67,7 @@
     const t = get("mero.server.token"); if (!t || !base() || get("mero.sync.on") || get("mero.net.asked")) return;
     try { const r = await window.fetch("/api/sync/info", { headers: { Authorization: "Bearer " + t } }); if (!r.ok) return; const n = Object.values((await r.json()).kinds || {}).reduce((a, b) => a + b, 0); if (!n) return;
       if (!free()) return void setTimeout(before, 15000); put("mero.net.asked", "1");
-      if (await window.MeroAsk.yes(T("तपाईंको खातामा पहिले सिंक गरेको डायरी सर्भरमा छ। सिंक खोलेर यो फोनमा ल्याउने? त्यसपछि यो फोनको डायरी पनि सर्भरमा जान्छ।", "Your account has a synced diary on the server. Turn on sync and bring it to this phone? This phone’s diary will then go to the server too."))) { put("mero.sync.on", "1"); location.reload(); } } catch {}
+      if (await window.MeroAsk.yes(T("तपाईंको खाताको डायरी सर्भरमा भेटियो। यो फोनको डायरीसँग मिलाउने? केही हराउँदैन: सर्भरका पाना यहाँ आउँछन्, यहाँका सर्भरमा जान्छन्। दोहोरिएका पाना एउटै रहन्छन्।", "Your account's diary was found on the server. Merge it with the one on this phone? Nothing is lost: the pages on the server come here, those here go to the server."), { ok: T("दुवै मिलाउनुहोस्", "Merge both"), no: T("अहिले होइन", "Not now") })) { put("mero.sync.on", "1"); location.reload(); } } catch {}
   }
   mark(); window.MeroNet = { get base() { return base(); }, get on() { return !!base(); }, place, card, learn, plain: () => put("mero.net.plain", base()), url: p => base() + p };
   const start = () => { row(); learn(); offer(); setTimeout(before, 9000); }; document.readyState === "loading" ? document.addEventListener("DOMContentLoaded", start) : setTimeout(start, 0);
