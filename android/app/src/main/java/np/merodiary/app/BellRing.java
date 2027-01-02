@@ -25,12 +25,17 @@ import org.json.JSONObject;
 import java.io.File;
 import java.io.IOException;
 
-/** Plays the ringtone of a reminder, softly at first, for three minutes at most; or the short bell of the hour, once. */
+/** Plays the ringtone of a reminder, softly at first, for three minutes at most; or the short bell of the hour, once.
+ *  It grows by the same number of decibels every second, so each second sounds like the same step. Who sleeps on through the waking tune for a minute hears the strong one. */
 public class BellRing extends Service {
     private static final int ID = 97; private static final long MOST = 3 * 60_000L;
     private static volatile BellRing me; private final Handler h = new Handler(Looper.getMainLooper());
     private MediaPlayer p; private JSONObject now; private boolean once; private float loud; private Keys keys;
     private final Runnable over = () -> end(true);
+    private long began; private float quiet, secs;
+    /** How much softer a tone begins (dB) and how long it takes to reach its full loudness (seconds). */
+    static float[] growth(String tone) { switch (tone == null ? "" : tone) { case "bihan": return new float[]{30, 45}; case "kaam": return new float[]{12, 8}; case "sutne": return new float[]{12, 10}; case "chhutnai": return new float[]{18, 12}; default: return new float[]{24, 30}; } }
+    static float level(float quiet, float secs, float at) { return at >= secs ? 1 : (float) Math.pow(10, -quiet * (1 - Math.max(0, at) / secs) / 20); }
 
     static void ring(Context c, JSONObject a) { try { c.startForegroundService(new Intent(c, BellRing.class).putExtra("item", a.toString())); } catch (RuntimeException e) { Bell.tell(c, a, false); } }
     static void hour(Context c, JSONObject q) { if (me != null && !me.once) return; try { c.startForegroundService(new Intent(c, BellRing.class).putExtra("hour", q.toString())); } catch (RuntimeException ignored) { } }
@@ -48,7 +53,7 @@ public class BellRing extends Service {
         try { ServiceCompat.startForeground(this, ID, n.setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE).build(), Build.VERSION.SDK_INT >= 29 ? ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK : 0); } catch (RuntimeException e) { if (a != null) Bell.tell(this, a, false); stopSelf(); return START_NOT_STICKY; }
         if (i == null) { stopSelf(); return START_NOT_STICKY; }
         if (was != null && !wasOnce && a != null && !was.optString("id").equals(a.optString("id"))) Bell.tell(this, was, true);      // two at once: the first stays as a notice
-        h.removeCallbacksAndMessages(null); drop(); loud = a != null ? .12f : 1; if (!play(now.optString("tone")) && a == null) { end(false); return START_NOT_STICKY; } if (a != null) { if (keys == null) keys = new Keys(this, h, new Keys.Hands() { public void flip() { } public void turn(int d) { } public void stop() { BellRing.this.end(true); } }); keys.say(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build(), text, true); rise(); if (Bell.buzz(this)) shake(); h.postDelayed(over, MOST); } else h.postDelayed(over, 45_000L);
+        h.removeCallbacksAndMessages(null); drop(); String tone = now.optString("tone"); float[] g = growth("phone".equals(tone) || "own".equals(tone) ? "" : tone); quiet = g[0]; secs = g[1]; began = android.os.SystemClock.elapsedRealtime(); loud = a != null ? level(quiet, secs, 0) : 1; if (!play(now.optString("tone")) && a == null) { end(false); return START_NOT_STICKY; } if (a != null) { if (keys == null) keys = new Keys(this, h, new Keys.Hands() { public void flip() { } public void turn(int d) { } public void stop() { BellRing.this.end(true); } }); keys.say(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build(), text, true); rise(); if (Bell.buzz(this)) shake(); h.postDelayed(over, MOST); if ("bihan".equals(tone)) h.postDelayed(this::louder, 60_000L); } else h.postDelayed(over, 45_000L);
         return START_NOT_STICKY;
     }
 
@@ -60,8 +65,16 @@ public class BellRing extends Service {
         return false;
     }
     private void start(MediaPlayer x, AudioAttributes how) throws IOException { x.setAudioAttributes(how); x.setWakeMode(this, PowerManager.PARTIAL_WAKE_LOCK); x.setLooping(!once); x.setOnCompletionListener(q -> end(false)); x.prepare(); x.setVolume(loud, loud); x.start(); }
-    private void rise() { if (p == null || loud >= 1) return; loud = Math.min(1, loud + .05f); try { p.setVolume(loud, loud); } catch (IllegalStateException ignored) { } h.postDelayed(this::rise, 1000); }
-    private void shake() { Vibrator v = getSystemService(Vibrator.class); if (v != null && v.hasVibrator()) v.vibrate(VibrationEffect.createWaveform(new long[]{0, 600, 500, 600, 1100}, 0), new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build()); }
+    private void rise() { if (p == null || loud >= 1) return; loud = level(quiet, secs, (android.os.SystemClock.elapsedRealtime() - began) / 1000f); try { p.setVolume(loud, loud); } catch (IllegalStateException ignored) { } h.postDelayed(this::rise, 250); }
+    private void louder() { File f = Bell.tone(this, "chhutnai"); if (f == null || f.length() == 0) return; MediaPlayer was = p; p = null; if (was != null) try { was.release(); } catch (RuntimeException ignored) { } loud = 1; play("chhutnai"); }
+    private void shake() { Vibrator v = getSystemService(Vibrator.class); if (v != null && v.hasVibrator()) v.vibrate(beat(v.hasAmplitudeControl(), Math.max(1, Math.round(secs / 2.8f))), new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build()); }
+    /** Two strokes and a rest, each round a little stronger, until it stays at its strongest. A phone that knows only "on" gets short strokes that grow longer. */
+    private static VibrationEffect beat(boolean strength, int rounds) {
+        long[] t = new long[(rounds + 1) * 4]; int[] a = new int[t.length];
+        for (int r = 0; r <= rounds; r++) { float k = r / (float) rounds; int s = Math.round(50 + 205 * k), on = strength ? 600 : Math.round(120 + 480 * k); int i = r * 4; t[i] = on; a[i] = s; t[i + 1] = 1100 - on; t[i + 2] = on; a[i + 2] = s; t[i + 3] = 1700 - on; }
+        return strength ? VibrationEffect.createWaveform(t, a, rounds * 4) : VibrationEffect.createWaveform(lead(t), rounds * 4 + 1);
+    }
+    private static long[] lead(long[] t) { long[] q = new long[t.length + 1]; System.arraycopy(t, 0, q, 1, t.length); return q; }      // without strengths a row begins with a wait
     private void drop() { MediaPlayer x = p; p = null; if (x != null) { try { x.release(); } catch (RuntimeException ignored) { } } Vibrator v = getSystemService(Vibrator.class); if (v != null) v.cancel(); }
     /** Nobody answered: it falls silent and stays as a notice. The words of an hour stay to be read. */
     private void end(boolean late) {

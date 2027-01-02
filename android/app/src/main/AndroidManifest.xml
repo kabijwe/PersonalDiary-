@@ -548,6 +548,7 @@
         <!-- asked by the phone about every quarter of an hour, only after the person turned notifications on -->
         <service android:name=".News" android:exported="false" android:permission="android.permission.BIND_JOB_SERVICE" />
         <service android:name=".Live" android:exported="false" android:foregroundServiceType="location" />
+        <service android:name=".Calm" android:exported="false" android:foregroundServiceType="mediaPlayback" />
         <service android:name=".Fm" android:exported="false" android:foregroundServiceType="mediaPlayback" />
         <receiver android:name=".AutoPlace" android:exported="false"><intent-filter><action android:name="android.intent.action.BOOT_COMPLETED" /><action android:name="android.intent.action.MY_PACKAGE_REPLACED" /></intent-filter></receiver>
         <receiver android:name=".FmBell" android:exported="false"><intent-filter><action android:name="android.intent.action.BOOT_COMPLETED" /><action android:name="android.intent.action.MY_PACKAGE_REPLACED" /><action android:name="android.intent.action.TIME_SET" /><action android:name="android.intent.action.TIMEZONE_CHANGED" /></intent-filter></receiver>

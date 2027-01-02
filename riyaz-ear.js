@@ -16,15 +16,15 @@
   // the pitch of a moment is the middle one of five: a single wrong one never shows
   function smooth(size = 5) { const q = []; return f => { q.push(f); if (q.length > size) q.shift(); const v = q.filter(Boolean).sort((a, b) => a - b); return v.length > size / 2 ? v[v.length >> 1] : 0; }; }
   // how far from the note, in whichever octave is the nearest: a man follows a woman's line an octave lower
-  const off = (c, want) => { let d = (c - want) % 1200; if (d > 600) d -= 1200; if (d < -600) d += 1200; return d; };
+  const offAny = (c, want) => { let d = (c - want) % 1200; if (d > 600) d -= 1200; if (d < -600) d += 1200; return d; };
   /* one's own सा: of what was hummed at ease, the middle; a fifth and a half above it must still be sung, so it stands a little under the middle of the voice */
   function ownSa(list) { const v = list.filter(Boolean).map(f => 1200 * Math.log2(f / 55)).sort((a, b) => a - b); if (v.length < 20) return 0; return 55 * 2 ** (v[v.length >> 1] / 1200); }
-  /* a sung line against the asked one. got: [{ t, c, db }] (c = cents above सा or null), want: [{ t, d, c }]; slow: seconds the singer may be late */
-  function judge(got, want, near = 35, slow = .25) {
+  /* a sung line against the asked one. got: [{ t, c, db }] (c = cents above सा or null), want: [{ t, d, c }]; slow: seconds the singer may be late; fold: an octave lower or higher counts as the same */
+  function judge(got, want, near = 35, slow = .25, fold = true) { const off = fold ? offAny : (c, w) => c - w;
     const notes = want.map(w => { const in_ = got.filter(g => g.c != null && g.t >= w.t + Math.min(.18, w.d * .25) && g.t <= w.t + w.d + slow * .4), all = got.filter(g => g.t >= w.t && g.t < w.t + w.d).length || 1; if (in_.length < 3) return { ...w, sung: 0, off: null, hit: 0, shake: null };
       let lag = null; for (let l = 0; l <= slow; l += .05) { const p = got.filter(g => g.c != null && g.t >= w.t + l + .05 && g.t <= w.t + l + w.d); if (p.length < 3) continue; const o = p.map(g => off(g.c, w.c)).sort((a, b) => a - b), m = o[o.length >> 1], h = o.filter(x => Math.abs(x) <= near).length / o.length; if (!lag || h > lag.h + .02) lag = { h, m, l, o }; } if (!lag) return { ...w, sung: 0, off: null, hit: 0, shake: null };
       const q = lag.o, sp = (q[Math.floor(q.length * .84)] - q[Math.floor(q.length * .16)]) / 2; return { ...w, sung: Math.min(1, in_.length / all), off: Math.round(lag.m), hit: lag.h, shake: Math.round(sp), late: lag.l }; });
     const T = notes.reduce((s, n) => s + n.d, 0) || 1, sum = f => notes.reduce((s, n) => s + f(n) * n.d, 0) / T; return { notes, sur: Math.round(100 * sum(n => n.hit * Math.min(1, n.sung * 1.15))), held: Math.round(100 * sum(n => n.shake == null ? 0 : Math.max(0, 1 - Math.max(0, n.shake - 30) / 70))), sung: Math.round(100 * sum(n => n.sung)) };
   }
-  window.MeroEar = { hear, cents, smooth, off, ownSa, judge };
+  window.MeroEar = { hear, cents, smooth, off: offAny, ownSa, judge };
 })();

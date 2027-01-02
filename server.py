@@ -1693,7 +1693,7 @@ class Handler(SimpleHTTPRequestHandler):
         self.send_header("X-Frame-Options", "DENY"); self.send_header("Referrer-Policy", "no-referrer"); self.end_headers(); self.wfile.write(raw)
 
     # only the app itself is served: known file types, never settings, code, uploads, logs or hidden folders
-    PUBLIC = (".html", ".css", ".js", ".webmanifest", ".woff2", ".png", ".jpg", ".jpeg", ".webp", ".svg", ".ico")
+    PUBLIC = (".html", ".css", ".js", ".webmanifest", ".woff2", ".png", ".jpg", ".jpeg", ".webp", ".svg", ".ico", ".mp3")
     PRIVATE_DIRS = ("uploads", "logs", "kali", "admin", "backups", "android", "tests", "node_modules", "__pycache__")
 
     def _servable(self):
@@ -1701,7 +1701,7 @@ class Handler(SimpleHTTPRequestHandler):
         if real == root: return True
         if not real.startswith(root + os.sep): return False
         parts = real[len(root) + 1:].lower().split(os.sep)
-        return parts[0] not in self.PRIVATE_DIRS and not any(p.startswith(".") for p in parts) and parts[-1].endswith(self.PUBLIC) and os.path.isfile(real)
+        return parts[0] not in self.PRIVATE_DIRS and not any(p.startswith(".") for p in parts) and (parts[-1].endswith(self.PUBLIC) or parts[0] in ("img", "sound") and parts[-1].endswith(".json")) and os.path.isfile(real)
 
     def _public_profile(self, code):
         import html as H
