@@ -369,8 +369,7 @@ const stripEnd=v=>v==null?"":String(v).replace(/^\s*समाप्ति\s*[:·
     const currentTithi=pan?.tithi;
     setText("timeCardTitle",wd);
     const endMs=currentTithi?.endMs;
-    const endClock=endMs?clock12(endMs):null;
-    const tithiEnd=endMs?` तिथि · समाप्ति · ${endClock.word} ${endClock.text}`:"";
+    const tithiEnd=endMs?` तिथि · समाप्ति ${fmtEnd(endMs,now)}`:"";
     const lunarMonth=currentTithi?(currentTithi.shukla?pan.lunarMonth.amanta:pan.lunarMonth.purnimanta):"";
     setText("timeTithi",currentTithi?`${lunarMonth} ${currentTithi.paksha} ${currentTithi.name}${tithiEnd}`:"पञ्चाङ्ग गणना हुँदै छ…");
     setText("timeAdDate",nepaliNumber(`${pad2(p.d)} ${AD_MONTHS[p.m-1]} ${p.y}`));
@@ -415,9 +414,8 @@ const stripEnd=v=>v==null?"":String(v).replace(/^\s*समाप्ति\s*[:·
     setText("pTithi",t.name);livePanchangText.tithi=t.name;livePanchangText.paksha=t.paksha;
     setText("pPaksha",t.paksha);
     // Keep the live time-card line synchronized with the calculated current tithi.
-    const endClock=clock12(t.endMs);
     const monthName=t.shukla?pan.lunarMonth.amanta:pan.lunarMonth.purnimanta;
-    setText("timeTithi",`${monthName} ${t.paksha} ${t.name} तिथि · समाप्ति · ${endClock.word} ${endClock.text}`);
+    setText("timeTithi",`${monthName} ${t.paksha} ${t.name} तिथि · समाप्ति ${fmtEnd(t.endMs,now)}`);
     const sr=pan.atSunrise&&pan.atSunrise.tithi.number!==t.number?` · सूर्योदयमा ${pan.atSunrise.tithi.name}`:"";
     setText("pTithiEnd",`समाप्ति ${fmtEnd(t.endMs,now)}${sr}`);
     setText("pNakshatra",n.name);
