@@ -16,7 +16,7 @@
   const end = () => { if (y0 === null) return; y0 = null; if (at >= NEED) go(); else if (at) move(0); at = 0; };
   document.addEventListener("touchend", end); document.addEventListener("touchcancel", () => { y0 = null; if (at) move(0); at = 0; });
   async function go() {
-    if (busy) return; busy = true; box?.classList.add("on"); move(NEED, T("ताजा गर्दै…", "Refreshing…")); ring().classList.add("on"); const p = page(), H = window.MeroHub, F = window.MeroFriends, v = $("#page-feed")?.dataset.view, t0 = Date.now(), jobs = [];
+    if (busy) return; busy = true; box?.classList.add("on"); move(NEED, T("ताजा गर्दै…", "Refreshing…")); ring().classList.add("on"); const p = page(), H = window.MeroHub, F = window.MeroFriends, v = $("#page-feed")?.dataset.view, t0 = Date.now(), jobs = []; if (navigator.onLine === false) await window.MeroOnline?.look();      // the phone's "no" is tried first
     const job = f => { try { jobs.push(Promise.resolve(f())); } catch {} };
     if (p === "feed" && v === "friends") job(() => window.MeroFeed.again()); else if (p === "feed") job(() => window.MeroFeed.show(v || "mine")); if (p === "friends") { job(() => F.reload()); job(() => H.chats()); } if (F?.token) { job(() => window.MeroNear?.look()); job(() => window.MeroRadio?.look()); job(() => window.MeroTalk?.look()); }
     if (!["feed", "friends"].includes(p)) job(() => app().refresh?.(p)); if (window.MeroUpdate) job(() => window.MeroUpdate.look()); dispatchEvent(new CustomEvent("mero:pull", { detail: p }));
