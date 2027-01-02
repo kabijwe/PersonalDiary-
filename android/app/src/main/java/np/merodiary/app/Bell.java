@@ -31,7 +31,7 @@ import java.util.TimeZone;
  *  The page hands over the times to come; only the soonest is given to the phone, and after it the next. What rings is played by BellRing. */
 public class Bell extends BroadcastReceiver {
     static final String RING = "np.merodiary.app.BELL_RING", DONE = "np.merodiary.app.BELL_DONE", LATER = "np.merodiary.app.BELL_LATER";
-    static final String CH = "bell", LOUD = "bell-ring", HOUR = "bell-hour"; private static final long TEN = 10 * 60_000L;
+    static final String CH = "bell-soft", LOUD = "bell-ring", HOUR = "bell-hour"; private static final long TEN = 10 * 60_000L;
     static volatile Runnable heard, rang;      // the open diary
     private static final Object LOCK = new Object();
 
@@ -87,9 +87,17 @@ public class Bell extends BroadcastReceiver {
             for (String k : new String[]{"later", "list"}) { JSONArray l = list(c, k); for (int n = 0; n < l.length(); n++) { JSONObject a = l.optJSONObject(n); long t = a == null ? 0 : a.optLong("at"); if (t > last && t <= now + 1500) due.add(a); } }
             long h = hour(c, now - 120_000L); hour = RING.equals(act) && h > last && h <= now + 1500; box(c).edit().putLong("last", now + 1500).commit();
         }
-        boolean ringing = false; int shown = 0;
-        for (JSONObject a : due) { boolean old = now - a.optLong("at") > TEN; if (a.optBoolean("ring") && !old && !ringing) { ringing = true; BellRing.ring(c, a); } else if (shown++ < 8) tell(c, a, old); }
-        if (hour && !ringing) BellRing.hour(c, one(c, "hour")); if (!due.isEmpty() && rang != null) rang.run(); plan(c);
+        boolean ringing = false; int shown = 0; String told = null;
+        for (JSONObject a : due) { boolean old = now - a.optLong("at") > TEN; if (a.optBoolean("ring") && !old && !ringing) { ringing = true; BellRing.ring(c, a); } else if (shown++ < 8) { tell(c, a, old); if (!old && told == null) told = a.optString("soft", "tuuu"); } }
+        if (hour && !ringing) BellRing.hour(c, one(c, "hour")); else if (told != null && !ringing && TripNote.allowed(c)) once(c, told); if (!due.isEmpty() && rang != null) rang.run(); plan(c);
+    }
+
+    /** A notice sounds once, softly, for about a second, on the volume of notifications: a phone on silent stays silent. */
+    private void once(Context c, String id) {
+        if (buzz(c)) { android.os.Vibrator v = c.getSystemService(android.os.Vibrator.class); if (v != null && v.hasVibrator() && c.getSystemService(android.media.AudioManager.class).getRingerMode() != android.media.AudioManager.RINGER_MODE_SILENT) v.vibrate(android.os.VibrationEffect.createOneShot(45, v.hasAmplitudeControl() ? 90 : android.os.VibrationEffect.DEFAULT_AMPLITUDE)); }
+        File f = tone(c, id); if (f == null || f.length() == 0 || "maun".equals(id)) return; PendingResult stay = goAsync(); android.media.MediaPlayer p = new android.media.MediaPlayer(); android.os.Handler h = new android.os.Handler(android.os.Looper.getMainLooper()); boolean[] gone = {false};
+        Runnable end = () -> { if (gone[0]) return; gone[0] = true; try { p.release(); } catch (RuntimeException ignored) { } if (stay != null) stay.finish(); };
+        try { p.setAudioAttributes(new android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_NOTIFICATION).setContentType(android.media.AudioAttributes.CONTENT_TYPE_SONIFICATION).build()); p.setWakeMode(c, android.os.PowerManager.PARTIAL_WAKE_LOCK); p.setDataSource(f.getPath()); p.setOnCompletionListener(q -> end.run()); p.prepare(); p.start(); h.postDelayed(end, 4000); } catch (IOException | RuntimeException e) { end.run(); }
     }
 
     static void answer(Context c, String id, boolean done, String item) {
@@ -104,7 +112,7 @@ public class Bell extends BroadcastReceiver {
     static PendingIntent open(Context c) { return PendingIntent.getActivity(c, 96, new Intent(c, DiaryActivity.class).putExtra("go", "kam").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE); }
     private static PendingIntent act(Context c, String a, JSONObject o) { String id = o.optString("id"); return PendingIntent.getBroadcast(c, (a + id).hashCode(), new Intent(c, Bell.class).setAction(a).putExtra("id", id).putExtra("item", o.toString()), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE); }
     static void channels(Context c) {
-        NotificationManager m = c.getSystemService(NotificationManager.class); m.createNotificationChannel(new NotificationChannel(CH, word(c, "note", "रिमाइन्डर"), NotificationManager.IMPORTANCE_HIGH));
+        NotificationManager m = c.getSystemService(NotificationManager.class); NotificationChannel soft = new NotificationChannel(CH, word(c, "note", "रिमाइन्डर"), NotificationManager.IMPORTANCE_HIGH); soft.setSound(null, null); soft.enableVibration(false); m.deleteNotificationChannel("bell"); m.createNotificationChannel(soft);
         NotificationChannel l = new NotificationChannel(LOUD, word(c, "ring", "रिमाइन्डरको अलार्म"), NotificationManager.IMPORTANCE_HIGH), h = new NotificationChannel(HOUR, word(c, "hour", "हरेक घण्टाको घण्टी"), NotificationManager.IMPORTANCE_LOW); l.setSound(null, null); l.enableVibration(false); h.setSound(null, null); m.createNotificationChannel(l); m.createNotificationChannel(h);
     }
     /** On a locked screen only that a reminder is due; what it says is seen after unlocking. */
