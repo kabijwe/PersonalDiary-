@@ -98,6 +98,7 @@
   const clear = () => { urls.forEach(u => URL.revokeObjectURL(u)); urls = []; };
   const openPage = (html, date) => open(null, html, date);
   function open(entry, html, date) {
+    if (entry?.type === "poem" && !entry.tripNote && !entry.locked && !(entry.openOn > new Date(Date.now() + 20700000).toISOString().slice(0, 10)) && window.MeroPoemPhoto) return window.MeroPoemPhoto.open(entry);      // a poem has pictures of its own
     const pages = html ? [{ date }] : app().bookPages(), at = html ? html : app().bookIndex();
     if (!dialog) { dialog = document.createElement("dialog"); dialog.id = "pageShare"; dialog.className = "ps"; document.body.appendChild(dialog); dialog.addEventListener("click", e => { if (e.target === dialog) dialog.close(); }); dialog.addEventListener("close", () => { if (dialog.open) return; run++; clear(); dialog.innerHTML = ""; }); }
     const hidden = e => (e.locked && !window.MeroLock?.isOpen?.(e)) || (e.openOn && e.openOn > new Date(Date.now() + 20700000).toISOString().slice(0, 10));

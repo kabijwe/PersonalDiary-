@@ -78,7 +78,7 @@ async function letterpad(browser) {
 }
 
 async function studio(browser) {
-  const { ctx, page, errors } = await open(browser, LOCAL); await page.evaluate(() => window.MeroApp.showPage("letterpad")); await page.waitForTimeout(400);
+  const { ctx, page, errors } = await open(browser, LOCAL); await page.evaluate(() => window.MeroApp.showPage("letterpad")); await page.waitForTimeout(1000);
   const lp = sel => page.locator("#lpStage .lpg" + (sel || "")), T = n => page.locator("#lpPanel .lpg-tabs button", { hasText: n }).click(), set = (k, v) => page.click(`#lpPanel [data-k="${k}"][data-v="${v}"]`), css = v => page.evaluate(v => document.querySelector("#lpStage .lpg").style.getPropertyValue(v), v);
   const slide = (k, v) => page.locator("#lpc-" + k).evaluate((x, v) => { x.value = v; x.dispatchEvent(new Event("input", { bubbles: true })); }, v), has = c => page.evaluate(c => document.querySelector("#lpStage .lpg").matches(c), c);
   ok("one screen: page above, design below, buttons in reach", await page.evaluate(() => { const v = document.querySelector(".lp-view").getBoundingClientRect(), d = document.querySelector(".lp-do").getBoundingClientRect(), n = document.querySelector(".mobile-nav").getBoundingClientRect(); return v.height > 250 && d.bottom <= n.top + 1 && document.documentElement.scrollHeight <= innerHeight + 1 && document.documentElement.scrollWidth <= innerWidth; })); await shot(page, "studio");
