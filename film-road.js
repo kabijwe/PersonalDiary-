@@ -117,22 +117,37 @@
   // oneself, or a place one was at
   function dot(g, x, y, r, c, beat) { if (beat != null) { g.save(); g.globalAlpha = .38 * (1 - beat); g.fillStyle = c; g.beginPath(); g.arc(x, y, r + 15 * beat, 0, 7); g.fill(); g.restore(); } g.save(); g.shadowColor = "rgba(0,0,0,.45)"; g.shadowBlur = 4; g.fillStyle = "#fff"; g.beginPath(); g.arc(x, y, r + 2.4, 0, 7); g.fill(); g.restore(); g.fillStyle = c; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); }
 
-  /* The pillar at the roadside: cast in cement, whitewashed, and in black the next place and how far it still is.
-     o = { n: name, km, unit, seed, k, a }. Returns its box */
-  function stoneBox(g, x, y, s, o) { const w = Math.max(46, wide(g, F(700, 13), o.n) + 14, wide(g, F(700, 23), o.km) + 16) * s, h = 90 * s; return { w, h, x: x - w / 2 - 3 * s, y: y - h - 5 * s, W: w + 15 * s, H: h + 9 * s }; }
+  /* The kilometre stone of the Department of Roads: yellow crown, black line, white body, a base of concrete, worn by rain and wheels. The stone, the earth around it
+     and the places where its paint has come off are pictures of our own (made in 3D for this film); the words are painted on here, and worn by the same spots.
+     It falls from above, strikes, and dust and pebbles fly. o = { n: name, km, no: "01", en, seed, t: seconds since it began to fall, a: how visible } */
+  const KP = { W: 440, H: 400, x: 218, y: 372, fall: .36 }, pics = {}, said = new Map(); let brown = null;
+  const ready = () => { if (!pics.stone) ["stone", "ground", "wear"].forEach(k => { const i = pics[k] = new Image(); i.src = "img/kose/" + k + ".webp"; }); return ["stone", "ground", "wear"].every(k => pics[k].complete && pics[k].naturalWidth); };
+  const blank = (w, h) => { const c = document.createElement("canvas"); c.width = w; c.height = h; return c; };
+  function painted(o) {
+    const key = [o.n, o.km, o.no, o.en].join("|"); let c = said.get(key); if (c) return c; if (said.size > 60) said.clear(); c = blank(KP.W, KP.H); const g = c.getContext("2d"), l = blank(KP.W, KP.H), q = l.getContext("2d");
+    const say = (t, y, z, room, w = 700, X = 221) => { while (z > 20 && wide(q, F(w, z), t) > room) z -= 2; put(q, t, X, y, F(w, z), "#16140f", "center"); q.lineWidth = z * .035; q.lineJoin = "round"; q.strokeStyle = "#16140f"; q.strokeText(t, X, y); };
+    if (o.no) { if (o.en) say("NH" + o.no, 82, 52, 160); else { say("NH" + o.no, 51, 33, 120); say("रा.रा. " + o.no.replace(/\d/g, d => "०१२३४५६७८९"[d]), 92, 36, 170); } }
+    say(o.en ? o.n.toUpperCase() : o.n, 180, 58, 166, 700, 213); say(o.km + (o.en ? " KM" : " कि.मी."), 252, 56, 182); q.globalCompositeOperation = "destination-in"; q.drawImage(pics.wear, 0, 0, KP.W, KP.H);
+    g.drawImage(pics.stone, 0, 0, KP.W, KP.H); g.globalAlpha = .9; g.globalCompositeOperation = "multiply"; g.drawImage(l, 0, 0); said.set(key, c); return c;
+  }
+  function puff() { if (brown) return brown; brown = blank(64, 64); const g = brown.getContext("2d"), q = g.createRadialGradient(32, 32, 1, 32, 32, 31); q.addColorStop(0, "rgba(188,160,120,.85)"); q.addColorStop(.45, "rgba(178,150,112,.42)"); q.addColorStop(1, "rgba(170,142,104,0)"); g.fillStyle = q; g.fillRect(0, 0, 64, 64); return brown; }
+  const SW = 142;      // how wide the picture of the stone stands on the map, at the size 1
+  function stoneBox(g, x, y, s) { const k = SW * s / KP.W; return { w: SW * s, h: KP.H * k, x: x - 108 * k, y: y - 366 * k, W: 216 * k, H: 378 * k }; }
+  /** How hard the ground shakes t seconds after the stone was let go (0–1). */
+  const shake = t => t < KP.fall || t > KP.fall + .34 ? 0 : (1 - (t - KP.fall) / .34) ** 2;
   function stone(g, x, y, s, o) {
-    const k = spring(o.k), { w, h } = stoneBox(g, x, y, s, o); if (o.k <= 0 || o.a <= 0) return; const L = x - w / 2, R = x + w / 2, top = y - h, d = 8 * s, e = 4.5 * s, r = 5 * s, rnd = i => { const v = Math.sin(i * 127.1 + (+o.seed || 1) * 311.7) * 43758.5; return v - Math.floor(v); };
-    g.save(); g.globalAlpha *= o.a; g.save(); g.translate(x + 6 * s, y); g.scale(1, .2); const sh = g.createRadialGradient(0, 0, 1, 0, 0, w * .85); sh.addColorStop(0, "rgba(0,0,0,.6)"); sh.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = sh; g.beginPath(); g.arc(0, 0, w * .85, 0, 7); g.fill(); g.restore();
-    g.beginPath(); g.rect(L - 30 * s, top - 40 * s, w + 60 * s, h + 44 * s); g.clip(); g.translate(0, h * (1 - k));
-    // the side and the top, as a square post is seen from a little to the left and above
-    g.beginPath(); g.moveTo(R, top + r); g.lineTo(R + d, top - e + r * .6); g.lineTo(R + d, y - e); g.lineTo(R, y); g.closePath(); const sd = g.createLinearGradient(R, 0, R + d, 0); sd.addColorStop(0, "#a9a89f"); sd.addColorStop(1, "#85847b"); g.fillStyle = sd; g.fill();
-    g.beginPath(); g.moveTo(L + r * .7, top); g.lineTo(L + d + r * .4, top - e); g.lineTo(R + d - r * .5, top - e); g.quadraticCurveTo(R + d, top - e, R + d, top - e + r * .6); g.lineTo(R, top + r); g.lineTo(R - r, top); g.closePath(); g.fillStyle = "#fdfdfb"; g.fill(); g.strokeStyle = "rgba(60,58,50,.35)"; g.lineWidth = .7 * s; g.stroke();
-    rr(g, L, top, w, h + 3 * s, [r, r, 0, 0]); const q = g.createLinearGradient(L, top, R, y); q.addColorStop(0, "#ffffff"); q.addColorStop(.6, "#f5f4f0"); q.addColorStop(1, "#dddbd3"); g.fillStyle = q; g.fill(); g.save(); g.clip();
-    for (let i = 0; i < 40; i++) { g.fillStyle = rnd(i) > .45 ? "rgba(70,68,60,.13)" : "rgba(255,255,255,.7)"; g.beginPath(); g.ellipse(L + rnd(i + 50) * w, top + rnd(i + 90) * h, (.4 + rnd(i + 7) * .9) * s, (.3 + rnd(i + 3) * .5) * s, rnd(i) * 3, 0, 7); g.fill(); }      // pits of the cement
-    g.strokeStyle = "rgba(80,78,68,.13)"; g.lineWidth = .6 * s; for (let i = 1; i < 4; i++) { const Y = top + h * i / 4 + rnd(i) * 3 * s; g.beginPath(); g.moveTo(L, Y); g.lineTo(R, Y + (rnd(i + 5) - .5) * 1.5 * s); g.stroke(); }      // where the boards of the mould met
-    const m = g.createLinearGradient(0, y - 17 * s, 0, y); m.addColorStop(0, "rgba(112,98,70,0)"); m.addColorStop(1, "rgba(112,98,70,.42)"); g.fillStyle = m; g.fillRect(L, y - 17 * s, w, 20 * s); g.restore(); rr(g, L, top, w, h + 3 * s, [r, r, 0, 0]); g.strokeStyle = "rgba(50,48,40,.5)"; g.lineWidth = .8 * s; g.stroke();
-    put(g, o.n, x, top + 20 * s, F(700, 13 * s), INK, "center"); put(g, o.km, x, top + 45 * s, F(700, 23 * s), INK, "center"); put(g, o.unit, x, top + 59 * s, F(600, 11 * s), INK, "center");
-    g.lineCap = "round"; for (let i = 0; i < 9; i++) { const X = L - 3 * s + (w + 12 * s) * i / 8 + (rnd(i) - .5) * 3 * s, t = (4 + rnd(i + 20) * 4) * s; for (const z of [-1, 0, 1]) { g.strokeStyle = z ? "#4d7a34" : "#6fa046"; g.lineWidth = 1.1 * s; g.beginPath(); g.moveTo(X, y + 1.5 * s); g.quadraticCurveTo(X + z * s, y - t * .6, X + z * 2.4 * s, y - t); g.stroke(); } } g.restore();
+    if (o.t <= 0 || o.a <= 0 || !ready()) return; const k = SW * s / KP.W, t = o.t, T = KP.fall, u = Math.min(1, t / T), after = t - T, high = 330 * s, up = high * (1 - u * u), dip = after > 0 && after < .16 ? 3.4 * s * Math.sin(after / .16 * Math.PI) : 0, r = i => { const v = Math.sin(i * 127.1 + (+o.seed || 1) * 311.7) * 43758.5; return v - Math.floor(v); };
+    g.save(); g.globalAlpha *= o.a * Math.min(1, t / .07);
+    // its shadow on the ground gathers as it comes down
+    g.save(); g.translate(x + 9 * s, y - 2 * s); g.scale(1, .24); const R = (76 - 22 * u) * s, sh = g.createRadialGradient(0, 0, 1, 0, 0, R); sh.addColorStop(0, `rgba(0,0,0,${.62 * u * u})`); sh.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = sh; g.beginPath(); g.arc(0, 0, R, 0, 7); g.fill(); g.restore();
+    g.imageSmoothingQuality = "high"; const c = painted(o), L = x - KP.x * k, top = y - KP.y * k;
+    if (after <= 0) { for (let i = 2; i >= 0; i--) { g.save(); g.globalAlpha *= i ? .16 / i : 1; g.drawImage(c, L, top - up - i * 17 * s * u, KP.W * k, KP.H * k); g.restore(); } }
+    else {      // it stands a little in the earth: what is below the ground is not seen
+      g.save(); g.beginPath(); g.rect(L, top - 10 * s, KP.W * k, KP.H * k * .935 + 10 * s); g.clip(); g.drawImage(c, L, top + dip, KP.W * k, KP.H * k); g.restore(); g.save(); g.globalAlpha *= Math.min(1, after / .12); g.drawImage(pics.ground, L, top, KP.W * k, KP.H * k); g.restore();
+      if (after < 1.9) { const d = puff(), e = 1 - Math.exp(-after * 4.2);
+        for (let i = 0; i < 46; i++) { const a = r(i) * Math.PI * 2, far = (.55 + .9 * r(i + 40)) * 74 * s * e, X = x + Math.cos(a) * (30 * s + far * .9), Y = y - 4 * s + Math.sin(a) * (5 * s + far * .2) - (7 + 22 * r(i + 80)) * s * (1 - Math.exp(-after * 2)), z = (6 + 15 * r(i + 20)) * s * (.55 + 1.5 * e), v = Math.max(0, 1 - after / (1.05 + .8 * r(i + 60))) ** 1.5; if (v <= 0) continue; g.save(); g.globalAlpha *= .6 * v; g.drawImage(d, X - z, Y - z * .72, z * 2, z * 1.44); g.restore(); }
+        if (after < .75) for (let i = 0; i < 20; i++) { const a = r(i + 7) * Math.PI * 2, v = (60 + 120 * r(i + 31)) * s, X = x + Math.cos(a) * (34 * s + v * after), Y = y - 2 * s + Math.sin(a) * 9 * s - (90 + 110 * r(i + 51)) * s * after + 330 * s * after * after; if (Y > y + 12 * s + Math.sin(a) * 9 * s) continue; const z = (.8 + 1.6 * r(i + 11)) * s; g.fillStyle = ["#8f887a", "#6d675c", "#a79c86"][i % 3]; g.beginPath(); g.ellipse(X, Y, z, z * .75, a, 0, 7); g.fill(); } } }
+    g.restore();
   }
 
   // a green sheet with a white line inside its edge, as the boards of the highways of Nepal
@@ -162,5 +177,5 @@
     l.forEach(q => { g.beginPath(); g.arc(at(q.f), Y, 4.4 * s, 0, 7); g.fillStyle = q.f <= o.f + .002 ? WHITE : "#0a5537"; g.fill(); g.strokeStyle = WHITE; g.lineWidth = 1.8 * s; g.stroke(); });
     const X = at(o.f); g.fillStyle = WHITE; g.beginPath(); g.arc(X, Y, 8.6 * s, 0, 7); g.fill(); g.fillStyle = o.c; g.beginPath(); g.arc(X, Y, 6 * s, 0, 7); g.fill(); g.restore();
   }
-  window.MeroFilmRoad = { curve, leg, at, ways, road, known, STOPS, SPELT, HW, F, wide, halo, dot, stone, stoneBox, board, boardBox, pill, strip };
+  window.MeroFilmRoad = { curve, leg, at, ways, road, known, STOPS, SPELT, HW, F, wide, halo, dot, stone, stoneBox, stoneReady: ready, shake, board, boardBox, pill, strip };
 })();
