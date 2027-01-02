@@ -56,9 +56,9 @@
         function on(p, d) { for (var k = 1; k < p.length; k++) if (p[k][2] >= d) { var a = p[k - 1], b = p[k], f = (d - a[2]) / (b[2] - a[2] || 1); return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]; } return p[p.length - 1]; }
         function frame(now) {
           t0 = t0 || now; var ms = now - t0, t = o.calm ? 1 : Math.min(1, ms / W); t = t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; var d = all * t, tip = null, z = cv.width / 92; g.setTransform(z, 0, 0, z, -8 * z, -14 * z); g.clearRect(0, 0, 200, 200); g.strokeStyle = g.fillStyle = o.ink; g.lineCap = g.lineJoin = "round";
-          if (t >= 1) g.fill(word); else g.save(), g.clip(word);
+          if (t >= 1) g.fill(word);
           M.forEach(function (m) { if (d < m.a) return; if (m.i == null) { if (d < m.b) { var f = (d - m.a) / (m.b - m.a); f = f * f * (3 - 2 * f); tip = [m.from[0] + (m.to[0] - m.from[0]) * f, m.from[1] + (m.to[1] - m.from[1]) * f - Math.sin(f * Math.PI) * 3]; } return; } var p = S[m.i], e = Math.min(m.b - m.a, d - m.a), at = on(p, e); if (d < m.b || m === M[M.length - 1]) tip = at; if (t >= 1) return; g.lineWidth = 6.4; g.beginPath(); g.moveTo(p[0][0], p[0][1]); for (var k = 1; k < p.length && p[k][2] < e; k++) g.lineTo(p[k][0], p[k][1]); g.lineTo(at[0], at[1]); g.stroke(); });
-          if (t < 1) g.restore();
+          if (t < 1) { g.globalCompositeOperation = "destination-in"; g.fill(word); g.globalCompositeOperation = "source-over"; }      // what lies outside the letters goes; their edges stay smooth
           // written, but the page is not there yet: a line is drawn under it, over and over
           if (t >= 1 && !o.calm) { var c = Math.max(0, (ms - W - 250) % 1500 / 1500), v = Math.min(1, c / .7), x = 30 + 48 * (v * v * (3 - 2 * v)); if (ms > W + 250) { g.globalAlpha = c > .75 ? (1 - c) * 4 : 1; g.lineWidth = 2; g.beginPath(); g.moveTo(30, 81); g.quadraticCurveTo((30 + x) / 2, 79, x, 81); g.stroke(); g.globalAlpha = 1; tip = [x, 81]; } }
           if (tip && !o.calm) { g.save(); g.translate(tip[0], tip[1]); g.rotate(Math.sin(ms / 130) * .05); g.scale(1.05, 1.05); g.translate(-3.5, -20.5); g.strokeStyle = o.back; g.lineWidth = 3.2; g.stroke(pen); g.fillStyle = o.back; g.fill(pen); g.strokeStyle = o.ink; g.lineWidth = 1.8; g.stroke(pen); g.restore(); }

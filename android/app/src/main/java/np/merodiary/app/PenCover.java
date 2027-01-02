@@ -6,6 +6,8 @@ import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.PathMeasure;
+import android.graphics.PorterDuff;
+import android.graphics.PorterDuffXfermode;
 import android.os.SystemClock;
 import android.provider.Settings;
 import android.view.View;
@@ -19,14 +21,14 @@ final class PenCover extends View {
     private static final float[][] STROKES = {{35.6f, 51.8f, 35.6f, 54f, 35.6f, 56f, 35.6f, 59.5f, 35.6f, 62.5f, 34.6f, 63f, 33.6f, 63f, 31.6f, 63f, 31.6f, 60f, 34.5f, 60f, 39f, 60.1f, 43f, 60.1f, 47f, 60.1f}, {47.8f, 51.8f, 47.8f, 56f, 47.8f, 64f, 47.8f, 71f}, {63.6f, 50.6f, 65.6f, 52f, 66f, 57f, 61.5f, 59.3f, 59.5f, 60.3f, 57f, 60.2f, 55.6f, 59.9f, 58f, 60.1f, 59.5f, 67f, 65.6f, 70.3f}, {74f, 51.8f, 74f, 56f, 74f, 64f, 74f, 71f}, {38.2f, 37.8f, 42.5f, 38.6f, 46.5f, 42.5f, 48f, 47.3f}, {64.5f, 37.8f, 68.8f, 38.6f, 72.8f, 42.5f, 74.3f, 47.3f}, {28.3f, 47.7f, 45f, 47.7f, 62f, 47.7f, 79.8f, 47.7f}};
     private static final long WRITE = 1650, LINE = 1500;
     private final Paint pen = new Paint(Paint.ANTI_ALIAS_FLAG), ink = new Paint(Paint.ANTI_ALIAS_FLAG), under = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Path feather = PathParser.createPathFromPathData(FEATHER), word = PathParser.createPathFromPathData(WORD), part = new Path(), line = new Path();
+    private final Paint keep = new Paint(Paint.ANTI_ALIAS_FLAG); private final Path feather = PathParser.createPathFromPathData(FEATHER), word = PathParser.createPathFromPathData(WORD), part = new Path(), line = new Path();
     private final PathMeasure[] ways = new PathMeasure[STROKES.length]; private final float[] at = new float[2], from = new float[2], to = new float[2]; private float all; private long start = SystemClock.uptimeMillis(); private final boolean still;
 
     PenCover(Context c, int back, int main) {
         super(c); setBackgroundColor(back); setClickable(true); setContentDescription("Mero Diary");
         for (Paint p : new Paint[]{pen, ink, under}) { p.setStyle(Paint.Style.STROKE); p.setStrokeCap(Paint.Cap.ROUND); p.setStrokeJoin(Paint.Join.ROUND); p.setColor(main); } under.setColor(back); under.setStyle(Paint.Style.FILL_AND_STROKE); under.setStrokeWidth(3.2f); pen.setStrokeWidth(1.8f);
         for (int i = 0; i < STROKES.length; i++) { float[] s = STROKES[i]; Path p = new Path(); p.moveTo(s[0], s[1]); for (int k = 2; k < s.length; k += 6) p.cubicTo(s[k], s[k + 1], s[k + 2], s[k + 3], s[k + 4], s[k + 5]); ways[i] = new PathMeasure(p, false); all += ways[i].getLength() + gap(i); }
-        line.moveTo(30, 81); line.quadTo(54, 79, 78, 81);
+        keep.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.DST_IN)); line.moveTo(30, 81); line.quadTo(54, 79, 78, 81);
         still = Settings.Global.getFloat(c.getContentResolver(), Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f;
     }
     /** The way of the pen through the air to where a stroke begins. */
@@ -42,13 +44,13 @@ final class PenCover extends View {
         g.save(); g.translate(getWidth() / 2f, getHeight() / 2f); g.scale(z, z); g.translate(-54, -54); ink.setAlpha(255);
         if (t >= 1) { ink.setStyle(Paint.Style.FILL); g.drawPath(word, ink); ink.setStyle(Paint.Style.STROKE); }
         else {
-            g.save(); g.clipPath(word); ink.setStrokeWidth(6.4f);
+            int layer = g.saveLayer(20, 20, 90, 90, null); ink.setStrokeWidth(6.4f);
             for (int i = 0; i < ways.length && d >= 0; i++) {
                 float air = gap(i), len = ways[i].getLength();
                 if (d < air) { ways[i - 1].getPosTan(ways[i - 1].getLength(), from, null); ways[i].getPosTan(0, to, null); float f = d / air; f = f * f * (3 - 2 * f); at[0] = from[0] + (to[0] - from[0]) * f; at[1] = from[1] + (to[1] - from[1]) * f - (float) Math.sin(f * Math.PI) * 3; tip = true; break; }
                 d -= air; float e = Math.min(len, d); part.rewind(); part.moveTo(STROKES[i][0], STROKES[i][1]); ways[i].getSegment(0, e, part, true); g.drawPath(part, ink); ways[i].getPosTan(e, at, null); tip = true; d -= len;
             }
-            g.restore();
+            g.drawPath(word, keep); g.restoreToCount(layer);      // what lies outside the letters goes; their edges stay smooth
         }
         if (t >= 1 && !still) {      // written: a line is drawn under it until the diary is there
             long s = ms - WRITE - 250; at[0] = 79.8f; at[1] = 47.7f; tip = true;
