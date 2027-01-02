@@ -90,23 +90,8 @@
 चरिकोट|Charikot|27.668|86.03`.split("\n").map(l => { const [n, e, a, o] = l.split("|"); return { n, e, latitude: +a, longitude: +o }; });
   // the map often has a town in one script only: how the board writes it in the other
   const SPELT = "अमरगढी Amargadhi,बुडर Budar,लम्की Lamki,चिसापानी Chisapani,टीकापुर Tikapur,सुख्खड Sukhad,गोदावरी Godawari,जोगबुढा Jogbudha,पाटन Patan,बैतडी Baitadi,गोकुलेश्वर Gokuleshwar,दार्चुला Darchula,सिलगढी Silgadhi,मङ्गलसेन Mangalsen,साँफेबगर Sanfebagar,मार्तडी Martadi,चैनपुर Chainpur,गुलरिया Gulariya,कलङ्की Kalanki,थानकोट Thankot,मलेखु Malekhu,गजुरी Gajuri,डुम्रे Dumre,बन्दीपुर Bandipur,लेखनाथ Lekhnath,स्याङ्जा Syangja,पाल्पा Palpa,कपिलवस्तु Kapilvastu,लमही Lamahi,चनौटा Chanauta,बर्दघाट Bardaghat,कावासोती Kawasoti,सिमरा Simara,पथलैया Pathlaiya,निजगढ Nijgadh,बर्दिबास Bardibas,मिर्चैया Mirchaiya,राजविराज Rajbiraj,दमक Damak,काँकडभिट्टा Kakarbhitta,पनौती Panauti,कीर्तिपुर Kirtipur,थिमी Thimi,दोलखा Dolakha,जिरी Jiri,धुन्चे Dhunche,त्रिशूली Trishuli,विदुर Bidur,चौतारा Chautara,मेलम्ची Melamchi".split(",").map(x => x.split(" "));
-  const KEY = "mero.film.roads"; let kept = null, last = 0; const store = () => { if (!kept) try { kept = JSON.parse(localStorage.getItem(KEY)) || {}; } catch { kept = {}; } return kept; };
-  /* pts: records in order → for every stretch [[lat, lon]…] with the roads on it, told piece by piece as they come. Kept on the phone; at most one question a second */
-  async function ways(pts, km, came, alive) {
-    if (pts.length < 2 || pts.length > 420) return; const hours = (a, b) => Math.max(.02, (b.timestamp - a.timestamp) / 36e5), sp = pts.slice(1).map((r, i) => km(pts[i], r) / hours(pts[i], r)).sort((a, b) => a - b), foot = sp[Math.floor(sp.length * .8)] < 7, base = foot ? "https://routing.openstreetmap.de/routed-foot/route/v1/foot/" : "https://routing.openstreetmap.de/routed-car/route/v1/driving/", S = store();
-    for (let i = 0; i < pts.length - 1; i += 20) {
-      const q = pts.slice(i, i + 21), id = (foot ? "f" : "c") + q.length + ":" + q[0].timestamp + ":" + q.at(-1).timestamp; let L = S[id]?.l; if (!alive()) return;
-      if (!L) {
-        if (navigator.onLine === false) continue; const w = 1100 - (Date.now() - last); if (w > 0) await new Promise(r => setTimeout(r, w)); if (!alive()) return; last = Date.now();
-        try {
-          const c = new AbortController(), k = setTimeout(() => c.abort(), 15000), r = await fetch(base + q.map(r => r.longitude.toFixed(5) + "," + r.latitude.toFixed(5)).join(";") + "?overview=false&steps=true&geometries=geojson", { signal: c.signal }); clearTimeout(k); if (r.status === 429 || r.status >= 500) return; const d = await r.json(), R = d.routes?.[0]; if (!r.ok && !R) { S[id] = { t: Date.now(), l: [] }; continue; } const near = (d.waypoints || []).map(w => w.distance < 600);
-          L = R.legs.map((l, j) => { const straight = km(q[j], q[j + 1]); if (!near[j] || !near[j + 1] || l.distance / 1000 > straight * 3 + 2 || straight < .15) return 0; const g = [], n = []; let m = 0; l.steps.forEach(s => { const c = (s.geometry?.coordinates || []).map(([lo, la]) => [+la.toFixed(4), +lo.toFixed(4)]); g.push(...(g.length ? c.slice(1) : c)); const x = road(s.name, s.ref); if (x && s.distance > 1500) n.push([+(m / (l.distance || 1)).toFixed(3), +((m + s.distance) / (l.distance || 1)).toFixed(3), s.name || "", s.ref || ""]); m += s.distance; }); return g.length > 1 ? { g: thin(g, 60), n } : 0; });
-          S[id] = { t: Date.now(), l: L }; const old = Object.entries(S).sort((a, b) => b[1].t - a[1].t).slice(40); old.forEach(x => delete S[x[0]]); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { kept = {}; }
-        } catch { return; }
-      }
-      came(i, L);
-    }
-  }
+  /* pts: records in order → for every stretch its road with the big roads on it, told piece by piece as they come (road-way.js asks and keeps them) */
+  const ways = (pts, came, alive) => { const most = Math.max(60, Math.min(500, Math.round(16000 / Math.max(1, pts.length)))); return pts.length < 2 ? null : window.MeroWay?.legs(pts, { alive, came: (i, L) => came(i, L.map(l => l && { g: thin(l.g, most), n: l.n.filter(x => road(x[2], x[3])) })) }); };
 
   /* ── what the film shows of the way, each to be turned on or off by itself: names, green boards of the places, kilometre pillars, and one strip with the whole way.
      Nothing drives along it: a dot in the colour of the theme is oneself. k = how far a thing has come out (0–1), a = how visible it is ── */

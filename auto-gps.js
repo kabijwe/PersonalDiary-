@@ -40,24 +40,9 @@
   }
 
   /* ── the way along the roads, one day at a time ── */
-  const WAYS = "mero.ways", mem = (() => { try { return JSON.parse(localStorage.getItem(WAYS)) || {}; } catch { return {}; } })(), dead = new Map(), km = (a, b) => window.MeroRecords.km(a, b); let line = Promise.resolve();
-  const slim = l => l.reduce((o, r) => (!o.length || km(o[o.length - 1], r) > .08) && (r.accuracyM ?? 0) <= 500 ? [...o, r] : o, []), id = p => p.length + ":" + p[p.length - 1].timestamp;
   /* {date, asc} → [[lat, lon]…] kept before, or null; asks for it behind and tells when it has come */
-  function way(g, came) {
-    const p = slim(g.asc); if (p.length < 2) return null; const k = id(p), m = mem[g.date]; if (m?.k === k) return m.c; if (dead.get(g.date) === k || navigator.onLine === false) return null; dead.set(g.date, k);
-    line = line.then(async () => { const c = await lay(p); if (c) { mem[g.date] = { k, c, at: Date.now() }; const old = Object.entries(mem).sort((a, b) => b[1].at - a[1].at).slice(60); old.forEach(x => delete mem[x[0]]); try { localStorage.setItem(WAYS, JSON.stringify(mem)); } catch {} came?.(); } await new Promise(r => setTimeout(r, 1200)); }); return null;
-  }
-  async function lay(p) {
-    const speed = p.slice(1).map((r, i) => km(p[i], r) / Math.max(.02, (r.timestamp - p[i].timestamp) / 36e5)).sort((a, b) => a - b), foot = speed[Math.floor(speed.length * .8)] < 7, base = foot ? "https://routing.openstreetmap.de/routed-foot/route/v1/foot/" : "https://routing.openstreetmap.de/routed-car/route/v1/driving/", out = [];
-    for (let i = 0; i < p.length - 1; i += 24) {
-      const q = p.slice(i, i + 25); let c = null; try { const t = new AbortController(), w = setTimeout(() => t.abort(), 12000), r = await fetch(base + q.map(r => r.longitude.toFixed(5) + "," + r.latitude.toFixed(5)).join(";") + "?overview=full&geometries=geojson", { signal: t.signal }); clearTimeout(w); if (r.status === 429 || r.status >= 500) throw 0; const d = await r.json(), R = d.routes?.[0], direct = q.slice(1).reduce((s, r, j) => s + km(q[j], r), 0);
-        // no road near a point, or a road three times as long: the straight line is nearer to the truth
-        if (R && (d.waypoints || []).every(w => w.distance < 600) && R.distance / 1000 < direct * 3 + 2) c = R.geometry.coordinates.map(([lo, la]) => [+la.toFixed(5), +lo.toFixed(5)]); } catch { setTimeout(() => dead.clear(), 6e4); return null; }
-      out.push(...(c || q.map(r => [r.latitude, r.longitude]))); if (i + 24 < p.length - 1) await new Promise(r => setTimeout(r, 1100));
-    }
-    const n = Math.ceil(out.length / 700); return out.filter((_, i) => i % n === 0 || i === out.length - 1);
-  }
-  addEventListener("online", () => { dead.clear(); keep(); if ($("#page-records.active")) window.MeroRecords?.render?.(); });
+  const way = (g, came) => window.MeroWay?.path(g.asc, came) || null;
+  addEventListener("online", () => { keep(); if ($("#page-records.active")) window.MeroRecords?.render?.(); });
   function boot() { if (!app()?.state || !window.MeroTrips) return setTimeout(boot, 400); setTimeout(keep, 5000); setInterval(() => { if (!document.hidden) { keep(); ask(); } }, 6e4); setTimeout(ask, 14000); document.addEventListener("visibilitychange", () => { if (!document.hidden) setTimeout(keep, 1500); }); }
   const css = document.createElement("style"); css.textContent = `#ftGpsWhen{padding:4px 16px 14px;border-bottom:1px solid var(--line)}#ftGpsWhen[hidden]{display:none}.gw{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;padding:3px;border-radius:16px;background:color-mix(in srgb,var(--ink) 8%,var(--paper))}.gw button{min-height:46px;padding:4px;border:0;border-radius:14px;background:none;color:var(--ink);font:600 .98rem/1.2 Mukta,sans-serif}.gw [aria-pressed=true]{background:var(--theme-accent,#2e7d32);color:#fff}.gw-t{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}.gw-t label{display:block;font:600 .98rem Mukta,sans-serif}.gw-t input{display:block;width:100%;box-sizing:border-box;height:52px;margin-top:4px;padding:0 12px;border:1.5px solid var(--line);border-radius:14px;background:var(--paper);color:var(--ink);font:700 1.2rem Mukta,sans-serif}#ftGpsWhen p{margin:10px 2px 0;font-size:.98rem;line-height:1.5;color:color-mix(in srgb,var(--ink) 74%,var(--paper))}`; document.head.append(css); document.addEventListener("mero:enter", e => { if (e.detail === "settings") panel(); }); setTimeout(panel, 1500);
   window.MeroGps = { when, save, sun, inside, awake, span, panel, set, keep, ask, way, every }; boot();

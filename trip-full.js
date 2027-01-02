@@ -21,7 +21,7 @@
   }
   function way(pts) {
     const el = $(".tf-map", box); if (!window.L || !pts.length) return; if (!map) { map = L.map(el, { zoomControl: false, attributionControl: true }); L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "© OpenStreetMap" }).addTo(map); layer = L.layerGroup().addTo(map); }
-    layer.clearLayers(); const p = pts.map(r => [r.latitude, r.longitude]); if (p.length > 1) { L.polyline(p, { color: "#fff", weight: 7, opacity: .9 }).addTo(layer); L.polyline(p, { color: "#111", weight: 3 }).addTo(layer); p.slice(0, -1).forEach(q => window.MeroRecords.dot(q, { interactive: false }).addTo(layer)); } window.MeroRecords.halo(p[p.length - 1]).addTo(layer); window.MeroRecords.dot(p[p.length - 1]).addTo(layer);
+    layer.clearLayers(); const p = pts.map(r => [r.latitude, r.longitude]); const road = window.MeroWay?.path(pts, () => { if (map && el.isConnected) way(pts); }) || p; if (p.length > 1) { L.polyline(road, { color: "#fff", weight: 7, opacity: .9 }).addTo(layer); L.polyline(road, { color: "#111", weight: 3 }).addTo(layer); p.slice(0, -1).forEach(q => window.MeroRecords.dot(q, { interactive: false }).addTo(layer)); } window.MeroRecords.halo(p[p.length - 1]).addTo(layer); window.MeroRecords.dot(p[p.length - 1]).addTo(layer);
     const see = () => { if (!map) return; map.invalidateSize(); map.fitBounds(p, { padding: [34, 34], maxZoom: 15 }); }; see(); setTimeout(see, 80);
   }
   function open() {

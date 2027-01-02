@@ -368,22 +368,7 @@
       <div class="tr-actrow"><button type="button" class="btn secondary sm" data-tr-gpx="${t.id}">GPX फाइल</button><button type="button" class="btn secondary sm" data-tr-pass="${t.id}">पासपोर्ट</button><button type="button" class="btn secondary sm" data-tr-map="${t.id}">पाइलाहरूमा हेर्नुहोस्</button></div>
       ${s.dayRows.map((r, i) => `<p class="tr-sub">दिन ${np(i + 1)} · ${bs(Date.parse(r.d + "T12:00:00+05:45"))}</p>${dayDetail(t, r)}`).join("")}</div>`;
   }
-  const PROFILE = { hike: "foot", trek: "foot", pilgrim: "foot", camp: "foot", cycle: "bike" };
-  async function snapRoute(t, pts) {
-    const key = pts.length + ":" + (pts[pts.length - 1]?.timestamp || 0);
-    if (t.route && t.route.key === key) return t.route.coords;
-    if (pts.length < 2 || !navigator.onLine) return null;
-    const step = Math.max(1, Math.ceil(pts.length / 90)), sample = pts.filter((_, i) => i % step === 0 || i === pts.length - 1);
-    const prof = PROFILE[t.type] || "car", base = { foot: "https://routing.openstreetmap.de/routed-foot/match/v1/foot/", bike: "https://routing.openstreetmap.de/routed-bike/match/v1/bike/", car: "https://routing.openstreetmap.de/routed-car/match/v1/driving/" }[prof];
-    const url = base + sample.map(p => p.longitude.toFixed(6) + "," + p.latitude.toFixed(6)).join(";") + "?overview=full&geometries=geojson&gaps=ignore&tidy=true&radiuses=" + sample.map(p => Math.min(100, Math.max(25, Math.round(p.accuracyM || 40)))).join(";");
-    try {
-      const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 9000);
-      const r = await fetch(url, { signal: ctl.signal }); clearTimeout(to); if (!r.ok) return null;
-      const d = await r.json(); const coords = (d.matchings || []).flatMap(m => m.geometry?.coordinates || []).map(([lo, la]) => [la, lo]);
-      if (coords.length < 2) return null;
-      t.route = { key, coords }; app().persist(); return coords;
-    } catch { return null; }
-  }
+  const snapRoute = async (t, pts) => { delete t.route; return await window.MeroWay?.whole(pts, t.type === "cycle" ? "bike" : "") || null; };
   const maps = {};
   async function drawMap(t, s, mkey) {
     const K = mkey || t.id;
