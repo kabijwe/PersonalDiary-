@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="ne"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Mero Diary</title>
+<link rel="stylesheet" href="ui-fonts.css"><style>html,body{margin:0;height:100%;background:#0c2014;overflow:hidden}#a{height:100%}</style></head>
+<body><div id="a"></div><script src="alarm-screen.js"></script><script>
+/* On the phone's lock screen (AlarmScreen.java): it knows only what is ringing, nothing of the diary. */
+(() => {
+  const P = window.MeroPhone, read = () => { try { return JSON.parse(P.data()); } catch { return {}; } }; let on = null, key = "", none = 0;
+  const day = en => { try { return new Date().toLocaleDateString(en ? "en-GB" : "ne-NP", { weekday: "long", timeZone: "Asia/Kathmandu" }); } catch { return ""; } };
+  function look() { const d = read(); if (!d.k) { if (++none > 6) P.act("shut", ""); return; } none = 0; d.day = d.day || day(d.en); const n = d.k + (d.id || ""); if (n !== key) { key = n; on = MeroAlarm.draw(document.getElementById("a"), d, (a, v) => P.act(a, v == null ? "" : String(v))); } else on.tell(d); }
+  look(); setInterval(look, 700); document.addEventListener("contextmenu", e => e.preventDefault());
+})();
+</script></body></html>

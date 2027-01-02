@@ -124,7 +124,7 @@ public class DiaryActivity extends ComponentActivity {
         if (t == null || t.length() == 0) return false; given = SmsParser.cut(t.toString(), 100000); return true;
     }
     @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); if (gave(i)) { tell("text.in"); return; } if (i.getBooleanExtra("trip", false)) tell("trip.open"); if (i.getBooleanExtra("rec", false)) tell("track.rec"); String g = goOf(i); if (!g.isEmpty()) tell("home." + g); }
-    private static String goOf(Intent i) { String g = i.getStringExtra("go"); return g != null && g.matches("exp|txt|write|trip|mind|baro|compass|news|kam|bani|money|patro|paila|radio|feed") ? g : ""; }
+    private static String goOf(Intent i) { String g = i.getStringExtra("go"); return g != null && g.matches("exp|txt|write|trip|mind|baro|compass|news|kam|bani|money|patro|paila|radio|feed|tphoto|tend") ? g : ""; }
     // a trip that Android had stopped recording goes on as soon as the diary is in sight again
     @Override protected void onStart() { super.onStart(); News.seen = true; steps.listen(); if (AutoPlace.wanted(this)) { stopService(new Intent(this, TrackService.class)); AutoPlace.plan(this, 3000); } else if (TrackService.box(this).getBoolean("on", false) && TrackService.allowed(this)) try { startForegroundService(new Intent(this, TrackService.class)); } catch (IllegalStateException ignored) { } }
     @Override protected void onStop() {
@@ -209,6 +209,9 @@ public class DiaryActivity extends ComponentActivity {
                     Set<String> want = new HashSet<>(); JSONArray a = q.optJSONArray("senders"); for (int i = 0; a != null && i < a.length(); i++) want.add(a.getString(i)); ok(reply, id, SmsParser.scan(all, want));
                 } catch (Exception e) { no(reply, id, "SMS पढ्न सकिएन।", "Error"); } }); break;
             case "trip.show": TripNote.show(this, q); ok(reply, id, TripNote.allowed(this)); break;
+            case "trip.screen": startActivity(AlarmScreen.of(this, "trip").putExtra("stay", true)); ok(reply, id, true); break;
+            case "full.state": ok(reply, id, Build.VERSION.SDK_INT < 34 || getSystemService(android.app.NotificationManager.class).canUseFullScreenIntent()); break;
+            case "full.ask": try { if (Build.VERSION.SDK_INT >= 34) startActivity(new Intent("android.settings.MANAGE_APP_USE_FULL_SCREEN_INTENT", Uri.parse("package:" + getPackageName()))); ok(reply, id, true); } catch (ActivityNotFoundException e) { ok(reply, id, false); } break;
             case "trip.hide": TripNote.hide(this); ok(reply, id, true); break;
             case "fm.play": ok(reply, id, Fm.play(this, q.optString("url"), q.optString("name"), q.optJSONArray("q"), q.optBoolean("pod"), q.optInt("pos"))); break;
             case "calm.on": try { Calm.on(this, q); ok(reply, id, true); } catch (RuntimeException e) { ok(reply, id, false); } break;

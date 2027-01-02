@@ -134,3 +134,4 @@ body.trip-full.trip-full #toast.toast{z-index:95!important;bottom:170px!importan
 /* the solar system stands first and large; what else there is to choose comes under it */
 #skyMain{display:flex;flex-direction:column}#skyMain>#skyBox{order:1;display:flex;flex-direction:column}#skyMain>.sky-tabs{order:0}#skyMain>.sky-ar-open{order:2;margin-top:16px}#skyMain>.sky-note{order:3}#skyMain #sky3d,#skyMain #skyFlat{order:-3}#skyMain #skyChips{order:-2}#skyMain #skyInfo{order:-1}
 #skyBox>#sky3d:not(.full){aspect-ratio:auto;height:min(62dvh / var(--font-scale,1),620px);min-height:380px;margin:0 -16px;border-radius:0;box-shadow:none}.s3-left{position:absolute;left:8px;top:8px}.s3-left button{display:flex;align-items:center;gap:8px;padding:0 14px 0 10px;width:auto}#sky3d.full .s3-left{display:none}
+#tripFull header:has([data-f=lock]){grid-template-columns:44px minmax(0,1fr) auto 44px}

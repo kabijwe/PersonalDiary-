@@ -30,7 +30,7 @@ import java.io.IOException;
 public class BellRing extends Service {
     private static final int ID = 97; private static final long MOST = 3 * 60_000L;
     private static volatile BellRing me; private final Handler h = new Handler(Looper.getMainLooper());
-    private MediaPlayer p; private JSONObject now; private boolean once; private float loud; private Keys keys;
+    private MediaPlayer p; private volatile JSONObject now; private volatile boolean once; private float loud; private Keys keys;
     private final Runnable over = () -> end(true);
     private long began; private float quiet, secs;
     /** How much softer a tone begins (dB) and how long it takes to reach its full loudness (seconds). */
@@ -49,7 +49,7 @@ public class BellRing extends Service {
     @Override public int onStartCommand(Intent i, int flags, int id) {
         JSONObject a = null, q = null; try { if (i != null && i.hasExtra("item")) a = new JSONObject(i.getStringExtra("item")); else if (i != null && i.hasExtra("hour")) q = new JSONObject(i.getStringExtra("hour")); } catch (JSONException ignored) { }
         JSONObject was = now; boolean wasOnce = once; once = a == null; now = a != null ? a : q == null ? new JSONObject() : q; String text = now.optString("text"); Bell.channels(this);
-        NotificationCompat.Builder n = a != null ? Bell.note(this, Bell.LOUD, a).setOngoing(true).setCategory(NotificationCompat.CATEGORY_ALARM).setPriority(NotificationCompat.PRIORITY_MAX) : new NotificationCompat.Builder(this, Bell.HOUR).setSmallIcon(R.drawable.ic_bell).setColor(0xFF2E7D32).setContentTitle(now.optBoolean("taste") || text.isEmpty() ? Bell.word(this, "hour", "हरेक घण्टाको घण्टी") : text).setContentIntent(Bell.open(this));
+        NotificationCompat.Builder n = a != null ? Bell.note(this, Bell.LOUD, a).setOngoing(true).setCategory(NotificationCompat.CATEGORY_ALARM).setPriority(NotificationCompat.PRIORITY_MAX).setContentIntent(AlarmScreen.see(this, "bell")).setFullScreenIntent(AlarmScreen.see(this, "bell"), true) : new NotificationCompat.Builder(this, Bell.HOUR).setSmallIcon(R.drawable.ic_bell).setColor(0xFF2E7D32).setContentTitle(now.optBoolean("taste") || text.isEmpty() ? Bell.word(this, "hour", "हरेक घण्टाको घण्टी") : text).setContentIntent(Bell.open(this));
         try { ServiceCompat.startForeground(this, ID, n.setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE).build(), Build.VERSION.SDK_INT >= 29 ? ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK : 0); } catch (RuntimeException e) { if (a != null) Bell.tell(this, a, false); stopSelf(); return START_NOT_STICKY; }
         if (i == null) { stopSelf(); return START_NOT_STICKY; }
         if (was != null && !wasOnce && a != null && !was.optString("id").equals(a.optString("id"))) Bell.tell(this, was, true);      // two at once: the first stays as a notice
@@ -81,6 +81,8 @@ public class BellRing extends Service {
         h.removeCallbacksAndMessages(null); drop(); if (!once && now != null && late) Bell.tell(this, now, true);
         boolean stay = once && now != null && !now.optString("text").isEmpty() && !now.optBoolean("taste"); stopForeground(stay ? STOP_FOREGROUND_DETACH : STOP_FOREGROUND_REMOVE); stopSelf();
     }
+    /** The reminder that rings now, for its screen. */
+    static JSONObject ringing() { BellRing b = me; return b == null || b.once ? null : b.now; }
     static boolean sounds() { BellRing b = me; return b != null && !b.once; }
     @Override public void onDestroy() { h.removeCallbacksAndMessages(null); drop(); if (keys != null) keys.end(); if (me == this) me = null; super.onDestroy(); }
 }

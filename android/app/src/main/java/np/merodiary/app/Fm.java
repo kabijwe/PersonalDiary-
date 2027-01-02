@@ -42,11 +42,18 @@ public class Fm extends Service implements AudioManager.OnAudioFocusChangeListen
     private MediaPlayer p; private boolean ready; private int tries, from; private long began, since; private float loud = 1;
     private final Runnable over = () -> end(""), late = this::again;
 
-    static boolean play(Context c, String url, String name, JSONArray q, boolean pod, int pos) { if (!url.startsWith("https://")) return false; if (q != null) queue = q; state = "load"; c.startForegroundService(new Intent(c, Fm.class).putExtra("url", url).putExtra("name", name).putExtra("pod", pod).putExtra("pos", pos)); return true; }
+    static boolean play(Context c, String url, String name, JSONArray q, boolean pod, int pos) { if (!url.startsWith("https://")) return false; if (q != null) { queue = q; if (q.length() > 0) FmBell.box(c).edit().putString("queue", q.toString()).apply(); } state = "load"; c.startForegroundService(new Intent(c, Fm.class).putExtra("url", url).putExtra("name", name).putExtra("pod", pod).putExtra("pos", pos)); return true; }
     static void wake(Context c, JSONObject a) { try { c.startForegroundService(new Intent(c, Fm.class).putExtra("alarm", a.toString())); } catch (RuntimeException e) { missed(c, a.optString("name")); } }
     static boolean on() { return me != null && ("play".equals(state) || "load".equals(state) || "ring".equals(state)); }
     /** On which volume it sounds: for the volume buttons while the diary is open. */
     static int stream() { Fm f = me; return f != null && f.alarm != null ? AudioManager.STREAM_ALARM : AudioManager.USE_DEFAULT_STREAM_TYPE; }
+    /** It rings as an alarm now. */
+    static boolean waking() { Fm f = me; return f != null && f.alarm != null && !state.isEmpty() && !"fail".equals(state); }
+    /** The stations one may turn to: those of the last time the radio was opened, also after the phone slept. */
+    static int many(Context c) { if (queue.length() == 0) try { queue = new JSONArray(FmBell.box(c).getString("queue", "[]")); } catch (JSONException ignored) { } return queue.length(); }
+    static void skip() { Fm f = me; if (f != null) f.clock.post(() -> f.turn(1)); }
+    /** One is awake: the alarm ends, the radio goes on as any other time. */
+    static void keep() { Fm f = me; if (f != null) f.clock.post(() -> { if (f.alarm == null || me != f) return; f.alarm = null; f.loud = 1; f.until = 0; f.clock.removeCallbacksAndMessages(null); f.go(); }); }
     static String title() { Fm f = me; return f == null ? "" : f.name; }
     /** The button of the box on the home screen: plays the last station, or stops. */
     static PendingIntent box(Context c, JSONObject s) { return PendingIntent.getForegroundService(c, 82, new Intent(c, Fm.class).setAction(BOX).putExtra("url", s == null ? "" : s.optString("u")).putExtra("name", s == null ? "" : s.optString("n")), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE); }
@@ -70,6 +77,8 @@ public class Fm extends Service implements AudioManager.OnAudioFocusChangeListen
         JSONObject bell = null; String a = i.getStringExtra("alarm"), u = i.getStringExtra("url"), n = i.getStringExtra("name"); if (a != null) try { bell = new JSONObject(a); u = bell.optString("url"); n = bell.optString("name"); } catch (JSONException ignored) { }
         final String to = u == null ? "" : u, title = n == null ? "" : n; final JSONObject ring = bell; final boolean show = i.getBooleanExtra("pod", false); final int pos = i.getIntExtra("pos", 0) * 1000;
         try { ServiceCompat.startForeground(this, ID, note(title, ring != null, false), Build.VERSION.SDK_INT >= 29 ? ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK : 0); } catch (RuntimeException e) { if (ring != null) missed(this, title); state = "fail"; stopSelf(); return START_NOT_STICKY; }
+        if (ring != null && News.seen) try { startActivity(AlarmScreen.of(this, "fm")); } catch (RuntimeException ignored) { }      // the phone is in use, with the diary open
+        alarm = ring; if (ring != null) name = title;      // at once: its screen may already be asking
         state = "load"; seen(); clock.post(() -> {
             drop(); clock.removeCallbacksAndMessages(null); alarm = ring; url = to; name = title; pod = show; from = pos; at = pos; length = 0; tries = 0; began = 0; loud = ring != null ? .06f : 1; long mins = ring == null ? 0 : ring.optInt("len", 60); if (ring != null && mins <= 0) mins = 180;
             keys.say(how(), name, true); until = mins > 0 ? System.currentTimeMillis() + mins * 60_000L : 0; if (mins > 0) clock.postDelayed(over, mins * 60_000L); clock.post(tick); listen(); begin();
@@ -105,7 +114,7 @@ public class Fm extends Service implements AudioManager.OnAudioFocusChangeListen
     /** The station before or after this one in the list that the page gave; in a podcast some seconds back or on. */
     private void turn(int d) {
         if (pod) { jump(spot() + (d > 0 ? 30_000 : -15_000)); return; }
-        JSONArray l = queue; int n = l.length(); if (n == 0 || alarm != null) return; int i = -1; for (int k = 0; k < n; k++) { JSONObject o = l.optJSONObject(k); if (o != null && url.equals(o.optString("url"))) i = k; } JSONObject o = l.optJSONObject(((i < 0 ? 0 : i + d) % n + n) % n); if (o == null || !o.optString("url").startsWith("https://")) return;
+        JSONArray l = queue; int n = l.length(); if (n == 0) return; int i = -1; for (int k = 0; k < n; k++) { JSONObject o = l.optJSONObject(k); if (o != null && url.equals(o.optString("url"))) i = k; } JSONObject o = l.optJSONObject(((i < 0 ? 0 : i + d) % n + n) % n); if (o == null || !o.optString("url").startsWith("https://")) return;
         boolean was = "hold".equals(state); drop(); clock.removeCallbacks(late); url = o.optString("url"); name = o.optString("name"); tries = 0; began = 0; if (!was) begin(); show();
     }
     private void seen() { clock.postDelayed(() -> { try { DayWidget.draw(getApplicationContext()); } catch (RuntimeException ignored) { } }, 300); }
@@ -134,7 +143,7 @@ public class Fm extends Service implements AudioManager.OnAudioFocusChangeListen
     private Notification note(String name, boolean alarm, boolean held) {
         channels(this); NotificationCompat.Builder n = new NotificationCompat.Builder(this, alarm ? BELL : CH).setSmallIcon(R.drawable.ic_news).setColor(0xFF2E7D32).setContentTitle(name.isEmpty() ? "रेडियो" : name).setContentText(alarm ? "उठ्ने समय भयो" : held ? "रोकिएको छ" : "रेडियो बज्दै छ").setOngoing(true).setShowWhen(alarm).setContentIntent(open(this)).setDeleteIntent(act(STOP, 77)).setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE).setVisibility(NotificationCompat.VISIBILITY_PUBLIC);
         if (alarm) n.addAction(0, "रोक्नुहोस्", act(STOP, 77)); else n.addAction(0, "अघिल्लो", act(PREV, 79)).addAction(0, held ? "बजाउनुहोस्" : "रोक्नुहोस्", act(FLIP, 80)).addAction(0, "अर्को", act(NEXT, 81));
-        if (alarm) n.setCategory(NotificationCompat.CATEGORY_ALARM).setPriority(NotificationCompat.PRIORITY_HIGH).addAction(0, "१० मिनेटपछि", act(LATER, 78)); return n.build();
+        if (alarm) n.setContentIntent(AlarmScreen.see(this, "fm")).setFullScreenIntent(AlarmScreen.see(this, "fm"), true).setCategory(NotificationCompat.CATEGORY_ALARM).setPriority(NotificationCompat.PRIORITY_MAX).addAction(0, "१० मिनेटपछि", act(LATER, 78)); return n.build();
     }
     /** The phone did not let the radio start by itself: at least it is told. */
     private static void missed(Context c, String name) { channels(c); try { c.getSystemService(NotificationManager.class).notify(79, new NotificationCompat.Builder(c, BELL).setSmallIcon(R.drawable.ic_news).setColor(0xFF2E7D32).setContentTitle("उठ्ने समय भयो").setContentText(name + " सुन्न थिच्नुहोस्").setContentIntent(open(c)).setAutoCancel(true).setDefaults(Notification.DEFAULT_ALL).build()); } catch (SecurityException ignored) { } }

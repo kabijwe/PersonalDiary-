@@ -97,6 +97,10 @@ public class TrackService extends Service implements LocationListener {
             synchronized (LOCK) { try (FileOutputStream f = new FileOutputStream(file(c), true)) { f.write((o + "\n").getBytes(StandardCharsets.UTF_8)); } } b.edit().putLong("last", now).apply(); if (fresh != null) fresh.run(); return true;
         } catch (JSONException | IOException e) { return false; }
     }
+    /** Kilometres of the kept points after a moment, going on from `w`, which ends at the last of them. Nothing is taken away. */
+    static double way(Context c, long since, Location w) {
+        double km = 0; synchronized (LOCK) { File f = file(c); if (!f.exists()) return 0; try (BufferedReader r = new BufferedReader(new InputStreamReader(new FileInputStream(f), StandardCharsets.UTF_8))) { for (String l; (l = r.readLine()) != null; ) { JSONObject o; try { o = new JSONObject(l); } catch (JSONException e) { continue; } if (o.optLong("t") <= since || o.optDouble("acc", 0) > 100) continue; double m = Track.metres(w.getLatitude(), w.getLongitude(), o.optDouble("lat"), o.optDouble("lon")); if (m < Math.max(20, o.optDouble("acc", 0)) || m > 300_000) continue; km += m / 1000; w.setLatitude(o.optDouble("lat")); w.setLongitude(o.optDouble("lon")); } } catch (IOException ignored) { } } return km;
+    }
     /** Reminders written for a place. */
     static void arrived(Context c, Location l) {
         if (l.hasAccuracy() && l.getAccuracy() > 500) return; try { JSONArray a = new JSONArray(box(c).getString("arrive", "[]")); if (a.length() == 0) return; String was = a.toString(); JSONArray hit = Track.reached(a, l.getLatitude(), l.getLongitude()); if (!was.equals(a.toString())) box(c).edit().putString("arrive", a.toString()).apply(); if (hit.length() == 0 || !TripNote.allowed(c)) return;

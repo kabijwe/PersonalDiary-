@@ -42,6 +42,11 @@ public class TripNote extends BroadcastReceiver {
         long t = System.currentTimeMillis(); try { box(c).edit().putString("notes", list(c).put(new JSONObject().put("id", "n" + Long.toString(t, 36) + Integer.toString((int) (Math.random() * 1e6), 36)).put("at", t).put("text", text).put("q", q)).toString()).putLong("last", t).commit(); } catch (JSONException ignored) { }
     }
 
+    /** What the screen over the lock may show of a running trip; null when none runs or the lock screen was not wanted. */
+    static JSONObject full(Context c) { try { return new JSONObject(box(c).getString("now", "")).optJSONObject("full"); } catch (JSONException e) { return null; } }
+    /** Written on that screen. */
+    static void said(Context c, String text) { JSONObject o; try { o = new JSONObject(box(c).getString("now", "")); } catch (JSONException e) { return; } if (text.length() > 2000) text = text.substring(0, 2000); keep(c, text, ""); post(c, o.optString("done", "✓") + "  " + SmsParser.cut(text, 80), "", false); if (heard != null) heard.run(); }
+
     static int hour(long t) { Calendar k = Calendar.getInstance(TimeZone.getTimeZone("Asia/Kathmandu")); k.setTimeInMillis(t); return k.get(Calendar.HOUR_OF_DAY); }
     static boolean due(long now, long last) { int h = hour(now); return h >= 7 && h <= 20 && now - last >= EVERY - 600_000L; }
     /** The latest question of this hour that differs from the one just asked. */
@@ -59,7 +64,7 @@ public class TripNote extends BroadcastReceiver {
         // only this one must stay changeable: Android puts the written words into it, and it can reach nothing but this class
         PendingIntent say = PendingIntent.getBroadcast(c, 3, new Intent(c, TripNote.class).setAction(REPLY).putExtra("q", q), PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 31 ? PendingIntent.FLAG_MUTABLE : 0));
         NotificationCompat.Action write = new NotificationCompat.Action.Builder(0, o.optString("reply", "लेख्नुहोस्"), say).addRemoteInput(new RemoteInput.Builder(KEY).setLabel(o.optString("hint", "यहाँ लेख्नुहोस्")).build()).setAllowGeneratedReplies(false).setAuthenticationRequired(false).build();
-        NotificationCompat.Builder n = new NotificationCompat.Builder(c, ring ? LOUD : CALM).setSmallIcon(R.drawable.ic_trip).setContentTitle(o.optString("title", "यात्रा")).setContentText(text).setStyle(new NotificationCompat.BigTextStyle().bigText(text)).setOngoing(true).setOnlyAlertOnce(!ring).setShowWhen(false).setVisibility(NotificationCompat.VISIBILITY_PUBLIC).setCategory(NotificationCompat.CATEGORY_REMINDER).setContentIntent(go).addAction(write).addAction(new NotificationCompat.Action.Builder(0, o.optString("open", "बोल्नुहोस्"), go).build());
+        NotificationCompat.Builder n = new NotificationCompat.Builder(c, ring ? LOUD : CALM).setSmallIcon(R.drawable.ic_trip).setContentTitle(o.optString("title", "यात्रा")).setContentText(text).setStyle(new NotificationCompat.BigTextStyle().bigText(text)).setOngoing(true).setOnlyAlertOnce(!ring).setShowWhen(false).setVisibility(NotificationCompat.VISIBILITY_PUBLIC).setCategory(NotificationCompat.CATEGORY_REMINDER).setContentIntent(o.has("full") ? AlarmScreen.see(c, "trip") : go).addAction(write).addAction(new NotificationCompat.Action.Builder(0, o.optString("open", "बोल्नुहोस्"), go).build());
         try { if (ring) NotificationManagerCompat.from(c).cancel(ID); NotificationManagerCompat.from(c).notify(ID, n.build()); } catch (SecurityException ignored) { }
     }
 

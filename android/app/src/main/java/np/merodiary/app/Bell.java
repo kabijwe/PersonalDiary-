@@ -41,6 +41,8 @@ public class Bell extends BroadcastReceiver {
     static String word(Context c, String k, String or) { return one(c, "words").optString(k, or); }
     static boolean buzz(Context c) { return box(c).getBoolean("buzz", true); }
 
+    /** Today in words, as the diary wrote it for the days to come. */
+    static String day(Context c) { JSONObject o = one(c, "words").optJSONObject("days"); return o == null ? "" : o.optString(new java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(new java.util.Date())); }
     static void set(Context c, JSONObject q) {
         synchronized (LOCK) {
             SharedPreferences.Editor e = box(c).edit().putString("list", String.valueOf(q.optJSONArray("list") == null ? new JSONArray() : q.optJSONArray("list"))).putString("hour", String.valueOf(q.optJSONObject("hour") == null ? new JSONObject() : q.optJSONObject("hour"))).putString("words", String.valueOf(q.optJSONObject("words") == null ? new JSONObject() : q.optJSONObject("words"))).putBoolean("buzz", q.optBoolean("buzz", true));
