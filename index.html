@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="mero-version" content="366">
+  <meta name="mero-version" content="367">
   <meta name="color-scheme" content="light dark">
   <meta name="darkreader-lock">
   <meta name="theme-color" content="#080b10">
@@ -78,7 +78,7 @@
       var mine = look.m && look.m !== "मेरो" && /^[\u0900-\u097f]+$/.test(look.m) ? look.m : "";
       if (o.p || !mine || !self.fetch) begin();      // the first time after the name is given: asked for, but not waited for long
       else { var once = 0, go_ = function () { if (!once++) { t0 = Date.now(); begin(); } }; setTimeout(go_, 700); fetch("img/akshar/" + Array.from(mine).map(function (c) { return ("0" + (c.charCodeAt(0) - 0x900).toString(16)).slice(-2); }).join("") + ".json").then(function (r) { return r.ok ? r.json() : null; }).then(function (p) { if (p && p.w) o.p = p; go_(); }, go_); }
-      function keep() { try { var b = getComputedStyle(document.body), m = q("#brandMark"); var was = {}; try { was = JSON.parse(localStorage.getItem("mero.look")) || {}; } catch (e) {} localStorage.setItem("mero.look", JSON.stringify(Object.assign(was, { b: /, 0\)$|transparent/.test(b.backgroundColor) ? "" : b.backgroundColor, a: b.getPropertyValue("--theme-accent").trim(), m: m ? m.textContent.trim().slice(0, 6) : "" }))); } catch (e) {} }
+      function keep() { try { var b = getComputedStyle(document.body), m = q("#brandMark"); var was = {}; try { was = JSON.parse(localStorage.getItem("mero.look")) || {}; } catch (e) {} localStorage.setItem("mero.look", JSON.stringify(Object.assign(was, { b: /, 0\)$|transparent/.test(b.backgroundColor) ? "" : b.backgroundColor, a: b.getPropertyValue("--theme-accent").trim(), m: m && m.textContent.trim() !== "मेरो" ? m.textContent.trim().slice(0, 6) : (localStorage.getItem("mero.pen") ? was.m : "") || "" }))); } catch (e) {} }
       function ready() { return q("#storeStuck") || window.MeroApp && window.MeroLang && window.MeroDayLines && q("#hcBlock *") && q("#sun2 *, .sun2-now") && q("#homeFeatures button") && q("#homeSteps *"); }
       (function look_() { if ((!ready() || !done && Date.now() - t0 < 3200) && Date.now() - t0 < 12000) return setTimeout(look_, 40); requestAnimationFrame(function () { setTimeout(function () { w.className = "go"; keep(); setTimeout(function () { w.remove(); o.stop = 1; if (wk) wk.terminate(); }, 240); }, 40); }); })();
       addEventListener("pagehide", function () { if (window.MeroApp) keep(); });
