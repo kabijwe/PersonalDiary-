@@ -12,7 +12,7 @@
 
   let d = null, clock = 0, seen = null;
   function paint() {
-    document.querySelectorAll("[data-can]").forEach(x => { x.hidden = !can(x.dataset.can); });
+    document.querySelectorAll("[data-can]").forEach(x => { x.hidden = !can(x.dataset.can); }); window.MeroNet?.row?.();
     const r = document.getElementById("kpRow"), t = r?.querySelector("small"); if (t && seen) { const W = word(seen); r.classList.toggle("warn", !!W.length); t.dataset.noI18n = ""; t.textContent = W.length ? T("हेर्नुपर्ने कुरा छ", "Needs a look") : T(`सबै ठिक, अहिले ${np(seen.users.now)} जना अनलाइन`, `All well, ${seen.users.now} online now`); }
   }
   async function ask() {

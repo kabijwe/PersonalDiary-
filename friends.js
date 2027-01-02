@@ -20,7 +20,7 @@
       body: body ? JSON.stringify(body) : undefined
     });
     let data = null;
-    try { data = await res.json(); } catch { throw Object.assign(new Error("server.py चलेको छैन।"), { noServer: true }); }
+    try { data = await res.json(); } catch { throw Object.assign(new Error("सर्भर भेटिएन। केही बेरपछि फेरि प्रयास गर्नुहोस्।"), { noServer: true }); }
     if (res.status === 401 && token && !path.includes("/login") && !path.includes("/reset")) setSession("", null);
     if (!res.ok) throw Object.assign(new Error(data.error || "समस्या आयो।"), { status: res.status });
     return data;
@@ -93,7 +93,7 @@
   }
 
   function renderNoServer(dbDown) {
-    if (window.MeroNet) {
+    if (window.MeroNet || !/^(127\.0\.0\.1|localhost)$/.test(location.hostname)) {      // what to start is told only on the machine that runs it
       root().innerHTML = `<div class="fx-card fr-warn"><h3>सर्भर अहिले भेटिएन</h3><p>इन्टरनेट हेर्नुहोस्, वा केही बेरपछि फेरि प्रयास गर्नुहोस्। तपाईंको डायरी फोनमै सुरक्षित छ।</p><button class="btn secondary" type="button" id="frRetry">फेरि जाँच्नुहोस्</button></div>`; $("#frRetry").onclick = render; return;
     }
     root().innerHTML = `<div class="fx-card fr-warn">

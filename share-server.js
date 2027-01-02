@@ -4,7 +4,7 @@
   const np = s => String(s).replace(/\d/g, d => "०१२३४५६७८९"[d]);
   async function render(box) {
     let d; try { d = await (await fetch("/api/server/info")).json(); } catch { d = null; }
-    if (!d || !d.ips) { box.innerHTML = `<p class="st-note">सर्भर (server.py) बाट खोल्दा मात्र यो देखिन्छ।</p>`; return; }
+    if (!d || !d.ips) { box.innerHTML = `<p class="st-note">यो एप चलाउने कम्प्युटरमै खोल्दा मात्र देखिन्छ।</p>`; return; }
     const urls = []; d.ips.forEach(ip => { if (d.https_port) urls.push(["https://" + ip + ":" + d.https_port, "GPS, क्यामेरा र इन्स्टल चल्ने"]); urls.push(["http://" + ip + ":" + d.port, "हेर्न र लेख्न मात्र (GPS चल्दैन)"]); });
     box.innerHTML = urls.length ? `<p class="st-note">उही WiFi वा तपाईँको फोनको hotspot मा जोडिएका फोनले यो ठेगाना खोल्न सक्छन्। हरेकको डायरी उसकै फोनमा रहन्छ; साथी र च्याट यही सर्भरबाट चल्छन्।</p>
       ${urls.map(([u, n]) => `<div class="sv-row"><span><b>${u}</b><small>${n}</small></span><button type="button" class="btn secondary sm" data-sv-copy="${u}">Copy</button><button type="button" class="btn secondary sm" data-sv-share="${u}">साझा</button></div>`).join("")}

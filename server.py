@@ -1627,7 +1627,7 @@ class Handler(SimpleHTTPRequestHandler):
         if url.path.startswith("/api/track/"): return self._track(method, url)
         if url.path.startswith("/api/sms/"): return self._sms(method, url)
         if url.path.startswith("/api/admin/") and url.path != "/api/admin/stats": return self._admin(method, url)
-        if url.path == "/api/server/info": return self._json(200, server_info())
+        if url.path == "/api/server/info": return self._json(200, server_info()) if from_this_phone(self) else self._json(404, {"error": "API भेटिएन।"})      # addresses are for the machine itself
         if url.path.startswith("/api/ai/"): return self._ai(method, url)
         if method == "GET" and url.path.startswith("/api/media/"):
             return self._media(url.path.rsplit("/", 1)[-1])
@@ -1671,7 +1671,7 @@ class Handler(SimpleHTTPRequestHandler):
             self._json(500, {"error": "डाटाबेसमा समस्या आयो।"})
         except (ConnectionError, OSError) as e:
             print("[db] connection:", e, flush=True)
-            self._json(503, {"error": "PostgreSQL चलेको छैन।"})
+            self._json(503, {"error": "सर्भर अहिले चलेको छैन। केही बेरपछि फेरि प्रयास गर्नुहोस्।"})
         except (ValueError, json.JSONDecodeError):
             self._json(400, {"error": "अनुरोध मिलेन।"})
 
@@ -1684,7 +1684,7 @@ class Handler(SimpleHTTPRequestHandler):
             self._json(200, mero_admin.api(self, method, url.path[len("/api/admin/"):], parse_qs(url.query), body))
         except ApiError as e: self._json(e.status, {"error": e.message})
         except PgError as e: print("[db]", e, flush=True); self._json(500, {"error": "डाटाबेसमा समस्या आयो।"})
-        except (ConnectionError, OSError) as e: print("[db] connection:", e, flush=True); self._json(503, {"error": "PostgreSQL चलेको छैन।"})
+        except (ConnectionError, OSError) as e: print("[db] connection:", e, flush=True); self._json(503, {"error": "सर्भर अहिले चलेको छैन। केही बेरपछि फेरि प्रयास गर्नुहोस्।"})
         except (ValueError, TypeError): self._json(400, {"error": "अनुरोध मिलेन।"})
 
     def _admin_page(self):
@@ -1740,7 +1740,7 @@ article small{{color:#999}}h2{{margin:6px 0;font-size:1.1rem}}p{{line-height:1.7
             return self._admin_page()
         if self.path.startswith("/u/"):
             try: return self._public_profile(urlparse(self.path).path[3:])
-            except (PgError, ConnectionError, OSError): return self._json(503, {"error": "डाटाबेस उपलब्ध छैन।"})
+            except (PgError, ConnectionError, OSError): return self._json(503, {"error": "सर्भर अहिले चलेको छैन। केही बेरपछि फेरि प्रयास गर्नुहोस्।"})
         if not self._servable():
             return self._json(404, {"error": "भेटिएन।"})
         if os.path.realpath(self.translate_path(self.path)) in (os.path.realpath(HERE), os.path.join(os.path.realpath(HERE), "index.html")):
