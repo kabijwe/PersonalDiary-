@@ -25,6 +25,9 @@
     return Object.assign({}, it, { media: it.media.map(m => m && m.data && m.data.length > MEDIA_INLINE_MAX ? Object.assign({}, m, { data: undefined, tooBig: true }) : m) });
   }
 
+  /* which records both sides agree on, kind by kind. (It was one long list with the kind before every name; with sixty thousand places that no longer fitted into the browser's small store.) */
+  function readMap() { const v = ls.get(MAP_KEY, {}), o = {}; if (v && v.v === 2) { for (const k in v.m) for (const id in v.m[k]) o[k + "|" + id] = v.m[k][id]; return o; } return v || {}; }
+  function keepMap(map) { const m = {}; for (const key in map) { const i = key.indexOf("|"); (m[key.slice(0, i)] ||= {})[key.slice(i + 1)] = map[key]; } const t = JSON.stringify({ v: 2, m }); try { localStorage.setItem(MAP_KEY, t); } catch { try { localStorage.removeItem(MAP_KEY); localStorage.setItem(MAP_KEY, t); } catch { console.warn("sync: the list of sent records was not kept"); } } }
   let busy = false, again = false, status = "", lastErr = "";
   function setStatus(t) { status = t; const el = document.getElementById("sySt"); if (el) el.textContent = t; }
 
@@ -39,35 +42,48 @@
     if (!st() || !tok() || (!on() && !manual)) { if (manual && !tok()) setStatus("पहिले “साथीहरू” पानामा अनलाइन खाता जोड्नुहोस्।"); return false; }
     if (busy) { again = true; return false; }
     busy = true; lastErr = "";
-    const s = st(), map = ls.get(MAP_KEY, {}), dev = device();
+    const s = st(), map = readMap(), dev = device();
     try {
       // १. यो डिभाइसमा बदलिएका item छुट्याउने
-      const items = [], seen = new Set(), now = Date.now();
+      const items = [], seen = new Set(), names = new Map(), now = Date.now(); let renamed = false;
       for (const kind of KINDS) {
         const arr = Array.isArray(s[kind]) ? s[kind] : null; if (!arr) continue;
         for (const it of arr) {
           if (!it || typeof it !== "object") continue;
-          const id = idOf(it), key = kind + "|" + id, data = slim(kind, it), h = hash(JSON.stringify(data));
+          let id = idOf(it), key = kind + "|" + id; const data = slim(kind, it), h = hash(JSON.stringify(data));
+          // two records under one name would push each other out at every sync: the same twice counts once; two places that only share the name get names of their own
+          if (seen.has(key)) { if (kind !== "locationHistory" || map[key] === h || names.get(key) === h) continue; it.id = id + "~" + h.split(".")[0]; id = it.id; key = kind + "|" + id; renamed = true; if (seen.has(key)) continue; names.set(key, hash(JSON.stringify(it))); }
+          else names.set(key, h);
           seen.add(key);
-          if (map[key] === h) continue;
+          if (map[key] === names.get(key)) continue;
           // पहिलो पटक: आफ्नै मिति; पछि बदलिएको भए: अहिलेको समय (नयाँ बदलाव जित्छ)
           const upd = key in map ? Math.max(now, +it.updated || 0) : (+it.updated || +it.updatedAt || +it.created || 1);
-          items.push({ kind, id, data, updated: upd, h });
+          items.push({ kind, id, data: renamed && it.id === id ? slim(kind, it) : data, updated: upd, h: names.get(key) });
         }
       }
       for (const key of Object.keys(map)) if (!seen.has(key)) { const [kind, ...rest] = key.split("|"); items.push({ kind, id: rest.join("|"), deleted: true, updated: now }); }
       // २. पठाउने र ल्याउने (टुक्रा टुक्रा गरेर)
-      let cursor = +localStorage.getItem(CUR_KEY) || 0, changed = false, pushed = 0, pulled = 0, first = true;
-      const pushedH = new Map(items.map(i => [i.kind + "|" + i.id, i.deleted ? null : i.h]));
+      let cursor = +localStorage.getItem(CUR_KEY) || 0, changed = renamed, pushed = 0, pulled = 0, first = true;
+      const again_ = new Set(), pushedH = new Map(items.map(i => [i.kind + "|" + i.id, i.deleted ? null : i.h]));
       const at = {}, where = (k, arr, id) => { if (!at[k] || at[k].of !== arr) { at[k] = new Map(); arr.forEach((x, i) => { if (x) { const q = idOf(x); if (!at[k].has(q)) at[k].set(q, i); } }); at[k].of = arr; } return at[k].get(id) ?? -1; };
       while (first || items.length) {
         first = false;
         const part = items.splice(0, CHUNK).map(({ h, ...rest }) => rest);
         let r = await post({ since: cursor, device: dev, items: part }); pushed += part.length;
+        // the server had the same, or a newer one, of some: the newer side wins, and both remember it
+        const sent = new Map(part.map(i => [i.kind + "|" + i.id, i]));
+        for (const x of r.kept || []) {
+          const key = x.kind + "|" + x.id, mine = sent.get(key); if (!mine) continue; const arr = Array.isArray(s[x.kind]) ? s[x.kind] : (s[x.kind] = []), h = x.deleted || !x.data ? null : hash(JSON.stringify(x.data));
+          if (mine.deleted ? x.deleted : h === pushedH.get(key)) { mine.deleted ? delete map[key] : map[key] = h; continue; }
+          if (x.updated > mine.updated) { const i = where(x.kind, arr, x.id); if (x.deleted) { if (i >= 0) { arr.splice(i, 1); delete at[x.kind]; } delete map[key]; } else { if (i >= 0) { const cur = arr[i]; if (cur.media && x.data.media) x.data.media = x.data.media.map(m => { const l = (cur.media || []).find(y => y && m && y.id === m.id); return l && l.store === "idb" ? l : m; }); arr[i] = x.data; } else { arr.push(x.data); at[x.kind].set(x.id, arr.length - 1); } map[key] = hash(JSON.stringify(slim(x.kind, x.data))); } changed = true; pulled++; continue; }
+          if (!(mine.tries > 0)) { again_.add(key); items.push({ ...mine, updated: Math.max(Date.now(), x.updated + 1), tries: 1, h: pushedH.get(key) }); }      // of the same moment but not the same: what is on this phone counts
+        }
+        // an older server does not say so: what it took came back, or comes with the next page; the rest it had already
+        if (!r.kept) { const back = new Set((r.items || []).map(x => x.kind + "|" + x.id)); if (!r.more) for (const [key, i] of sent) if (!back.has(key)) i.deleted ? delete map[key] : map[key] = pushedH.get(key); }
         for (;;) {
           for (const it of r.items || []) {
             const key = it.kind + "|" + it.id;
-            if (!KINDS.includes(it.kind)) continue;
+            if (!KINDS.includes(it.kind)) continue; if (again_.has(key) && it.device !== dev) continue;      // this phone's own goes up next
             const arr = Array.isArray(s[it.kind]) ? s[it.kind] : (s[it.kind] = []);
             if (it.device === dev && pushedH.has(key)) { // आफैँले पठाएको फर्केर आयो
               if (it.deleted) delete map[key]; else map[key] = pushedH.get(key) || hash(JSON.stringify(it.data));
@@ -85,13 +101,13 @@
           r = await post({ since: cursor, device: dev, items: [] });
         }
       }
-      ls.set(MAP_KEY, map); localStorage.setItem(CUR_KEY, String(cursor)); localStorage.setItem(LAST_KEY, String(Date.now()));
+      keepMap(map); localStorage.setItem(CUR_KEY, String(cursor)); localStorage.setItem(LAST_KEY, String(Date.now()));
       if (changed) {
         if (Array.isArray(s.entries)) s.entries.sort((a, b) => String(a.date || "").localeCompare(String(b.date || "")) || (+a.created || 0) - (+b.created || 0));
         try { app().persist(); } catch {}
         try { app().renderAll?.(); } catch {}
       }
-      setStatus(`अन्तिम सिंक: ${np(new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }))}` + (pushedH.size || pulled ? ` · पठाइयो ${np(pushedH.size)}, आयो ${np(pulled)}` : " · सबै मिलेको छ"));
+      dispatchEvent(new Event("mero:safe")); setStatus(`अन्तिम सिंक: ${np(new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }))}` + (pushedH.size || pulled ? ` · पठाइयो ${np(pushedH.size)}, आयो ${np(pulled)}` : " · सबै मिलेको छ"));
       if (manual) app()?.toast?.(pulled ? `${np(pulled)} वटा नयाँ/बदलिएका कुरा आए।` : "सबै डिभाइस मिलेका छन्।");
       return true;
     } catch (e) {
@@ -112,18 +128,16 @@
     if (tok()) { try { const r = await fetch("/api/sync/info", { headers: { Authorization: "Bearer " + tok() } }); if (r.ok) info = await r.json(); } catch {} }
     const k = info?.kinds || {}, total = Object.values(k).reduce((a, b) => a + b, 0);
     box.innerHTML = `
-      <p class="st-note">डायरीका पाना, खर्च, रिमाइन्डर र पाइला केन्द्रीय डाटाबेस (PostgreSQL) मा बस्छन्। फोन, PC वा अर्को ब्राउजरबाट उही अनलाइन खाताले खोल्दा सबै उही देखिन्छ।</p>
-      <label class="st-row st-toggle"><span>आफैँ सिंक (लेख्दा, मेटाउँदा र हरेक मिनेट)</span><input type="checkbox" id="syOn" ${on() ? "checked" : ""}><b class="st-switch" aria-hidden="true"></b></label>
-      <div class="sy-row"><span><b>${tok() ? "डाटाबेसमा: " + np(k.entries || 0) + " पाना · कुल " + np(total) : "अनलाइन खाता जोडिएको छैन"}</b><small id="sySt">${status || (tok() ? "तयार" : "“साथीहरू” पानामा अनलाइन खाता जोडेपछि सिंक सुरु हुन्छ।")}</small></span><button type="button" class="btn secondary sm" id="syNow">अहिले सिंक</button></div>
-      ${info?.db ? `<p class="st-note">डाटाबेस: <b>${info.db}</b> · यो डिभाइस: ${device()}</p>` : ""}
-      <p class="st-note">ठुला फोटो/भिडियो अहिले लेखिएकै डिभाइसमा रहन्छन्; पाठ, मिति, मूड, स्थान र सानो मिडिया sync हुन्छ।</p>`;
-    box.querySelector("#syOn").onchange = e => { localStorage.setItem(ON_KEY, e.target.checked ? "1" : "0"); if (e.target.checked) sync(true); };
+      <label class="st-row st-toggle"><span>सबै उपकरणमा उही डायरी<small>लेख्दा र मेटाउँदा आफैँ मिल्छ</small></span><input type="checkbox" id="syOn" ${on() ? "checked" : ""}><b class="st-switch" aria-hidden="true"></b></label>
+      <div class="sy-row"><span><b>${tok() ? "सर्भरमा " + np(k.entries || 0) + " पाना, जम्मा " + np(total) + " कुरा" : "अनलाइन खाता जोडिएको छैन"}</b><small id="sySt">${status || (tok() ? "तयार" : "“साथीहरू” पानामा अनलाइन खाता जोडेपछि सिंक सुरु हुन्छ।")}</small></span><button type="button" class="btn secondary sm" id="syNow">अहिले सिंक</button></div>
+      <p class="st-note">ठुला फोटो र भिडियो यसबाट जाँदैनन्, ताल्चा लागेको प्रतिमा जान्छन्। यो उपकरण: ${device()}</p>`;
+    box.querySelector("#syOn").onchange = e => { localStorage.setItem(ON_KEY, e.target.checked ? "1" : "0"); if (e.target.checked) sync(true); dispatchEvent(new Event("mero:safe")); };
     box.querySelector("#syNow").onclick = async () => { const b = box.querySelector("#syNow"); b.disabled = true; b.textContent = "सिंक हुँदै छ…"; await sync(true); renderBox(box); };
   }
   function mount() {
     const body = document.querySelector('.st-sec[data-sec="data"] .st-sec-body'); if (!body) return false;
     if (document.getElementById("sySync")) return true;
-    body.insertAdjacentHTML("afterbegin", `<h4 class="st-title">केन्द्रीय डाटाबेस सिंक</h4><div class="st-group sy-group" id="sySync"><p class="st-note">जाँच्दै छ…</p></div>`);
+    body.insertAdjacentHTML("afterbegin", `<h4 class="st-title">सबै उपकरणमा उही डायरी</h4><div class="st-group sy-group" id="sySync"><p class="st-note">जाँच्दै छ…</p></div>`);
     const box = document.getElementById("sySync"); renderBox(box);
     body.closest(".st-sec")?.addEventListener("toggle", e => { if (e.target.open) renderBox(box); });
     return true;
@@ -147,6 +161,6 @@
     const t = () => { if (!mount()) setTimeout(t, 600); }; t();
     setTimeout(() => sync(false), 1500);
   }
-  window.MeroSync = { sync: () => sync(true), status: () => ({ status, lastErr, device: device(), on: on() }) };
+  window.MeroSync = { get last() { return +localStorage.getItem(LAST_KEY) || 0; }, get error() { return lastErr; }, set on(v) { localStorage.setItem(ON_KEY, v ? "1" : "0"); if (v) sync(false); }, get on() { return on(); }, run: () => sync(false), sync: () => sync(true), status: () => ({ status, lastErr, device: device(), on: on() }) };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot); else boot();
 })();

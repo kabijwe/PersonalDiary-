@@ -138,6 +138,10 @@
     const k = storedKey(); if (!k || !code) return; const clean = String(code).toUpperCase().replace(/[^A-Z0-9]/g, ""), raw = await deriveRaw(clean, unb64(k.salt)); await call("POST", `/api/backup/file?k=${mark(k.salt)}&name=recovery`, await lockBytes(raw, unb64(k.key)), "application/octet-stream");
   }
   // from a fresh account, or after a yes: password kept as a key on this phone, first copy at once
+  // after a login with the password at hand: nobody is asked twice. A copy that is already there is brought first, never written over
+  async function after(password) {
+    if (!token() || !password || storedKey() || localStorage.getItem(AUTO_LS) !== null) return; let old; try { old = (await call("GET", "/api/backup/info")).backup; } catch { return; } return old ? askRestore() : begin(password);
+  }
   async function begin(password, code) {
     if (!token() || !password) return false; await setPass(password); localStorage.setItem(AUTO_LS, "1"); try { await keepSpare(code); } catch {} setTimeout(() => backupNow(true), 3000); renderStatus(); return true;
   }
@@ -198,10 +202,11 @@
       (info ? `सर्भरमा अन्तिम ब्याकअप: ${npDate(Date.parse(info.updated_at.replace(" ", "T").replace(/\+(\d\d):(\d\d)$/, "+$1:$2")) || last)} · ${np(info.entries)} पाना · ${np((info.size / 1048576).toFixed(1))} MB` : "सर्भरमा अझै ब्याकअप छैन।"));
   }
 
-  async function autoBackup() {
+  // back: the phone has just come online again; then what was written meanwhile goes at once (nothing new costs nothing)
+  async function autoBackup(back) {
     if (localStorage.getItem(AUTO_LS) !== "1" || !token() || !storedKey()) return;
     const last = +localStorage.getItem(LAST_LS) || 0;
-    if (Date.now() - last < 20 * 3600e3 || navigator.onLine === false || window.MeroTripMode?.data) return; if (navigator.connection?.type === "cellular" && Date.now() - last < 68 * 3600e3) return;      // mobile data is spared for three days, then it goes anyway
+    if (Date.now() - last < (back === true ? .5 : 20) * 3600e3 || navigator.onLine === false || window.MeroTripMode?.data) return; if (navigator.connection?.type === "cellular" && Date.now() - last < 68 * 3600e3) return;      // mobile data is spared for three days, then it goes anyway
     window.MeroBackup.backupNow(true);
   }
 
@@ -271,7 +276,7 @@
     const page = $("#page-settings");
     if (page) new MutationObserver(() => { if (page.classList.contains("active")) renderStatus(); }).observe(page, { attributes: true, attributeFilter: ["class"] });
     renderStatus();
-    setTimeout(maybeOffer, 20000); setTimeout(autoBackup, 8000); setInterval(autoBackup, 3600e3);
+    setTimeout(maybeOffer, 20000); setTimeout(autoBackup, 8000); setInterval(autoBackup, 3600e3); addEventListener("online", () => setTimeout(autoBackup, 6000, true));
     setTimeout(checkReminder, 4000); setInterval(checkReminder, 60000);
     document.addEventListener("visibilitychange", () => { if (!document.hidden) { checkReminder(); autoBackup(); } });
   }
@@ -280,6 +285,6 @@
     const r = rem(), perm = "Notification" in window ? Notification.permission : "unsupported";
     el.textContent = !r.on ? "बन्द छ।" : perm === "granted" ? `सक्रिय · ${np(r.time)} पछि त्यस दिन नलेखेको भए सूचना आउँछ (एप वा ब्राउजर खुला/पृष्ठभूमिमा हुँदा)।` : `सक्रिय · सूचनाको अनुमति नभएकाले एप खोल्दा सन्देश देखिन्छ।`;
   }
-  window.MeroBackup = { begin, askRestore, offer, get auto() { return localStorage.getItem(AUTO_LS) === "1"; }, get last() { return +localStorage.getItem(LAST_LS) || 0; }, backupNow, restore, restoreText, checkReminder, buildPlain, sealAll, checkAll, restoreAll, seal, unseal, setPass, hasPass: () => !!storedKey()?.key };
+  window.MeroBackup = { begin, after, askRestore, offer, get auto() { return localStorage.getItem(AUTO_LS) === "1"; }, get last() { return +localStorage.getItem(LAST_LS) || 0; }, backupNow, restore, restoreText, checkReminder, buildPlain, sealAll, checkAll, restoreAll, seal, unseal, setPass, hasPass: () => !!storedKey()?.key };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot); else boot();
 })();

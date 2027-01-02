@@ -19,9 +19,9 @@ const shot = async (p, n) => { if (process.env.SHOTS) { await p.waitForTimeout(2
 const setPass = async (p, w = "himal-1234") => { await p.fill('#safeCopy [name=a]', w); await p.fill('#safeCopy [name=b]', w); await p.click("#safeCopy form button"); };
 const T = {
   async flow(b) {
-    const p = await open(b); await p.evaluate(() => { MeroApp.showPage("settings"); document.querySelector('.st-sec[data-sec="data"]').open = true; }); await p.locator("#scMake").scrollIntoViewIfNeeded();
+    const p = await open(b); await p.evaluate(() => { MeroApp.showPage("settings"); document.querySelector('.st-sec[data-sec="data"]').open = true; }); await p.waitForSelector("[data-sv-file]"); await p.click(".sv-more>summary"); await p.locator("[data-sv-file]").scrollIntoViewIfNeeded();
     ok("settings says there is no copy outside", /फोनबाहिर प्रति छैन/.test(await p.innerText("#scStatus")) && await p.evaluate(() => !!document.querySelector("#scMake").closest('.st-sec[data-sec="data"]'))); await shot(p, "sc-settings");
-    await p.click("#scMake"); await shot(p, "sc-pass"); await p.fill("#safeCopy [name=a]", "himal-1234"); await p.fill("#safeCopy [name=b]", "himal-9999"); await p.click("#safeCopy form button"); ok("different passwords are refused", /मिलेनन्/.test(await p.innerText(".sc-err")));
+    await p.click("[data-sv-file]"); await shot(p, "sc-pass"); await p.fill("#safeCopy [name=a]", "himal-1234"); await p.fill("#safeCopy [name=b]", "himal-9999"); await p.click("#safeCopy form button"); ok("different passwords are refused", /मिलेनन्/.test(await p.innerText(".sc-err")));
     await setPass(p); await p.waitForSelector("[data-send]"); const sum = await p.innerText("#safeCopy"); ok("file is ready: pages, photo, missing one told", /५ पाना · १ फोटो/.test(sum) && /१ मिडिया यसमा छैनन्/.test(sum), sum.replace(/\n+/g, " | ").slice(0, 160)); await shot(p, "sc-ready");
     await p.evaluate(() => { window.refuse = true; }); await p.click("[data-send]"); await p.waitForTimeout(100); ok("closing the share sheet does not count", await p.evaluate(() => !localStorage.getItem("mero.out.last") && !!document.querySelector("[data-send]")));
     await p.evaluate(() => { window.refuse = false; }); await p.click("[data-send]"); await p.waitForSelector("#safeCopy .btn[data-x]"); const s = await p.evaluate(() => window.sent[0]);

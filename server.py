@@ -1237,7 +1237,7 @@ def api_sync(raw, user, qs, headers):
     try: body = json.loads(raw or b"{}")
     except ValueError: raise ApiError(400, "sync डाटा मिलेन।")
     since = int(body.get("since") or 0); device = str(body.get("device") or "")[:40]
-    taken = 0
+    taken = 0; kept = []      # what was not taken, because the same or a newer one is here already: told, or the phone would send it every minute for ever
     for it in (body.get("items") or [])[:5000]:
         kind, iid = str(it.get("kind") or ""), str(it.get("id") or "")[:120]
         if kind not in SYNC_KINDS or not iid: continue
@@ -1249,17 +1249,20 @@ def api_sync(raw, user, qs, headers):
                   WHERE diary_items.updated < EXCLUDED.updated RETURNING rev""",
                user["id"], kind, iid, data, upd, bool(it.get("deleted")), device)
         if r: taken += 1
+        else:
+            o = q1("SELECT data,updated,deleted FROM diary_items WHERE user_id=$1 AND kind=$2 AND item_id=$3", user["id"], kind, iid)
+            if o: kept.append({"kind": kind, "id": iid, "updated": int(o["updated"]), "deleted": o["deleted"] in (True, "t", "true"), "data": json.loads(o["data"]) if o["data"] else None})
     rows = q("SELECT kind,item_id,data,updated,deleted,rev,device FROM diary_items WHERE user_id=$1 AND rev>$2 ORDER BY rev LIMIT 3000", user["id"], since)
     out = [{"kind": r["kind"], "id": r["item_id"], "updated": int(r["updated"]), "deleted": r["deleted"] in (True, "t", "true"),
             "data": None if r["deleted"] in (True, "t", "true") or not r["data"] else json.loads(r["data"]), "device": r["device"]} for r in rows]
     top = q1("SELECT coalesce(max(rev),0) AS m FROM diary_items WHERE user_id=$1", user["id"])
     cursor = int(rows[-1]["rev"]) if len(rows) == 3000 else int(top["m"])
-    return {"items": out, "cursor": cursor, "taken": taken, "more": len(rows) == 3000}
+    return {"items": out, "cursor": cursor, "taken": taken, "kept": kept, "more": len(rows) == 3000}
 
 def api_sync_info(body, user):
     rows = q("SELECT kind, count(*) FILTER (WHERE NOT deleted) AS n, max(updated) AS last FROM diary_items WHERE user_id=$1 GROUP BY kind", user["id"])
     return {"kinds": {r["kind"]: int(r["n"]) for r in rows}, "last": max([int(r["last"] or 0) for r in rows] or [0]),
-            "db": f"{CFG['db_host']}:{CFG['db_port']}/{CFG['db_name']}"}
+            }
 
 def api_backup_versions(body, user):
     rows = q("SELECT id, size, entries, created_at FROM backup_versions WHERE user_id=$1 ORDER BY created_at DESC", user["id"])
