@@ -388,7 +388,7 @@ window.meroFit=function(c,on,want,dark){
      instant after coming back shows a page. It is taken away only here, after the lock, if one is due, has been drawn */
   const six = v => { const m = String(v).match(/[\d.]+/g); return m && m.length >= 3 && !/, 0\)$/.test(v) ? "#" + m.slice(0, 3).map(x => Math.round(+x).toString(16).padStart(2, "0")).join("") : ""; };
   function tint() { const e = document.createElement("i"); e.style.cssText = "position:absolute;visibility:hidden;color:var(--theme-text,var(--theme-accent,#2e7d32))"; document.body.append(e); const c = six(getComputedStyle(e).color); e.remove(); return { b: six(getComputedStyle(document.body).backgroundColor) || "#000000", c }; }
-  function seen() { const n = window.MeroNative?.call; if (!n) return; let t = 0; const off = () => { if (t) { clearTimeout(t); t = 0; n("veil", { on: !!load(), ...tint() }).catch(() => {}); } }; t = setTimeout(off, 500); requestAnimationFrame(() => requestAnimationFrame(off)); }
+  function seen() { const n = window.MeroNative?.call; if (!n) return; let t = 0; const off = () => { if (t) { clearTimeout(t); t = 0; n("veil", { on: !!load(), ...tint(), p: window.MeroPen?.get() || undefined }).catch(() => {}); } }; t = setTimeout(off, 500); requestAnimationFrame(() => requestAnimationFrame(off)); }
 
   /* ---- औँठाछाप / फेस अनलक (WebAuthn, यही फोनमा मात्र) ---- */
   const BIO = "mero.auth.bio";

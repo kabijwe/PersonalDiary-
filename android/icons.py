@@ -17,7 +17,7 @@ tt = TTFont(os.path.join(ROOT, "fonts/baloo-2-devanagari.woff2"))
 if "fvar" in tt: tt = instantiateVariableFont(tt, {"wght": 700})
 tt.flavor = None; b = io.BytesIO(); tt.save(b); font = hb.Font(hb.Face(b.getvalue())); glyphs = tt.getGlyphSet(); names = tt.getGlyphOrder()
 
-def outline(text, size=46, wide=54, high=46):
+def outline(text, size=46, wide=54, high=46, place=None):
     buf = hb.Buffer(); buf.add_str(text); buf.guess_segment_properties(); hb.shape(font, buf)
     if any(i.codepoint == 0 for i in buf.glyph_infos): raise SystemExit("no glyph for " + text)
     def draw(pen, m):
@@ -27,7 +27,7 @@ def outline(text, size=46, wide=54, high=46):
     bp = BoundsPen(glyphs); draw(bp, (1, 0, 0, 1, 0, 0)); x0, y0, x1, y1 = bp.bounds; k = min(size / tt["head"].unitsPerEm * 1.25, wide / (x1 - x0), high / (y1 - y0))
     # inside the circle that every phone shows
     r = ((x1 - x0) ** 2 + (y1 - y0) ** 2) ** .5 / 2 * k; k *= min(1, 31.5 / r)
-    sp = SVGPathPen(glyphs, ntos=lambda v: f"{v:.1f}".rstrip("0").rstrip(".")); draw(sp, (k, 0, 0, -k, 54 - k * (x0 + x1) / 2, 54 + k * (y0 + y1) / 2)); return sp.getCommands()
+    sp = SVGPathPen(glyphs, ntos=lambda v: f"{v:.1f}".rstrip("0").rstrip(".")); draw(sp, (k, 0, 0, -k, 54 - k * (x0 + x1) / 2, 54 + k * (y0 + y1) / 2)); place is not None and place.extend((k, 54 + k * (y0 + y1) / 2)); return sp.getCommands()
 
 SIGNS = ["", *"ािीुूेैोौ"]
 LETTERS = list("अआइईउऊऋएऐओऔ") + [c + s for c in list("कखगघचछजझटठडढतथदधनपफबभमयरलवशषसह") for s in SIGNS] + [c + "ृ" for c in "कगतदधनपबभमवह"] + \
